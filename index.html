@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Little Quay · Multiplai</title>
+<style>
+*{box-sizing:border-box}body{background:#081c28;color:#f4faf8;font:16px/1.5 system-ui;margin:0;display:grid;min-height:100svh;place-items:center}
+main{width:min(92vw,680px);padding:32px 0}header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{letter-spacing:.13em;font-weight:800;font-size:13px}small,footer{color:#9cbaca}svg{display:block;width:100%;margin:24px 0;border-radius:18px}
+h1{font-size:clamp(44px,9vw,78px);letter-spacing:-.055em;margin:0;line-height:1.1}p{color:#c0d7de;max-width:52ch;font-size:18px}
+a,button{display:inline-block;border-radius:12px;padding:14px 22px;background:#88efd2;color:#082731;text-decoration:none;font:700 17px system-ui;border:0;cursor:pointer}
+button{background:#193542;color:white}footer{border-top:1px solid #264351;margin-top:28px;padding-top:17px;font-size:14px;flex-wrap:wrap}
+kbd{font:inherit;color:white} [hidden]{display:none}
+</style>
+<main>
+<header>MULTIPLAI <small>EVERMOOT LLC</small></header>
+<svg viewBox="0 0 640 216" role="img" aria-label="Little Quay waterfront at sunset">
+<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#458ca1"/><stop offset="1" stop-color="#ffcf96"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h640v216H0z"/><circle cx="468" cy="92" r="53" fill="#ffe1a1"/>
+<path fill="#427482" d="M0 110L85 62l88 46 96-33 133 49 108-9 130-68v110H0Z"/>
+<path fill="#154853" d="M0 124h640v92H0z"/><path stroke="#66b4b6" stroke-width="3" d="M18 190h120m222-36h125m-71 23h112m-210 20h104m140-57h48"/>
+<path fill="#fb9868" d="M49 153V92l48-35 48 35v61zm144 0V88l40-31 40 31v65z"/>
+<path fill="#bce2cf" d="M145 153V49h54v104zm388-31 10-74h20l9 74z"/>
+<path fill="#103342" d="M0 150h329v12H0zM65 106h23v44H65zm41 0h22v21h-22zm51-41h29v20h-29zm0 37h29v25h-29zm62 4h35v44h-35zM537 49V34l16-11 16 11v15z"/>
+<path stroke="#103342" stroke-width="7" d="M25 153v26m149-26v35m98-35v22m47-22v18M40 98l57-42 55 41m36-6 45-35 47 35M137 49h69"/>
+<path stroke="#ffe8a2" stroke-width="7" d="M544 40h18"/><path fill="#ffbd72" d="M361 137h64l-13 10h-41z"/><path fill="#fff2cf" d="M390 132V83l-25 49zm6 0V99l19 33z"/>
+</svg>
+<h1>Little Quay</h1>
+<p>Meet Pip and Bolt on the waterfront. Move the crate together, pick a car and race down North Street.</p>
+<p id="status" role="status">The multiplayer server is being set up. Check back here to join.</p>
+<a id="join" hidden>Join Little Quay →</a>
+<footer><span><kbd>WASD</kbd> Move &nbsp; <kbd>E</kbd> Interact &nbsp; <kbd>O</kbd> Map</span><span>Desktop · Keyboard and mouse</span></footer>
+</main>
+<script>
+const server=''
+if(server){
+ const join=document.getElementById('join')
+ join.href=server
+ join.hidden=false
+ document.getElementById('status').textContent='Share this page with friends to enter the same world.'
+}
+</script>
+</html>
