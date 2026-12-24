@@ -1,0 +1,158 @@
+import * as T from './three.module.min.js'
+
+// Generated from the server's layout. Geometry batches share the gameplay collision footprints.
+export function harborCourse(plan,scene,box,batch,send,stopDriving){
+ const fixed=new T.Group()
+ scene.add(fixed)
+ const b=(...args)=>box(fixed,...args)
+
+ const cream=0xfff0ce,ink=0x253944,wood=0xaa6744,asphalt=0x485760
+ function sign(text,x,y,z,w,h,color='#153845'){
+  const c=document.createElement('canvas')
+  c.width=768;c.height=144
+  const ctx=c.getContext('2d')
+  ctx.fillStyle=color;ctx.fillRect(0,0,768,144)
+  ctx.font='900 76px system-ui';ctx.textAlign='center';ctx.fillStyle='#fffae7'
+  ctx.fillText(text,384,100,700)
+  const tex=new T.CanvasTexture(c)
+  tex.colorSpace=T.SRGBColorSpace
+  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}))
+  m.position.set(x,y,z);scene.add(m)
+ }
+ b(0xc49e77,0,-.51,0,88,1,80)
+ b(0x95bc75,0,-.055,0,87,.1,79)
+ b(0xe7cea4,0,-.023,0,26,.04,18)
+ b(0xe6d3b3,10,-.021,-10,5,.04,8)
+ for(const s of [-1,1]){
+  b(0xdec9aa,0,-.04,s*15,80,.08,10)
+  b(asphalt,0,-.032,s*15,80,.08,7)
+  b(asphalt,s*36,-.031,0,8,.08,30)
+  for(let j=-30;j<=30;j+=4)b(cream,j,.011,15*s,2,.009,.11)
+  for(let j=-10;j<=10;j+=4)b(cream,36*s,.012,j,.11,.009,2)
+  for(let j=-8;j<=8;j+=2)b(cream,10,.017,15*s+j*.36,3,.008,.29)
+  for(let j=-6;j<=6;j+=4)b(cream,36*s+j*.43,.015,0,.86,.01,2.5)
+ }
+ for(const [k,x,z,w,d,h] of plan.blocks){
+  if(k==='rail'){
+   b(0x426070,x,.24,z,w,.5,d)
+   for(let i=-36;i<=36;i+=4)b(cream,x+(w>1?i:0),.57,z+(d>1?i:0),.28,1.15,.28)
+   b(wood,x,1.04,z,w,.14,d)
+  }else if(k==='tree'){
+   b(wood,x,1.35,z,.44,2.7,.44)
+   b(0x32835d,x,3.3,z,2.8,2.65,2.6)
+   b(0x63a958,x-.23,4.65,z,2,1.2,2)
+   b(0x4d9554,x+.99,3.2,z+.3,1.6,2.1,1.75)
+  }else if(k==='bench'){
+   b(wood,x,.52,z,w,.17,d)
+   for(const j of [-.72,.72])b(ink,x+j,.23,z,.15,.46,.63)
+  }else if(k==='step'){
+   b(0xc47e46,x,h/2,z,w,h,d)
+   for(const j of [-.8,.8])b(0x67483c,x+j,h/2,z,.11,h+.02,d+.03)
+  }else{
+   const dir=z<0?1:-1,f=z+dir*d/2
+   const wall=k==='cafe'?0xe6a245:k==='shop'?0x5ba59e:0xd18060
+   b(wall,x,h/2,z,w,h,d)
+   b(ink,x,h,z,w+.46,.38,d+.5)
+   b(cream,x,h-.38,z,w+.15,.23,d+.2)
+   for(const side of [-1,1])b(cream,x+side*(w/2-.23),h/2,f,.34,h,.28)
+   for(let j=0;j<Math.floor(h/3);j++){
+    const y=1.65+j*3
+    for(const offset of [-3.6,-1.8,0,1.8,3.6]){
+     b(cream,x+offset,y,f,1.55,2.22,.18)
+     b(0x285468,x+offset,y,f+.12*dir,1.32,2,.12)
+     b(0x6b9eab,x+offset,y+.59,f+.2*dir,1.3,.69,.04)
+     b(cream,x+offset,y-1.08,f+.1*dir,1.72,.16,.42)
+    }
+   }
+   b(ink,x,1.37,f+.23*dir,1.6,2.74,.2)
+   b(0x80bdc3,x,1.68,f+.35*dir,1.3,1.78,.08)
+   for(let i=-7;i<=7;i++)b(i%2?cream:k==='cafe'?0xce4f3d:0x22646b,x+i*.6,3.02,f+.58*dir,.6,.29,1.5)
+   if(dir>0)sign(k==='cafe'?'SUNRISE CAFÉ':k==='shop'?'WORKSHOP':'QUAY HOUSE',x,3.76,f+.23,5.2,.95)
+  }
+ }
+ // Distinct painted practice pads and a finish stripe across the north lane.
+ const [px,pz]=plan.pad
+ b(0x187e77,px,.003,pz,4,.011,4)
+ for(const dx of [-1.85,1.85])b(cream,px+dx,.014,pz,.08,.01,4)
+ for(let i=0;i<10;i++)for(let j=0;j<2;j++)
+  b((i+j)%2?cream:ink,plan.finish[0]+j*.7,.02,plan.finish[1]+(i-4.5)*.7,.7,.009,.7)
+ for(const x of [23.8,28.2,33])b(cream,x,.011,-8.7,.12,.02,5.4)
+ batch(fixed)
+ const target=new T.Mesh(new T.RingGeometry(1.17,1.34,48),new T.MeshBasicMaterial({color:0xffdf66}))
+ target.rotation.x=-Math.PI/2;scene.add(target)
+ return lesson(plan,target,send,stopDriving)
+}
+
+function lesson(plan,target,send,stopDriving){
+ const stages=[
+  ['Ask a guide to follow','Tap Pip or Bolt, or press Q nearby.'],
+  ['Walk to the teal square','Use the stick or WASD. Drag to look.'],
+  ['Pick up the crate','Stand beside the striped crate. Tap Pick up or press E.'],
+  ['Set it down','Tap Drop or press E again.'],
+  ['Take the wheel','Find Comet on North Street. Tap Drive or press E.'],
+  ['Cross the finish stripe','Push forward or hold W. Follow North Street west.'],
+  ['Free play','Drive the loop or open the map to reset your steps.']
+ ]
+ const style=document.createElement('style')
+ style.textContent=`
+ #quayTip,#quayMap{font:14px system-ui;color:#f4faf9;background:#102b39f2;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 6px 18px #14233324;text-align:left}
+ #quayTip{position:fixed;z-index:9;top:74px;left:14px;padding:12px 16px;max-width:min(295px,76vw);cursor:pointer;display:grid;gap:4px}
+ #quayTip small,#quayMap small{color:#81efce;font-size:11px;letter-spacing:1.4px;font-weight:800}
+ #quayTip strong{font-size:17px}#quayTip span{color:#d0e1eb;font-size:13px}
+ #quayMap{width:min(430px,90vw);padding:18px;max-height:85vh;overflow:auto}
+ #quayMap::backdrop{background:#09253570}#quayMap h2{margin:5px 0 10px}
+ #quayMap canvas{display:block;position:static;z-index:auto;height:auto;width:100%;border-radius:9px}
+ #quayMap button{background:#8decce;color:#153543;border:none;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer}
+ #quayMap footer{display:flex;justify-content:space-between}
+ #quayMap li{padding:2px}#quayMap li.now{color:#8debd1;font-weight:bold}
+ body:has(#quayTip) :is(#robotRadio:not(.transmitting),#orders,#hailTaxi,#showJobs,#openTasks,#openMarket){display:none!important}
+ @media(max-width:580px){#quayTip{top:66px;left:10px;padding:8px 12px}}
+ `
+ const tip=document.createElement('button'),map=document.createElement('dialog')
+ tip.id='quayTip';map.id='quayMap'
+ tip.innerHTML='<small></small><strong></strong><span></span>'
+ map.innerHTML='<small>PORT SAFFRON &nbsp; / &nbsp; 88 × 80 M</small><h2>Little Quay</h2><canvas width="704" height="640"></canvas><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
+ document.head.append(style);document.body.append(tip,map)
+ let player=plan.spawn,point,stage=0,last='',cars=[]
+ const ctx=map.querySelector('canvas').getContext('2d')
+ function draw(){
+  ctx.setTransform(8,0,0,8,352,320)
+  const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
+  rect(0,0,88,80,'#9cbc89')
+  for(const s of [-1,1]){rect(0,15*s,80,7,'#526472');rect(36*s,0,8,30,'#526472')}
+  for(const [k,x,z,w,d] of plan.blocks)rect(x,z,w,d,k==='tree'?'#2d7a58':k==='step'?'#9b6936':'#fff1d4')
+  rect(...plan.pad,4,4,'#117e75')
+  rect(...plan.finish,2,7,'white')
+  ctx.font='bold 2.6px system-ui';ctx.textAlign='center';ctx.fillStyle='#132f39'
+  for(const [x,z,t] of [[0,-34,'NORTH STREET'],[25,0,'CARS'],[-5,-4,'CLIMB'],[10,7,'START'],[-10,-20,'FINISH']])ctx.fillText(t,x,z)
+  for(const v of cars)rect(v.pos[0],v.pos[1],2.6,1.9,'#163745')
+  for(const [q,c] of [[point,'#ffdb60'],[player,'#1780da']])if(q){
+   ctx.beginPath();ctx.arc(...q,1.65,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=.37;ctx.stroke()
+  }
+  map.querySelectorAll('li').forEach((li,i)=>{li.className=i===stage?'now':'';li.textContent=(i<stage?'✓ ':'')+stages[i][0]})
+ }
+ function show(){stopDriving();document.exitPointerLock?.();draw();map.showModal()}
+ tip.onclick=show
+ map.querySelector('button').onclick=()=>{send('courseReset');map.close()}
+ map.querySelector('button:last-child').onclick=()=>map.close()
+ document.addEventListener('keydown',e=>{
+  if(e.code!=='KeyO'||e.repeat||e.target.matches('input,textarea,select')||document.querySelector('dialog[open]:not(#quayMap)'))return
+  e.preventDefault();e.stopImmediatePropagation();map.open?map.close():show()
+ },true)
+ return {show,update(s,p){
+  stage=s.course??0;player=p.pos;cars=s.vehicles||[]
+  const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
+  point=[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]
+  target.visible=!!point
+  if(point)target.position.set(point[0],.046,point[1])
+  const d=point?Math.round(Math.hypot(point[0]-player[0],point[1]-player[1])):0
+  const key=stage+'-'+d
+  if(last!==key){
+   last=key
+   tip.children[0].textContent='LITTLE QUAY   /   '+(stage<6?(stage+1)+' OF 6':'DONE')+'   ·   MAP [O]'
+   tip.children[1].textContent=stages[stage][0]+(point?' · '+d+' m':'')
+   tip.children[2].textContent=stages[stage][1]
+  }
+  if(map.open)draw()
+ }}
+}

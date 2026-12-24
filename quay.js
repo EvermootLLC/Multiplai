@@ -1,0 +1,226 @@
+import * as T from './three.module.min.js'
+import {harborCourse} from './harbor-course.js'
+import {initial,tick,distance} from './sim.js'
+
+const $=id=>document.getElementById(id)
+const plan=await (await fetch('./layout.json')).json()
+const s=initial(),p=s.players[0]
+const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:true})
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,170)
+scene.background=new T.Color(0x9cd4e9)
+scene.fog=new T.Fog(0xa7d6e7,48,116)
+const sun=new T.DirectionalLight(0xffe3be,2.05)
+sun.position.set(-26,42,18)
+scene.add(new T.HemisphereLight(0xfff7e1,0xc0e4f5,1.85),sun)
+function resize(){
+ renderer.setPixelRatio(Math.min(1.55,devicePixelRatio))
+ renderer.setSize(innerWidth,innerHeight,false)
+ canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'
+ cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+}
+resize();addEventListener('resize',resize)
+const cube=new T.BoxGeometry(),materials=new Map()
+function box(parent,color,x,y,z,w,h,d){
+ if(!materials.has(color))materials.set(color,new T.MeshLambertMaterial({color}))
+ const o=new T.Mesh(cube,materials.get(color))
+ o.position.set(x,y,z);o.scale.set(w,h,d);parent.add(o)
+ return o
+}
+function batch(g){
+ const groups=new Map()
+ for(const o of g.children){
+  if(!groups.has(o.material))groups.set(o.material,[])
+  o.updateMatrix();groups.get(o.material).push(o.matrix)
+ }
+ g.clear()
+ for(const [m,matrices] of groups){
+  const mesh=new T.InstancedMesh(cube,m,matrices.length)
+  matrices.forEach((matrix,i)=>mesh.setMatrixAt(i,matrix))
+  g.add(mesh)
+ }
+}
+box(scene,0x3089ab,0,-1.14,0,200,.4,200)
+const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
+const keys=new Set()
+let sx=0,sy=0,brake=false,drag,stick
+function stop(){
+ keys.clear();sx=sy=0;stick=drag=null;brake=false
+ $('stick').firstElementChild.style.transform=''
+ input.action=''
+}
+const lesson=harborCourse(plan,scene,box,batch,()=>{
+ Object.assign(s,initial(),{players:[p]})
+ Object.assign(p,initial().players[0]);input.angle=0
+},stop)
+function group(){
+ const g=new T.Group();scene.add(g);return g
+}
+const ink=0x152d41,cream=0xffebc9
+function label(g,name,y){
+ const c=document.createElement('canvas');c.width=256;c.height=80
+ const ctx=c.getContext('2d')
+ ctx.fillStyle='#102b39';ctx.beginPath();ctx.roundRect(0,0,256,80,40);ctx.fill()
+ ctx.fillStyle='#8cecd1';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.fillText(name,128,57)
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
+ const tag=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true}))
+ tag.position.y=y;tag.scale.set(1.8,.56,1);g.add(tag)
+}
+function shadow(g,w,d){
+ const o=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x102532,opacity:.22,transparent:true,depthWrite:false}))
+ o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.position.y=.04;g.add(o)
+}
+const hero=group()
+box(hero,0x137f82,0,1,0,.65,.74,.42)
+box(hero,0xbf754c,0,1.62,0,.51,.52,.5)
+box(hero,0x573629,0,1.85,0,.57,.18,.56)
+box(hero,0xffb44a,0,1.97,0,.7,.21,.68)
+box(hero,0xffb44a,0,1.89,0,.94,.08,.96)
+box(hero,0x8f4a32,0,1,.26,.47,.6,.19)
+const limbs=[]
+for(const k of [-1,1]){
+ limbs.push(box(hero,ink,k*.17,.36,0,.25,.68,.31))
+ box(hero,0xe6976e,k*.41,.96,0,.17,.58,.24)
+ box(hero,ink,k*.105,1.65,-.26,.045,.06,.03)
+}
+shadow(hero,.52,.41)
+const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
+ const g=group()
+ box(g,color,0,.7,0,.68,.72,.5)
+ box(g,cream,0,1.4,0,1,.64,.71)
+ box(g,ink,0,1.4,-.36,.89,.47,.05)
+ for(const k of [-1,1]){
+  box(g,0x70ffff,k*.2,1.4,-.4,.13,.2,.05)
+  box(g,ink,k*.24,.25,0,.22,.46,.46)
+  box(g,color,k*.47,.82,0,.21,.49,.34)
+ }
+ label(g,i?'Bolt':'Pip',2.18);shadow(g,.61,.4)
+ return g
+})
+const crate=group()
+box(crate,0x9b512d,0,.44,0,.85,.84,.85)
+for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
+const cars=[0xe55b35,0x126895,0xfab934,0x41b090].map((color,i)=>{
+ const g=group()
+ box(g,color,0,.67,0,1.88,.69,3.72)
+ box(g,0x254459,0,1.26,.2,1.69,.6,2.31)
+ box(g,cream,0,1.6,.2,1.78,.12,2.4)
+ for(const k of [-1,1]){
+  box(g,cream,k*.62,.75,-1.88,.45,.21,.05)
+  box(g,0xb7212c,k*.64,.78,1.88,.49,.26,.07)
+  box(g,color,k*.85,1.26,.18,.052,.58,.11)
+  for(const j of [-1,1]){
+   box(g,ink,k*.88,.4,j*1.18,.32,.75,.76)
+   box(g,0xbec8ce,k*1.05,.4,j*1.18,.04,.39,.39)
+  }
+ }
+ box(g,ink,0,.43,1.88,1.92,.17,.11)
+ box(g,cream,0,.68,1.89,.5,.19,.06)
+ batch(g);shadow(g,1.31,2.41)
+ return g
+})
+function action(){
+ input.action=p.step===0&&p.car<0&&s.crate.holder<0?'guide':'use'
+ input.bot=-1
+}
+$('use').onclick=action
+$('inspect').onclick=()=>{$('stats').hidden=!$('stats').hidden}
+onkeydown=e=>{
+ if($('quayMap').open||e.repeat)return
+ if(e.code==='F2'){$('inspect').click();return}
+ if(e.code==='Space')e.preventDefault()
+ keys.add(e.code)
+ if(e.code==='KeyE')input.action='use'
+ if(e.code==='KeyQ'){input.action='guide';input.bot=-1}
+}
+onkeyup=e=>keys.delete(e.code)
+onblur=stop
+const pad=$('stick')
+function move(e){
+ if(e.pointerId!==stick)return
+ const rect=pad.getBoundingClientRect()
+ const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
+ const size=Math.max(38,Math.hypot(x,y))
+ sx=x/size;sy=-y/size
+ pad.firstElementChild.style.transform='translate('+sx*36+'px,'+(-sy*36)+'px)'
+}
+pad.onpointerdown=e=>{stick=e.pointerId;pad.setPointerCapture(stick);move(e)}
+pad.onpointermove=move
+pad.onlostpointercapture=e=>{if(stick===e.pointerId){stick=null;sx=sy=0;pad.firstElementChild.style.transform=''}}
+$('brake').onpointerdown=e=>{brake=true;e.target.setPointerCapture(e.pointerId)}
+$('brake').onlostpointercapture=()=>brake=false
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX}
+}
+canvas.onpointermove=e=>{
+ if(drag?.id!==e.pointerId)return
+ if(p.car<0)input.angle-=(e.clientX-drag.last)*.007
+ drag.last=e.clientX
+}
+canvas.onpointerup=e=>{
+ if(drag?.id!==e.pointerId)return
+ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9){
+  const ray=new T.Raycaster()
+  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
+  const hit=ray.intersectObjects(bots,true)[0]
+  if(hit){input.bot=bots.indexOf(hit.object.parent);input.action='guide'}
+ }
+ drag=null
+}
+const wire=new T.MeshBasicMaterial({wireframe:true,color:0x63e4d5})
+const night=new T.Color(0x081b29),sky=scene.background
+let prev=performance.now(),sample=prev,frames=0,angle=0
+function place(model,data){
+ model.position.set(data.x,0,data.z);model.rotation.y=-data.a
+}
+function frame(now){
+ const dt=Math.min(.1,(now-prev)/1000);prev=now
+ const paused=$('quayMap').open
+ const key=k=>Number(keys.has(k))
+ input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')))
+ input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')))
+ input.brake=brake||keys.has('Space')
+ if(!paused)for(let left=dt;left>0;left-=1/60)tick(s,plan,0,input,Math.min(left,1/60))
+ const car=s.cars[p.car],driving=!!car
+ if(car)input.angle=car.a
+ place(hero,p);hero.visible=!driving
+ limbs.forEach((leg,i)=>leg.rotation.x=(input.f||input.r)?Math.sin(now*.014+i*Math.PI)*.48:0)
+ bots.forEach((g,i)=>{const b=s.bots[i];place(g,b);g.rotation.y=-Math.atan2(p.x-b.x,b.z-p.z)})
+ cars.forEach((g,i)=>place(g,s.cars[i]))
+ crate.position.set(s.crate.x,s.crate.holder===0?2.15:0,s.crate.z)
+ const diff=input.angle-angle
+ angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*13))
+ const portrait=cam.aspect<.8
+ const back=driving?(portrait?11:9):(portrait?7.9:6.1),h=driving?6.2:(portrait?5.4:4.8)
+ cam.position.set(p.x-back*Math.sin(angle),h,p.z+back*Math.cos(angle))
+ cam.lookAt(p.x+Math.sin(angle)*2,.85,p.z-Math.cos(angle)*2)
+ lesson.update({course:p.step,vehicles:s.cars.map((c,i)=>({id:plan.cars[i],pos:[c.x,c.z],driver:c.driver<0?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ const touch=getComputedStyle($('touch')).display!=='none'
+ $('brake').hidden=!driving
+ const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
+ const near=s.cars.some(c=>distance(p,c)<3.4)
+ const label=driving?'Exit':s.crate.holder===0?'Drop':p.step===0?'Follow':near||p.step===4?'Drive':'Pick up'
+ $('use').disabled=driving?Math.abs(car.v)>=2:label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
+ text('use',label)
+ const goal=[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
+ $('arrow').hidden=!goal
+ if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
+ text('hud',driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(touch?'Stick to steer · Stop to exit':'WASD · Space brake · E exit'):
+  (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag to look':'WASD move · E interact · O map'))
+ const lines=$('wire').checked
+ scene.background=lines?night:sky
+ const original=renderer.renderBufferDirect
+ if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
+  original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
+ }
+ renderer.render(scene,cam)
+ renderer.renderBufferDirect=original
+ frames++
+ if(now-sample>500){
+  const m=renderer.info.render
+  $('stats').firstElementChild.textContent=Math.round(frames*1000/(now-sample))+' FPS · '+Math.round(m.triangles+m.lines/3).toLocaleString()+' tris'
+  frames=0;sample=now
+ }
+ requestAnimationFrame(frame)
+}
+$('notice').hidden=true
+requestAnimationFrame(frame)
