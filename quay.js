@@ -1,15 +1,15 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=convoy1'
-import {initial,distance} from './sim.js?v=convoy1'
-import {ground} from './chassis.js?v=convoy1'
-import {models} from './fleet.js?v=convoy1'
-import {session} from './session.js?v=convoy1'
-import {target,rows} from './commands.js?v=convoy1'
+import {harborCourse} from './harbor-course.js?v=amp1'
+import {initial,distance} from './sim.js?v=amp1'
+import {ground} from './chassis.js?v=amp1'
+import {models} from './fleet.js?v=amp1'
+import {session} from './session.js?v=amp1'
+import {target,rows} from './commands.js?v=amp1'
 
-import {figures,robotFall} from './figures.js?v=convoy1'
-import {controller} from './controller.js?v=convoy1'
-import {ledge,floorAt} from './traversal.js?v=convoy1'
-import {capacity,members} from './squad.js?v=convoy1'
+import {figures,robotFall} from './figures.js?v=amp1'
+import {controller} from './controller.js?v=amp1'
+import {ledge,floorAt} from './traversal.js?v=amp1'
+import {capacity,members} from './squad.js?v=amp1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -149,11 +149,35 @@ $('inspect').onclick=()=>{$('stats').hidden=!$('stats').hidden}
 const orders=$('orders'),field=$('ask').querySelector('input')
 let toastTimer
 function execute(line){
+ $('review').hidden=true
  orders.close()
  stop()
  link.send({type:'order',text:line})
 }
 function reply(result){
+ if(result?.question){
+  stop()
+  const review=$('review')
+  review.replaceChildren();review.hidden=false
+  const heading=document.createElement('strong')
+  heading.textContent=result.question;review.append(heading)
+  if(result.steps){
+   const ol=document.createElement('ol')
+   for(const step of result.steps){
+    const li=document.createElement('li');li.textContent=step;ol.append(li)
+   }
+   review.append(ol)
+  }
+  for(const [i,label] of result.options.entries()){
+   const button=document.createElement('button')
+   button.textContent=label
+   button.onclick=()=>execute(result.token?(i?'cancel plan':'confirm plan '+result.token):label)
+   review.append(button)
+  }
+  if(!orders.open)orders.showModal()
+  review.querySelector('button')?.focus()
+  return
+ }
  if(result==='map'){lesson.show();return}
  if(['wire','solid','stats','hide'].includes(result)){
   if(result!=='solid')$('stats').hidden=result==='hide'
@@ -190,8 +214,9 @@ function examples(){
  if(!previous)list.textContent='Try “car”, “crate” or “follow”.'
  list.scrollTop=0
 }
-$('commands').onclick=()=>{stop();field.value='';$('search').value='';examples();orders.showModal()}
+$('commands').onclick=()=>{stop();$('review').hidden=true;field.value='';$('search').value='';examples();orders.showModal()}
 $('dismiss').onclick=()=>orders.close()
+field.oninput=()=>{$('review').hidden=true}
 $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{

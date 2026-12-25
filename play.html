@@ -21,7 +21,8 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 <dialog id="orders" aria-label="Guide commands">
  <header><strong>Pip &amp; Bolt · AMP</strong><button id="dismiss" aria-label="Close commands">×</button></header>
  <form id="ask"><input maxlength="180" autocomplete="off" aria-label="Command" placeholder="Pip, follow me"><button>Send</button></form>
- <p>Type one command or tap an example to run it. Start with Pip or Bolt to choose a guide.</p>
+ <section id="review" hidden aria-live="polite"></section>
+ <p>Try “Squad follow me, then Pip drive the second car, then find the van”. Review up to four steps before running them.</p>
  <input id="search" type="search" aria-label="Search commands" placeholder="Find a phrase or task">
  <section id="examples"></section>
 </dialog>
@@ -39,6 +40,9 @@ body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #orders button{padding:8px 11px;color:#8cecd1}
 #orders input{box-sizing:border-box;min-width:0;width:100%;padding:10px;font:16px system-ui;background:#061c26;border:1px solid #51737f;border-radius:9px;color:white}
 #ask button{background:#8cecd1;color:#123544}
+#review{border-left:3px solid #8cecd1;background:#153c4a;padding:10px;overflow:auto;max-height:42dvh;flex-shrink:0}
+#review button{margin:6px 5px 0 0}
+#review ol{padding-left:22px;margin:6px 0;font-size:14px}
 #orders p{margin:0;color:#c4d9e0;font-size:13px}
 #examples{overflow:auto;overscroll-behavior:contain;min-height:68px}
 #examples h3{color:#8cecd1;letter-spacing:.05em;font-size:13px}
@@ -74,7 +78,7 @@ body.captured::after{content:"";position:fixed;top:50%;left:50%;transform:transl
 }
 </style>
 <script type="module">
-import('./quay.js?v=convoy1').catch(error=>{
+import('./quay.js?v=amp1').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })

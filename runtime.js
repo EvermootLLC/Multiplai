@@ -1,12 +1,14 @@
-import {initial,player,advance,release} from './sim.js?v=convoy1'
-import {order,target} from './commands.js?v=convoy1'
-import {populate} from './traffic.js?v=convoy1'
-import {walkers,pose} from './people.js?v=convoy1'
+import {initial,player,advance,release} from './sim.js?v=amp1'
+import {planner} from './amp-plan.js?v=amp1'
+import {target} from './commands.js?v=amp1'
+import {populate} from './traffic.js?v=amp1'
+import {walkers,pose} from './people.js?v=amp1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
+ const orders=planner(s,plan)
  if(!saved)s.players=[]
  else {
   s.people??=walkers();populate(s)
@@ -18,7 +20,7 @@ export function runtime(plan,send,saved=null){
   inputs[i]=neutral();pending[i]=[];age[i]=0
  }
  function disconnect(i){
-  release(s,i,plan);inputs[i]=null;pending[i]=null
+  orders.cancel(i);release(s,i,plan);inputs[i]=null;pending[i]=null
  }
  function receive(i,m){
   const a=inputs[i]
@@ -37,8 +39,11 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
-   if(m?.text!=null)send(i,{reply:order(m.text,s,plan,a,i)})
-   else if(m){
+   if(!m||m.text!=null){
+    const reply=m?orders.submit(i,m.text,a):orders.next(i,a)
+    if(reply)send(i,{reply})
+   }else{
+    orders.cancel(i)
     if(m.action==='reset'&&local){
      Object.assign(s,initial());Object.assign(a,neutral());pending[i]=[]
     }else Object.assign(a,m)

@@ -1,8 +1,9 @@
-import {distance} from './sim.js?v=convoy1'
+import {address,resolve,words} from './amp-language.js?v=amp1'
+import {distance} from './sim.js?v=amp1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=convoy1'
-import {forget} from './navigation.js?v=convoy1'
-import {members,unassign,enlist,capacity} from './squad.js?v=convoy1'
+import {requestCar} from './guides.js?v=amp1'
+import {forget} from './navigation.js?v=amp1'
+import {members,unassign,enlist,capacity} from './squad.js?v=amp1'
 export const groups=[
  ['Squad',[
   ['squad','Form a squad','Call both available guides and up to three walkers within 32 m. They board automatically when you stop.','Squad, follow me|Everyone follow me|Form a squad|Assemble the squad|All of you follow me|Gather my squad'],
@@ -73,12 +74,15 @@ const fallback=new Map()
 for(const [key,entry] of Object.entries(amp))for(const alias of entry.aliases)fallback.set(alias,key)
 export function parse(text){
  if(typeof text!=='string'||text.length>180)return null
- const q=normalize(text)
- if(/^(pip and bolt|bolt and pip) (please )?follow me$/.test(q))return {id:'pair',bot:-1}
- const prefix=q.match(/^(?:(?:hey|hello|hi) )?(pip|bolt)\b */)
- const line=q.slice(prefix?.[0].length||0).replace(/^(?:please )?(?:(?:can|would|will|could) you )?(?:please )?/,'').replace(/ please$/,'')
- const id=index.get(line)||fallback.get(line)||(!line&&prefix?'hello':null)
- return id?{id,bot:prefix?Number(prefix[1]==='bolt'):-1}:null
+ const q=words(text)
+ if(/^(pip and bolt|bolt and pip) (please )?(follow me|come with me)$/.test(q))return {id:'pair',bot:-1}
+ if(q==='pip and bolt follow me with the walkers')return {id:'squad',bot:-1}
+ const {bot,line}=address(text)
+ if(/^(?:come get me|pick me up|come pick me up) in a (?:truck|van)$/.test(line))return {id:'pickupRide',bot}
+ const id=index.get(line==='call in ambulance'?'call an ambulance':line)
+  ||resolve(line,fallback,id=>rows.some(r=>r.id===id)||Object.hasOwn(amp,id))
+  ||(!line&&bot>=0?'hello':null)
+ return id?{id,bot}:null
 }
 export function target(s,plan,p,id){
  const spots={pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
@@ -93,19 +97,28 @@ export function target(s,plan,p,id){
 function nearestCar(s,p){
  return s.cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
 }
-export function order(text,s,plan,input,i=0){
+export function order(text,s,plan,input,i=0,outcome={}){
+ const refuse=message=>{outcome.blocked=true;return message}
  const cmd=parse(text)
- if(!cmd)return 'Try one example at a time. No action taken.'
+ if(!cmd)return refuse('Try one example at a time. No action taken.')
  const {id,bot}=cmd,p=s.players[i],car=s.cars[p.car],held=s.crate.holder===i
  const n=bot>=0?bot:p.guide>=0?p.guide:Number(distance(p,s.bots[1])<distance(p,s.bots[0]))
- if((p.air||p.traverse)&&['drive','pickup','drop','fetchCar','pickupRide'].includes(id))return 'Land first.'
- if(p.fall)return 'Wait until you’re back on your feet.'
+ if((p.air||p.traverse)&&['drive','pickup','drop','fetchCar','pickupRide','follow','board'].includes(id))return refuse('Land first.')
+ if(p.fall)return refuse('Wait until you’re back on your feet.')
  const b=s.bots[n],name=n?'Bolt':'Pip',d=distance(b,p)
- if(b.fall&&['follow','wait','come','home','patrol','fetchCar','pickupRide'].includes(id))return name+' is getting back up.'
- if(['fetchCar','pickupRide','carStatus','cancelCar'].includes(id))return requestCar(s,p,i,n,id,plan)
- if(p.ride>=0&&['drive','brake','exit','pickup','follow'].includes(id))return 'You’re a passenger. Use “Cancel my ride” to get out.'
- if(['follow','wait','come','home','patrol'].includes(id)&&(b.job||b.owner!=null&&b.owner!==i))return name+' is busy.'
- if(id==='car'&&!nearestCar(s,p))return 'No free cars.'
+ if(b.fall&&['follow','wait','come','home','patrol','fetchCar','pickupRide'].includes(id))return refuse(name+' is getting back up.')
+ if(['fetchCar','pickupRide','carStatus','cancelCar'].includes(id)){
+  const model=address(text).line.match(/ in a (truck|van)$/)?.[1]
+  const active=()=>s.bots.find(o=>o.owner===i&&o.job)
+  const before=active()
+  const message=requestCar(s,p,i,n,id,plan,model)
+  if(id==='cancelCar'||id==='carStatus')outcome.blocked=!before
+  else outcome.blocked=!!before||!active()
+  return message
+ }
+ if(p.ride>=0&&['drive','brake','exit','pickup','follow'].includes(id))return refuse('You’re a passenger. Use “Cancel my ride” to get out.')
+ if(['follow','wait','come','home','patrol'].includes(id)&&(b.job||b.owner!=null&&b.owner!==i))return refuse(name+' is busy.')
+ if(id==='car'&&!nearestCar(s,p))return refuse('No free cars.')
  const point=target(s,plan,p,id)
  if(point){
   p.marker=id
@@ -113,13 +126,13 @@ export function order(text,s,plan,input,i=0){
  }
  switch(id){
   case 'escort':
-   if(car||p.ride>=0)return 'Choose the convoy driver before boarding.'
-   if(b.leader!==i)return 'Ask '+name+' to follow you first.'
+   if(car||p.ride>=0)return refuse('Choose the convoy driver before boarding.')
+   if(b.leader!==i)return refuse('Ask '+name+' to follow you first.')
    p.convoyDriver=n
    return name+' will drive the second car if you need more seats.'
   case 'convoy':{
    const j=p.convoy
-   if(!j)return p.noConvoy?'No suitable second vehicle or guide available.':'Drive a car with fewer seats than your squad to start a convoy.'
+   if(!j)return refuse(p.noConvoy?'No suitable second vehicle or guide available.':'Drive a car with fewer seats than your squad to start a convoy.')
    const other=s.cars[j.car]
    return (j.bot?'Bolt':'Pip')+' · '+other.model+' · '+j.phase+' · '+members(s,i).filter(o=>o.ride===j.car).length+' aboard · '+Math.round(distance(p,other))+' m'
   }
@@ -129,11 +142,11 @@ export function order(text,s,plan,input,i=0){
    return (names.join(', ')||'Squad empty')+(vehicle?' · '+team.filter(o=>o.ride>=0).length+' aboard · '+(capacity(vehicle.model)-(car?1:2))+' lead car seats':'')
   }
   case 'board':
-   if(car||p.ride>=0)return 'Stop and wait for your squad to board available seats.'
-   if(p.air||p.traverse||held||!nearestCar(s,p)||distance(p,nearestCar(s,p))>=3.4)return 'Stand next to a free car with empty hands.'
+   if(car||p.ride>=0)return refuse('Stop and wait for your squad to board available seats.')
+   if(p.air||p.traverse||held||!nearestCar(s,p)||distance(p,nearestCar(s,p))>=3.4)return refuse('Stand next to a free car with empty hands.')
    input.action='enter';return 'Boarding together. Wait for the squad before driving.'
   case 'squad':case 'pair':case 'walkers':case 'dismiss':{
-   if(car||p.ride>=0)return 'Exit the vehicle first.'
+   if(car||p.ride>=0)return refuse('Exit the vehicle first.')
    if(id==='dismiss'){
     for(const o of members(s,i))unassign(s,o)
     return 'Squad dismissed.'
@@ -147,28 +160,29 @@ export function order(text,s,plan,input,i=0){
     for(const o of free.slice(0,Math.max(0,3-s.people.filter(o=>o.leader===i).length)))enlist(o,i)
    }
    const count=members(s,i).length
+   outcome.blocked=!count
    return count?'Squad following · '+count+' members. Stop to let them board.':'No available recruits within 32 m.'
   }
   case 'invite':{
-   if(car||p.ride>=0)return 'Exit the vehicle first.'
-   if(s.people.filter(o=>o.leader===i).length>=3)return 'Three pedestrians are already following you.'
+   if(car||p.ride>=0)return refuse('Exit the vehicle first.')
+   if(s.people.filter(o=>o.leader===i).length>=3)return refuse('Three pedestrians are already following you.')
    const walker=s.people.filter(o=>o.leader==null&&!o.fall&&distance(o,p)<=12).sort((a,b)=>distance(a,p)-distance(b,p))[0]
-   if(!walker)return 'Move within 12 m of an available pedestrian.'
+   if(!walker)return refuse('Move within 12 m of an available pedestrian.')
    enlist(walker,i)
    return 'A pedestrian is following you.'
   }
   case 'dismissWalker':{
-   if(car||p.ride>=0)return 'Exit the vehicle first.'
+   if(car||p.ride>=0)return refuse('Exit the vehicle first.')
    const walker=s.people.find(o=>o.leader===i)
-   if(!walker)return 'No pedestrian is following you.'
+   if(!walker)return refuse('No pedestrian is following you.')
    walker.leader=null;forget(walker)
    return 'The pedestrian is heading back to their route.'
   }
   case 'follow':
-   if(car||d>=8)return 'Get within 8 m of '+name+' on foot first.'
+   if(car||d>=8)return refuse('Get within 8 m of '+name+' on foot first.')
    input.bot=n;input.action='guide';return name+' will follow you.'
   case 'wait':case 'come':case 'home':case 'patrol':
-   if(b.ride>=0||b.leader===i&&(car||p.ride>=0))return 'Exit the vehicle first.'
+   if(b.ride>=0||b.leader===i&&(car||p.ride>=0))return refuse('Exit the vehicle first.')
    if(b.leader===i)unassign(s,b)
    forget(b);b.owner=id==='wait'?null:i;b.patrol=id==='patrol';b.index=0
    if(p.guide===n)p.guide=-1
@@ -182,22 +196,22 @@ export function order(text,s,plan,input,i=0){
   case 'next':return ['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
   case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'
   case 'pickup':
-   if(held)return 'Already carrying the crate.'
-   if(car||s.crate.holder!==-1||distance(p,s.crate)>=2.2||p.step===4)return 'On foot, stand beside the crate before the driving step.'
+   if(held)return refuse('Already carrying the crate.')
+   if(car||s.crate.holder!==-1||distance(p,s.crate)>=2.2||p.step===4)return refuse('On foot, stand beside the crate before the driving step.')
    input.action='use';return 'Picking up the crate.'
   case 'drop':
-   if(!held)return 'You aren’t holding the crate.'
+   if(!held)return refuse('You aren’t holding the crate.')
    input.action='use';return 'Putting the crate down.'
   case 'drive':
    if(!held&&s.cars.some(c=>c.board===i&&distance(p,c)<3.5)){input.action='use';return 'Boarding the ride.'}
-   if(car||held||!nearestCar(s,p)||distance(p,nearestCar(s,p))>=3.4)return 'Stand beside a parked car with empty hands.'
+   if(car||held||!nearestCar(s,p)||distance(p,nearestCar(s,p))>=3.4)return refuse('Stand beside a parked car with empty hands.')
    input.action='enter';return 'Taking the wheel.'
   case 'brake':
-   if(!car)return 'You’re on foot.'
+   if(!car)return refuse('You’re on foot.')
    car.stopping=true;return 'Braking.'
   case 'exit':
-   if(car?.settled)return 'Use Right car or E before exiting.'
-   if(!car||car.q||car.spin||Math.abs(car.v)>=2)return 'Stop the vehicle before exiting.'
+   if(car?.settled)return refuse('Use Right car or E before exiting.')
+   if(!car||car.q||car.spin||Math.abs(car.v)>=2)return refuse('Stop the vehicle before exiting.')
    input.action='use';return 'Trying to exit on a clear side.'
   case 'delivery':return 'That needs the full city. Try “Get me a car” or “Pick me up”.'
   case 'rescue':return 'Emergency dispatch is available only in the full game.'

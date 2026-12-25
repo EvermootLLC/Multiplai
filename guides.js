@@ -1,6 +1,6 @@
-import {drive} from './physics.js?v=convoy1'
-import {navigate,rest,forget} from './navigation.js?v=convoy1'
-import {unassign,members,capacity} from './squad.js?v=convoy1'
+import {drive} from './physics.js?v=amp1'
+import {navigate,rest,forget} from './navigation.js?v=amp1'
+import {unassign,members,capacity} from './squad.js?v=amp1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -25,7 +25,7 @@ function finish(s,plan,b,message){
  if(p)p.notice=message
  b.job=null;b.owner=null
 }
-export function requestCar(s,p,i,n,id,plan){
+export function requestCar(s,p,i,n,id,plan,model){
  const b=s.bots[n],working=s.bots.find(q=>q.job&&q.owner===i)
  if(id==='carStatus'||id==='cancelCar'||working){
   if(!working)return 'No active request.'
@@ -37,15 +37,16 @@ export function requestCar(s,p,i,n,id,plan){
  if(s.crate.holder===i)return 'Put down the crate first.'
  if(p.car>=0)return 'Exit the car first.'
  if(b.owner!=null&&b.owner!==i)return 'That guide is helping someone else.'
- const c=s.cars.filter(c=>c.driver===-1&&c.reserved==null&&!c.q).sort((a,b)=>near(a,p)-near(b,p))[0]
- if(!c)return 'All cars are in use.'
+ const matches=c=>!model||(model==='truck'?['Rivet','Anvil'].includes(c.model):c.model==='Parcel')
+ const c=s.cars.filter(c=>matches(c)&&c.driver===-1&&c.reserved==null&&!c.q).sort((a,b)=>near(a,p)-near(b,p))[0]
+ if(!c)return model?'No free '+model+' is available.':'All cars are in use.'
  if(b.leader===i)unassign(s,b)
  forget(b);b.owner=i;b.goal=null;b.patrol=false
  c.reserved=n
  b.job={car:s.cars.indexOf(c),elapsed:0,driving:false,ride:id==='pickupRide',bay:{x:c.x,z:c.z}}
  return (n?'Bolt':'Pip')+' is collecting '+c.model+'.'
 }
-import {route} from './road.js?v=convoy1'
+import {route} from './road.js?v=amp1'
 export function guideStep(s,plan,b,n,dt){
  const j=b.job
  if(j){
