@@ -1,13 +1,13 @@
-import {address,resolve,words} from './amp-language.js?v=goals1'
-import {distance} from './sim.js?v=goals1'
+import {address,resolve,words} from './amp-language.js?v=crew1'
+import {distance} from './sim.js?v=crew1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=goals1'
-import {forget} from './navigation.js?v=goals1'
-import {members,unassign,enlist,capacity} from './squad.js?v=goals1'
-import {goals,projectOrder} from './workshop.js?v=goals1'
+import {requestCar} from './guides.js?v=crew1'
+import {forget} from './navigation.js?v=crew1'
+import {members,unassign,enlist,capacity} from './squad.js?v=crew1'
+import {goals,projectOrder} from './workshop.js?v=crew1'
 export const groups=[
  ['Workshop',[
-  ['buildHouse','Build a house','Assign available guides to gather, craft and build at the plot west of spawn.','Build a house|Build house|Build me a home|Build me a house|Construct a home|I need a house|Build a small house|Put up a house|Build a home|Construct a house|Make me a house|Build us a house|Build a cottage|Build the house'],
+  ['buildHouse','Build a house','Recruit guides and up to three pedestrians to gather, craft and build at the plot west of spawn.','Build a house|Build house|Build me a home|Build me a house|Construct a home|I need a house|Build a small house|Put up a house|Build a home|Construct a house|Make me a house|Build us a house|Build a cottage|Build the house|Recruit workers and build a house|Get a crew to build a house|Have the squad build a house|Recruit a crew and build a house'],
   ['houseNeeds','Plan a house','Check missing ingredients and tools before assigning work.','What do we need to build a house|Plan a house|What do we need for the house|What is missing for the house'],
   ['projectStatus','Check progress','Inspect the current goal.','Project status|How is construction going|What are you building|Goal status'],
   ['houseSite','Locate the plot','Marks the front of the house plot.','Find the house|Mark the building site|Show me the house'],
@@ -177,8 +177,8 @@ export function order(text,s,plan,input,i=0,outcome={}){
     enlist(o,i);Object.assign(o,{owner:i,goal:null,patrol:false});p.guide=j
    })
    if(id!=='pair'){
-    const free=s.people.filter(o=>o.leader==null&&!o.fall&&distance(p,o)<=32).sort((a,b)=>distance(a,p)-distance(b,p))
-    for(const o of free.slice(0,Math.max(0,3-s.people.filter(o=>o.leader===i).length)))enlist(o,i)
+    const free=s.people.filter(o=>!o.building&&o.leader==null&&!o.fall&&distance(p,o)<=32).sort((a,b)=>distance(a,p)-distance(b,p))
+    for(const o of free.slice(0,Math.max(0,3-s.people.filter(o=>o.leader===i||o.building&&o.owner===i&&o.returnToTeam).length)))enlist(o,i)
    }
    const count=members(s,i).length
    outcome.blocked=!count
@@ -186,8 +186,8 @@ export function order(text,s,plan,input,i=0,outcome={}){
   }
   case 'invite':{
    if(car||p.ride>=0)return refuse('Exit the vehicle first.')
-   if(s.people.filter(o=>o.leader===i).length>=3)return refuse('Three pedestrians are already following you.')
-   const walker=s.people.filter(o=>o.leader==null&&!o.fall&&distance(o,p)<=12).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+   if(s.people.filter(o=>o.leader===i||o.building&&o.owner===i&&o.returnToTeam).length>=3)return refuse('Three pedestrians are already following you.')
+   const walker=s.people.filter(o=>!o.building&&o.leader==null&&!o.fall&&distance(o,p)<=12).sort((a,b)=>distance(a,p)-distance(b,p))[0]
    if(!walker)return refuse('Move within 12 m of an available pedestrian.')
    enlist(walker,i)
    return 'A pedestrian is following you.'

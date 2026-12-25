@@ -1,4 +1,5 @@
-import {navigate,rest,forget} from './navigation.js?v=goals1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=crew1'
+import {navigate,rest,forget} from './navigation.js?v=crew1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.
 export const sites={wood:[5,5],stone:[-5,5],scrap:[10,5],bench:[1,5],lot:[0,.8]}
@@ -61,13 +62,18 @@ function occupied(s){
  })
 }
 function releaseCrew(s){
- for(const b of s.bots)if(b.building){
+ endMove(s)
+ for(const b of [...s.bots,...s.people])if(b.building){
   const p=s.players[b.owner]
-  if(b.returnToTeam&&p&&p.car<0&&p.ride<0){b.leader=b.owner;p.guide=s.bots.indexOf(b)}
+  if(b.returnToTeam&&p&&p.car<0&&p.ride<0){
+   b.leader=b.owner
+   if(b.id==null)p.guide=s.bots.indexOf(b)
+  }
   else b.owner=null
-  delete b.building;delete b.returnToTeam;forget(b)
+  if(b.id!=null)delete b.owner
+  delete b.atWork;delete b.building;delete b.returnToTeam;forget(b)
  }
- s.work.claims=[]
+ s.work.claims=[];s.work.reason=''
 }
 export function leaveProject(s,i){
  if(s.work?.owner!==i)return
@@ -101,14 +107,21 @@ export function projectOrder(s,i,id,bot,outcome){
  const crew=s.bots.filter(b=>!b.job&&!b.fall&&!(b.ride>=0)&&(b.owner==null||b.owner===i))
  if(!crew.length||bot>=0&&!crew.includes(s.bots[bot]))return refuse('Guide unavailable. Finish the current ride or assignment first.')
  if(bot>=0)crew.sort((a,b)=>Number(b===s.bots[bot])-Number(a===s.bots[bot]))
+ // Existing followers get first refusal. Do not recruit another player's
+ // workers, passengers or pedestrians recovering from a collision.
+ const distance=b=>Math.hypot(b.x-sites.bench[0],b.z-sites.bench[1])
+ const people=s.people.filter(b=>!b.building&&!b.fall&&!(b.ride>=0)&&
+  (b.leader===i||b.leader==null&&distance(b)<32))
+ people.sort((a,b)=>Number(b.leader===i)-Number(a.leader===i)||distance(a)-distance(b))
+ crew.push(...people.slice(0,Math.min(3,steps.length)))
  for(const b of crew){
   b.returnToTeam=b.leader===i
-  if(s.players[i].guide===s.bots.indexOf(b))s.players[i].guide=-1
+  if(b.id==null&&s.players[i].guide===s.bots.indexOf(b))s.players[i].guide=-1
   Object.assign(b,{building:true,owner:i,leader:null,patrol:false,goal:null});forget(b)
  }
- Object.assign(w,{owner:i,goal,quantity,state:'working',reason:'',claims:[],crew:crew.map(b=>s.bots.indexOf(b)),remaining:steps.length,total:resuming?w.total:steps.length,last:resuming?w.last:null})
+ Object.assign(w,{owner:i,goal,quantity,state:'working',reason:'',claims:[],crew:crew.map(b=>b.id==null?s.bots.indexOf(b):b.id+2),done:{},lead:s.bots.indexOf(crew[0]),remaining:steps.length,total:resuming?w.total:steps.length,last:resuming?w.last:null})
  if(goal==='house')s.players[i].marker='houseSite'
- return 'Goal · '+goal+' · '+steps.length+' jobs · '+w.crew.map(n=>n?'Bolt':'Pip').join(' + ')
+ return 'Goal · '+goal+' · '+steps.length+' jobs · '+w.crew.map(workerName).join(' + ')
 }
 export function summary(w){
  if(!w?.goal)return 'No project. Try “Build a house”.'
@@ -122,8 +135,9 @@ function assign(s,w,n){
   if(r.tool)change(free,r.tool,-1)
  }
  const tasks=requirements(future,w.goal,w.quantity)
- const b=s.bots[n]
- const available=[...new Set(tasks)].filter(k=>ready(free,recipes[k]))
+ const b=worker(s,n)
+ const slots=site=>w.claims.filter(t=>recipes[t.key].site===site)
+ const available=[...new Set(tasks)].filter(k=>ready(free,recipes[k])&&slots(recipes[k].site).length<2)
  const cost=k=>{
   const [x,z]=sites[recipes[k].site]
   return Math.hypot(b.x-x,b.z-z)+tasks.indexOf(k)*.42
@@ -132,15 +146,23 @@ function assign(s,w,n){
  if(!key)return
  const [x,z]=sites[recipes[key].site]
  const offset=recipes[key].site==='lot'?1.46:.69
- const job={key,n,x:x+(n?offset:-offset),z,progress:0,travel:0}
+ const other=slots(recipes[key].site)[0]
+ const side=other?(other.x>x?-1:1):b.x>x?1:-1
+ const job={key,n,x:x+side*offset,z,progress:0,travel:0}
  w.claims.push(job);forget(b);return job
 }
 export function workStep(s,plan,dt){
  const w=s.work
  if(w?.state!=='working')return
  w.reason=''
- for(const n of w.crew){
-  const b=s.bots[n]
+ const moving=accessStep(s,plan,dt,sites)
+ w.done??={}
+ // First offer ready work to the least-loaded crew member.
+ const queue=[...w.crew].sort((a,b)=>(w.done[a]||0)-(w.done[b]||0))
+ for(const n of queue){
+  const b=worker(s,n)
+  b.atWork=false
+  if(moving===n||b.ride>=0)continue
   let j=w.claims.find(t=>t.n===n)
   if(b.fall){
    if(j)w.claims.splice(w.claims.indexOf(j),1)
@@ -149,20 +171,29 @@ export function workStep(s,plan,dt){
   j??=assign(s,w,n)
   if(!j){rest(s,plan,b,dt);continue}
   const r=recipes[j.key]
+  if(reportBlock(s,j,r.site)){
+   j.travel=0
+   // Stand back from the obstruction while waiting for an answer.
+   if(w.issue&&w.issue.n!==n&&Math.hypot(b.x-w.issue.cx,b.z-w.issue.cz)<3){
+    navigate(s,plan,b,{x:w.issue.cx+(b.x>w.issue.cx?3.6:-3.6),z:w.issue.cz},4,dt)
+   }else rest(s,plan,b,dt)
+   continue
+  }
   if(Math.hypot(j.x-b.x,j.z-b.z)>.45||b.air||b.traverse||Math.abs(b.y||0)>.1){
    navigate(s,plan,b,j,5.6,dt)
    if((j.travel+=dt)>18){
-    w.state='paused';w.reason='Access blocked at '+r.site+'. Clear it and resume.';releaseCrew(s);return
+    w.state='paused';releaseCrew(s);w.reason='Access blocked at '+r.site+'. Clear it and resume.';return
    }
    continue
   }
   rest(s,plan,b,dt);b.a=0
   if(j.key==='foundation'&&occupied(s)){w.reason='Clear the building plot';continue}
-  j.progress+=dt
+  b.atWork=true;j.progress+=dt
   if(j.progress<r.seconds)continue
   if(ready(w.stock,r)){
    spend(w.stock,r);change(w.stock,j.key,r.yieldCount)
-   w.last=r.label
+   w.done[n]=(w.done[n]||0)+1
+   w.last=workerName(n)+' · '+r.label
    w.remaining=requirements(w.stock,w.goal,w.quantity).length
    if(r.site==='lot')syncLot(plan,w.stock)
   }

@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=goals1'
-import {bones,anchor,spine} from './people.js?v=goals1'
+import {ground} from './chassis.js?v=crew1'
+import {bones,anchor,spine} from './people.js?v=crew1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -47,7 +47,10 @@ export function figures(scene){
   box(at(0,.33,0),rotation,shirt,.65,.71,.42)
   box(at(0,spine,0),rotation,face,.51,.52,.5)
   box(at(0,1.15,.02),rotation,id%3===2?0x412e26:0x573629,.55,.16,.54)
-  if(!id){
+  if(p.building){
+   box(at(0,1.26,0),rotation,0xffcd43,.63,.21,.61)
+   box(at(0,1.19,-.05),rotation,0xffcd43,.74,.07,.79)
+  }else if(!id){
    box(at(0,1.27,0),rotation,0xffb44a,.7,.21,.68)
    box(at(0,1.19,0),rotation,0xffb44a,.94,.08,.96)
    box(at(0,.33,.26),rotation,0x8f4a32,.47,.6,.19)
@@ -75,7 +78,7 @@ export function figures(scene){
   bones.forEach(([width,h,l,m],i)=>{
    const arm=i%2===1,diam=arm?.175:.24
    const from=at(width,h,0),swing=stride*Math.sign(width)*(arm?-1:1)
-   const bend=swing*(arm?1:track.forward)
+   const bend=arm&&p.atWork?1+.55*Math.sin(time*.011+width*4):swing*(arm?1:track.forward)
    const climb=p.traverse
    let reach
    if(arm&&climb&&climb.t<.77){

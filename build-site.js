@@ -1,4 +1,5 @@
-import {sites,house,recipes,stage,syncLot,requirements} from './workshop.js?v=goals1'
+import {workerName} from './work-access.js?v=crew1'
+import {sites,house,recipes,stage,syncLot,requirements} from './workshop.js?v=crew1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -53,7 +54,7 @@ export function buildSite(plan,group,box,batch){
  for(const g of layers){batch(g);g.visible=false}
  const card=document.getElementById('project')
  let previous='',lastLevel=-1
- return work=>{
+ return (work,local,answer)=>{
   const level=stage(work?.stock)
   if(level!==lastLevel){
    syncLot(plan,work?.stock);lastLevel=level
@@ -64,14 +65,30 @@ export function buildSite(plan,group,box,batch){
   plot.visible=work?.goal==='house'&&!level&&work.state!=='cancelled'
   card.hidden=!work?.goal
   if(card.hidden){previous='';return}
-  const key=[work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
+  const t=work.issue
+  const key=[t?.token,t?.phase,work.owner,local,work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
   if(previous===key)return
   previous=key
   const done=work.total-work.remaining
   card.querySelector('summary').textContent=work.goal.toUpperCase()+' · '+work.state+' · '+done+'/'+work.total
   const meter=card.querySelector('progress')
   meter.max=work.total;meter.value=done
-  const text=work.claims.map(j=>(j.n?'Bolt':'Pip')+' · '+recipes[j.key].label)
+  const access=card.querySelector('#access')
+  access.hidden=!t
+  if(t){
+   const who=workerName(t.n),site=t.site==='bench'?'workbench':t.site
+   const ask=t.phase==='ask'&&local===work.owner
+   access.querySelector('section').hidden=!ask
+   access.querySelector('span').textContent=who+' · '+(ask?
+    'May I move the '+t.model+' blocking the '+site+'?':
+    t.phase==='ask'?'Waiting for the project owner':
+    t.phase==='manual'?'Please clear the '+t.model+' from the '+site+'. Work resumes automatically.':
+    (t.phase==='moving'?'Parking ':'Approaching ')+t.model)
+   for(const allow of [true,false])access.querySelector(allow?'#allowMove':'#manualMove').onclick=()=>answer(t.token,allow)
+   if(ask){card.open=true;card.scrollTop=0}
+  }
+  const text=work.claims.map(j=>workerName(j.n)+' · '+recipes[j.key].label)
+  if(active)text.unshift(workerName(work.lead??work.crew[0])+' leads · '+work.crew.length+' workers')
   if(work.reason)text.unshift(work.reason)
   if(work.last)text.push('Finished · '+work.last)
   const stock=Object.entries(work.stock).filter(([,n])=>n).map(([id,n])=>n+' '+id)

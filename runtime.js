@@ -1,9 +1,10 @@
-import {initial,player,advance,release} from './sim.js?v=goals1'
-import {planner} from './amp-plan.js?v=goals1'
-import {target} from './commands.js?v=goals1'
-import {populate} from './traffic.js?v=goals1'
-import {walkers,pose} from './people.js?v=goals1'
-import {syncLot} from './workshop.js?v=goals1'
+import {initial,player,advance,release} from './sim.js?v=crew1'
+import {planner} from './amp-plan.js?v=crew1'
+import {target} from './commands.js?v=crew1'
+import {populate} from './traffic.js?v=crew1'
+import {walkers,pose} from './people.js?v=crew1'
+import {syncLot} from './workshop.js?v=crew1'
+import {answerAccess} from './work-access.js?v=crew1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -33,6 +34,7 @@ export function runtime(plan,send,saved=null){
    a.hold=m.hold===true;a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
    age[i]=0
   }else if(pending[i].length<6){
+   if(m.type==='workAccess'&&Number.isSafeInteger(m.token)&&typeof m.allow==='boolean')pending[i].push({access:{token:m.token,allow:m.allow}})
    if(m.type==='order'&&typeof m.text==='string'&&m.text.length<=180)pending[i].push({text:m.text})
    if(m.type==='action'&&['use','enter','guide','reset','jump','letGo'].includes(m.action))pending[i].push({action:m.action,bot:[0,1].includes(m.bot)?m.bot:-1})
   }
@@ -42,6 +44,7 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   if(m?.access){answerAccess(s,i,m.access);return}
    if(!m||m.text!=null){
     const reply=m?orders.submit(i,m.text,a):orders.next(i,a)
     if(reply)send(i,{reply})

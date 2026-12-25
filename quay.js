@@ -1,16 +1,16 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=goals1'
-import {initial,distance} from './sim.js?v=goals1'
-import {ground} from './chassis.js?v=goals1'
-import {models} from './fleet.js?v=goals1'
-import {session} from './session.js?v=goals1'
-import {target,rows} from './commands.js?v=goals1'
+import {harborCourse} from './harbor-course.js?v=crew1'
+import {initial,distance} from './sim.js?v=crew1'
+import {ground} from './chassis.js?v=crew1'
+import {models} from './fleet.js?v=crew1'
+import {session} from './session.js?v=crew1'
+import {target,rows} from './commands.js?v=crew1'
 
-import {figures,robotFall} from './figures.js?v=goals1'
-import {controller} from './controller.js?v=goals1'
-import {ledge,floorAt} from './traversal.js?v=goals1'
-import {capacity,members} from './squad.js?v=goals1'
-import {buildSite} from './build-site.js?v=goals1'
+import {figures,robotFall} from './figures.js?v=crew1'
+import {controller} from './controller.js?v=crew1'
+import {ledge,floorAt} from './traversal.js?v=crew1'
+import {capacity,members} from './squad.js?v=crew1'
+import {buildSite} from './build-site.js?v=crew1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -267,7 +267,7 @@ const guests=new Map(),rendered=[]
 let lastSnapshot=0
 const link=session(plan,(world,i)=>{
  const first=!lastSnapshot
- updateSite(world.work)
+ updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
  s=world;local=i;p=s.players[i];lastSnapshot=performance.now()
  if(first){
   $('notice').hidden=true
@@ -317,7 +317,7 @@ function frame(now){
  })
  bots.forEach((g,i)=>{
   const b=s.bots[i];g.visible=!b.job?.driving&&!(b.ride>=0)
-  const working=b.building&&!b.fall&&!b.walking&&s.work?.claims.some(j=>j.n===i&&j.progress>0)
+  const working=b.atWork&&!b.fall
   g.userData.animate(b,now,working)
   if(b.fall||b.traverse)robotFall(g,b)
   else{place(g,b);g.rotation.set(0,b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}

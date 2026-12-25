@@ -17,7 +17,7 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 @media(max-width:680px){#stats{top:auto;bottom:134px}}
 </style>
 <canvas id="world"></canvas><div id="arrow" hidden aria-hidden="true">↑</div>
-<details id="project" hidden><summary></summary><progress></progress><div></div></details>
+<details id="project" hidden><summary></summary><progress></progress><aside id="access" hidden><span aria-live="polite"></span><section><button id="allowMove">Move it</button> <button id="manualMove">I’ll do it</button></section></aside><div></div></details>
 <div id="mode"></div><nav><a href="./">Home</a><button id="commands">Commands</button><button id="inspect">Stats</button></nav>
 <dialog id="orders" aria-label="Guide commands">
  <header><strong>Pip &amp; Bolt · AMP</strong><button id="dismiss" aria-label="Close commands">×</button></header>
@@ -32,6 +32,10 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 <div id="touch"><div id="stick" aria-label="Movement joystick"><div></div></div><button id="jump">Jump</button><section><button id="shoulder" aria-label="Switch camera shoulder">Shoulder</button><button id="sprint" aria-pressed="false">Sprint</button><button id="boost" hidden>Boost</button><button id="brake">Brake</button><button id="use">Follow</button></section></div>
 <style>
 #project{position:fixed;z-index:8;top:108px;right:12px;width:228px;max-width:80vw;padding:10px 13px;border-radius:12px;background:#102b39f2;color:#f4faf9;font:13px/1.45 system-ui;white-space:pre-line;pointer-events:auto}
+#access{padding:8px;background:#213e4d;border-radius:8px;margin:5px 0;color:#ffe79e}
+#access button{font-size:13px;padding:10px 12px;margin-top:7px;min-height:44px}
+#allowMove{background:#8cecd1;color:#123544}
+#project{max-height:40vh;overflow:auto}
 #project summary{font-weight:750;color:#8cecd1;cursor:pointer}
 #project progress{width:100%;height:9px;accent-color:#6be2ba}
 @media(max-width:690px){#project{top:175px;right:auto;left:10px;width:205px;font-size:12px}}
@@ -84,7 +88,7 @@ body.captured::after{content:"";position:fixed;top:50%;left:50%;transform:transl
 }
 </style>
 <script type="module">
-import('./quay.js?v=goals1').catch(error=>{
+import('./quay.js?v=crew1').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })
