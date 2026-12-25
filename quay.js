@@ -1,16 +1,16 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=village1'
-import {initial,distance} from './sim.js?v=village1'
-import {ground} from './chassis.js?v=village1'
-import {models} from './fleet.js?v=village1'
-import {session} from './session.js?v=village1'
-import {target,rows} from './commands.js?v=village1'
+import {harborCourse} from './harbor-course.js?v=life1'
+import {initial,distance} from './sim.js?v=life1'
+import {ground} from './chassis.js?v=life1'
+import {models} from './fleet.js?v=life1'
+import {session} from './session.js?v=life1'
+import {target,rows} from './commands.js?v=life1'
 
-import {figures,robotFall} from './figures.js?v=village1'
-import {controller} from './controller.js?v=village1'
-import {ledge,floorAt} from './traversal.js?v=village1'
-import {capacity,members} from './squad.js?v=village1'
-import {buildSite} from './build-site.js?v=village1'
+import {figures,robotFall} from './figures.js?v=life1'
+import {controller} from './controller.js?v=life1'
+import {ledge,floorAt} from './traversal.js?v=life1'
+import {capacity,members} from './squad.js?v=life1'
+import {buildSite} from './build-site.js?v=life1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -339,7 +339,7 @@ function frame(now){
  drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
- lesson.update({course:p.step,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ lesson.update({course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=matchMedia('(pointer:coarse)').matches
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}

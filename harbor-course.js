@@ -1,7 +1,8 @@
+import {plots} from './plots.js?v=life1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=village1'
+import {ramp} from './chassis.js?v=life1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -121,6 +122,12 @@ function lesson(plan,target,send,stopDriving){
  #quayMap{width:min(430px,90vw);padding:18px;max-height:85vh;overflow:auto}
  #quayMap::backdrop{background:#09253570}#quayMap h2{margin:5px 0 10px}
  #quayMap canvas{display:block;position:static;z-index:auto;height:auto;width:100%;border-radius:9px}
+ #residents{margin:10px 0;padding:10px;border-radius:10px;background:#071f2c;font-size:12px}
+ #residents strong{color:#81efce;font-size:14px}
+ #residents p{margin:4px 0 8px;color:#b6cdd6}
+ #residents section{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:5px 0;border-top:1px solid #ffffff20}
+ #residents b{color:#ffcf7d;font-weight:600}
+ #residents em{display:block;font-style:normal;color:#b6cdd6;font-size:11px}
  #quayMap button{background:#8decce;color:#153543;border:none;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer}
  #quayMap footer{display:flex;justify-content:space-between}
  #quayMap li{padding:2px}#quayMap li.now{color:#8debd1;font-weight:bold}
@@ -129,8 +136,43 @@ function lesson(plan,target,send,stopDriving){
  const tip=document.createElement('button'),map=document.createElement('dialog')
  tip.id='quayTip';map.id='quayMap'
  tip.innerHTML='<small></small><strong></strong><span></span>'
- map.innerHTML='<small>PORT SAFFRON &nbsp; / &nbsp; 88 × 80 M</small><h2>Little Quay</h2><canvas width="704" height="640"></canvas><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
+ map.innerHTML='<small>LITTLE QUAY &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
  document.head.append(style);document.body.append(tip,map)
+ const panel=map.querySelector('#residents')
+ let work,rosterKey
+ function village(){
+  const buildings=work?.buildings?.filter(b=>b.style)||[]
+  panel.hidden=!buildings.length
+  map.querySelector('ol').hidden=buildings.length>0&&stage===6
+  if(panel.hidden){rosterKey=null;return}
+  const list=people.filter(p=>p.resident)
+  const homes=buildings.filter(b=>b.kind==='house').length
+  const jobs=buildings.filter(b=>b.kind==='workshop').length
+  const residents=list.filter(p=>p.resident.moved).length
+  const hired=list.filter(p=>p.resident.shop!=null).length
+  const shifts=work.life?.shifts||0,nails=work.life?.nails||0
+  const key=[homes,jobs,shifts,nails,residents,hired,...list.map(p=>[p.id,p.resident.home,p.resident.shop,p.resident.phase])].join()
+  if(key!==rosterKey){
+   rosterKey=key
+   panel.innerHTML='<strong>'+residents+'/'+(2*homes)+' residents · '+hired+'/'+(2*jobs)+' jobs filled</strong>'+
+    '<p>'+shifts+(shifts===1?' shift':' shifts')+' finished · '+nails+(nails===1?' nail':' nails')+' added to shared stock</p>'+
+    '<section><b>Walker</b><b>Home</b><b>Workshop</b></section>'+
+    list.map(p=>{
+     const {home,shop,phase}=p.resident
+     const label=(n,k)=>n==null?'Seeking job':k+(n+1)+' '+plots[n][2]
+     return '<section><span>Walker '+(p.id+1)+'<em>'+phase+'</em></span><span>'+label(home,'H')+'</span><span>'+label(shop,'W')+'</span></section>'
+    }).join('')
+  }
+  ctx.save()
+  ctx.font='bold 2.15px system-ui';ctx.textAlign='center'
+  for(const b of buildings){
+   const [x,z]=plots[b.plot]
+   ctx.fillStyle=b.kind==='house'?'#174e5b':'#a54121'
+   ctx.fillRect(x-2.5,z-2,5,4)
+   ctx.fillStyle='#fff';ctx.fillText((b.kind==='house'?'H':'W')+(b.plot+1),x,z+.77)
+  }
+  ctx.restore()
+ }
  let player=plan.spawn,point,stage=0,last='',cars=[],people=[]
  const ctx=map.querySelector('canvas').getContext('2d')
  function draw(){
@@ -156,10 +198,11 @@ function lesson(plan,target,send,stopDriving){
   rect(...plan.finish,2,7,'white')
   ctx.font='bold 2.6px system-ui';ctx.textAlign='center';ctx.fillStyle='#132f39'
   for(const [x,z,t] of [[0,-34,'NORTH STREET'],[25,0,'CARS'],[0,16,'JUMP'],[-5,-4,'CLIMB'],[10,7,'START'],[-10,-20,'FINISH']])ctx.fillText(t,x,z)
+  village()
   for(const person of people){
-   if(person.ride>=0)continue
+   if(person.ride>=0||person.resident?.phase==="home")continue
    ctx.beginPath();ctx.arc(person.x,person.z,.72,0,Math.PI*2)
-   ctx.fillStyle=person.fall?'#ff8774':person.leader!=null?'#ffe177':'#b9fff1';ctx.fill()
+   ctx.fillStyle=person.fall?'#ff8774':person.leader!=null?'#ffe177':person.resident?'#ffae49':'#b9fff1';ctx.fill()
    ctx.lineWidth=.27;ctx.strokeStyle='#142333';ctx.stroke()
   }
   for(const v of cars){
@@ -175,8 +218,9 @@ function lesson(plan,target,send,stopDriving){
   }
   map.querySelectorAll('li').forEach((li,i)=>{li.className=i===stage?'now':'';li.textContent=(i<stage?'✓ ':'')+stages[i][0]})
  }
- function show(){stopDriving();document.exitPointerLock?.();draw();map.showModal()}
+ function show(){stopDriving();document.exitPointerLock?.();draw();map.showModal();map.scrollTop=0}
  tip.onclick=show
+ map.querySelector('button:last-child').autofocus=true
  map.querySelector('button').onclick=()=>{send('courseReset');map.close()}
  map.querySelector('button:last-child').onclick=()=>map.close()
  document.addEventListener('keydown',e=>{
@@ -184,16 +228,18 @@ function lesson(plan,target,send,stopDriving){
   e.preventDefault();e.stopImmediatePropagation();map.open?map.close():show()
  },true)
  return {show,update(s,p){
+  work=s.work
   stage=s.course??0;player=p.pos;cars=s.vehicles||[];people=s.people||[]
   const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
   point=s.marker||[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]
   target.visible=!!point
   if(point)target.position.set(point[0],.046,point[1])
   const d=point?Math.round(Math.hypot(point[0]-player[0],point[1]-player[1])):0
-  const key=stage+'-'+d+'-'+(s.place||'')
+  const count=people.filter(o=>o.resident?.moved).length
+  const key=stage+'-'+d+'-'+(s.place||'')+'-'+count
   if(last!==key){
    last=key
-   tip.children[0].textContent='LITTLE QUAY   /   '+(stage<6?(stage+1)+' OF 6':'DONE')+'   ·   MAP [O]'
+   tip.children[0].textContent='LITTLE QUAY   /   '+(stage<6?(stage+1)+' OF 6':'DONE')+'   ·   MAP [O]'+(count?' · '+count+' residents':'')
    tip.children[1].textContent=(s.place||stages[stage][0])+(point?' · '+d+' m':'')
    tip.children[2].textContent=s.place?'Say “Clear marker” to resume the course.':stages[stage][1]
   }

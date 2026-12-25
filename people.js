@@ -1,7 +1,8 @@
-import {ground} from './chassis.js?v=village1'
+import {settle,residentStep,publicResident} from './village-life.js?v=life1'
+import {ground} from './chassis.js?v=life1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=village1'
+import {navigate,rest,forget} from './navigation.js?v=life1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -21,7 +22,9 @@ function free(plan,x,z,r){
 }
 const clearCar=(s,x,z,r)=>!s.cars.some(c=>Math.abs(c.x-x)<r&&Math.hypot(c.x-x,c.z-z)<r)
 export function walk(s,plan,h){
+ settle(s,h)
  for(const p of s.people){
+  if(p.resident&&residentStep(s,plan,p,h))continue
   if(p.building||p.leader!=null||p.ride>=0)continue
   p.walking=false
   if(p.fall)continue
@@ -125,7 +128,7 @@ export function impacts(s,plan,before,h){
   if(speed<3.5||speed>55)return
   const kg=specs[c.model].mass
   for(const p of people){
-   if(!p||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
+   if(!p||p.resident?.phase==='home'||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
    for(const end of [.84,0,-.84]){
     const sx=x+end*Math.sin(a),sz=z-end*Math.cos(a)
     const tx=c.x+end*Math.sin(c.a)-sx,tz=c.z-end*Math.cos(c.a)-sz
@@ -148,5 +151,5 @@ export function impacts(s,plan,before,h){
 // Omit integrator history and route decisions from public snapshots.
 export function pose(p){
  const {x,z,a,walking,fall}=p
- return {x,z,a,walking,building:p.building,atWork:p.atWork,y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {x,z,a,walking,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

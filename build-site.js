@@ -1,8 +1,8 @@
-import {villageModel} from './village-models.js?v=village1'
-import {roadView} from './village-roads.js?v=village1'
-import {plots,completed,level,structures,syncBuildings} from './plots.js?v=village1'
-import {workerName} from './work-access.js?v=village1'
-import {sites,recipes,requirements} from './workshop.js?v=village1'
+import {villageModel} from './village-models.js?v=life1'
+import {roadView} from './village-roads.js?v=life1'
+import {plots,completed,level,structures,syncBuildings} from './plots.js?v=life1'
+import {workerName} from './work-access.js?v=life1'
+import {sites,recipes,requirements} from './workshop.js?v=life1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -120,6 +120,12 @@ export function buildSite(plan,group,box,batch){
       for(let i=0;i<4;i++){
        const h=.27-.065*i
        box(steps,b.style==='orbital'?0x6f859c:0xbda689,axis*(1-i/4),h/2,2.14+.32*i,1.35,h,.31)
+      }
+      if(b.kind==='workshop')for(const side of [-1,1]){
+       const x=side*1.45
+       box(steps,0x604631,x,.41,2.13,.72,.82,.31)
+       box(steps,0xdfa458,x,.86,2.15,.93,.1,.43)
+       box(steps,0x344952,x+.19*side,.99,2.16,.28,.16,.23)
       }
       batch(steps);g.add(steps)
      }

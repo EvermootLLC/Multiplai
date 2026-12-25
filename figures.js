@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=village1'
-import {bones,anchor,spine} from './people.js?v=village1'
+import {ground} from './chassis.js?v=life1'
+import {bones,anchor,spine} from './people.js?v=life1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -47,7 +47,11 @@ export function figures(scene){
   box(at(0,.33,0),rotation,shirt,.65,.71,.42)
   box(at(0,spine,0),rotation,face,.51,.52,.5)
   box(at(0,1.15,.02),rotation,id%3===2?0x412e26:0x573629,.55,.16,.54)
-  if(p.building){
+  if(p.resident?.phase==='working'){
+   box(at(0,.26,-.22),rotation,0xb76a36,.51,.53,.07)
+   box(at(0,1.24,0),rotation,0x168d89,.64,.18,.61)
+   box(at(0,1.18,-.18),rotation,0x12605e,.67,.07,.55)
+  }else if(p.building){
    box(at(0,1.26,0),rotation,0xffcd43,.63,.21,.61)
    box(at(0,1.19,-.05),rotation,0xffcd43,.74,.07,.79)
   }else if(!id){
@@ -114,7 +118,7 @@ export function figures(scene){
  }
  return (s,time,hidden)=>{
   count=0
-  for(const p of s.people)if(!(p.ride>=0))person(p,p.id+1,time,10+p.id)
+  for(const p of s.people)if(!(p.ride>=0)&&p.resident?.phase!=="home")person(p,p.id+1,time,10+p.id)
   s.players.forEach((p,i)=>{if(p&&i!==hidden&&p.car<0&&p.ride<0)person(p,0,time,i)})
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
