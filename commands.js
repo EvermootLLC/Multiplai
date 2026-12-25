@@ -1,12 +1,22 @@
-import {distance} from './sim.js?v=follow1'
+import {distance} from './sim.js?v=squad1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=follow1'
-import {forget} from './navigation.js?v=follow1'
+import {requestCar} from './guides.js?v=squad1'
+import {forget} from './navigation.js?v=squad1'
+import {members,unassign,enlist,capacity} from './squad.js?v=squad1'
 export const groups=[
+ ['Squad',[
+  ['squad','Form a squad','Call both available guides and up to three walkers within 32 m. They board automatically when you stop.','Squad, follow me|Everyone follow me|Form a squad|Assemble the squad|All of you follow me|Gather my squad'],
+  ['pair','Bring both guides','Call both available guides within 32 m.','Both guides follow me|Both of you follow me|Guides follow me'],
+  ['walkers','Recruit pedestrians','Invite up to three nearby pedestrians within 32 m.','Pedestrians follow me|Recruit pedestrians|Walkers follow me'],
+  ['roster','Check the squad','See who is following and how many seats are free.','Squad status|Who is with me|Who is in my squad'],
+  ['board','Board together','Enter a nearby car or stop and let your squad board. Extra members wait outside.','Squad get in|Everyone get in the car|Squad get in the car|Get in with me|Everyone get in|Board the vehicle'],
+  ['van','Find the squad van','Mark the six-seat Parcel van on the map.','Find the van|Where is the squad van|Mark the van|Find the squad van'],
+  ['dismiss','Dismiss the squad','On foot, release both guides and all your pedestrian companions.','Dismiss squad|Disband squad|Dismiss everyone|Squad stop following me|Everyone stop following me']
+ ]],
  ['Guides',[
   ['invite','Invite a pedestrian','Ask the nearest available pedestrian within 12 m to follow you on foot.','Pedestrian, follow me|Ask a pedestrian to follow me|Nearest pedestrian, follow me|Walker, follow me'],
   ['dismissWalker','Let a pedestrian return to their route','Releases your pedestrian companion.','Pedestrian, stop following me|Dismiss pedestrian|Walker, go back|Let the pedestrian go'],
-  ['follow','Walk with a guide','Stand within 8 m on foot. Switch guides by naming the other one.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],
+  ['follow','Walk with a guide','Stand within 8 m on foot. Name a second guide to add them too.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],
   ['wait','Leave a guide in place','Stops the named follower without moving the other guide.','Wait here|Hold position|Stay put|Stand still|Stop following me|Stay here|Stop'],
   ['come','Call a guide over','The selected guide approaches you and waits.','Come here|Come to me|Over here|Approach me|Meet me here'],
   ['home','Send a guide back','Returns the selected guide to its starting spot.','Go home|Return to spawn|Go back to your post|Head back to base|Return to base'],
@@ -62,6 +72,7 @@ for(const [key,entry] of Object.entries(amp))for(const alias of entry.aliases)fa
 export function parse(text){
  if(typeof text!=='string'||text.length>180)return null
  const q=normalize(text)
+ if(/^(pip and bolt|bolt and pip) (please )?follow me$/.test(q))return {id:'pair',bot:-1}
  const prefix=q.match(/^(?:(?:hey|hello|hi) )?(pip|bolt)\b */)
  const line=q.slice(prefix?.[0].length||0).replace(/^(?:please )?(?:(?:can|would|will|could) you )?(?:please )?/,'').replace(/ please$/,'')
  const id=index.get(line)||fallback.get(line)||(!line&&prefix?'hello':null)
@@ -73,6 +84,7 @@ export function target(s,plan,p,id){
   const [,x,z,,d]=plan.blocks.find(([kind,x,z])=>z<0&&(id==='cafe'?kind==='cafe':kind==='shop'&&x>0))
   return [x,z+d/2+1]
  }
+ if(id==='van'){const van=s.cars.find(c=>c.model==='Parcel'&&!c.npc);return van?[van.x,van.z]:null}
  const obj=id==='crate'?s.crate:id==='comet'?s.cars[0]:id==='car'?nearestCar(s,p):null
  return obj?[obj.x,obj.z]:spots[id]
 }
@@ -98,15 +110,42 @@ export function order(text,s,plan,input,i=0){
   return 'Marked · '+rows.find(r=>r.id===id).title+' · '+Math.round(Math.hypot(point[0]-p.x,point[1]-p.z))+' m'
  }
  switch(id){
+  case 'roster':{
+   const team=members(s,i),vehicle=car||s.cars[p.ride]
+   const names=team.map(o=>o===s.bots[0]?'Pip':o===s.bots[1]?'Bolt':'Walker '+(o.id+1))
+   return (names.join(', ')||'Squad empty')+(vehicle?' · '+team.filter(o=>o.ride>=0).length+' aboard · '+(capacity(vehicle.model)-(car?1:2))+' squad seats':'')
+  }
+  case 'board':
+   if(car||p.ride>=0)return 'Stop and wait for your squad to board available seats.'
+   if(p.air||p.traverse||held||!nearestCar(s,p)||distance(p,nearestCar(s,p))>=3.4)return 'Stand next to a free car with empty hands.'
+   input.action='enter';return 'Boarding together. Wait for the squad before driving.'
+  case 'squad':case 'pair':case 'walkers':case 'dismiss':{
+   if(car||p.ride>=0)return 'Exit the vehicle first.'
+   if(id==='dismiss'){
+    for(const o of members(s,i))unassign(s,o)
+    return 'Squad dismissed.'
+   }
+   if(id!=='walkers')s.bots.forEach((o,j)=>{
+    if(o.job||o.fall||o.owner!=null&&o.owner!==i||distance(p,o)>32)return
+    enlist(o,i);Object.assign(o,{owner:i,goal:null,patrol:false});p.guide=j
+   })
+   if(id!=='pair'){
+    const free=s.people.filter(o=>o.leader==null&&!o.fall&&distance(p,o)<=32).sort((a,b)=>distance(a,p)-distance(b,p))
+    for(const o of free.slice(0,Math.max(0,3-s.people.filter(o=>o.leader===i).length)))enlist(o,i)
+   }
+   const count=members(s,i).length
+   return count?'Squad following · '+count+' members. Stop to let them board.':'No available recruits within 32 m.'
+  }
   case 'invite':{
    if(car||p.ride>=0)return 'Exit the vehicle first.'
-   if(s.people.some(o=>o.leader===i))return 'A pedestrian is already following you.'
+   if(s.people.filter(o=>o.leader===i).length>=3)return 'Three pedestrians are already following you.'
    const walker=s.people.filter(o=>o.leader==null&&!o.fall&&distance(o,p)<=12).sort((a,b)=>distance(a,p)-distance(b,p))[0]
    if(!walker)return 'Move within 12 m of an available pedestrian.'
-   forget(walker);walker.leader=i
+   enlist(walker,i)
    return 'A pedestrian is following you.'
   }
   case 'dismissWalker':{
+   if(car||p.ride>=0)return 'Exit the vehicle first.'
    const walker=s.people.find(o=>o.leader===i)
    if(!walker)return 'No pedestrian is following you.'
    walker.leader=null;forget(walker)
@@ -116,6 +155,8 @@ export function order(text,s,plan,input,i=0){
    if(car||d>=8)return 'Get within 8 m of '+name+' on foot first.'
    input.bot=n;input.action='guide';return name+' will follow you.'
   case 'wait':case 'come':case 'home':case 'patrol':
+   if(b.ride>=0||b.leader===i&&(car||p.ride>=0))return 'Exit the vehicle first.'
+   if(b.leader===i)unassign(s,b)
    forget(b);b.owner=id==='wait'?null:i;b.patrol=id==='patrol';b.index=0
    if(p.guide===n)p.guide=-1
    b.goal=id==='come'?[p.x,p.z+1]:id==='home'?[n?12:8,-2]:null
@@ -123,7 +164,7 @@ export function order(text,s,plan,input,i=0){
    return name+' · '+({come:'Coming over.',home:'Heading home.',wait:'Holding position.',patrol:'On patrol.'})[id]
   case 'hello':return 'Hello! I’m '+name+'. Try “Follow me”.'
   case 'help':return 'Ask me to follow, mark a place, check a task or control your view.'
-  case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':p.guide===n?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
+  case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
   case 'clear':p.marker=null;return 'Course directions restored.'
   case 'next':return ['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
   case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'

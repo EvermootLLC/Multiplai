@@ -1,7 +1,7 @@
-import {ground} from './chassis.js?v=follow1'
+import {ground} from './chassis.js?v=squad1'
 import {specs} from './catalog.js'
 
-import {navigate,follow,rest,forget} from './navigation.js?v=follow1'
+import {navigate,rest,forget} from './navigation.js?v=squad1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -22,9 +22,9 @@ function free(plan,x,z,r){
 const clearCar=(s,x,z,r)=>!s.cars.some(c=>Math.abs(c.x-x)<r&&Math.hypot(c.x-x,c.z-z)<r)
 export function walk(s,plan,h){
  for(const p of s.people){
+  if(p.leader!=null||p.ride>=0)continue
   p.walking=false
   if(p.fall)continue
-  if(p.leader!=null){follow(s,plan,p,p.leader,h);continue}
   if(p.wait>0){rest(s,plan,p,h);p.wait-=h;continue}
   const route=routes[p.id],[x,z,cross]=route[p.next]
   const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)
@@ -148,5 +148,5 @@ export function impacts(s,plan,before,h){
 // Omit integrator history and route decisions from public snapshots.
 export function pose(p){
  const {x,z,a,walking,fall}=p
- return {x,z,a,walking,y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {x,z,a,walking,y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

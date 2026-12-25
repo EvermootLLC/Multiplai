@@ -1,9 +1,10 @@
-import {car,drive,integrate,recover} from './physics.js?v=follow1'
-import {guideStep} from './guides.js?v=follow1'
-import {populate,trafficStep} from './traffic.js?v=follow1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=follow1'
-import {onFoot,resetMotion} from './traversal.js?v=follow1'
-import {remember,forget} from './navigation.js?v=follow1'
+import {car,drive,integrate,recover} from './physics.js?v=squad1'
+import {guideStep} from './guides.js?v=squad1'
+import {populate,trafficStep} from './traffic.js?v=squad1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=squad1'
+import {onFoot,resetMotion} from './traversal.js?v=squad1'
+import {remember,forget} from './navigation.js?v=squad1'
+import {enlist,squadStep,syncRiders,unload} from './squad.js?v=squad1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -13,27 +14,30 @@ export function initial(){
  populate(world)
  return world
 }
-export function release(s,i){
+export function release(s,i,plan){
  const p=s.players[i]
  if(!p)return
+ if(plan)unload(s,plan,i)
  if(p.car>=0)Object.assign(s.cars[p.car],{driver:-1,v:0,stopping:false})
  if(s.crate.holder===i)s.crate.holder=-1
  for(const o of s.people)if(o.leader===i){o.leader=null;forget(o)}
  for(const b of s.bots)if(b.owner===i){
   forget(b)
   if(b.job){const c=s.cars[b.job.car];Object.assign(c,{driver:-1,reserved:null,board:null,v:0})}
-  Object.assign(b,{owner:null,goal:null,job:null,patrol:false})
+  Object.assign(b,{leader:null,owner:null,goal:null,job:null,patrol:false})
  }
  s.players[i]=null
 }
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function advance(s,plan,inputs,dt,beforeMove){
  s.players.forEach((p,i)=>{if(p){beforeMove?.(i);move(s,plan,i,inputs[i],dt)}})
+ s.players.forEach((p,i)=>{if(p)squadStep(s,plan,i,dt)})
  walk(s,plan,dt)
- s.bots.forEach((b,n)=>{if(!b.fall)guideStep(s,plan,b,n,dt)})
+ s.bots.forEach((b,n)=>{if(!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
  for(const c of s.cars)if(c.npc)trafficStep(s,plan,c,dt)
  const before=beforeCars(s)
  integrate(s.cars,plan.blocks,dt)
+ syncRiders(s,plan)
  impacts(s,plan,before,dt)
  for(const p of s.players)if(p&&p.ride>=0){
   const c=s.cars[p.ride]
@@ -54,7 +58,7 @@ function move(s,plan,i,input,dt){
   !cars.some((c,j)=>j!==ignore&&Math.hypot(x-c.x,z-c.z)<rad+1.47)
  const nearest=list=>list.reduce((a,b)=>distance(p,a)<distance(p,b)?a:b)
  if(input.action==='reset'){
-  release(s,i);Object.assign(p,player());s.players[i]=p
+  release(s,i,plan);Object.assign(p,player());s.players[i]=p
   input.action='';return
  }
  if(p.car>=0||p.ride>=0||p.fall)p.vx=p.vz=0
@@ -71,8 +75,7 @@ function move(s,plan,i,input,dt){
   const n=input.bot===0||input.bot===1?input.bot:bots.indexOf(nearest(bots))
   const b=bots[n]
   if(distance(p,b)<8&&!b.fall&&!b.job&&(b.owner==null||b.owner===i)){
-   if(p.guide>=0){forget(bots[p.guide]);bots[p.guide].owner=null}
-   forget(b)
+   enlist(b,i)
    p.guide=n;Object.assign(b,{owner:i,goal:null,patrol:false})
   }
  }

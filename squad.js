@@ -1,0 +1,62 @@
+import {clear,resetMotion} from './traversal.js?v=squad1'
+import {follow,navigate,rest,forget} from './navigation.js?v=squad1'
+
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// Little Quay fits two extra two-person rows in the Parcel cargo bay.
+export const capacity=model=>({Parcel:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
+export const members=(s,id)=>[...s.bots,...s.people].filter(o=>o.leader===id)
+export function enlist(o,id){
+ if(o.leader!==id)forget(o)
+ o.leader=id
+}
+export function unassign(s,o){
+ const p=s.players[o.leader]
+ o.leader=null;forget(o)
+ if(s.bots.includes(o)){
+  o.owner=null
+  if(p)p.guide=s.bots.findIndex(b=>b.leader===s.players.indexOf(p))
+ }
+}
+function disembark(s,plan,o){
+ const c=s.cars[o.ride]
+ for(const r of [2.3,3,4,5,6])for(let k=0;k<16;k++){
+  const a=c.a+k*Math.PI/8,x=c.x+r*Math.cos(a),z=c.z+r*Math.sin(a)
+  if(r<3&&Math.abs(Math.cos(a-c.a))<.72)continue
+  if(!clear(s,plan,x,z,0)||[...s.players,...s.bots,...s.people].some(q=>q&&q!==o&&Math.hypot(q.x-x,q.z-z)<.88))continue
+  Object.assign(o,{x,z,a:c.a,ride:-1,seat:null,vy:0,vx:0,vz:0,grace:.6})
+  resetMotion(o);forget(o);return true
+ }
+ return false
+}
+export function unload(s,plan,id){
+ for(const o of members(s,id))if(o.ride>=0)disembark(s,plan,o)
+}
+export function syncRiders(s,plan){
+ for(const o of [...s.bots,...s.people])if(o.ride>=0){
+  const p=s.players[o.leader],c=s.cars[o.ride]
+  if(p?.car!==o.ride&&p?.ride!==o.ride&&disembark(s,plan,o))continue
+  o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y
+ }
+}
+export function squadStep(s,plan,id,dt){
+ const p=s.players[id],team=members(s,id)
+ const car=p.car>=0?p.car:p.ride,c=s.cars[car]
+ const first=p.ride>=0?2:1
+ for(const [index,o] of team.entries()){
+  if(o.fall||o.ride>=0)continue
+  if(!c){follow(s,plan,o,id,dt,index,team.length);continue}
+  const seat=first+index
+  if(seat>=capacity(c.model)||Math.abs(c.v)>.55||c.spin||c.q||c.airborne||c.tipped){
+   rest(s,plan,o,dt);continue
+  }
+  // Use the closest door. Seats are assigned in stable roster order.
+  const side=(o.x-c.x)*Math.cos(c.a)+(o.z-c.z)*Math.sin(c.a)>0?1:-1
+  const along=.5-.72*Math.floor(seat/2)
+  const door={x:c.x+side*2.15*Math.cos(c.a)+along*Math.sin(c.a),
+              z:c.z+side*2.15*Math.sin(c.a)-along*Math.cos(c.a)}
+  if(!o.air&&!o.traverse&&dist(o,c)<2.85&&Math.abs((o.y||0)-c.y)<1){
+   forget(o)
+   Object.assign(o,{ride:car,seat,walking:false,vx:0,vz:0,vy:0})
+  }else navigate(s,plan,o,clear(s,plan,door.x,door.z,0)?door:c,7,dt)
+ }
+}

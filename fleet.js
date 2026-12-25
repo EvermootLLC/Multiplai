@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=follow1'
+import {ground} from './chassis.js?v=squad1'
 import {assemble,trafficDriver} from './modular.js'
 
 // The stock models use +Z as forward. The walking camera uses -Z.
@@ -20,6 +20,30 @@ function silhouette([v,n,encoded]){
  mesh.rotation.y=Math.PI
  return mesh
 }
+// Attach seated silhouettes to the rolling chassis, including the van's rear rows.
+const cube=new T.BoxGeometry(),paints=new Map()
+function passenger(shell,seat,kind){
+ const g=new T.Group()
+ g.position.set(seat%2?-.422:.422,0,.065-.73*Math.floor(seat/2))
+ shell.add(g)
+ function part(color,y,z,xSize,ySize,zSize){
+  if(!paints.has(color))paints.set(color,new T.MeshLambertMaterial({color}))
+  const mesh=new T.Mesh(cube,paints.get(color))
+  mesh.scale.set(xSize,ySize,zSize);mesh.position.set(0,y,z);g.add(mesh)
+ }
+ part([0x19bcb3,0xff9e2d,0x587acf][kind],.9,0,.36,.43,.23)
+ if(kind===2)part(0xbf754c,1.23,.035,.24,.26,.22)
+ else{
+  part(0xfff7df,1.21,.035,.37,.24,.26)
+  part(0x152d41,1.21,.17,.32,.17,.024)
+  part(0x70ffff,1.21,.187,.21,.05,.012)
+ }
+ if(seat>1&&shell.userData.van){
+  part(0x475360,.77,-.035,.58,.12,.51)
+  part(0x475360,1.02,-.21,.58,.45,.12)
+ }
+ return g
+}
 export async function models(cars,group,shadow){
  const data=await (await fetch('./parked.json')).json()
  return cars.map(({model})=>{
@@ -30,7 +54,8 @@ export async function models(cars,group,shadow){
   g.add(pivot);pivot.add(base);base.add(low,body)
   const shade=shadow(g,1.42,2.46)
   let rig,driver
-  g.userData.draw=(c,d,time,dt)=>{
+  const riders=new Map()
+  g.userData.draw=(c,d,time,dt,s,i)=>{
    g.rotation.y=0
    const height=c.pivot??.86
    pivot.position.y=height;base.position.y=-height
@@ -43,6 +68,13 @@ export async function models(cars,group,shadow){
    low.visible=!show;body.visible=show
    if(!show)return
    rig??=assemble(body,model)
+   for(const g of riders.values())g.visible=false
+   rig.shell.userData.van=model==='Parcel'
+   for(const o of [...s.bots,...s.people])if(o.ride===i){
+    const kind=o===s.bots[0]?0:o===s.bots[1]?1:2,key=o.seat*3+kind
+    if(!riders.has(key))riders.set(key,passenger(rig.shell,o.seat,kind))
+    riders.get(key).visible=true
+   }
    if(c.traffic!=null){
     driver??=trafficDriver(rig.shell,c.traffic)
     driver.visible=c.driver===-4-c.traffic

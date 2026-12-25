@@ -1,21 +1,24 @@
-import {initial,player,advance,release} from './sim.js?v=follow1'
-import {order,target} from './commands.js?v=follow1'
-import {populate} from './traffic.js?v=follow1'
-import {walkers,pose} from './people.js?v=follow1'
+import {initial,player,advance,release} from './sim.js?v=squad1'
+import {order,target} from './commands.js?v=squad1'
+import {populate} from './traffic.js?v=squad1'
+import {walkers,pose} from './people.js?v=squad1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(!saved)s.players=[]
- else {s.people??=walkers();populate(s)}
+ else {
+  s.people??=walkers();populate(s)
+  s.players.forEach((p,i)=>{if(p?.guide>=0&&s.bots[p.guide].owner===i)s.bots[p.guide].leader=i})
+ }
  function join(i){
   if(!Number.isInteger(i)||i<0||i>=6||inputs[i])return
   s.players[i]??=player(plan.spawn[0]+(i%3)*1.5,plan.spawn[1]+Math.floor(i/3)*1.5)
   inputs[i]=neutral();pending[i]=[];age[i]=0
  }
  function disconnect(i){
-  release(s,i);inputs[i]=null;pending[i]=null
+  release(s,i,plan);inputs[i]=null;pending[i]=null
  }
  function receive(i,m){
   const a=inputs[i]

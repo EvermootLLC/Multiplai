@@ -1,5 +1,6 @@
-import {drive} from './physics.js?v=follow1'
-import {navigate,follow,rest,forget} from './navigation.js?v=follow1'
+import {drive} from './physics.js?v=squad1'
+import {navigate,rest,forget} from './navigation.js?v=squad1'
+import {unassign,members,capacity} from './squad.js?v=squad1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -38,7 +39,7 @@ export function requestCar(s,p,i,n,id,plan){
  if(b.owner!=null&&b.owner!==i)return 'That guide is helping someone else.'
  const c=s.cars.filter(c=>c.driver===-1&&c.reserved==null&&!c.q).sort((a,b)=>near(a,p)-near(b,p))[0]
  if(!c)return 'All cars are in use.'
- if(p.guide===n)p.guide=-1
+ if(b.leader===i)unassign(s,b)
  forget(b);b.owner=i;b.goal=null;b.patrol=false
  c.reserved=n
  b.job={car:s.cars.indexOf(c),elapsed:0,driving:false,ride:id==='pickupRide',bay:{x:c.x,z:c.z}}
@@ -69,7 +70,6 @@ function route(s,plan,c,p){
  return []
 }
 export function guideStep(s,plan,b,n,dt){
- if(b.owner!=null&&s.players[b.owner]?.guide===n)return follow(s,plan,b,b.owner,dt)
  const j=b.job
  if(j){
   const c=s.cars[j.car],p=s.players[b.owner]
@@ -86,6 +86,10 @@ export function guideStep(s,plan,b,n,dt){
    if(near(c,b)<2.1&&!b.air&&!b.traverse){forget(b);b.vx=b.vz=0;b.walking=false;delete b.y;j.driving=true;c.driver=-2-n;b.goal=null}
   }
   if(j.driving){
+   if(j.onboard&&(j.boardTime=(j.boardTime||0)+dt)<5&&
+      members(s,b.owner).slice(0,capacity(c.model)-2).some(o=>o.ride!==j.car)){
+    c.v=0;return
+   }
    const destination=j.onboard?j.bay:p
    const d=near(c,destination)
    if(d<3.05&&Math.abs(c.v)<1){

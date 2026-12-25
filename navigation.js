@@ -1,4 +1,4 @@
-import {onFoot,ledge,clear} from './traversal.js?v=follow1'
+import {onFoot,ledge,clear} from './traversal.js?v=squad1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const heading=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
@@ -12,7 +12,7 @@ export function remember(s,p,id){
  const mark=m?{kind:m.kind,x:m.x,z:m.z,a:p.a,tx:m.tx,tz:m.tz}:
   {kind:'jump',x:p.x,z:p.z,a:p.a}
  for(const actor of [...s.bots,...s.people]){
-  if(actor!==s.bots[p.guide]&&actor.leader!==id)continue
+  if(actor.leader!==id)continue
   const list=actor.trail??=[]
   if(m&&list.at(-1)?.kind==='jump'&&distance(mark,list.at(-1))<4)list.pop()
   actor.detour=null
@@ -132,21 +132,30 @@ export function navigate(s,plan,p,goal,pace,dt,following=false){
  p.blocked=distance(before,p)<.001?(p.blocked||0)+dt:0
  if(p.blocked>.3)p.detour=null
 }
-export function follow(s,plan,p,owner,dt){
+export function follow(s,plan,p,owner,dt,index,count){
  const leader=s.players[owner]
  if(!leader||leader.car>=0||leader.ride>=0||leader.fall)return rest(s,plan,p,dt)
  let dest=leader.traverse?{x:leader.traverse.tx,z:leader.traverse.tz,y:leader.traverse.ty}:leader
- // Give companions separate places to settle after a jump on open ground.
- if(!leader.traverse&&!leader.air&&!p.trail?.length&&distance(p,leader)<2.4&&
+ // Hold later rows at the approach while the leader occupies a narrow top.
+ const next=p.trail?.[0]
+ if(index>=2&&next?.kind==='climb'&&!p.air&&!p.traverse&&
+    Math.hypot(dest.x-next.tx,dest.z-next.tz)<1.35){
+  const lateral=index===4?0:index%2?.78:-.78,back=index===4?2.45:1.35
+  const wait={x:next.x+Math.cos(next.a)*lateral-Math.sin(next.a)*back,
+              z:next.z+Math.sin(next.a)*lateral+Math.cos(next.a)*back}
+  if(open(s,plan,wait.x,wait.z,0))return navigate(s,plan,p,wait,5.6,dt)
+ }
+ // Two columns behind the leader. On narrow obstacles, queue outside
+ // the approach when the remaining surface is too small for the group.
+ if(!leader.traverse&&!leader.air&&!p.trail?.length&&!p.air&&!p.traverse&&
     (leader.y||0)<.1&&(p.y||0)<.1){
-  const side=p.leader!=null?.78:-.78
-  const x=leader.x+side*Math.cos(leader.a)-Math.sin(leader.a)
-  const z=leader.z+side*Math.sin(leader.a)+Math.cos(leader.a)
-  if(open(s,plan,x,z,0)){
-   if(distance(p,leader)<.79||distance(p,{x,z})<1.2){
-    if(p.air)return rest(s,plan,p,dt)
-    return navigate(s,plan,p,{x,z},3,dt)
-   }
+  const side=(index%2?1:-1)*(.78+.32*Math.floor(index/2))
+  const back=1.12+1.24*Math.floor(index/2)
+  const x=leader.x+side*Math.cos(leader.a)-back*Math.sin(leader.a)
+  const z=leader.z+side*Math.sin(leader.a)+back*Math.cos(leader.a)
+  if(open(s,plan,x,z,0)&&distance(p,leader)<6&&
+     (count>1||distance(p,leader)<.8||distance(p,{x,z})<1.25)){
+   return navigate(s,plan,p,{x,z},distance(p,{x,z})>2?8.25:5.6,dt)
   }
  }
  navigate(s,plan,p,dest,distance(p,dest)>3?8.25:5.6,dt,true)

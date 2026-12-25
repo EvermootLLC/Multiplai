@@ -1,5 +1,5 @@
 import {specs} from './catalog.js'
-import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=follow1'
+import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=squad1'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
 export function car(model,x,z,a){

@@ -17,6 +17,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <article><b>Mobile</b><p>Move with the stick and drag the world with a second finger to look. Tap Sprint to toggle it. Use Shoulder to switch sides. Pinch the world to zoom or double-tap empty space to reset the zoom and pitch.</p></article>
 <article><b>Jump, climb and vault</b><p>On foot, press Space or tap Jump. Use “Find the steps” to locate the practice platforms. Face an edge and tap Climb or Space to pull up. Hold the control as you approach an edge in the air to catch it. Release to climb, or use C or Let go while hanging to drop. Sprint straight at the broad side of a low bench to vault, or tap Vault or Space up close. Set the crate down first. Space still brakes in a car.</p></article>
 <h2>Practice runs</h2>
+<article><b>Take the squad for a drive</b><p>Send “Squad, follow me” at spawn for both guides and up to three walkers within 32 m. “Find the van” marks the six-seat Parcel. Get in and wait for “All aboard” before driving. Riders get out when you do. Smaller cars leave extra members waiting until you exit. Use “Squad status” or “Dismiss squad”.</p></article>
 <article><b>Follow over obstacles</b><p>Send “Pip, follow me” or “Bolt, follow me” and then “Pedestrian, follow me” within 12 m of a walker. Vault a bench or climb a practice block. Leave space on top for both. Send “Dismiss pedestrian” to let the walker resume their route.</p></article>
 <article><b>01 · Change guides</b><p>At the start, send “Pip, follow me”. Move a few steps. Send “Pip, hold position”, then “Bolt, walk with me”. Only Bolt should move with you. Ask “Pip, status report” to check.</p></article>
 <article><b>02 · Finish the delivery</b><p>With a follower, try “Mark the practice pad”. Walk onto the square. Say “Find the crate”, get close and send “Grab the box”. Walk a few steps and send “Set it down”. Ask “What now?”</p></article>
@@ -29,7 +30,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows} from './commands.js?v=follow1'
+import {rows} from './commands.js?v=squad1'
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')
 field.oninput=()=>{

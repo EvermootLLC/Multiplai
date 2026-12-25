@@ -1,4 +1,4 @@
-import {ground} from './chassis.js?v=follow1'
+import {ground} from './chassis.js?v=squad1'
 
 const supported=k=>k==='bench'||k==='step'
 const overlap=(b,x,z,r)=>Math.abs(x-b[1])<b[3]/2+r&&Math.abs(z-b[2])<b[4]/2+r
