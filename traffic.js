@@ -1,6 +1,6 @@
-import {car,drive,recover} from './physics.js?v=traffic1'
+import {car,drive,recover} from './physics.js?v=walk1'
 import {specs} from './catalog.js'
-import {ramp} from './chassis.js?v=traffic1'
+import {ramp} from './chassis.js?v=walk1'
 
 // One-way loop sampled about every metre. Positions are steering targets only.
 // Positive offsets point inside the loop, into the passing lane.
@@ -35,7 +35,7 @@ export function populate(s){
   let index=20+id*Math.floor(path.length/3)
   for(let i=0;i<path.length;i++,index++){
    const p=at(index)
-   if([...s.cars,...s.players,...s.bots,s.crate].some(o=>o&&dist(o,p)<5))continue
+   if([...s.cars,...s.players,...s.bots,...s.people,s.crate].some(o=>o&&dist(o,p)<5))continue
    const c=car(model,p.x,p.z,p.a)
    c.driver=-4-id
    c.npc={id,index:index%path.length,offset:0,hold:0,think:0,speed:0,rest:0,stuck:0,reverse:0}
@@ -58,7 +58,7 @@ function scan(s,plan,c,n){
  const traffic=[]
  for(const o of s.cars)if(o!==c&&!o.airborne&&dist(c,o)<26)
   traffic.push([o,3.4,Math.abs(o.v)>1.2])
- for(const o of [...s.players,...s.bots])if(o&&!(o.car>=0||o.ride>=0||o.job?.driving)&&dist(c,o)<25)
+ for(const o of [...s.players,...s.bots,...s.people])if(o&&!(o.car>=0||o.ride>=0||o.job?.driving)&&dist(c,o)<25)
   traffic.push([o,2.7,false])
  if(s.crate.holder===-1)traffic.push([s.crate,2.25,false])
  const start=at(n.index),current=(c.x-start.x)*start.nx+(c.z-start.z)*start.nz
@@ -117,7 +117,7 @@ export function trafficStep(s,plan,c,h){
  }
  const reverse=n.reverse>0
  n.reverse=Math.max(0,n.reverse-h)
- const block=[...s.cars,...s.players,...s.bots].some(o=>{
+ const block=[...s.cars,...s.players,...s.bots,...s.people].some(o=>{
   if(!o||o===c||o.car>=0||o.ride>=0||o.job?.driving||o.airborne)return false
   const x=o.x-c.x,z=o.z-c.z
   const ahead=(x*Math.sin(c.a)-z*Math.cos(c.a))*(reverse?-1:1)

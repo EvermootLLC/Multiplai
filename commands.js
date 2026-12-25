@@ -1,6 +1,6 @@
-import {distance} from './sim.js?v=traffic1'
+import {distance} from './sim.js?v=walk1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=traffic1'
+import {requestCar} from './guides.js?v=walk1'
 export const groups=[
  ['Guides',[
   ['follow','Walk with a guide','Stand within 8 m on foot. Switch guides by naming the other one.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],
@@ -81,7 +81,9 @@ export function order(text,s,plan,input,i=0){
  if(!cmd)return 'Try one example at a time. No action taken.'
  const {id,bot}=cmd,p=s.players[i],car=s.cars[p.car],held=s.crate.holder===i
  const n=bot>=0?bot:p.guide>=0?p.guide:Number(distance(p,s.bots[1])<distance(p,s.bots[0]))
+ if(p.fall)return 'Wait until you’re back on your feet.'
  const b=s.bots[n],name=n?'Bolt':'Pip',d=distance(b,p)
+ if(b.fall&&['follow','wait','come','home','patrol','fetchCar','pickupRide'].includes(id))return name+' is getting back up.'
  if(['fetchCar','pickupRide','carStatus','cancelCar'].includes(id))return requestCar(s,p,i,n,id,plan)
  if(p.ride>=0&&['drive','brake','exit','pickup','follow'].includes(id))return 'You’re a passenger. Use “Cancel my ride” to get out.'
  if(['follow','wait','come','home','patrol'].includes(id)&&(b.job||b.owner!=null&&b.owner!==i))return name+' is busy.'

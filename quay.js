@@ -1,11 +1,12 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=traffic1'
-import {initial,distance} from './sim.js?v=traffic1'
-import {ground} from './chassis.js?v=traffic1'
-import {models} from './fleet.js?v=traffic1'
-import {session} from './session.js?v=traffic1'
-import {target,rows} from './commands.js?v=traffic1'
+import {harborCourse} from './harbor-course.js?v=walk1'
+import {initial,distance} from './sim.js?v=walk1'
+import {ground} from './chassis.js?v=walk1'
+import {models} from './fleet.js?v=walk1'
+import {session} from './session.js?v=walk1'
+import {target,rows} from './commands.js?v=walk1'
 
+import {figures,robotFall} from './figures.js?v=walk1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -73,18 +74,7 @@ function shadow(g,w,d){
  o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.position.y=.04;g.add(o);return o
 }
 const hero=group()
-box(hero,0x137f82,0,1,0,.65,.74,.42)
-box(hero,0xbf754c,0,1.62,0,.51,.52,.5)
-box(hero,0x573629,0,1.85,0,.57,.18,.56)
-box(hero,0xffb44a,0,1.97,0,.7,.21,.68)
-box(hero,0xffb44a,0,1.89,0,.94,.08,.96)
-box(hero,0x8f4a32,0,1,.26,.47,.6,.19)
-const limbs=[]
-for(const k of [-1,1]){
- limbs.push(box(hero,ink,k*.17,.36,0,.25,.68,.31))
- box(hero,0xe6976e,k*.41,.96,0,.17,.58,.24)
- box(hero,ink,k*.105,1.65,-.26,.045,.06,.03)
-}
+const drawPeople=figures(scene)
 shadow(hero,.52,.41)
 const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
  const g=group()
@@ -242,8 +232,12 @@ function frame(now){
   }
   const g=guests.get(i);g.visible=other.car<0&&other.ride<0;place(g,other)
  })
- limbs.forEach((leg,i)=>leg.rotation.x=(input.f||input.r)?Math.sin(now*.014+i*Math.PI)*.48:0)
- bots.forEach((g,i)=>{const b=s.bots[i];g.visible=!b.job?.driving;place(g,b);g.rotation.y=-Math.atan2(p.x-b.x,b.z-p.z)})
+ drawPeople(s,now)
+ bots.forEach((g,i)=>{
+  const b=s.bots[i];g.visible=!b.job?.driving
+  if(b.fall)robotFall(g,b)
+  else{place(g,b);g.rotation.set(0,-Math.atan2(p.x-b.x,b.z-p.z),0)}
+ })
  cars.forEach((g,i)=>{
   const c=s.cars[i]
   place(g,c);g.userData.draw(c,distance(c,p),now,dt)
@@ -263,20 +257,20 @@ function frame(now){
  cam.position.set(focus.x-back*Math.sin(angle),h+focus.y,focus.z+back*Math.cos(angle))
  cam.lookAt(focus.x+Math.sin(angle)*2,.85+focus.y,focus.z-Math.cos(angle)*2)
  const marker=p.marker&&target(s,plan,p,p.marker)
- lesson.update({course:p.step,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ lesson.update({course:p.step,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=getComputedStyle($('touch')).display!=='none'
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
  const near=s.cars.some(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled)&&distance(p,c)<3.4)
  const boarding=s.cars.some(c=>c.board===local&&distance(p,c)<3.5)&&s.crate.holder!==local
- const label=passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
- $('use').disabled=passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
+ const label=p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
+ $('use').disabled=p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
  const goal=marker||[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
  
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
- text('hud',driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
+ text('hud',p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
   (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag to look':'WASD move · E interact · O map'))
  const lines=$('wire').checked
  scene.background=lines?night:sky

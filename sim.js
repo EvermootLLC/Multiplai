@@ -1,9 +1,10 @@
-import {car,drive,integrate,recover} from './physics.js?v=traffic1'
-import {guideStep} from './guides.js?v=traffic1'
-import {populate,trafficStep} from './traffic.js?v=traffic1'
+import {car,drive,integrate,recover} from './physics.js?v=walk1'
+import {guideStep} from './guides.js?v=walk1'
+import {populate,trafficStep} from './traffic.js?v=walk1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=walk1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,step:0,guide:-1,marker:null})
 export function initial(){
- const world={players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
+ const world={people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
   cars:[car('Comet',26,-15,-Math.PI/2),car('Outpost',26,-9,0),car('Rivet',31,-9,0),
    car('Parcel',-23,20.5,0),car('Anvil',-29,9,0),car('Howler',-24,9,0)],
   crate:{x:9,z:-10,holder:-1}}
@@ -24,9 +25,12 @@ export function release(s,i){
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function advance(s,plan,inputs,dt,beforeMove){
  s.players.forEach((p,i)=>{if(p){beforeMove?.(i);move(s,plan,i,inputs[i],dt)}})
- s.bots.forEach((b,n)=>guideStep(s,plan,b,n,dt))
+ walk(s,plan,dt)
+ s.bots.forEach((b,n)=>{if(!b.fall)guideStep(s,plan,b,n,dt)})
  for(const c of s.cars)if(c.npc)trafficStep(s,plan,c,dt)
+ const before=beforeCars(s)
  integrate(s.cars,plan.blocks,dt)
+ impacts(s,plan,before,dt)
  for(const p of s.players)if(p&&p.ride>=0){
   const c=s.cars[p.ride]
   p.x=c.x;p.z=c.z;p.a=c.a
@@ -49,7 +53,7 @@ function move(s,plan,i,input,dt){
   release(s,i);Object.assign(p,player());s.players[i]=p
   input.action='';return
  }
- if(p.ride>=0){input.action='';return}
+ if(p.ride>=0||p.fall){input.action='';return}
  const boarding=cars.findIndex(c=>c.board===i&&distance(c,p)<3.5)
  if(input.action==='use'&&boarding>=0&&crate.holder!==i&&p.car<0){
   const c=cars[boarding],j=bots[c.reserved].job
@@ -59,7 +63,7 @@ function move(s,plan,i,input,dt){
  if(input.action==='guide'&&p.car<0){
   const n=input.bot===0||input.bot===1?input.bot:bots.indexOf(nearest(bots))
   const b=bots[n]
-  if(distance(p,b)<8&&!b.job&&(b.owner==null||b.owner===i)){
+  if(distance(p,b)<8&&!b.fall&&!b.job&&(b.owner==null||b.owner===i)){
    if(p.guide>=0)bots[p.guide].owner=null
    p.guide=n;Object.assign(b,{owner:i,goal:null,patrol:false})
   }
@@ -94,6 +98,7 @@ function move(s,plan,i,input,dt){
   if(p.step===5)p.step=4
   const a=input.angle,l=dt*5.6/Math.max(1,Math.hypot(forward,side))
   const dx=l*(forward*Math.sin(a)+side*Math.cos(a)),dz=l*(side*Math.sin(a)-forward*Math.cos(a))
+  p.walking=!!(dx||dz)
   if(dx||dz)p.a=Math.atan2(dx,-dz)
   if(valid(p.x+dx,p.z,.32))p.x+=dx
   if(valid(p.x,p.z+dz,.32))p.z+=dz
@@ -103,7 +108,7 @@ function move(s,plan,i,input,dt){
    crate.x=p.x;crate.z=p.z
   }
  }
- if(p.guide>=0){
+ if(p.guide>=0&&!bots[p.guide].fall){
   const b=bots[p.guide],side=p.guide?1:-1
   const x=p.x+side*1.95*Math.cos(input.angle),z=p.z+side*1.95*Math.sin(input.angle)
   const d=Math.hypot(x-b.x,z-b.z)

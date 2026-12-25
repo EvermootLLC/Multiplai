@@ -1,13 +1,14 @@
-import {initial,player,advance,release} from './sim.js?v=traffic1'
-import {order,target} from './commands.js?v=traffic1'
-import {populate} from './traffic.js?v=traffic1'
+import {initial,player,advance,release} from './sim.js?v=walk1'
+import {order,target} from './commands.js?v=walk1'
+import {populate} from './traffic.js?v=walk1'
+import {walkers,pose} from './people.js?v=walk1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(!saved)s.players=[]
- else populate(s)
+ else {s.people??=walkers();populate(s)}
  function join(i){
   if(!Number.isInteger(i)||i<0||i>=6||inputs[i])return
   s.players[i]??=player(plan.spawn[0]+(i%3)*1.5,plan.spawn[1]+Math.floor(i/3)*1.5)
@@ -48,7 +49,8 @@ export function runtime(plan,send,saved=null){
  }
  let local=false
  function snapshot(){
-  const bots=s.bots.map(({job,...b})=>({...b,job:job?{driving:job.driving,car:job.car}:null}))
+  const people=s.people.map(p=>({id:p.id,...pose(p)}))
+  const bots=s.bots.map(({job,...b})=>({...b,...pose(b),job:job?{driving:job.driving,car:job.car}:null}))
   // Send only the rendered pose and public interaction state, never solver history.
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
@@ -58,8 +60,8 @@ export function runtime(plan,send,saved=null){
   })
   inputs.forEach((a,i)=>{
    if(!a)return
-   const players=s.players.map((p,j)=>!p||j===i?p:{x:p.x,z:p.z,a:p.a,car:p.car,ride:p.ride})
-   send(i,{version,id:i,world:{players,bots,cars,crate:s.crate}})
+   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),car:p.car,ride:p.ride})
+   send(i,{version,id:i,world:{players,people,bots,cars,crate:s.crate}})
   })
  }
  return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}

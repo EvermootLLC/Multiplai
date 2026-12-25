@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=traffic1'
+import {ramp} from './chassis.js?v=walk1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -129,9 +129,9 @@ function lesson(plan,target,send,stopDriving){
  const tip=document.createElement('button'),map=document.createElement('dialog')
  tip.id='quayTip';map.id='quayMap'
  tip.innerHTML='<small></small><strong></strong><span></span>'
- map.innerHTML='<small>PORT SAFFRON &nbsp; / &nbsp; 88 × 80 M</small><h2>Little Quay</h2><canvas width="704" height="640"></canvas><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
+ map.innerHTML='<small>PORT SAFFRON &nbsp; / &nbsp; 88 × 80 M</small><h2>Little Quay</h2><canvas width="704" height="640"></canvas><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
  document.head.append(style);document.body.append(tip,map)
- let player=plan.spawn,point,stage=0,last='',cars=[]
+ let player=plan.spawn,point,stage=0,last='',cars=[],people=[]
  const ctx=map.querySelector('canvas').getContext('2d')
  function draw(){
   ctx.setTransform(8,0,0,8,352,320)
@@ -144,6 +144,11 @@ function lesson(plan,target,send,stopDriving){
   rect(...plan.finish,2,7,'white')
   ctx.font='bold 2.6px system-ui';ctx.textAlign='center';ctx.fillStyle='#132f39'
   for(const [x,z,t] of [[0,-34,'NORTH STREET'],[25,0,'CARS'],[0,16,'JUMP'],[-5,-4,'CLIMB'],[10,7,'START'],[-10,-20,'FINISH']])ctx.fillText(t,x,z)
+  for(const person of people){
+   ctx.beginPath();ctx.arc(person.x,person.z,.72,0,Math.PI*2)
+   ctx.fillStyle=person.fall?'#ff8774':'#b9fff1';ctx.fill()
+   ctx.lineWidth=.27;ctx.strokeStyle='#142333';ctx.stroke()
+  }
   for(const v of cars){
    if(v.traffic==null){rect(v.pos[0],v.pos[1],2.6,1.9,'#163745');continue}
    ctx.save();ctx.translate(...v.pos);ctx.rotate(v.a)
@@ -165,7 +170,7 @@ function lesson(plan,target,send,stopDriving){
   e.preventDefault();e.stopImmediatePropagation();map.open?map.close():show()
  },true)
  return {show,update(s,p){
-  stage=s.course??0;player=p.pos;cars=s.vehicles||[]
+  stage=s.course??0;player=p.pos;cars=s.vehicles||[];people=s.people||[]
   const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
   point=s.marker||[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]
   target.visible=!!point

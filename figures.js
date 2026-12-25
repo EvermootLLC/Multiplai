@@ -1,0 +1,76 @@
+import * as T from './three.module.min.js'
+import {ground} from './chassis.js?v=walk1'
+import {bones,anchor,spine} from './people.js?v=walk1'
+
+const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
+const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
+const vec=(...args)=>new T.Vector3(...args)
+const axis=vec(0,1,0)
+function pose(p){
+ const f=p.fall,w=f?.blend||0,a=f?.a??p.a
+ const hip=vec(p.x,ground(p.x,p.z)+.68,p.z),up=axis.clone()
+ if(f){
+  hip.lerp(vec(...f.points[0]),w)
+  up.lerp(vec(...f.points[1]).sub(vec(...f.points[0])).normalize(),w).normalize()
+ }
+ const right=vec(Math.cos(a),0,Math.sin(a))
+ const back=right.clone().cross(up).normalize()
+ right.crossVectors(up,back)
+ return {hip,up,right,back,w}
+}
+export function robotFall(g,b){
+ const {hip,up,right,back}=pose(b)
+ g.position.copy(hip).addScaledVector(up,-.68)
+ g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,back))
+}
+// Draw all walkers and players in a single batch, including articulated falls.
+export function figures(scene){
+ const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),320)
+ mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ scene.add(mesh)
+ const matrix=new T.Matrix4(),color=new T.Color(),scale=vec(),q=new T.Quaternion()
+ let count=0
+ function box(pos,rotation,tint,x,y,z){
+  matrix.compose(pos,rotation,scale.set(x,y,z))
+  mesh.setMatrixAt(count,matrix);mesh.setColorAt(count++,color.set(tint))
+ }
+ function person(p,id,time){
+  const {hip,up,right,back,w}=pose(p)
+  const f=p.fall,shirt=shirts[id],face=faces[id%4]
+  const rotation=new T.Quaternion().setFromRotationMatrix(matrix.makeBasis(right,up,back))
+  const at=(x,y,z)=>hip.clone().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(back,z)
+  box(at(0,.33,0),rotation,shirt,.65,.71,.42)
+  box(at(0,spine,0),rotation,face,.51,.52,.5)
+  box(at(0,1.15,.02),rotation,id%3===2?0x412e26:0x573629,.55,.16,.54)
+  if(!id){
+   box(at(0,1.27,0),rotation,0xffb44a,.7,.21,.68)
+   box(at(0,1.19,0),rotation,0xffb44a,.94,.08,.96)
+   box(at(0,.33,.26),rotation,0x8f4a32,.47,.6,.19)
+  }
+  for(const side of [-1,1])box(at(side*.105,.97,-.26),rotation,ink,.045,.06,.03)
+  const stride=p.walking?Math.sin(time*.009+id)*.47:0
+  bones.forEach(([width,h,l,m],i)=>{
+   const arm=i%2===1,diam=arm?.175:.24
+   const from=at(width,h,0),bend=stride*Math.sign(width)*(arm?-1:1)
+   for(let k=0;k<2;k++){
+    const angle=bend+(k?Math.abs(stride)*(arm?-.8:1):0)
+    const dir=back.clone().multiplyScalar(Math.sin(angle)).addScaledVector(axis,-Math.cos(angle))
+    if(f){
+     const j=2+i*2+k,start=k?f.points[j-1]:anchor(f.points,f.a,i)
+     dir.lerp(vec(...f.points[j]).sub(vec(...start)).normalize(),w).normalize()
+    }
+    const length=k?m:l
+    box(from.clone().addScaledVector(dir,length/2),q.setFromUnitVectors(axis,dir),
+     arm?(k?face:shirt):ink,diam,length+.018,diam+.04)
+    from.addScaledVector(dir,length)
+   }
+  })
+ }
+ return (s,time)=>{
+  count=0
+  for(const p of s.people)person(p,p.id+1,time)
+  for(const p of s.players)if(p&&p.car<0&&p.ride<0)person(p,0,time)
+  mesh.count=count;mesh.instanceMatrix.needsUpdate=true
+  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+ }
+}

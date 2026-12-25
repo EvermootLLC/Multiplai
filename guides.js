@@ -1,4 +1,4 @@
-import {drive} from './physics.js?v=traffic1'
+import {drive} from './physics.js?v=walk1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-4],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -47,6 +47,7 @@ export function requestCar(s,p,i,n,id,plan){
 // Rebuild only when the previous path expires. The player may keep walking.
 function route(s,plan,c,p){
  const start=[Math.round(c.x),Math.round(c.z)]
+ const people=[...s.players,...s.bots,...s.people].filter(o=>o&&o!==p&&!(o.ride>=0||o.car>=0||o.job?.driving))
  const queue=[start],seen=new Map([[start.join(),null]])
  for(let i=0;i<queue.length;i++){
   const a=queue[i],[x,z]=a
@@ -60,6 +61,7 @@ function route(s,plan,c,p){
    if(Math.abs(u)>41||Math.abs(v)>37||seen.has(key))continue
    if(plan.blocks.some(([,bx,bz,w,d])=>Math.abs(u-bx)<w/2+2&&Math.abs(v-bz)<d/2+2))continue
    if(s.cars.some(other=>other!==c&&Math.hypot(u-other.x,v-other.z)<3.65))continue
+   if(people.some(o=>Math.hypot(u-o.x,v-o.z)<2.25))continue
    seen.set(key,a);queue.push([u,v])
   }
  }
@@ -94,13 +96,20 @@ export function guideStep(s,plan,b,n,dt){
    }
    if(!j.path||j.refresh<=0){j.path=route(s,plan,c,destination);j.refresh=1.1}
    j.refresh-=dt
-   const [x,z]=j.path.find(([x,z])=>Math.hypot(c.x-x,c.z-z)>3)??[destination.x,destination.z]
+   const [x,z]=j.path.find(([x,z])=>Math.hypot(c.x-x,c.z-z)>2.5)??j.path.at(-1)??[destination.x,destination.z]
    const diff=Math.atan2(x-c.x,c.z-z)-c.a
    const error=Math.atan2(Math.sin(diff),Math.cos(diff))
    const reverse=Math.abs(error)>1.85
    const steer=reverse?Math.sign(error)*Math.PI-error:error
    const speed=Math.min(6,Math.max(.8,d-2),Math.abs(steer)>.6?3:6)
-   drive(c,{f:reverse?-speed/6:speed/22,r:Math.max(-1,Math.min(1,steer*2)),brake:d<2.95||!j.path.length},dt)
+   const pedestrian=[...s.people,...s.players,...s.bots].some(o=>{
+    if(!o||o===b||o.ride>=0||o.car>=0||o.job?.driving)return false
+    const x=o.x-c.x,z=o.z-c.z
+    const ahead=(x*Math.sin(c.a)-z*Math.cos(c.a))*(reverse?-1:1)
+    const margin=o===p?2.3:2.55
+    return ahead>0&&ahead<margin+c.v*c.v/30&&Math.abs(x*Math.cos(c.a)+z*Math.sin(c.a))<1.35
+   })
+   drive(c,{f:reverse?-speed/6:speed/22,r:Math.max(-1,Math.min(1,steer*2)),brake:pedestrian||d<2.95||!j.path.length},dt)
    b.x=c.x;b.z=c.z
    return
   }
