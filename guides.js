@@ -1,4 +1,4 @@
-import {drive} from './physics.js?v=body1'
+import {drive} from './physics.js?v=traffic1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-4],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -70,7 +70,7 @@ export function guideStep(s,plan,b,n,dt){
  if(j){
   const c=s.cars[j.car],p=s.players[b.owner]
   if(c.settled){finish(s,plan,b,'Car overturned. Take the wheel and use Right car or E.');return}
-  if(c.q)return
+  if(c.q||c.spin)return
   j.elapsed+=dt
   if(j.waiting){
    if(j.elapsed>=30)finish(s,plan,b,'Pickup expired.')

@@ -1,11 +1,13 @@
-import {initial,player,advance,release} from './sim.js?v=body1'
-import {order,target} from './commands.js?v=body1'
+import {initial,player,advance,release} from './sim.js?v=traffic1'
+import {order,target} from './commands.js?v=traffic1'
+import {populate} from './traffic.js?v=traffic1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(!saved)s.players=[]
+ else populate(s)
  function join(i){
   if(!Number.isInteger(i)||i<0||i>=6||inputs[i])return
   s.players[i]??=player(plan.spawn[0]+(i%3)*1.5,plan.spawn[1]+Math.floor(i/3)*1.5)
@@ -51,7 +53,7 @@ export function runtime(plan,send,saved=null){
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
-   return {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+   return {traffic:c.npc?.id,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}
   })
   inputs.forEach((a,i)=>{

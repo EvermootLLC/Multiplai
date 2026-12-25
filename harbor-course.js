@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=body1'
+import {ramp} from './chassis.js?v=traffic1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -42,8 +42,8 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
  b(0xe6d3b3,10,-.021,-10,5,.04,8)
  for(const s of [-1,1]){
   b(0xdec9aa,0,-.04,s*15,80,.08,10)
-  b(asphalt,0,-.032,s*15,80,.08,7)
-  b(asphalt,s*36,-.031,0,8,.08,30)
+  b(asphalt,0,-.032,s*15,80,.08,9.9)
+  b(asphalt,s*36,-.031,0,8,.08,36)
   for(let j=-30;j<=30;j+=4)b(cream,j,.011,15*s,2,.009,.11)
   for(let j=-10;j<=10;j+=4)b(cream,36*s,.012,j,.11,.009,2)
   for(let j=-8;j<=8;j+=2)b(cream,10,.017,15*s+j*.36,3,.008,.29)
@@ -94,7 +94,7 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
  for(let i=0;i<10;i++)for(let j=0;j<2;j++)
   b((i+j)%2?cream:ink,plan.finish[0]+j*.7,.02,plan.finish[1]+(i-4.5)*.7,.7,.009,.7)
  for(const x of [23.8,28.2,33])b(cream,x,.011,-8.7,.12,.02,5.4)
- for(const x of [-24.8,-21.2])b(cream,x,.011,20.5,.12,.02,5)
+ for(const x of [-24.8,-21.2])b(cream,x,.011,22.5,.12,.02,5)
  jump(scene,b)
  batch(fixed)
  const target=new T.Mesh(new T.RingGeometry(1.17,1.34,48),new T.MeshBasicMaterial({color:0xffdf66}))
@@ -129,7 +129,7 @@ function lesson(plan,target,send,stopDriving){
  const tip=document.createElement('button'),map=document.createElement('dialog')
  tip.id='quayTip';map.id='quayMap'
  tip.innerHTML='<small></small><strong></strong><span></span>'
- map.innerHTML='<small>PORT SAFFRON &nbsp; / &nbsp; 88 × 80 M</small><h2>Little Quay</h2><canvas width="704" height="640"></canvas><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
+ map.innerHTML='<small>PORT SAFFRON &nbsp; / &nbsp; 88 × 80 M</small><h2>Little Quay</h2><canvas width="704" height="640"></canvas><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
  document.head.append(style);document.body.append(tip,map)
  let player=plan.spawn,point,stage=0,last='',cars=[]
  const ctx=map.querySelector('canvas').getContext('2d')
@@ -137,14 +137,20 @@ function lesson(plan,target,send,stopDriving){
   ctx.setTransform(8,0,0,8,352,320)
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
   rect(0,0,88,80,'#9cbc89')
-  for(const s of [-1,1]){rect(0,15*s,80,7,'#526472');rect(36*s,0,8,30,'#526472')}
+  for(const s of [-1,1]){rect(0,15*s,80,10,'#526472');rect(36*s,0,8,36,'#526472')}
   for(const [k,x,z,w,d] of plan.blocks)rect(x,z,w,d,k==='tree'?'#2d7a58':k==='step'?'#9b6936':'#fff1d4')
   rect(ramp.x,ramp.z,2*ramp.run,2*ramp.width,'#ffa546')
   rect(...plan.pad,4,4,'#117e75')
   rect(...plan.finish,2,7,'white')
   ctx.font='bold 2.6px system-ui';ctx.textAlign='center';ctx.fillStyle='#132f39'
   for(const [x,z,t] of [[0,-34,'NORTH STREET'],[25,0,'CARS'],[0,16,'JUMP'],[-5,-4,'CLIMB'],[10,7,'START'],[-10,-20,'FINISH']])ctx.fillText(t,x,z)
-  for(const v of cars)rect(v.pos[0],v.pos[1],2.6,1.9,'#163745')
+  for(const v of cars){
+   if(v.traffic==null){rect(v.pos[0],v.pos[1],2.6,1.9,'#163745');continue}
+   ctx.save();ctx.translate(...v.pos);ctx.rotate(v.a)
+   ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(1.35,1.4);ctx.lineTo(0,.84);ctx.lineTo(-1.35,1.4);ctx.closePath()
+   ctx.fillStyle=v.crashed?'#ff6551':'#ffce55';ctx.fill()
+   ctx.strokeStyle='#142333';ctx.lineWidth=.23;ctx.stroke();ctx.restore()
+  }
   for(const [q,c] of [[point,'#ffdb60'],[player,'#1780da']])if(q){
    ctx.beginPath();ctx.arc(...q,1.65,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=.37;ctx.stroke()
   }

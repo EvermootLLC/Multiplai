@@ -1,5 +1,5 @@
 import {specs} from './catalog.js'
-import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=body1'
+import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=traffic1'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
 export function car(model,x,z,a){
@@ -35,7 +35,7 @@ function corner(c,h,s,drift){
 }
 export function drive(c,input,h){
  setup(c)
- if(c.q)return
+ if(c.q||c.spin)return
  const spec=specs[c.model],old=c.v,boost=input.boost&&c.damage<65
  const power=1-.006*c.damage
  c.steer=approach(c.steer,input.r,h*(!input.r||input.r*c.steer<0?12:Math.max(5.5,10-.23*Math.abs(old))))
@@ -64,6 +64,7 @@ function strike(c,nx,nz,dv,arm=0){
  damage(c,dv,Math.abs(side)>Math.abs(forward)?side>0?'left':'right':forward>0?'rear':'front')
  const roll=side*dv,spin=clamp(arm*roll*.48,4)
  if(c.q||Math.abs(roll)>8){
+  if(c.spin){c.yaw=c.spin;c.spin=0}
   releaseBody(c,!c.q?-Math.sign(roll)*(5.3+Math.min(2,dv*.12)):0)
   c.velocity[0]=(v.x+nx*dv)*.95;c.velocity[2]=(v.z+nz*dv)*.95
   c.omega[1]-=spin
@@ -74,7 +75,12 @@ function strike(c,nx,nz,dv,arm=0){
   const along=c.driver===-1?0:dv*(nx*x+nz*z)
   c.v+=along;c.dx+=nx*dv-x*along;c.dz+=nz*dv-z*along
   c.bankRate+=roll*.17;c.gradeRate+=forward*dv*.13
-  c.yaw+=spin
+  if(Math.abs(spin)>1.35&&dv>4){
+   // An off-centre blow breaks traction. Rotate the chassis independently
+   // of its world momentum until the tyres can grip again.
+   c.spin=spin;c.yaw=0
+   c.dx+=x*c.v;c.dz+=z*c.v;c.v=c.slip=c.lateral=c.acceleration=0
+  }else c.yaw+=spin
  }
 }
 function extent(c){
@@ -137,13 +143,17 @@ export function integrate(cars,blocks,h){
  }
  for(let k=0;k<steps;k++){
   for(const c of cars){
+   if(c.spin){
+    c.a+=c.spin*dt;c.spin=approach(c.spin,0,3.2*dt)
+    if(c.q)c.spin=0
+   }
    if(c.q||c.deck)c.deck=deckAt(c,blocks)
    if(!c.q)suspension(c,dt)
    if(c.q)flight(c,dt)
    else{
     const v=velocity(c)
     c.x+=v.x*dt;c.z+=v.z*dt
-    c.dx*=Math.exp(-3*dt);c.dz*=Math.exp(-3*dt)
+    c.dx*=Math.exp(-(c.spin?1.15:3)*dt);c.dz*=Math.exp(-(c.spin?1.15:3)*dt)
    }
   }
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)pair(cars[i],cars[j])

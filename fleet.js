@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=body1'
-import {assemble} from './modular.js'
+import {ground} from './chassis.js?v=traffic1'
+import {assemble,trafficDriver} from './modular.js'
 
 // The stock models use +Z as forward. The walking camera uses -Z.
 const finish=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
@@ -29,7 +29,7 @@ export async function models(cars,group,shadow){
   const pivot=new T.Group(),base=new T.Group()
   g.add(pivot);pivot.add(base);base.add(low,body)
   const shade=shadow(g,1.42,2.46)
-  let rig
+  let rig,driver
   g.userData.draw=(c,d,time,dt)=>{
    g.rotation.y=0
    const height=c.pivot??.86
@@ -43,6 +43,10 @@ export async function models(cars,group,shadow){
    low.visible=!show;body.visible=show
    if(!show)return
    rig??=assemble(body,model)
+   if(c.traffic!=null){
+    driver??=trafficDriver(rig.shell,c.traffic)
+    driver.visible=c.driver===-4-c.traffic
+   }
    rig.steering.forEach(({swivel,radius},i)=>{swivel.position.y=radius+(c.wheels?.[i]||0)})
    rig.animate({speed:c.v,steer:c.steer,slip:c.slip,handbrake:c.drift,brake:c.brake},time/1000,dt)
   }

@@ -1,0 +1,128 @@
+import {car,drive,recover} from './physics.js?v=traffic1'
+import {specs} from './catalog.js'
+import {ramp} from './chassis.js?v=traffic1'
+
+// One-way loop sampled about every metre. Positions are steering targets only.
+// Positive offsets point inside the loop, into the passing lane.
+const path=[],radius=8,X=37.7,Z=19
+function segment(x,z,a,length,curve=false){
+ const count=Math.round(length)
+ for(let i=0;i<count;i++){
+  const d=i*length/count,b=curve?a-d/radius:a
+  path.push({x:x+(curve?radius*(Math.cos(b)-Math.cos(a)):d*Math.sin(a)),
+    z:z+(curve?radius*(Math.sin(b)-Math.sin(a)):-d*Math.cos(a)),
+    nx:-Math.cos(b),nz:-Math.sin(b),a:b,curve})
+ }
+}
+for(const s of [1,-1]){
+ const a=s===1?-Math.PI/2:Math.PI/2
+ segment(s*(X-radius),-s*Z,a,2*(X-radius))
+ segment(-s*(X-radius),-s*Z,a,radius*Math.PI/2,true)
+ segment(-s*X,-s*(Z-radius),a-Math.PI/2,2*(Z-radius))
+ segment(-s*X,s*(Z-radius),a-Math.PI/2,radius*Math.PI/2,true)
+}
+const at=i=>path[(i+path.length)%path.length]
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
+const roster=['Outpost','Comet','Howler']
+export function populate(s){
+ if(s.cars.some(c=>c.npc))return
+ const van=s.cars[3]
+ if(van?.model==='Parcel'&&van.driver===-1&&van.reserved==null&&van.x===-23&&
+    (van.z===20.5||(!van.wheels&&van.z===15))&&
+    ![...s.players,...s.cars].some(o=>o&&o!==van&&dist(o,{x:-23,z:22.5})<3.3))van.z=22.5
+ roster.forEach((model,id)=>{
+  let index=20+id*Math.floor(path.length/3)
+  for(let i=0;i<path.length;i++,index++){
+   const p=at(index)
+   if([...s.cars,...s.players,...s.bots,s.crate].some(o=>o&&dist(o,p)<5))continue
+   const c=car(model,p.x,p.z,p.a)
+   c.driver=-4-id
+   c.npc={id,index:index%path.length,offset:0,hold:0,think:0,speed:0,rest:0,stuck:0,reverse:0}
+   s.cars.push(c)
+   break
+  }
+ })
+}
+function nearest(c,n){
+ const far=dist(c,at(n.index))>7
+ let best=Infinity,index=n.index
+ for(let k=far?0:-5;k<(far?path.length:6);k++){
+  const i=(n.index+k+path.length)%path.length,d=dist(c,path[i])
+  if(d<best){best=d;index=i}
+ }
+ n.index=index
+ return best
+}
+function scan(s,plan,c,n){
+ const traffic=[]
+ for(const o of s.cars)if(o!==c&&!o.airborne&&dist(c,o)<26)
+  traffic.push([o,3.4,Math.abs(o.v)>1.2])
+ for(const o of [...s.players,...s.bots])if(o&&!(o.car>=0||o.ride>=0||o.job?.driving)&&dist(c,o)<25)
+  traffic.push([o,2.7,false])
+ if(s.crate.holder===-1)traffic.push([s.crate,2.25,false])
+ const start=at(n.index),current=(c.x-start.x)*start.nx+(c.z-start.z)*start.nz
+ const horizon=22
+ function clearance(offset){
+  for(let k=1;k<=horizon;k++){
+   const p=at(n.index+k),u=Math.min(1,k/9),shift=current+(offset-current)*u*u*(3-2*u)
+   const x=p.x+p.nx*shift,z=p.z+p.nz*shift
+   if(Math.abs(x-ramp.x)<ramp.run+1&&Math.abs(z-ramp.z)<ramp.width+.15)return k
+   if(plan.blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+1.72&&Math.abs(z-bz)<d/2+1.72))return k
+   for(const [o,r,moving] of traffic){
+    const t=moving?Math.min(1,k/Math.max(5,c.v)):0
+    const dx=o.x+(moving?Math.sin(o.a+o.slip)*o.v*t:0)-x,dz=o.z-(moving?Math.cos(o.a+o.slip)*o.v*t:0)-z
+    if(dx*dx+dz*dz<r*r)return k
+   }
+  }
+  return horizon+1
+ }
+ const clear=clearance(0)
+ let room=clear
+ if(n.offset&&(n.hold>0||clear<=horizon))room=clearance(n.offset)
+ else n.offset=0
+ if(room<=horizon){
+  for(const offset of [4.6,6.2,7.85,0]){
+   const space=clearance(offset)
+   if(space>room+2){n.offset=offset;room=space;n.hold=1.65}
+  }
+ }
+ let bend=false
+ for(let k=0;k<10;k++)if(at(n.index+k).curve){bend=true;break}
+ const cruise=n.offset?5.8:bend?6.9:10.8
+ n.speed=Math.min(cruise,Math.sqrt(2*8*Math.max(0,room-2.5)))
+}
+export function trafficStep(s,plan,c,h){
+ const n=c.npc
+ if(!n||c.driver!==-4-n.id)return
+ if(c.settled){
+  n.rest+=h
+  if(n.rest>6&&!s.players.some(p=>p&&dist(c,p)<2.2)){recover(c);n.rest=0;n.think=0}
+  return
+ }
+ n.rest=0
+ if(c.q||c.spin){n.think=0;return}
+ const away=nearest(c,n)
+ n.think-=h;n.hold-=h
+ if(n.think<=0){scan(s,plan,c,n);n.think=.1}
+ const look=Math.round(4+Math.max(0,c.v)*.21),p=at(n.index+look)
+ const dx=p.x+n.offset*p.nx-c.x,dz=p.z+n.offset*p.nz-c.z
+ const diff=Math.atan2(dx,-dz)-c.a,error=Math.atan2(Math.sin(diff),Math.cos(diff))
+ const spec=specs[c.model],lock=Math.min(.79,spec.lock*1.43)/(1+.006*c.v*c.v)
+ const goal=Math.min(n.speed,away>6||Math.abs(error)>.85?3.5:Infinity)
+ const steering=Math.atan2(2*spec.base*Math.sin(clamp(error,1.57)),Math.max(2,Math.hypot(dx,dz)))/lock
+ n.stuck=goal>1&&Math.abs(c.v)<.45?n.stuck+h:0
+ if(n.stuck>1.5||Math.abs(error)>2.25&&n.reverse<=0&&Math.abs(c.v)<1){
+  n.reverse=1;n.stuck=0
+ }
+ const reverse=n.reverse>0
+ n.reverse=Math.max(0,n.reverse-h)
+ const block=[...s.cars,...s.players,...s.bots].some(o=>{
+  if(!o||o===c||o.car>=0||o.ride>=0||o.job?.driving||o.airborne)return false
+  const x=o.x-c.x,z=o.z-c.z
+  const ahead=(x*Math.sin(c.a)-z*Math.cos(c.a))*(reverse?-1:1)
+  return ahead>0&&ahead<(o.model?3.6:2.6)+c.v*c.v/25&&Math.abs(x*Math.cos(c.a)+z*Math.sin(c.a))<(o.model?3.08:2.1)
+ })
+ drive(c,{f:reverse?-.46:goal/spec.limit,r:clamp(reverse?-Math.sign(error):steering,1),
+  brake:block||(!reverse&&(goal===0||c.v>goal+1.3))},h)
+}

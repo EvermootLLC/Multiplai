@@ -1,4 +1,4 @@
-import {runtime,run,version} from './runtime.js?v=body1'
+import {runtime,run,version} from './runtime.js?v=traffic1'
 let db,game
 async function restore(){
  return new Promise((resolve,reject)=>{
@@ -29,8 +29,6 @@ onmessage=async e=>{
   game.solo()
   if(saved){
    for(const c of game.s.cars){
-    // Clear the new landing lane only for a legacy van still parked at spawn.
-    if(!c.wheels&&c.model==='Parcel'&&c.x===-23&&c.z===15&&c.driver===-1&&c.reserved==null)c.z=20.5
     if(!c.q)c.v=c.dx=c.dz=0
    }
   }

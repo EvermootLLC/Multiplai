@@ -1,11 +1,14 @@
-import {car,drive,integrate,recover} from './physics.js?v=body1'
-import {guideStep} from './guides.js?v=body1'
+import {car,drive,integrate,recover} from './physics.js?v=traffic1'
+import {guideStep} from './guides.js?v=traffic1'
+import {populate,trafficStep} from './traffic.js?v=traffic1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,step:0,guide:-1,marker:null})
 export function initial(){
- return {players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
+ const world={players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
   cars:[car('Comet',26,-15,-Math.PI/2),car('Outpost',26,-9,0),car('Rivet',31,-9,0),
    car('Parcel',-23,20.5,0),car('Anvil',-29,9,0),car('Howler',-24,9,0)],
   crate:{x:9,z:-10,holder:-1}}
+ populate(world)
+ return world
 }
 export function release(s,i){
  const p=s.players[i]
@@ -22,6 +25,7 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function advance(s,plan,inputs,dt,beforeMove){
  s.players.forEach((p,i)=>{if(p){beforeMove?.(i);move(s,plan,i,inputs[i],dt)}})
  s.bots.forEach((b,n)=>guideStep(s,plan,b,n,dt))
+ for(const c of s.cars)if(c.npc)trafficStep(s,plan,c,dt)
  integrate(s.cars,plan.blocks,dt)
  for(const p of s.players)if(p&&p.ride>=0){
   const c=s.cars[p.ride]
@@ -65,7 +69,7 @@ function move(s,plan,i,input,dt){
   if(p.car>=0){
    const c=cars[p.car]
    if(c.settled){recover(c);input.action='';return}
-   if(!c.q&&Math.abs(c.v)<2)for(const d of [1,-1]){
+   if(!c.q&&!c.spin&&Math.abs(c.v)<2)for(const d of [1,-1]){
     const x=c.x+2.2*d*Math.cos(c.a),z=c.z+2.2*d*Math.sin(c.a)
     if(valid(x,z,.32)){Object.assign(p,{x,z,car:-1});c.driver=-1;c.v=0;break}
    }
