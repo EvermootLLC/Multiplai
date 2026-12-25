@@ -1,17 +1,17 @@
-import {initial,player,advance,release} from './sim.js?v=crew1'
-import {planner} from './amp-plan.js?v=crew1'
-import {target} from './commands.js?v=crew1'
-import {populate} from './traffic.js?v=crew1'
-import {walkers,pose} from './people.js?v=crew1'
-import {syncLot} from './workshop.js?v=crew1'
-import {answerAccess} from './work-access.js?v=crew1'
+import {initial,player,advance,release} from './sim.js?v=town1'
+import {planner} from './amp-plan.js?v=town1'
+import {target} from './commands.js?v=town1'
+import {populate} from './traffic.js?v=town1'
+import {walkers,pose} from './people.js?v=town1'
+import {syncBuildings} from './plots.js?v=town1'
+import {answerAccess} from './work-access.js?v=town1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  plan={...plan,blocks:plan.blocks.filter(b=>b[0]!=='house')}
- syncLot(plan,s.work?.stock)
+ syncBuildings(plan,s.work)
  const orders=planner(s,plan)
  if(!saved)s.players=[]
  else {
@@ -51,7 +51,7 @@ export function runtime(plan,send,saved=null){
    }else{
     orders.cancel(i)
     if(m.action==='reset'&&local){
-     Object.assign(s,initial());syncLot(plan,null);Object.assign(a,neutral());pending[i]=[]
+     Object.assign(s,initial());syncBuildings(plan,null);Object.assign(a,neutral());pending[i]=[]
     }else Object.assign(a,m)
    }
   })

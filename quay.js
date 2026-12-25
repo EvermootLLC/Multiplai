@@ -1,16 +1,16 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=crew1'
-import {initial,distance} from './sim.js?v=crew1'
-import {ground} from './chassis.js?v=crew1'
-import {models} from './fleet.js?v=crew1'
-import {session} from './session.js?v=crew1'
-import {target,rows} from './commands.js?v=crew1'
+import {harborCourse} from './harbor-course.js?v=town1'
+import {initial,distance} from './sim.js?v=town1'
+import {ground} from './chassis.js?v=town1'
+import {models} from './fleet.js?v=town1'
+import {session} from './session.js?v=town1'
+import {target,rows} from './commands.js?v=town1'
 
-import {figures,robotFall} from './figures.js?v=crew1'
-import {controller} from './controller.js?v=crew1'
-import {ledge,floorAt} from './traversal.js?v=crew1'
-import {capacity,members} from './squad.js?v=crew1'
-import {buildSite} from './build-site.js?v=crew1'
+import {figures,robotFall} from './figures.js?v=town1'
+import {controller} from './controller.js?v=town1'
+import {ledge,floorAt} from './traversal.js?v=town1'
+import {capacity,members} from './squad.js?v=town1'
+import {buildSite} from './build-site.js?v=town1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0

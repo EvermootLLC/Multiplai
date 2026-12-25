@@ -1,5 +1,6 @@
-import {workerName} from './work-access.js?v=crew1'
-import {sites,house,recipes,stage,syncLot,requirements} from './workshop.js?v=crew1'
+import {plots,completed,level,structures,syncBuildings} from './plots.js?v=town1'
+import {workerName} from './work-access.js?v=town1'
+import {sites,recipes,requirements} from './workshop.js?v=town1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -16,8 +17,7 @@ export function buildSite(plan,group,box,batch){
    box(supplies,color,x+(i-1)*.61,.24+.23*j,z-1,.56,.22,.8)
   }
  }
- const [,x,z]=house
- for(const g of layers.slice(1))g.position.set(x,0,z)
+
  const timber=0x925534,trim=0xffedc6,paint=0x269c94,roof=0xb14632
  for(const side of [-1,1]){
   box(plot,0xffcf5e,side*2.46,.025,0,.08,.045,4)
@@ -51,22 +51,63 @@ export function buildSite(plan,group,box,batch){
  box(cottage,0xe4893d,0,1.45,2.02,.98,2.25,.09)
  box(cottage,0x203e49,.33,1.4,2.11,.09,.09,.1)
  box(cottage,0x93897e,0,.16,2.16,1.5,.29,.4)
- for(const g of layers){batch(g);g.visible=false}
+ const workshop=group(),shed=group()
+ for(const g of [workshop,shed]){
+  const shop=g===workshop,wall=shop?0x356181:0xae5b39,h=shop?3.35:2.9
+  box(g,wall,0,h/2+.16,0,4.94,h-.32,3.94)
+  box(g,0x263f4a,0,h+.12,0,5.33,.24,4.38)
+  box(g,shop?0xf4b94e:trim,0,h-.14,2,5,.24,.21)
+  for(const side of [-1,1]){
+   box(g,trim,2.38*side,h/2,2,.13,h,.12)
+   box(g,0x223b47,side*2.48,1.9,0,.09,1.04,2.8)
+   for(const dz of [-.9,0,.9])box(g,0x87c8cd,side*2.54,1.9,dz,.05,.83,.78)
+  }
+ }
+ for(let j=0;j<10;j++)box(workshop,0xb2c6ce,-.78,.48+j*.246,2.01,2.8,.218,.09)
+ box(workshop,0xe9a33a,1.57,1.44,2.03,1.15,2.24,.11)
+ box(workshop,0x214356,1.57,1.89,2.1,.86,.88,.05)
+ for(let i=0;i<3;i++)box(workshop,0x597787,i-1,3.7,0,.86,.4,1.75)
+ for(const side of [-1,1]){
+  box(shed,timber,.74*side,1.42,2.04,1.43,2.22,.11)
+  box(shed,trim,.74*side,1.42,2.12,.11,2.51,.09).rotation.z=side*.55
+ }
+ for(const g of [...layers,workshop,shed]){batch(g);g.visible=false}
+ // Keep one reusable set of instances per occupied parcel.
+ const models={house:cottage,workshop,shed}
+ const built=new Map()
  const card=document.getElementById('project')
- let previous='',lastLevel=-1
+ let previous='',layout=''
  return (work,local,answer)=>{
-  const level=stage(work?.stock)
-  if(level!==lastLevel){
-   syncLot(plan,work?.stock);lastLevel=level
-   base.visible=level>=1;frame.visible=level>=2;cottage.visible=level>=3
+  const phase=level(work),index=work?.plot??0
+  const list=completed(work)
+  const signature=[index,phase,...list.map(b=>b.plot+b.kind)].join()
+  if(layout!==signature){
+   layout=signature
+   syncBuildings(plan,work)
+   const [x,z]=plots[index]
+   for(const g of [plot,base,frame])g.position.set(x,0,z)
+   base.visible=phase>=1;frame.visible=phase>=2
+   for(const g of built.values())g.visible=false
+   for(const b of list){
+    const key=b.plot+b.kind
+    if(!built.has(key)){
+     const g=group(),[x,z]=plots[b.plot]
+     g.position.set(x,0,z)
+     g.add(base.clone(),models[b.kind].clone())
+     if(b.kind==='house')g.add(frame.clone())
+     for(const part of g.children){part.position.set(0,0,0);part.visible=true}
+     built.set(key,g)
+    }
+    built.get(key).visible=true
+   }
   }
   const active=work?.state==='working'
   supplies.visible=active
-  plot.visible=work?.goal==='house'&&!level&&work.state!=='cancelled'
+  plot.visible=structures.includes(work?.goal)&&!phase&&(active||work.state==='paused')
   card.hidden=!work?.goal
   if(card.hidden){previous='';return}
   const t=work.issue
-  const key=[t?.token,t?.phase,work.owner,local,work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
+  const key=[signature,work.update,t?.token,t?.phase,work.owner,local,work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
   if(previous===key)return
   previous=key
   const done=work.total-work.remaining
@@ -89,7 +130,13 @@ export function buildSite(plan,group,box,batch){
   }
   const text=work.claims.map(j=>workerName(j.n)+' · '+recipes[j.key].label)
   if(active)text.unshift(workerName(work.lead??work.crew[0])+' leads · '+work.crew.length+' workers')
+  if(structures.includes(work.goal)){
+   const batch=work.count>1?' · Build '+(work.count-work.queue.length)+'/'+work.count:''
+   text.unshift(plots[index][2]+batch)
+   if(work.queue?.length)text.push('Next · '+work.queue.join(' → '))
+  }
   if(work.reason)text.unshift(work.reason)
+  if(work.update)text.push(work.update)
   if(work.last)text.push('Finished · '+work.last)
   const stock=Object.entries(work.stock).filter(([,n])=>n).map(([id,n])=>n+' '+id)
   text.push('Stock · '+(stock.join(', ')||'Empty'))

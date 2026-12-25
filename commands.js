@@ -1,16 +1,21 @@
-import {address,resolve,words} from './amp-language.js?v=crew1'
-import {distance} from './sim.js?v=crew1'
+import {construction,front,completed} from './plots.js?v=town1'
+import {address,resolve,words} from './amp-language.js?v=town1'
+import {distance} from './sim.js?v=town1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=crew1'
-import {forget} from './navigation.js?v=crew1'
-import {members,unassign,enlist,capacity} from './squad.js?v=crew1'
-import {goals,projectOrder} from './workshop.js?v=crew1'
+import {requestCar} from './guides.js?v=town1'
+import {forget} from './navigation.js?v=town1'
+import {members,unassign,enlist,capacity} from './squad.js?v=town1'
+import {goals,projectOrder} from './workshop.js?v=town1'
 export const groups=[
  ['Workshop',[
-  ['buildHouse','Build a house','Recruit guides and up to three pedestrians to gather, craft and build at the plot west of spawn.','Build a house|Build house|Build me a home|Build me a house|Construct a home|I need a house|Build a small house|Put up a house|Build a home|Construct a house|Make me a house|Build us a house|Build a cottage|Build the house|Recruit workers and build a house|Get a crew to build a house|Have the squad build a house|Recruit a crew and build a house'],
+  ['buildHouse','Build a house','Recruit guides and up to three pedestrians to gather, craft and build at the plot west of spawn.','Build a house|Build house|Build me a home|Build me a house|Construct a home|I need a house|Build a small house|Put up a house|Build a home|Construct a house|Make me a house|Build us a house|Build a cottage|Build the house|Build another house|Build two houses|Build two houses and a workshop|Build a house and a workshop and a shed|Recruit workers and build a house|Get a crew to build a house|Have the squad build a house|Recruit a crew and build a house'],
+  ['buildWorkshop','Build a workshop','Choose a clear plot and fit a workshop.','Build a workshop|Construct a workshop|Build another workshop'],
+  ['buildShed','Build a shed','Put up a storage shed on clear ground.','Build a shed|Build a storage shed|Build another shed'],
   ['houseNeeds','Plan a house','Check missing ingredients and tools before assigning work.','What do we need to build a house|Plan a house|What do we need for the house|What is missing for the house'],
   ['projectStatus','Check progress','Inspect the current goal.','Project status|How is construction going|What are you building|Goal status'],
-  ['houseSite','Locate the plot','Marks the front of the house plot.','Find the house|Mark the building site|Show me the house'],
+  ['houseSite','Locate the plot','Mark the active construction site.','Mark the building site|Find the plot'],
+  ['builtHouse','Locate a house','Mark the nearest completed house.','Find the house|Show me the house|Find a house'],
+  ['builtShed','Locate a shed','Mark the nearest completed shed.','Find the shed|Show me the shed'],
   ['pauseProject','Pause the project','Release the guides and retain completed work.','Pause construction|Pause project|Pause the build'],
   ['resumeProject','Continue work','Replan from remaining stock.','Resume construction|Resume project|Continue building|Finish the house'],
   ['cancelProject','Cancel the project','Keep supplies and completed structures.','Cancel project|Cancel construction|Stop building'],
@@ -97,13 +102,23 @@ export function parse(text){
  if(q==='pip and bolt follow me with the walkers')return {id:'squad',bot:-1}
  const {bot,line}=address(text)
  if(/^(?:come get me|pick me up|come pick me up) in a (?:truck|van)$/.test(line))return {id:'pickupRide',bot}
+ const group=q.replace(/^(?:pip and bolt|bolt and pip|both guides|squad) (?:please )?/,'')
+ const builds=construction(group===q?line:group)
+ if(builds)return {id:{house:'buildHouse',workshop:'buildWorkshop',shed:'buildShed'}[builds[0]],bot:group===q?bot:-1,builds}
  const id=index.get(line==='call in ambulance'?'call an ambulance':line)
   ||resolve(line,fallback,id=>rows.some(r=>r.id===id)||Object.hasOwn(amp,id))
   ||(!line&&bot>=0?'hello':null)
  return id?{id,bot}:null
 }
 export function target(s,plan,p,id){
- const spots={houseSite:[0,.8],pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
+ const spots={houseSite:front(s.work?.plot),pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
+ if(['builtHouse','builtShed','workshop'].includes(id)){
+  const kind={builtHouse:'house',builtShed:'shed',workshop:'workshop'}[id]
+  const dist=b=>{const [x,z]=front(b.plot);return Math.hypot(p.x-x,p.z-z)}
+  const b=completed(s.work).filter(b=>b.kind===kind).sort((a,b)=>dist(a)-dist(b))[0]
+  if(!b&&s.work?.goal===kind)return front(s.work.plot)
+  if(b)return front(b.plot)
+ }
  if(id==='cafe'||id==='workshop'){
   const [,x,z,,d]=plan.blocks.find(([kind,x,z])=>z<0&&(id==='cafe'?kind==='cafe':kind==='shop'&&x>0))
   return [x,z+d/2+1]
@@ -124,7 +139,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
  if((p.air||p.traverse)&&['drive','pickup','drop','fetchCar','pickupRide','follow','board'].includes(id))return refuse('Land first.')
  if(p.fall)return refuse('Wait until you’re back on your feet.')
  const b=s.bots[n],name=n?'Bolt':'Pip',d=distance(b,p)
- if(Object.hasOwn(goals,id)||['pauseProject','resumeProject','cancelProject','projectStatus','houseNeeds'].includes(id))return projectOrder(s,i,id,bot,outcome)
+ if(Object.hasOwn(goals,id)||['pauseProject','resumeProject','cancelProject','projectStatus','houseNeeds'].includes(id))return projectOrder(s,i,id,bot,outcome,plan,cmd.builds)
  if(b.building&&['follow','wait','home','come','patrol','fetchCar','pickupRide','escort'].includes(id))return refuse(name+' is working. Pause the project first.')
  if(b.building&&id==='status')return projectOrder(s,i,'projectStatus',bot,outcome)
  if(b.fall&&['follow','wait','come','home','patrol','fetchCar','pickupRide'].includes(id))return refuse(name+' is getting back up.')
@@ -141,6 +156,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
  if(['follow','wait','come','home','patrol'].includes(id)&&(b.job||b.owner!=null&&b.owner!==i))return refuse(name+' is busy.')
  if(id==='car'&&!nearestCar(s,p))return refuse('No free cars.')
  const point=target(s,plan,p,id)
+ if(!point&&['builtHouse','builtShed'].includes(id))return refuse('None built yet. Try building one first.')
  if(point){
   p.marker=id
   return 'Marked · '+rows.find(r=>r.id===id).title+' · '+Math.round(Math.hypot(point[0]-p.x,point[1]-p.z))+' m'

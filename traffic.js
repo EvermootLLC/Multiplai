@@ -1,6 +1,6 @@
-import {car,drive,recover} from './physics.js?v=crew1'
+import {car,drive,recover} from './physics.js?v=town1'
 import {specs} from './catalog.js'
-import {ramp} from './chassis.js?v=crew1'
+import {ramp} from './chassis.js?v=town1'
 
 // One-way loop sampled about every metre. Positions are steering targets only.
 // Positive offsets point inside the loop, into the passing lane.

@@ -1,5 +1,6 @@
-import {drive} from './physics.js?v=crew1'
-import {navigate,forget,rest} from './navigation.js?v=crew1'
+import {plots} from './plots.js?v=town1'
+import {drive} from './physics.js?v=town1'
+import {navigate,forget,rest} from './navigation.js?v=town1'
 
 export const worker=(s,n)=>n<2?s.bots[n]:s.people[n-2]
 export const workerName=n=>n<2?['Pip','Bolt'][n]:'Walker '+(n-1)
@@ -9,7 +10,7 @@ const upright=c=>!c.npc&&!c.q&&!c.airborne&&!c.tipped&&!c.spin&&!c.settled
 const empty=(s,c)=>upright(c)&&c.driver===-1&&c.reserved==null&&c.board==null&&Math.abs(c.v)<.1&&
  ![...s.players,...s.people,...s.bots].some(o=>o&&(s.cars[o.car]===c||s.cars[o.ride]===c))
 function blocks(c,t){
- return dist(c,t)<2.05||t.plot&&Math.abs(c.x)<5.1&&Math.abs(c.z+2.5)<4.6
+ return dist(c,t)<2.05||t.plot&&Math.abs(c.x-t.px)<5.1&&Math.abs(c.z-t.pz)<4.6
 }
 export function endMove(s,manual=false){
  const t=s.work.issue
@@ -23,7 +24,8 @@ export function endMove(s,manual=false){
 }
 export function reportBlock(s,j,site){
  const w=s.work
- const target={x:j.x,z:j.z,plot:j.key==='foundation'}
+ const [px,pz]=plots[w.plot??0]
+ const target={x:j.x,z:j.z,plot:site==='lot',px,pz}
  const car=s.cars.findIndex(c=>blocks(c,target))
  if(car<0)return false
  const c=s.cars[car]
@@ -63,7 +65,7 @@ function clearLane(s,plan,c,b,sign,length){
 function parking(s,plan,c,b,t,sites){
  for(let d=3.5;d<=8;d+=.5)for(const sign of [-1,1]){
   const q=point(c,d*sign)
-  if(blocks(q,t)||Math.abs(q.x)<5.25&&Math.abs(q.z+2.5)<4.8)continue
+  if(blocks(q,t)||Math.abs(q.x-(t.px??0))<5.25&&Math.abs(q.z-(t.pz??-2.5))<4.8)continue
   if(Object.values(sites).some(([x,z])=>Math.hypot(x-q.x,z-q.z)<3.3))continue
   if(clearLane(s,plan,c,b,sign,d))return {...q,sign}
  }

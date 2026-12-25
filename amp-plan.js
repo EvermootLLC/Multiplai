@@ -1,6 +1,6 @@
-import {address,clauses,veto,words} from './amp-language.js?v=crew1'
-import {parse,order,rows} from './commands.js?v=crew1'
-import {goals} from './workshop.js?v=crew1'
+import {address,clauses,veto,words} from './amp-language.js?v=town1'
+import {parse,order,rows} from './commands.js?v=town1'
+import {goals} from './workshop.js?v=town1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title
 const guideActions=new Set(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status'])
@@ -29,7 +29,7 @@ function clarify(text,s,i){
  if(either&&parse(either[1]))return choose('Which guide should do this?',names.map(n=>n+', '+either[1]))
  const alternatives=line.split(' or ')
  if(alternatives.length===2&&alternatives.every(t=>parse(t)))return choose('Which action did you mean?',alternatives.map(t=>who+t))
- if(/\b(?:build|construct|craft|make)\b/.test(line))return choose('What should the workshop produce?', ['Build a house','Craft a hammer','Make boards','Make nails'])
+ if(/\b(?:build|construct|craft|make)\b/.test(line))return choose('What should the workshop produce?', ['Build a house','Build a workshop','Build a shed','Craft a hammer'])
  if(/\b(?:job|work|shift|career|hire)\b/.test(line))
   return choose('City shifts are unavailable here. Which local activity?', ['What do I do next','Find the crate','Find the van'])
  if(/\b(?:car|ride|vehicle|truck|wheels|lift|drive|pickup)\b/.test(line))
@@ -94,7 +94,7 @@ export function planner(s,plan){
   if(--state.ttl<=0){cancel(i);return 'Plan expired.'}
   if(state.pending)return
   if(state.project){
-   if(s.work?.owner!==i||s.work.goal!==state.project||!['working','complete'].includes(s.work.state)){cancel(i);return 'Project interrupted. Plan stopped.'}
+   if(s.work?.owner!==i||(s.work.batchId??s.work.goal)!==state.project||!['working','complete'].includes(s.work.state)){cancel(i);return 'Project interrupted. Plan stopped.'}
    if(s.work.state==='working')return
    state.project=null;state.ttl=2400
   }
@@ -114,7 +114,7 @@ export function planner(s,plan){
   const outcome={}
   const result=order(line,s,plan,input,i,outcome)
   if(!outcome.blocked&&(goals[id]||id==='resumeProject')&&s.work?.state==='working'){
-   state.project=s.work.goal;state.ttl=18000
+   state.project=s.work.batchId??s.work.goal;state.ttl=18000
   }
   const job=s.bots.find(b=>b.owner===i&&b.job)?.job
   if(id==='fetchCar'&&job&&!outcome.blocked)state.delivery={car:job.car}
