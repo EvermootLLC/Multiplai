@@ -1,6 +1,6 @@
-import {distance} from './sim.js?v=walk1'
+import {distance} from './sim.js?v=v2'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=walk1'
+import {requestCar} from './guides.js?v=v2'
 export const groups=[
  ['Guides',[
   ['follow','Walk with a guide','Stand within 8 m on foot. Switch guides by naming the other one.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],

@@ -1,4 +1,4 @@
-import {ground} from './chassis.js?v=walk1'
+import {ground} from './chassis.js?v=v2'
 import {specs} from './catalog.js'
 
 // Short waterfront walks. The third coordinate marks a crossing destination.

@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=walk1'
-import {bones,anchor,spine} from './people.js?v=walk1'
+import {ground} from './chassis.js?v=v2'
+import {bones,anchor,spine} from './people.js?v=v2'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -34,7 +34,8 @@ export function figures(scene){
   matrix.compose(pos,rotation,scale.set(x,y,z))
   mesh.setMatrixAt(count,matrix);mesh.setColorAt(count++,color.set(tint))
  }
- function person(p,id,time){
+ const tracks=new Map()
+ function person(p,id,time,key){
   const {hip,up,right,back,w}=pose(p)
   const f=p.fall,shirt=shirts[id],face=faces[id%4]
   const rotation=new T.Quaternion().setFromRotationMatrix(matrix.makeBasis(right,up,back))
@@ -48,13 +49,33 @@ export function figures(scene){
    box(at(0,.33,.26),rotation,0x8f4a32,.47,.6,.19)
   }
   for(const side of [-1,1])box(at(side*.105,.97,-.26),rotation,ink,.045,.06,.03)
-  const stride=p.walking?Math.sin(time*.009+id)*.47:0
+  // Advance the gait by distance travelled. A blocked character stops stepping.
+  let track=tracks.get(key)
+  if(!track||time-track.time>250||f){
+   track={time,x:p.x,z:p.z,phase:id,speed:0,forward:1,side:0}
+   tracks.set(key,track)
+  }
+  const dt=Math.max(.001,(time-track.time)*.001)
+  const dx=p.x-track.x,dz=p.z-track.z,d=Math.hypot(dx,dz)
+  const speed=id?Math.min(3,d/dt):Math.hypot(p.vx||0,p.vz||0)
+  const blend=1-Math.exp(-dt*18)
+  track.speed+=((p.walking?speed:0)-track.speed)*blend
+  if(d>.0001&&d<1.5&&!f){
+   track.phase+=d*Math.PI*2/(1.6+Math.min(1,track.speed/8)*1.65)
+   track.forward=(dx*Math.sin(p.a)-dz*Math.cos(p.a))/d
+   track.side=(dx*Math.cos(p.a)+dz*Math.sin(p.a))/d
+  }
+  track.time=time;track.x=p.x;track.z=p.z
+  const amplitude=Math.min(.77,track.speed*.16,.28+track.speed*.06)
+  const stride=Math.sin(track.phase)*amplitude
   bones.forEach(([width,h,l,m],i)=>{
    const arm=i%2===1,diam=arm?.175:.24
-   const from=at(width,h,0),bend=stride*Math.sign(width)*(arm?-1:1)
+   const from=at(width,h,0),swing=stride*Math.sign(width)*(arm?-1:1)
+   const bend=swing*(arm?1:track.forward)
    for(let k=0;k<2;k++){
     const angle=bend+(k?Math.abs(stride)*(arm?-.8:1):0)
     const dir=back.clone().multiplyScalar(Math.sin(angle)).addScaledVector(axis,-Math.cos(angle))
+    if(!arm)dir.addScaledVector(right,-swing*track.side).normalize()
     if(f){
      const j=2+i*2+k,start=k?f.points[j-1]:anchor(f.points,f.a,i)
      dir.lerp(vec(...f.points[j]).sub(vec(...start)).normalize(),w).normalize()
@@ -66,10 +87,10 @@ export function figures(scene){
    }
   })
  }
- return (s,time)=>{
+ return (s,time,hidden)=>{
   count=0
-  for(const p of s.people)person(p,p.id+1,time)
-  for(const p of s.players)if(p&&p.car<0&&p.ride<0)person(p,0,time)
+  for(const p of s.people)person(p,p.id+1,time,10+p.id)
+  s.players.forEach((p,i)=>{if(p&&i!==hidden&&p.car<0&&p.ride<0)person(p,0,time,i)})
   mesh.count=count;mesh.instanceMatrix.needsUpdate=true
   if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
  }

@@ -27,7 +27,7 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 </dialog>
 <div id="stats" hidden><span></span> <label><input type="checkbox" id="wire">Wireframe</label></div>
 <div id="notice">Loading Little Quay…</div><div id="hud">WASD · Move &nbsp; E · Interact &nbsp; Drag · Look &nbsp; O · Map</div>
-<div id="touch"><div id="stick" aria-label="Movement joystick"><div></div></div><section><button id="boost" hidden>Boost</button><button id="brake">Brake</button><button id="use">Follow</button></section></div>
+<div id="touch"><div id="stick" aria-label="Movement joystick"><div></div></div><section><button id="shoulder" aria-label="Switch camera shoulder">Shoulder</button><button id="sprint" aria-pressed="false">Sprint</button><button id="boost" hidden>Boost</button><button id="brake">Brake</button><button id="use">Follow</button></section></div>
 <style>
 #mode{position:fixed;right:12px;top:68px;background:#102b39db;color:#94f2d6;border-radius:10px;padding:6px 9px;font-size:12px;pointer-events:none}
 @media(max-width:690px){#mode{top:auto;bottom:4px;right:8px;font-size:10px;padding:2px 4px}}
@@ -47,6 +47,8 @@ body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #examples button{margin:6px 4px 7px 0;text-align:left}
 body:has(#orders[open]) #touch{visibility:hidden}
 #arrow{position:fixed;top:26%;left:calc(50% - 19px);height:38px;width:38px;text-align:center;background:#102b39eb;color:#ffe58c;border-radius:50%;font:bold 26px/36px system-ui;pointer-events:none}
+#sprint[aria-pressed=true]{background:#ffcf78;color:#102b39}
+body.captured::after{content:"";position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);width:5px;height:5px;background:white;border-radius:50%;box-shadow:0 0 0 1px #102b39;pointer-events:none}
 #touch button:disabled{background:#253c4bc9;color:#ddedee}
 #touch button{-webkit-tap-highlight-color:transparent}
 #touch{display:none}#quayMap{box-sizing:border-box;overflow:auto}
@@ -70,7 +72,7 @@ body:has(#orders[open]) #touch{visibility:hidden}
 }
 </style>
 <script type="module">
-import('./quay.js?v=walk1').catch(error=>{
+import('./quay.js?v=v2').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })

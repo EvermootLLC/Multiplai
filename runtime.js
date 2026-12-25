@@ -1,7 +1,7 @@
-import {initial,player,advance,release} from './sim.js?v=walk1'
-import {order,target} from './commands.js?v=walk1'
-import {populate} from './traffic.js?v=walk1'
-import {walkers,pose} from './people.js?v=walk1'
+import {initial,player,advance,release} from './sim.js?v=v2'
+import {order,target} from './commands.js?v=v2'
+import {populate} from './traffic.js?v=v2'
+import {walkers,pose} from './people.js?v=v2'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -60,7 +60,7 @@ export function runtime(plan,send,saved=null){
   })
   inputs.forEach((a,i)=>{
    if(!a)return
-   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),car:p.car,ride:p.ride})
+   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),car:p.car,ride:p.ride,vx:p.vx,vz:p.vz})
    send(i,{version,id:i,world:{players,people,bots,cars,crate:s.crate}})
   })
  }

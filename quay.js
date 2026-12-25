@@ -1,12 +1,13 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=walk1'
-import {initial,distance} from './sim.js?v=walk1'
-import {ground} from './chassis.js?v=walk1'
-import {models} from './fleet.js?v=walk1'
-import {session} from './session.js?v=walk1'
-import {target,rows} from './commands.js?v=walk1'
+import {harborCourse} from './harbor-course.js?v=v2'
+import {initial,distance} from './sim.js?v=v2'
+import {ground} from './chassis.js?v=v2'
+import {models} from './fleet.js?v=v2'
+import {session} from './session.js?v=v2'
+import {target,rows} from './commands.js?v=v2'
 
-import {figures,robotFall} from './figures.js?v=walk1'
+import {figures,robotFall} from './figures.js?v=v2'
+import {controller} from './controller.js?v=v2'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -47,14 +48,28 @@ function batch(g){
 box(scene,0x3089ab,0,-1.14,0,200,.4,200)
 const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
 const keys=new Set()
-let sx=0,sy=0,boost=false,brake=false,drag,stick
+let sx=0,sy=0,boost=false,brake=false,stick,sprint=false
+const view=controller(canvas,cam,plan,(x,y)=>{
+ const ray=new T.Raycaster()
+ ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
+ const hit=ray.intersectObjects(bots.filter(g=>g.visible),true)[0]
+ if(!hit)return false
+ input.bot=bots.indexOf(hit.object.parent);input.action='guide';return true
+},reply)
+function setSprint(active){
+ sprint=active;$('sprint').setAttribute('aria-pressed',String(active))
+}
+$('sprint').onclick=()=>setSprint(!sprint)
+$('shoulder').onclick=view.swap
+
 function stop(){
- keys.clear();sx=sy=0;stick=drag=null;brake=boost=false
+ view.cancel();setSprint(false)
+ keys.clear();sx=sy=0;stick=null;brake=boost=false
  $('stick').firstElementChild.style.transform=''
  input.action=''
 }
 const lesson=harborCourse(plan,scene,box,batch,()=>{
- link.send({type:'action',action:'reset'});input.angle=0
+ link.send({type:'action',action:'reset'});input.angle=0;view.center(0)
 },stop)
 function group(){
  const g=new T.Group();scene.add(g);return g
@@ -150,6 +165,10 @@ $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(orders.open||$('quayMap').open||e.repeat)return
+ if(e.code==='Tab'&&!e.shiftKey){e.preventDefault();view.lock();return}
+ if(e.code==='KeyK'){view.swap();return}
+ if(e.code==='Home'){e.preventDefault();view.center(p.a);return}
+ if(e.code==='Escape'&&view.locked()){view.cancel();return}
  if(e.code==='KeyC'){$('commands').click();return}
  if(e.code==='F2'){$('inspect').click();return}
  if(e.code==='Space')e.preventDefault()
@@ -175,38 +194,20 @@ $('boost').onpointerdown=e=>{boost=true;e.target.setPointerCapture(e.pointerId)}
 $('boost').onlostpointercapture=()=>boost=false
 $('brake').onpointerdown=e=>{brake=true;e.target.setPointerCapture(e.pointerId)}
 $('brake').onlostpointercapture=()=>brake=false
-canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,last:e.clientX}
-}
-canvas.onpointermove=e=>{
- if(drag?.id!==e.pointerId)return
- if(p.car<0)input.angle-=(e.clientX-drag.last)*.007
- drag.last=e.clientX
-}
-canvas.onpointerup=e=>{
- if(drag?.id!==e.pointerId)return
- if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9){
-  const ray=new T.Raycaster()
-  ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)
-  const hit=ray.intersectObjects(bots,true)[0]
-  if(hit){input.bot=bots.indexOf(hit.object.parent);input.action='guide'}
- }
- drag=null
-}
 const wire=new T.MeshBasicMaterial({wireframe:true,color:0x63e4d5})
 const night=new T.Color(0x081b29),sky=scene.background
 let prev=performance.now(),sample=prev,frames=0,angle=0
 function place(model,data){
  model.position.set(data.x,data.y??ground(data.x,data.z),data.z);model.rotation.y=-data.a
 }
-const guests=new Map()
+const guests=new Map(),rendered=[]
 let lastSnapshot=0
 const link=session(plan,(world,i)=>{
  const first=!lastSnapshot
  s=world;local=i;p=s.players[i];lastSnapshot=performance.now()
  if(first){
   $('notice').hidden=true
-  if(p.car>=0)angle=input.angle=p.a
+  view.center(p.a)
  }
 },reply,stop)
 function frame(now){
@@ -217,13 +218,29 @@ function frame(now){
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')))
  input.brake=paused||brake||keys.has('Space')
- input.boost=boost||keys.has('ShiftLeft')||keys.has('ShiftRight')
+ input.boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||(p.car>=0?boost:sprint)
  input.drift=keys.has('KeyX')
  if(paused)input.f=input.r=0
- link.controls(input,now)
  const passenger=p.ride>=0,seat=passenger?p.ride:p.car,car=s.cars[seat],driving=!!car
- if(car)input.angle=car.a
- place(hero,p);hero.visible=!driving
+ if(car&&sprint)setSprint(false)
+ // Smooth large changes in body facing and bridge the gap between snapshots.
+ // The displayed positions are never sent back to the simulation.
+ const lead=Math.min(link.shared?.034:.017,Math.max(0,now-lastSnapshot)/1000)
+ s.players.forEach((player,i)=>{
+  if(!player){rendered[i]=null;return}
+  const old=rendered[i]
+  const pose=rendered[i]={...player}
+  if(player.car>=0||player.ride>=0||player.fall)return
+  if(player.walking){
+   pose.x+=(player.vx||0)*lead;pose.z+=(player.vz||0)*lead
+  }
+  if(old&&!old.fall&&old.car<0&&old.ride<0){
+   const gap=player.a-old.a
+   pose.a=old.a+Math.atan2(Math.sin(gap),Math.cos(gap))*(1-Math.exp(-dt*24))
+  }
+ })
+ rendered.length=s.players.length
+ place(hero,rendered[local]);hero.visible=!driving
  for(const [i,g] of guests)if(!s.players[i]){scene.remove(g);guests.delete(i)}
  s.players.forEach((other,i)=>{
   if(!other||i===local)return
@@ -232,7 +249,6 @@ function frame(now){
   }
   const g=guests.get(i);g.visible=other.car<0&&other.ride<0;place(g,other)
  })
- drawPeople(s,now)
  bots.forEach((g,i)=>{
   const b=s.bots[i];g.visible=!b.job?.driving
   if(b.fall)robotFall(g,b)
@@ -249,16 +265,14 @@ function frame(now){
   }
  })
  crate.position.set(s.crate.x,ground(s.crate.x,s.crate.z)+(s.crate.holder>=0?2.15:0),s.crate.z)
- const diff=input.angle-angle
- angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*13))
- const portrait=cam.aspect<.8
- const back=driving?(portrait?11:9):(portrait?7.9:6.1),h=driving?6.2:(portrait?5.4:4.8)
  const focus=driving?cars[seat].position:hero.position
- cam.position.set(focus.x-back*Math.sin(angle),h+focus.y,focus.z+back*Math.cos(angle))
- cam.lookAt(focus.x+Math.sin(angle)*2,.85+focus.y,focus.z-Math.cos(angle)*2)
+ angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
+ link.controls(input,now)
+ drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
+ $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
  lesson.update({course:p.step,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
- const touch=getComputedStyle($('touch')).display!=='none'
+ const touch=matchMedia('(pointer:coarse)').matches
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
  const near=s.cars.some(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled)&&distance(p,c)<3.4)
@@ -271,7 +285,7 @@ function frame(now){
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
  text('hud',p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
-  (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag to look':'WASD move · E interact · O map'))
+  (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Shift sprint · Tab lock · K shoulder · E interact'))
  const lines=$('wire').checked
  scene.background=lines?night:sky
  const original=renderer.renderBufferDirect

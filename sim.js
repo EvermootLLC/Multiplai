@@ -1,8 +1,8 @@
-import {car,drive,integrate,recover} from './physics.js?v=walk1'
-import {guideStep} from './guides.js?v=walk1'
-import {populate,trafficStep} from './traffic.js?v=walk1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=walk1'
-export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,step:0,guide:-1,marker:null})
+import {car,drive,integrate,recover} from './physics.js?v=v2'
+import {guideStep} from './guides.js?v=v2'
+import {populate,trafficStep} from './traffic.js?v=v2'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=v2'
+export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
   cars:[car('Comet',26,-15,-Math.PI/2),car('Outpost',26,-9,0),car('Rivet',31,-9,0),
@@ -53,6 +53,7 @@ function move(s,plan,i,input,dt){
   release(s,i);Object.assign(p,player());s.players[i]=p
   input.action='';return
  }
+ if(p.car>=0||p.ride>=0||p.fall)p.vx=p.vz=0
  if(p.ride>=0||p.fall){input.action='';return}
  const boarding=cars.findIndex(c=>c.board===i&&distance(c,p)<3.5)
  if(input.action==='use'&&boarding>=0&&crate.holder!==i&&p.car<0){
@@ -96,12 +97,19 @@ function move(s,plan,i,input,dt){
 
  }else{
   if(p.step===5)p.step=4
-  const a=input.angle,l=dt*5.6/Math.max(1,Math.hypot(forward,side))
-  const dx=l*(forward*Math.sin(a)+side*Math.cos(a)),dz=l*(side*Math.sin(a)-forward*Math.cos(a))
-  p.walking=!!(dx||dz)
-  if(dx||dz)p.a=Math.atan2(dx,-dz)
-  if(valid(p.x+dx,p.z,.32))p.x+=dx
-  if(valid(p.x,p.z+dz,.32))p.z+=dz
+  const a=input.angle,mag=Math.hypot(forward,side)
+  const pace=input.boost?8.25:5.6
+  const speed=pace/Math.max(1,mag),sin=Math.sin(a),cos=Math.cos(a)
+  const vx=p.vx||0,vz=p.vz||0
+  const dx=(forward*sin+side*cos)*speed-vx,dz=(side*sin-forward*cos)*speed-vz
+  const step=Math.min(1,dt*(mag?44:58)/Math.max(.0001,Math.hypot(dx,dz)))
+  p.vx=vx+step*dx;p.vz=vz+step*dz
+  if(valid(p.x+dt*p.vx,p.z,.32))p.x+=dt*p.vx
+  else p.vx=0
+  if(valid(p.x,p.z+dt*p.vz,.32))p.z+=dt*p.vz
+  else p.vz=0
+  p.walking=Math.hypot(p.vx,p.vz)>.02
+  if(mag)p.a=a
   if(p.step===1&&Math.hypot(p.x-plan.pad[0],p.z-plan.pad[1])<2)p.step=2
   if(crate.holder===i){
    if(p.step===2)p.step=3
@@ -114,7 +122,7 @@ function move(s,plan,i,input,dt){
   const d=Math.hypot(x-b.x,z-b.z)
   if(d>.08){
    b.a=Math.atan2(x-b.x,b.z-z)
-   b.x+=Math.sin(b.a)*Math.min(d,dt*6);b.z-=Math.cos(b.a)*Math.min(d,dt*6)
+   b.x+=Math.sin(b.a)*Math.min(d,dt*(input.boost?8.8:6));b.z-=Math.cos(b.a)*Math.min(d,dt*(input.boost?8.8:6))
   }
  }
 }
