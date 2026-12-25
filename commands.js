@@ -1,4 +1,6 @@
-import {distance} from './sim.js?v=orders1'
+import {distance} from './sim.js?v=shared1'
+import {amp} from './catalog.js'
+import {requestCar} from './guides.js'
 export const groups=[
  ['Guides',[
   ['follow','Walk with a guide','Stand within 8 m on foot. Switch guides by naming the other one.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],
@@ -28,7 +30,12 @@ export const groups=[
   ['brake','Stop the vehicle','Brakes until stopped. Release the stick to stay stopped.','Stop the car|Brake|Pull to a stop|Hit the brakes'],
   ['exit','Get out safely','Stop first. A clear spot beside the car is required.','Exit the car|Get out|Leave the vehicle|Get out of the car'],
   ['speed','Check your speed','Reports speed in km/h.','How fast am I going|Current speed|Speed report|Check speed'],
-  ['delivery','Ask about rides','Car delivery and NPC drivers need the full game. This shows how to find a parked car.','Get me a car|Bring me a car|Grab a vehicle and come get me|Pick me up|Steal a car|Take me to the hospital']
+  ['fetchCar','Bring me a car','A guide collects a free car and drives it to you. Wait in clear space, then enter.','Get me a car|Bring me a car'],
+  ['carStatus','Check a delivery','Ask which car is on its way.','Car status'],
+  ['cancelCar','Cancel a delivery','The guide releases the car.','Cancel car request'],
+  ['patrol','Patrol the square','Send a guide around the practice area.','Patrol the area'],
+  ['pickupRide','Ride back to the bay','Wait for the guide. Board with Ride or E within 30 seconds.','Grab a vehicle and come get me|Pick me up'],
+  ['delivery','City transport','Little Quay has no hospital or NPC-owned cars.','Steal a car|Take me to the hospital']
  ]],
  ['Course & controls',[
   ['next','Continue the lesson','Reports your next step, including after you finish.','What do I do next|Next step|What is my objective|What now|What is my mission'],
@@ -39,18 +46,22 @@ export const groups=[
   ['hide','Hide performance','Closes the performance readout.','Hide stats|Hide FPS|Hide performance'],
   ['wire','Inspect mesh edges','Enables wireframe mode and opens Stats.','Show wireframe|Wireframe on|Enable wireframe|Show mesh edges'],
   ['solid','Restore normal shading','Turns wireframe off.','Hide wireframe|Wireframe off|Normal view|Disable wireframe'],
-  ['rescue','Ask about emergency calls','No emergency vehicles are dispatched in this solo edition.','Call an ambulance|Send a medic|Call the police|Send a fire truck']
+  ['rescue','Ask about emergency calls','No emergency vehicles are dispatched in Little Quay.','Call an ambulance|Send a medic|Call the police|Send a fire truck']
  ]]
 ]
 export const rows=groups.flatMap(([group,list])=>list.map(([id,title,detail,lines])=>({group,id,title,detail,lines:lines.split('|')})))
 const normalize=t=>t.normalize('NFD').replace(/[\u0300-\u036f’']/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+// Active course actions win over informational city-only aliases.
+for(const row of rows)if(amp[row.id])row.lines=[...new Map([...amp[row.id].aliases,...row.lines].map(line=>[normalize(line),line])).values()]
 const index=new Map(rows.flatMap(r=>r.lines.map(line=>[normalize(line),r.id])))
+const fallback=new Map()
+for(const [key,entry] of Object.entries(amp))for(const alias of entry.aliases)fallback.set(alias,key)
 export function parse(text){
  if(typeof text!=='string'||text.length>180)return null
  const q=normalize(text)
  const prefix=q.match(/^(?:(?:hey|hello|hi) )?(pip|bolt)\b */)
  const line=q.slice(prefix?.[0].length||0).replace(/^(?:please )?(?:(?:can|would|will|could) you )?(?:please )?/,'').replace(/ please$/,'')
- const id=index.get(line)||(!line&&prefix?'hello':null)
+ const id=index.get(line)||fallback.get(line)||(!line&&prefix?'hello':null)
  return id?{id,bot:prefix?Number(prefix[1]==='bolt'):-1}:null
 }
 export function target(s,plan,p,id){
@@ -63,43 +74,49 @@ export function target(s,plan,p,id){
  return obj?[obj.x,obj.z]:spots[id]
 }
 function nearestCar(s,p){
- return s.cars.filter(c=>c.driver<0).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+ return s.cars.filter(c=>c.driver===-1&&c.reserved==null).sort((a,b)=>distance(a,p)-distance(b,p))[0]
 }
-export function order(text,s,plan,input){
+export function order(text,s,plan,input,i=0){
  const cmd=parse(text)
  if(!cmd)return 'Try one example at a time. No action taken.'
- const {id,bot}=cmd,p=s.players[0],car=s.cars[p.car],held=s.crate.holder===0
+ const {id,bot}=cmd,p=s.players[i],car=s.cars[p.car],held=s.crate.holder===i
  const n=bot>=0?bot:p.guide>=0?p.guide:Number(distance(p,s.bots[1])<distance(p,s.bots[0]))
  const b=s.bots[n],name=n?'Bolt':'Pip',d=distance(b,p)
+ if(['fetchCar','pickupRide','carStatus','cancelCar'].includes(id))return requestCar(s,p,i,n,id,plan)
+ if(p.ride>=0&&['drive','brake','exit','pickup','follow'].includes(id))return 'You’re a passenger. Use “Cancel my ride” to get out.'
+ if(['follow','wait','come','home','patrol'].includes(id)&&(b.job||b.owner!=null&&b.owner!==i))return name+' is busy.'
+ if(id==='car'&&!nearestCar(s,p))return 'No free cars.'
  const point=target(s,plan,p,id)
  if(point){
-  s.marker=id
+  p.marker=id
   return 'Marked · '+rows.find(r=>r.id===id).title+' · '+Math.round(Math.hypot(point[0]-p.x,point[1]-p.z))+' m'
  }
  switch(id){
   case 'follow':
    if(car||d>=8)return 'Get within 8 m of '+name+' on foot first.'
    input.bot=n;input.action='guide';return name+' will follow you.'
-  case 'wait':case 'come':case 'home':
+  case 'wait':case 'come':case 'home':case 'patrol':
+   b.owner=id==='wait'?null:i;b.patrol=id==='patrol';b.index=0
    if(p.guide===n)p.guide=-1
    b.goal=id==='come'?[p.x,p.z+1]:id==='home'?[n?12:8,-2]:null
    b.order=id
-   return name+' · '+({come:'Coming over.',home:'Heading home.',wait:'Holding position.'})[id]
+   return name+' · '+({come:'Coming over.',home:'Heading home.',wait:'Holding position.',patrol:'On patrol.'})[id]
   case 'hello':return 'Hello! I’m '+name+'. Try “Follow me”.'
   case 'help':return 'Ask me to follow, mark a place, check a task or control your view.'
-  case 'status':return name+' · '+(p.guide===n?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
-  case 'clear':s.marker=null;return 'Course directions restored.'
+  case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':p.guide===n?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
+  case 'clear':p.marker=null;return 'Course directions restored.'
   case 'next':return ['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
-  case 'speed':return car?Math.round(Math.abs(car.v)*3.6)+' km/h':'You’re on foot.'
+  case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'
   case 'pickup':
    if(held)return 'Already carrying the crate.'
-   if(car||distance(p,s.crate)>=2.2||p.step===4)return 'On foot, stand beside the crate before the driving step.'
+   if(car||s.crate.holder!==-1||distance(p,s.crate)>=2.2||p.step===4)return 'On foot, stand beside the crate before the driving step.'
    input.action='use';return 'Picking up the crate.'
   case 'drop':
    if(!held)return 'You aren’t holding the crate.'
    input.action='use';return 'Putting the crate down.'
   case 'drive':
-   if(car||held||distance(p,nearestCar(s,p))>=3.4)return 'Stand beside a parked car with empty hands.'
+   if(!held&&s.cars.some(c=>c.board===i&&distance(p,c)<3.5)){input.action='use';return 'Boarding the ride.'}
+   if(car||held||!nearestCar(s,p)||distance(p,nearestCar(s,p))>=3.4)return 'Stand beside a parked car with empty hands.'
    input.action='enter';return 'Taking the wheel.'
   case 'brake':
    if(!car)return 'You’re on foot.'
@@ -107,8 +124,8 @@ export function order(text,s,plan,input){
   case 'exit':
    if(!car||Math.abs(car.v)>=2)return 'Stop the vehicle before exiting.'
    input.action='use';return 'Trying to exit on a clear side.'
-  case 'delivery':return 'Solo play has parked cars only. Try “Find a car” to mark one.'
+  case 'delivery':return 'That needs the full city. Try “Get me a car” or “Pick me up”.'
   case 'rescue':return 'Emergency dispatch is available only in the full game.'
-  default:return id
+  default:return amp[id]?amp[id].title+' needs the full city. Try “Help” for Little Quay.':id
  }
 }

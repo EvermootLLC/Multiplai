@@ -19,12 +19,12 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <article><b>04 · Get your bearings</b><p>Try “Find Sunrise Café”. Open the map to see the gold dot. Replace it with “Find the garage”. Send “Clear marker” to bring back the lesson arrow. Markers give directions. You move yourself.</p></article>
 <article><b>05 · Call a guide back</b><p>Send “Bolt, go home” and walk away. Send “Bolt, come here”. Wait for arrival. Move again and check that Bolt stays. Send “Bolt, tag along” to resume following.</p></article>
 <article><b>06 · Inspect the world</b><p>Send “Show FPS”, “Show wireframe”, “Normal view”, then “Hide stats”. Check the mesh edges disappear and the ordinary view returns.</p></article>
-<article><b>07 · Check limits</b><p>Ask “Get me a car” or “Call an ambulance”. Solo play explains the full game requirement. “Find a car” marks a parked one. “Don’t follow me” and “Pip or Bolt, follow me” should leave both guides unchanged.</p></article>
+<article><b>07 · Check limits</b><p>Ask “Bolt, get me a car”. Stay in the open while Bolt collects one for you to drive. For a passenger trip, say “Bolt, pick me up”. Tap Ride or press E within 30 seconds to head back to the car’s starting spot. Try “Car status” or “Cancel my ride”. Emergency dispatch requires the full city. “Find a car” marks a parked one. “Don’t follow me” and “Pip or Bolt, follow me” should leave both guides unchanged.</p></article>
 <h2 id="total">Phrases</h2>
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows} from './commands.js'
+import {rows} from './commands.js?v=shared1'
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')
 field.oninput=()=>{

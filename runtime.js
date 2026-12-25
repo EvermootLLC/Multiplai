@@ -1,0 +1,70 @@
+import {initial,player,advance,release} from './sim.js?v=shared1'
+import {order,target} from './commands.js?v=shared1'
+export const version=1
+const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
+const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
+export function runtime(plan,send,saved=null){
+ const s=saved??initial(),inputs=[],pending=[],age=[]
+ if(!saved)s.players=[]
+ function join(i){
+  if(!Number.isInteger(i)||i<0||i>=6||inputs[i])return
+  s.players[i]??=player(plan.spawn[0]+(i%3)*1.5,plan.spawn[1]+Math.floor(i/3)*1.5)
+  inputs[i]=neutral();pending[i]=[];age[i]=0
+ }
+ function disconnect(i){
+  release(s,i);inputs[i]=null;pending[i]=null
+ }
+ function receive(i,m){
+  const a=inputs[i]
+  if(!a||!m||typeof m!=='object')return
+  if(m.type==='controls'){
+   a.f=axis(m.f);a.r=axis(m.r);a.angle=Number.isFinite(m.angle)?Math.atan2(Math.sin(m.angle),Math.cos(m.angle)):0
+   a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
+   age[i]=0
+  }else if(pending[i].length<6){
+   if(m.type==='order'&&typeof m.text==='string'&&m.text.length<=180)pending[i].push({text:m.text})
+   if(m.type==='action'&&['use','enter','guide','reset'].includes(m.action))pending[i].push({action:m.action,bot:[0,1].includes(m.bot)?m.bot:-1})
+  }
+ }
+ function step(){
+  advance(s,plan,inputs,1/60,i=>{
+   const a=inputs[i]
+   if(++age[i]>21){a.f=a.r=0;a.brake=true;a.drift=a.boost=false}
+   const m=pending[i].shift()
+   if(m?.text!=null)send(i,{reply:order(m.text,s,plan,a,i)})
+   else if(m){
+    if(m.action==='reset'&&local){
+     Object.assign(s,initial());Object.assign(a,neutral());pending[i]=[]
+    }else Object.assign(a,m)
+   }
+  })
+  for(const p of s.players)if(p?.marker){
+   const point=target(s,plan,p,p.marker)
+   if(!point||Math.hypot(p.x-point[0],p.z-point[1])<2)p.marker=null
+  }
+  s.players.forEach((p,i)=>{if(p?.notice){send(i,{reply:p.notice});delete p.notice}})
+ }
+ let local=false
+ function snapshot(){
+  const bots=s.bots.map(({job,...b})=>({...b,job:job?{driving:job.driving,car:job.car}:null}))
+  inputs.forEach((a,i)=>{
+   if(!a)return
+   const players=s.players.map((p,j)=>!p||j===i?p:{x:p.x,z:p.z,a:p.a,car:p.car,ride:p.ride})
+   send(i,{version,id:i,world:{players,bots,cars:s.cars,crate:s.crate}})
+  })
+ }
+ return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}
+}
+export function run(game,hz){
+ let last=performance.now(),acc=0,count=0
+ return setInterval(()=>{
+  const now=performance.now()
+  acc+=Math.min(.12,(now-last)/1000);last=now
+  let publish=false
+  while(acc>=1/60){
+   game.step();acc-=1/60
+   if(++count%(60/hz)===0)publish=true
+  }
+  if(publish)game.snapshot()
+ },8)
+}

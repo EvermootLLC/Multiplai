@@ -1,11 +1,13 @@
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=orders2'
-import {initial,tick,distance} from './sim.js?v=orders1'
-import {order,target,rows} from './commands.js'
+import {initial,distance} from './sim.js?v=shared1'
+import {models} from './fleet.js'
+import {session} from './session.js'
+import {target,rows} from './commands.js?v=shared1'
 
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
-const s=initial(),p=s.players[0]
+let s=initial(),p=s.players[0],local=0
 const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:true})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,170)
 scene.background=new T.Color(0x9cd4e9)
@@ -43,21 +45,20 @@ function batch(g){
 box(scene,0x3089ab,0,-1.14,0,200,.4,200)
 const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
 const keys=new Set()
-let sx=0,sy=0,brake=false,drag,stick
+let sx=0,sy=0,boost=false,brake=false,drag,stick
 function stop(){
- keys.clear();sx=sy=0;stick=drag=null;brake=false
+ keys.clear();sx=sy=0;stick=drag=null;brake=boost=false
  $('stick').firstElementChild.style.transform=''
  input.action=''
 }
 const lesson=harborCourse(plan,scene,box,batch,()=>{
- Object.assign(s,initial(),{players:[p],marker:null})
- Object.assign(p,initial().players[0]);input.angle=0
+ link.send({type:'action',action:'reset'});input.angle=0
 },stop)
 function group(){
  const g=new T.Group();scene.add(g);return g
 }
 const ink=0x152d41,cream=0xffebc9
-function label(g,name,y){
+function nameplate(g,name,y){
  const c=document.createElement('canvas');c.width=256;c.height=80
  const ctx=c.getContext('2d')
  ctx.fillStyle='#102b39';ctx.beginPath();ctx.roundRect(0,0,256,80,40);ctx.fill()
@@ -94,33 +95,16 @@ const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
   box(g,ink,k*.24,.25,0,.22,.46,.46)
   box(g,color,k*.47,.82,0,.21,.49,.34)
  }
- label(g,i?'Bolt':'Pip',2.18);shadow(g,.61,.4)
+ nameplate(g,i?'Bolt':'Pip',2.18);shadow(g,.61,.4)
  return g
 })
 const crate=group()
 box(crate,0x9b512d,0,.44,0,.85,.84,.85)
 for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
-const cars=[0xe55b35,0x126895,0xfab934,0x41b090].map((color,i)=>{
- const g=group()
- box(g,color,0,.67,0,1.88,.69,3.72)
- box(g,0x254459,0,1.26,.2,1.69,.6,2.31)
- box(g,cream,0,1.6,.2,1.78,.12,2.4)
- for(const k of [-1,1]){
-  box(g,cream,k*.62,.75,-1.88,.45,.21,.05)
-  box(g,0xb7212c,k*.64,.78,1.88,.49,.26,.07)
-  box(g,color,k*.85,1.26,.18,.052,.58,.11)
-  for(const j of [-1,1]){
-   box(g,ink,k*.88,.4,j*1.18,.32,.75,.76)
-   box(g,0xbec8ce,k*1.05,.4,j*1.18,.04,.39,.39)
-  }
- }
- box(g,ink,0,.43,1.88,1.92,.17,.11)
- box(g,cream,0,.68,1.89,.5,.19,.06)
- batch(g);shadow(g,1.31,2.41)
- return g
-})
+const cars=await models(s.cars,group,shadow)
 function action(){
- input.action=p.step===0&&p.car<0&&s.crate.holder<0?'guide':'use'
+ if(p.ride>=0){link.send({type:'order',text:'Cancel my ride'});return}
+ input.action=$('use').textContent==='Follow'?'guide':$('use').textContent==='Drive'?'enter':'use'
  input.bot=-1
 }
 $('use').onclick=action
@@ -130,7 +114,9 @@ let toastTimer
 function execute(line){
  orders.close()
  stop()
- const result=order(line,s,plan,input)
+ link.send({type:'order',text:line})
+}
+function reply(result){
  if(result==='map'){lesson.show();return}
  if(['wire','solid','stats','hide'].includes(result)){
   if(result!=='solid')$('stats').hidden=result==='hide'
@@ -177,7 +163,7 @@ onkeydown=e=>{
  if(e.code==='F2'){$('inspect').click();return}
  if(e.code==='Space')e.preventDefault()
  keys.add(e.code)
- if(e.code==='KeyE')input.action='use'
+ if(e.code==='KeyE'){if(p.ride>=0)action();else input.action='use'}
  if(e.code==='KeyQ'){input.action='guide';input.bot=-1}
 }
 onkeyup=e=>keys.delete(e.code)
@@ -194,6 +180,8 @@ function move(e){
 pad.onpointerdown=e=>{stick=e.pointerId;pad.setPointerCapture(stick);move(e)}
 pad.onpointermove=move
 pad.onlostpointercapture=e=>{if(stick===e.pointerId){stick=null;sx=sy=0;pad.firstElementChild.style.transform=''}}
+$('boost').onpointerdown=e=>{boost=true;e.target.setPointerCapture(e.pointerId)}
+$('boost').onlostpointercapture=()=>boost=false
 $('brake').onpointerdown=e=>{brake=true;e.target.setPointerCapture(e.pointerId)}
 $('brake').onlostpointercapture=()=>brake=false
 canvas.onpointerdown=e=>{
@@ -220,41 +208,73 @@ let prev=performance.now(),sample=prev,frames=0,angle=0
 function place(model,data){
  model.position.set(data.x,0,data.z);model.rotation.y=-data.a
 }
+const guests=new Map()
+let lastSnapshot=0
+const link=session(plan,(world,i)=>{
+ const first=!lastSnapshot
+ s=world;local=i;p=s.players[i];lastSnapshot=performance.now()
+ if(first){
+  $('notice').hidden=true
+  if(p.car>=0)angle=input.angle=p.a
+ }
+},reply,stop)
 function frame(now){
+ if(!link.ready){requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
  const paused=$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')))
- input.brake=brake||keys.has('Space')
- if(!paused)for(let left=dt;left>0;left-=1/60)tick(s,plan,0,input,Math.min(left,1/60))
- const car=s.cars[p.car],driving=!!car
+ input.brake=paused||brake||keys.has('Space')
+ input.boost=boost||keys.has('ShiftLeft')||keys.has('ShiftRight')
+ input.drift=keys.has('KeyX')
+ if(paused)input.f=input.r=0
+ link.controls(input,now)
+ const passenger=p.ride>=0,seat=passenger?p.ride:p.car,car=s.cars[seat],driving=!!car
  if(car)input.angle=car.a
  place(hero,p);hero.visible=!driving
+ for(const [i,g] of guests)if(!s.players[i]){scene.remove(g);guests.delete(i)}
+ s.players.forEach((other,i)=>{
+  if(!other||i===local)return
+  if(!guests.has(i)){
+   const g=hero.clone();nameplate(g,'P'+(i+1),2.7);scene.add(g);guests.set(i,g)
+  }
+  const g=guests.get(i);g.visible=other.car<0&&other.ride<0;place(g,other)
+ })
  limbs.forEach((leg,i)=>leg.rotation.x=(input.f||input.r)?Math.sin(now*.014+i*Math.PI)*.48:0)
- bots.forEach((g,i)=>{const b=s.bots[i];place(g,b);g.rotation.y=-Math.atan2(p.x-b.x,b.z-p.z)})
- cars.forEach((g,i)=>place(g,s.cars[i]))
- crate.position.set(s.crate.x,s.crate.holder===0?2.15:0,s.crate.z)
+ bots.forEach((g,i)=>{const b=s.bots[i];g.visible=!b.job?.driving;place(g,b);g.rotation.y=-Math.atan2(p.x-b.x,b.z-p.z)})
+ cars.forEach((g,i)=>{
+  const c=s.cars[i]
+  place(g,c);g.userData.draw(c,distance(c,p),now,dt)
+  if(c.driver!==-1){
+   const t=Math.min(.045,Math.max(0,now-lastSnapshot)/1000)
+   g.position.x+=Math.sin(c.a+c.slip)*c.v*t
+   g.position.z-=Math.cos(c.a+c.slip)*c.v*t
+  }
+ })
+ crate.position.set(s.crate.x,s.crate.holder>=0?2.15:0,s.crate.z)
  const diff=input.angle-angle
  angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*13))
  const portrait=cam.aspect<.8
  const back=driving?(portrait?11:9):(portrait?7.9:6.1),h=driving?6.2:(portrait?5.4:4.8)
- cam.position.set(p.x-back*Math.sin(angle),h,p.z+back*Math.cos(angle))
- cam.lookAt(p.x+Math.sin(angle)*2,.85,p.z-Math.cos(angle)*2)
- const marker=s.marker&&target(s,plan,p,s.marker)
- lesson.update({course:p.step,marker,place:marker&&rows.find(r=>r.id===s.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i],pos:[c.x,c.z],driver:c.driver<0?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ const focus=driving?cars[seat].position:hero.position
+ cam.position.set(focus.x-back*Math.sin(angle),h,focus.z+back*Math.cos(angle))
+ cam.lookAt(focus.x+Math.sin(angle)*2,.85,focus.z-Math.cos(angle)*2)
+ const marker=p.marker&&target(s,plan,p,p.marker)
+ lesson.update({course:p.step,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i],pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=getComputedStyle($('touch')).display!=='none'
- $('brake').hidden=!driving
+ $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
- const near=s.cars.some(c=>distance(p,c)<3.4)
- const label=driving?'Exit':s.crate.holder===0?'Drop':p.step===0?'Follow':near||p.step===4?'Drive':'Pick up'
- $('use').disabled=driving?Math.abs(car.v)>=2:label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
+ const near=s.cars.some(c=>c.driver===-1&&c.reserved==null&&distance(p,c)<3.4)
+ const boarding=s.cars.some(c=>c.board===local&&distance(p,c)<3.5)&&s.crate.holder!==local
+ const label=passenger?'End ride':boarding?'Ride':driving?'Exit':s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
+ $('use').disabled=passenger?false:driving?Math.abs(car.v)>=2:label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
  const goal=marker||[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
- if(s.marker&&goal&&Math.hypot(goal[0]-p.x,goal[1]-p.z)<2)s.marker=null
+ 
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
- text('hud',driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(touch?'Stick to steer · Stop to exit':'WASD · Space brake · E exit'):
+ text('hud',driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
   (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag to look':'WASD move · E interact · O map'))
  const lines=$('wire').checked
  scene.background=lines?night:sky
@@ -272,5 +292,4 @@ function frame(now){
  }
  requestAnimationFrame(frame)
 }
-$('notice').hidden=true
 requestAnimationFrame(frame)

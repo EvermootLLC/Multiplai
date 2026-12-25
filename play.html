@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Little Quay · Browser edition</title>
+<link rel="icon" href="data:,"><title>Little Quay · Browser edition</title>
 <style>
 body{margin:0;overflow:hidden;background:#0b2131;color:white;font:15px system-ui}
 #world{display:block;touch-action:none}
@@ -17,9 +17,9 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 @media(max-width:680px){#stats{top:auto;bottom:134px}}
 </style>
 <canvas id="world"></canvas><div id="arrow" hidden aria-hidden="true">↑</div>
-<nav><a href="./">Home</a><button id="commands">Commands</button><button id="inspect">Stats</button></nav>
+<div id="mode"></div><nav><a href="./">Home</a><button id="commands">Commands</button><button id="inspect">Stats</button></nav>
 <dialog id="orders" aria-label="Guide commands">
- <header><strong>Pip &amp; Bolt · Solo</strong><button id="dismiss" aria-label="Close commands">×</button></header>
+ <header><strong>Pip &amp; Bolt · AMP</strong><button id="dismiss" aria-label="Close commands">×</button></header>
  <form id="ask"><input maxlength="180" autocomplete="off" aria-label="Command" placeholder="Pip, follow me"><button>Send</button></form>
  <p>Type one command or tap an example to run it. Start with Pip or Bolt to choose a guide.</p>
  <input id="search" type="search" aria-label="Search commands" placeholder="Find a phrase or task">
@@ -27,8 +27,11 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 </dialog>
 <div id="stats" hidden><span></span> <label><input type="checkbox" id="wire">Wireframe</label></div>
 <div id="notice">Loading Little Quay…</div><div id="hud">WASD · Move &nbsp; E · Interact &nbsp; Drag · Look &nbsp; O · Map</div>
-<div id="touch"><div id="stick" aria-label="Movement joystick"><div></div></div><section><button id="brake">Brake</button><button id="use">Follow</button></section></div>
+<div id="touch"><div id="stick" aria-label="Movement joystick"><div></div></div><section><button id="boost" hidden>Boost</button><button id="brake">Brake</button><button id="use">Follow</button></section></div>
 <style>
+#mode{position:fixed;right:12px;top:68px;background:#102b39db;color:#94f2d6;border-radius:10px;padding:6px 9px;font-size:12px;pointer-events:none}
+@media(max-width:690px){#mode{top:auto;bottom:4px;right:8px;font-size:10px;padding:2px 4px}}
+@media(max-height:540px){#mode{top:auto;bottom:6px;right:8px;padding:2px 6px;font-size:10px}}
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
 #orders{width:min(460px,94vw);box-sizing:border-box;max-height:88dvh;padding:14px;background:#102b39}
 #orders[open]{display:flex;flex-direction:column;gap:10px}
@@ -67,7 +70,7 @@ body:has(#orders[open]) #touch{visibility:hidden}
 }
 </style>
 <script type="module">
-import('./quay.js?v=orders2').catch(error=>{
+import('./quay.js?v=shared1').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })
