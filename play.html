@@ -17,7 +17,7 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 @media(max-width:680px){#stats{top:auto;bottom:134px}}
 </style>
 <canvas id="world"></canvas><div id="arrow" hidden aria-hidden="true">↑</div>
-<details id="project" hidden><summary></summary><progress></progress><aside id="access" hidden><span aria-live="polite"></span><section><button id="allowMove">Move it</button> <button id="manualMove">I’ll do it</button></section></aside><div></div></details>
+<section id="crews"><details id="project" hidden><summary></summary><progress></progress><aside id="access" hidden><span aria-live="polite"></span><section><button id="allowMove">Move it</button> <button id="manualMove">I’ll do it</button></section></aside><div></div></details></section>
 <div id="mode"></div><nav><a href="./">Home</a><button id="commands">Commands</button><button id="inspect">Stats</button></nav>
 <dialog id="orders" aria-label="Guide commands">
  <header><strong>Pip &amp; Bolt · AMP</strong><button id="dismiss" aria-label="Close commands">×</button></header>
@@ -31,15 +31,22 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 <div id="notice">Loading Little Quay…</div><div id="hud">WASD · Move &nbsp; E · Interact &nbsp; Drag · Look &nbsp; O · Map</div>
 <div id="touch"><div id="stick" aria-label="Movement joystick"><div></div></div><button id="jump">Jump</button><section><button id="shoulder" aria-label="Switch camera shoulder">Shoulder</button><button id="sprint" aria-pressed="false">Sprint</button><button id="boost" hidden>Boost</button><button id="brake">Brake</button><button id="use">Follow</button></section></div>
 <style>
-#project{position:fixed;z-index:8;top:108px;right:12px;width:228px;max-width:80vw;padding:10px 13px;border-radius:12px;background:#102b39f2;color:#f4faf9;font:13px/1.45 system-ui;white-space:pre-line;pointer-events:auto}
-#access{padding:8px;background:#213e4d;border-radius:8px;margin:5px 0;color:#ffe79e}
-#access button{font-size:13px;padding:10px 12px;margin-top:7px;min-height:44px}
-#allowMove{background:#8cecd1;color:#123544}
-#project{max-height:40vh;overflow:auto}
-#project summary{font-weight:750;color:#8cecd1;cursor:pointer}
-#project progress{width:100%;height:9px;accent-color:#6be2ba}
-@media(max-width:690px){#project{top:175px;right:auto;left:10px;width:205px;font-size:12px}}
-@media(max-height:535px){#project{top:56px;left:auto;right:8px;width:200px;font-size:11px;max-height:31vh;overflow:auto}}
+#crews{position:fixed;z-index:8;top:108px;right:12px;width:255px;max-width:80vw;display:grid;gap:6px;pointer-events:none}
+#crews details{padding:10px 13px;border-radius:12px;background:#102b39f2;color:#f4faf9;font:13px/1.45 system-ui;white-space:pre-line;pointer-events:auto}
+#crews aside{padding:8px;background:#213e4d;border-radius:8px;margin:5px 0;color:#ffe79e}
+#crews aside button{font-size:13px;padding:10px 12px;margin-top:7px;min-height:44px}
+#crews aside button:first-child{background:#8cecd1;color:#123544}
+#crews details{max-height:40vh;overflow:auto}
+#crews.dual details{box-sizing:border-box;max-height:18vh;font-size:12px;padding:8px 10px}
+#crews.dual details summary{font-size:11px}
+#crews.dual details:has(aside:not([hidden])){max-height:23vh}
+#crews.dual details:last-child summary{color:#ffcb8a}
+#crews.dual details:last-child progress{accent-color:#ffcb8a}
+#crews.dual details summary{position:sticky;top:0;background:#102b39}
+#crews summary{font-weight:750;color:#8cecd1;cursor:pointer}
+#crews progress{width:100%;height:9px;accent-color:#6be2ba}
+@media(max-width:690px){#crews{top:175px;right:auto;left:10px;width:205px;font-size:12px}}
+@media(max-height:535px){#crews{top:56px;left:auto;right:8px;width:200px;font-size:11px;max-height:31vh;overflow:auto}}
 #mode{position:fixed;right:12px;top:68px;background:#102b39db;color:#94f2d6;border-radius:10px;padding:6px 9px;font-size:12px;pointer-events:none}
 @media(max-width:690px){#mode{top:auto;bottom:4px;right:8px;font-size:10px;padding:2px 4px}}
 @media(max-height:540px){#mode{top:auto;bottom:6px;right:8px;padding:2px 6px;font-size:10px}}
@@ -88,7 +95,7 @@ body.captured::after{content:"";position:fixed;top:50%;left:50%;transform:transl
 }
 </style>
 <script type="module">
-import('./quay.js?v=town1').catch(error=>{
+import('./quay.js?v=duo1').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })

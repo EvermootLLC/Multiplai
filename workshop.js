@@ -1,6 +1,6 @@
-import {plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=town1'
-import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=town1'
-import {navigate,rest,forget} from './navigation.js?v=town1'
+import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=duo1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=duo1'
+import {navigate,rest,forget} from './navigation.js?v=duo1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.
 export const sites={wood:[5,5],stone:[-5,5],scrap:[10,5],bench:[1,5],lot:[0,.8]}
@@ -70,11 +70,13 @@ function startSite(s,plan,w,goal){
  w.quantity=(w.stock[goal]||0)+1
  w.total=w.remaining=requirements(w.stock,goal,w.quantity).length
  w.claims=[]
- s.players[w.owner].marker='houseSite'
+ s.players[w.owner].siteLead=w.lead;s.players[w.owner].marker='houseSite'
 }
 function releaseCrew(s){
  endMove(s)
- for(const b of [...s.bots,...s.people])if(b.building){
+ for(const n of s.work.crew||[]){
+  const b=worker(s,n)
+  if(!b.building)continue
   const p=s.players[b.owner]
   if(b.returnToTeam&&p&&p.car<0&&p.ride<0){
    b.leader=b.owner
@@ -84,15 +86,60 @@ function releaseCrew(s){
   if(b.id!=null)delete b.owner
   delete b.atWork;delete b.building;delete b.returnToTeam;forget(b)
  }
- s.work.claims=[];s.work.reason=''
+ s.work.crew=[];s.work.claims=[];s.work.reason=''
+}
+function context(s,w){
+ return {...s,root:s.work,work:w,peer:w===s.work?s.work.parallel:s.work}
+}
+// Only foundations and frames are tied to a particular plot. All other
+// inventory changes become visible to the other planner before it runs.
+function share(from,to){
+ if(!to)return
+ to.buildings=from.buildings
+ for(const k in from.stock)if(k!=='foundation'&&k!=='frame')to.stock[k]=from.stock[k]
 }
 export function leaveProject(s,i){
- if(s.work?.owner!==i)return
- releaseCrew(s);s.work.owner=null
- if(s.work.state==='working')s.work.state='paused'
+ for(const w of projects(s.work))if(w.owner===i&&active(w)){
+  releaseCrew(context(s,w));w.owner=null
+  if(w.state==='working')w.state='paused'
+ }
 }
 export function projectOrder(s,i,id,bot,outcome,plan,builds){
- const w=s.work??={stock:{},claims:[],state:'idle',owner:null}
+ const root=s.work??={stock:{},claims:[],state:'idle',owner:null}
+ root.buildings??=completed(root)
+ const jobs=projects(root),live=jobs.filter(active)
+ const named=jobs.find(j=>j.lead===bot)
+ const isBuild=structures.includes(goals[id])
+ const block=message=>{outcome.blocked=true;return message}
+ if(id==='projectStatus'&&bot<0&&jobs.length>1)return jobs.map(j=>workerName(j.lead)+' · '+summary(j)).join(' / ')
+ let w=named??root
+ if(bot<0&&!live.length&&root.parallel?.goal){
+  // Preserve the identity of each lead across subsequent unnamed batches.
+  if(root.parallel.partial&&!root.partial||!root.partial&&s.bots[root.lead]?.job)w=root.parallel
+  bot=w.lead
+ }
+ if(bot<0&&live.length){
+  const owned=live.filter(j=>j.owner===i||j.owner==null)
+  if(owned.length>1&&['pauseProject','resumeProject','cancelProject'].includes(id))
+   return block('Which crew? Say Pip or Bolt before the command.')
+  w=owned[0]??live[0]
+ }
+ if(bot>=0&&!named&&active(root)&&root.lead!==bot){
+  if(!isBuild||!structures.includes(root.goal)||root.crew?.includes(bot))return block('Guide unavailable. Pause the current project first.')
+  w=root.parallel??={stock:{},claims:[],state:'idle',owner:null}
+ }
+ if(bot>=0&&!named&&['pauseProject','resumeProject','cancelProject','projectStatus'].includes(id))
+  return block(workerName(bot)+' has no project.')
+ if(!active(w)&&live.some(j=>!structures.includes(j.goal))&&isBuild)return block('Finish the crafting project first.')
+ if(!active(w)&&live.length&&!isBuild&&id!=='projectStatus'&&id!=='houseNeeds')return block('Finish construction before starting separate crafting jobs.')
+ if(w!==root)share(root,w)
+ const ctx=context(s,w)
+ const result=orderCrew(ctx,i,id,bot,outcome,plan,builds)
+ if(!outcome.blocked&&w.state==='working')outcome.project=w
+ return result
+}
+function orderCrew(s,i,id,bot,outcome,plan,builds){
+ const w=s.work
  const refuse=text=>{outcome.blocked=true;return text}
  if(id==='projectStatus')return summary(w)
  if(id==='houseNeeds'){
@@ -116,20 +163,21 @@ export function projectOrder(s,i,id,bot,outcome,plan,builds){
  const batch=builds||[goal]
  if(building&&!resuming){
   if(level(w)&&w.partial&&goal!==w.partial)return refuse('Finish the '+w.partial+' already under construction first.')
-  const capacity=available(w,plan).length
+  const capacity=available(w,plan).length-reserved(s.peer)
   if(batch.length>capacity)return refuse('Only '+capacity+' building plots available. No new work started.')
  }
  const quantity=resuming?w.quantity:['axe','hammer','saw'].includes(goal)?1:(w.stock[goal]||0)+recipes[goal].yieldCount
  const steps=requirements(w.stock,goal,quantity)
  if(!steps.length)return 'Already complete · '+goal
- const crew=s.bots.filter(b=>!b.job&&!b.fall&&!(b.ride>=0)&&(b.owner==null||b.owner===i))
+ const lead=resuming&&w.soloLead?w.lead:bot
+ const crew=s.bots.filter((b,k)=>!b.building&&(!active(s.peer)||s.peer.lead!==k)&&(!building||lead<0||k===lead)&&!b.job&&!b.fall&&!(b.ride>=0)&&(b.owner==null||b.owner===i))
  if(!crew.length||bot>=0&&!crew.includes(s.bots[bot]))return refuse('Guide unavailable. Finish the current ride or assignment first.')
  if(bot>=0)crew.sort((a,b)=>Number(b===s.bots[bot])-Number(a===s.bots[bot]))
  // Existing followers get first refusal. Do not recruit another player's
  // workers, passengers or pedestrians recovering from a collision.
  const distance=b=>Math.hypot(b.x-sites.bench[0],b.z-sites.bench[1])
  const people=s.people.filter(b=>!b.building&&!b.fall&&!(b.ride>=0)&&
-  (b.leader===i||b.leader==null&&distance(b)<32))
+  (b.leader===i||b.leader==null&&(distance(b)<32||active(s.peer))))
  people.sort((a,b)=>Number(b.leader===i)-Number(a.leader===i)||distance(a)-distance(b))
  crew.push(...people.slice(0,Math.min(3,steps.length)))
  for(const b of crew){
@@ -141,12 +189,13 @@ export function projectOrder(s,i,id,bot,outcome,plan,builds){
  w.buildings=completed(w)
  delete w.update
  if(!resuming){
+  w.soloLead=building&&bot>=0
   w.batchId=(w.batchId||0)+1;w.queue=batch.slice(1);w.count=batch.length
   if(building&&!level(w))w.plot=selectPlot(s,plan)
  }
  if(building){
   w.plot??=0
-  s.players[i].marker='houseSite'
+  s.players[i].siteLead=w.lead;s.players[i].marker='houseSite'
  }
  return 'Goal · '+goal+' · '+steps.length+' jobs · '+w.crew.map(workerName).join(' + ')
 }
@@ -157,6 +206,15 @@ export function summary(w){
 }
 function assign(s,w,n){
  const free={...w.stock},future={...w.stock}
+ const adjacent=s.peer?.claims||[]
+ for(const j of adjacent){
+  const r=recipes[j.key]
+  for(const [k,n] of Object.entries(r.needs))if(k!=='foundation'&&k!=='frame'){
+   change(free,k,-n);change(future,k,-n)
+  }
+  if(r.tool)change(free,r.tool,-1)
+  if(['hammer','axe','saw'].includes(j.key))change(future,j.key,1)
+ }
  for(const j of w.claims){
   const r=recipes[j.key]
   spend(free,r);spend(future,r);change(future,j.key,r.yieldCount)
@@ -164,7 +222,10 @@ function assign(s,w,n){
  }
  const tasks=requirements(future,w.goal,w.quantity)
  const b=worker(s,n)
- const slots=site=>w.claims.filter(t=>recipes[t.key].site===site)
+ const slots=site=>{
+  const [x,z]=station(w,site)
+  return [...w.claims,...adjacent].filter(t=>recipes[t.key].site===site&&Math.abs(t.x-x)<2&&Math.abs(t.z-z)<.1)
+ }
  const available=[...new Set(tasks)].filter(k=>ready(free,recipes[k])&&slots(recipes[k].site).length<2)
  const cost=k=>{
   const [x,z]=station(w,recipes[k].site)
@@ -180,6 +241,18 @@ function assign(s,w,n){
  w.claims.push(job);forget(b);return job
 }
 export function workStep(s,plan,dt){
+ const root=s.work
+ if(!root)return
+ if(root.parallel)root.parallel.buildings=root.buildings
+ const jobs=projects(root).filter(w=>w.state==='working')
+ if(jobs.length===2&&(root.turn=!root.turn))jobs.reverse()
+ for(const w of jobs){
+  const ctx=context(s,w)
+  runCrew(ctx,plan,dt)
+  share(w,ctx.peer)
+ }
+}
+function runCrew(s,plan,dt){
  const w=s.work
  if(w?.state!=='working')return
  w.reason=''
@@ -193,7 +266,7 @@ export function workStep(s,plan,dt){
     w.plot=next
     w.claims=w.claims.filter(j=>j.key!=='foundation')
     w.update='Relocated to '+plots[next][2]
-    s.players[w.owner].marker='houseSite'
+    s.players[w.owner].siteLead=w.lead;s.players[w.owner].marker='houseSite'
    }
   }
  }
@@ -267,13 +340,16 @@ export function workStep(s,plan,dt){
    spend(w.stock,r);change(w.stock,j.key,r.yieldCount)
    w.done[n]=(w.done[n]||0)+1
    w.last=workerName(n)+' · '+r.label
-   w.remaining=requirements(w.stock,w.goal,w.quantity).length
+   const remaining=requirements(w.stock,w.goal,w.quantity).length
+   if(s.peer?.goal)w.total=Math.max(remaining,w.total-w.remaining+1+remaining)
+   w.remaining=remaining
    if(r.site==='lot'){
     if(structures.includes(j.key)){
+     if(s.peer?.goal===j.key&&active(s.peer))s.peer.quantity++
      w.buildings.push({plot:w.plot,kind:j.key})
      delete w.partial
     }else w.partial=w.goal
-    syncBuildings(plan,w)
+    syncBuildings(plan,s.root)
    }
   }
   w.claims.splice(w.claims.indexOf(j),1)
@@ -284,7 +360,7 @@ export function workStep(s,plan,dt){
    }
    releaseCrew(s);w.state='complete';w.reason=''
    const p=s.players[w.owner]
-   if(p?.marker==='houseSite')p.marker=null
+   if(p?.marker==='houseSite'&&(!active(s.peer)||s.peer.owner!==w.owner))p.marker=null
    if(p)p.notice='Complete · '+w.goal+' · '+w.total+' jobs'
    return
   }

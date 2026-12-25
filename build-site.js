@@ -1,6 +1,6 @@
-import {plots,completed,level,structures,syncBuildings} from './plots.js?v=town1'
-import {workerName} from './work-access.js?v=town1'
-import {sites,recipes,requirements} from './workshop.js?v=town1'
+import {plots,completed,level,structures,syncBuildings} from './plots.js?v=duo1'
+import {workerName} from './work-access.js?v=duo1'
+import {sites,recipes,requirements} from './workshop.js?v=duo1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -76,11 +76,19 @@ export function buildSite(plan,group,box,batch){
  const models={house:cottage,workshop,shed}
  const built=new Map()
  const card=document.getElementById('project')
- let previous='',layout=''
+ const second=card.cloneNode(true)
+ second.id='secondProject'
+ for(const el of second.querySelectorAll('[id]'))el.removeAttribute('id')
+ card.after(second)
+ const frames=[plot,base,frame].map(part=>{
+  const copy=part.clone();part.parent.add(copy);return copy
+ })
+ let layout=''
  return (work,local,answer)=>{
   const phase=level(work),index=work?.plot??0
+  const other=work?.parallel
   const list=completed(work)
-  const signature=[index,phase,...list.map(b=>b.plot+b.kind)].join()
+  const signature=[index,phase,other?.plot,level(other),...list.map(b=>b.plot+b.kind)].join()
   if(layout!==signature){
    layout=signature
    syncBuildings(plan,work)
@@ -101,20 +109,31 @@ export function buildSite(plan,group,box,batch){
     built.get(key).visible=true
    }
   }
-  const active=work?.state==='working'
-  supplies.visible=active
-  plot.visible=structures.includes(work?.goal)&&!phase&&(active||work.state==='paused')
+  supplies.visible=[work,other].some(j=>j?.state==='working')
+  const outline=j=>structures.includes(j?.goal)&&!level(j)&&['working','paused'].includes(j.state)
+  plot.visible=outline(work)
+  const [x,z]=plots[other?.plot??0]
+  for(const part of frames)part.position.set(x,0,z)
+  frames[0].visible=outline(other)
+  frames[1].visible=level(other)>=1
+  frames[2].visible=level(other)>=2
+  card.parentNode.classList.toggle('dual',!!other?.goal)
+  render(card,work,local,answer,signature)
+  render(second,other,local,answer,signature)
+ }
+ function render(card,work,local,answer,signature){
+  const active=work?.state==='working',index=work?.plot??0
   card.hidden=!work?.goal
-  if(card.hidden){previous='';return}
+  if(card.hidden){card.previousKey='';return}
   const t=work.issue
-  const key=[signature,work.update,t?.token,t?.phase,work.owner,local,work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
-  if(previous===key)return
-  previous=key
+  const key=[signature,work.lead,work.total,Object.values(work.stock),work.update,t?.token,t?.phase,work.owner,local,work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
+  if(card.previousKey===key)return
+  card.previousKey=key
   const done=work.total-work.remaining
-  card.querySelector('summary').textContent=work.goal.toUpperCase()+' · '+work.state+' · '+done+'/'+work.total
+  card.querySelector('summary').textContent=workerName(work.lead??work.crew[0])+' · '+work.goal.toUpperCase()+' · '+work.state+' · '+done+'/'+work.total
   const meter=card.querySelector('progress')
   meter.max=work.total;meter.value=done
-  const access=card.querySelector('#access')
+  const access=card.querySelector('aside')
   access.hidden=!t
   if(t){
    const who=workerName(t.n),site=t.site==='bench'?'workbench':t.site
@@ -125,7 +144,7 @@ export function buildSite(plan,group,box,batch){
     t.phase==='ask'?'Waiting for the project owner':
     t.phase==='manual'?'Please clear the '+t.model+' from the '+site+'. Work resumes automatically.':
     (t.phase==='moving'?'Parking ':'Approaching ')+t.model)
-   for(const allow of [true,false])access.querySelector(allow?'#allowMove':'#manualMove').onclick=()=>answer(t.token,allow)
+   for(const allow of [true,false])access.querySelector(allow?'button:first-child':'button:last-child').onclick=()=>answer(t.token,allow)
    if(ask){card.open=true;card.scrollTop=0}
   }
   const text=work.claims.map(j=>workerName(j.n)+' · '+recipes[j.key].label)
@@ -138,8 +157,8 @@ export function buildSite(plan,group,box,batch){
   if(work.reason)text.unshift(work.reason)
   if(work.update)text.push(work.update)
   if(work.last)text.push('Finished · '+work.last)
-  const stock=Object.entries(work.stock).filter(([,n])=>n).map(([id,n])=>n+' '+id)
-  text.push('Stock · '+(stock.join(', ')||'Empty'))
+  const stock=Object.entries(work.stock).filter(([k,n])=>n&&!['foundation','frame'].includes(k)).map(([id,n])=>n+' '+id)
+  text.push('Shared stock · '+(stock.join(', ')||'Empty'))
   const next=requirements(work.stock,work.goal,work.quantity).filter(id=>!work.claims.some(j=>j.key===id))
   if(active&&next.length)text.push('Needed · '+[...new Set(next)].slice(0,4).join(', '))
   card.querySelector('div').textContent=text.join('\n')

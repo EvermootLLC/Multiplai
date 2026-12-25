@@ -37,13 +37,16 @@ export function obstruction(s,index){
   if((o.model||o===s.crate)&&Math.abs(o.x-x)<1.46+margin&&Math.abs(o.z-z-3.3)<margin)return o
  }
 }
+export const projects=w=>[w,w?.parallel].filter(j=>j?.goal)
+export const active=w=>w?.state==='working'||w?.state==='paused'
+export const reserved=w=>level(w)||active(w)&&structures.includes(w.goal)?1+(active(w)?w.queue?.length||0:0):0
 export function selectPlot(s,plan,skip){
- const free=available(s.work,plan).filter(i=>i!==skip)
+ const free=available(s.work,plan).filter(i=>i!==skip&&(!reserved(s.peer)||s.peer.plot!==i))
  return free.find(i=>!obstruction(s,i))??(skip==null?free[0]:undefined)
 }
 export function syncBuildings(plan,w){
  for(let i=plan.blocks.length-1;i>=0;i--)if(plan.blocks[i][0]==='house')plan.blocks.splice(i,1)
  const add=(i,h)=>{const [x,z]=plots[i??0];plan.blocks.push(['house',x,z,5,4,h])}
  for(const b of completed(w))add(b.plot,{house:4.75,workshop:3.9,shed:3.35}[b.kind])
- if(level(w))add(w.plot,[0,.32,3][level(w)])
+ for(const job of projects(w))if(level(job))add(job.plot,[0,.32,3][level(job)])
 }

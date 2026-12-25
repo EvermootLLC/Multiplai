@@ -1,6 +1,6 @@
-import {plots} from './plots.js?v=town1'
-import {drive} from './physics.js?v=town1'
-import {navigate,forget,rest} from './navigation.js?v=town1'
+import {plots} from './plots.js?v=duo1'
+import {drive} from './physics.js?v=duo1'
+import {navigate,forget,rest} from './navigation.js?v=duo1'
 
 export const worker=(s,n)=>n<2?s.bots[n]:s.people[n-2]
 export const workerName=n=>n<2?['Pip','Bolt'][n]:'Walker '+(n-1)
@@ -29,10 +29,11 @@ export function reportBlock(s,j,site){
  const car=s.cars.findIndex(c=>blocks(c,target))
  if(car<0)return false
  const c=s.cars[car]
- if(!w.issue&&empty(s,c)){
-  w.serial=(w.serial||0)+1
+ if(!w.issue&&s.peer?.issue?.car!==car&&empty(s,c)){
+  const root=s.root??w
+  root.serial=(root.serial||0)+1
   w.issue={...target,car,site,n:j.n,model:c.model,cx:c.x,cz:c.z,a:c.a,
-   token:w.serial,phase:'ask',elapsed:0}
+   token:root.serial,phase:'ask',elapsed:0}
  }
  if(!w.issue)w.reason='Waiting for '+c.model+' to clear '+site
  return true
@@ -44,7 +45,8 @@ function unchanged(s,t){
 // Only the owner can answer the pending question. Neither the car nor the
 // worker is nominated by the client. Revalidate before reserving a seat.
 export function answerAccess(s,i,m){
- const w=s.work,t=w?.issue
+ const w=s.work?.parallel?.issue?.token===m.token?s.work.parallel:s.work,t=w?.issue
+ if(w!==s.work)s={...s,work:w}
  if(w?.owner!==i||w.state!=='working'||t?.phase!=='ask'||t.token!==m.token)return
  if(!unchanged(s,t)){endMove(s);return}
  if(m.allow!==true){endMove(s,true);return}
@@ -65,6 +67,10 @@ function clearLane(s,plan,c,b,sign,length){
 function parking(s,plan,c,b,t,sites){
  for(let d=3.5;d<=8;d+=.5)for(const sign of [-1,1]){
   const q=point(c,d*sign)
+  if(s.peer?.plot!=null&&s.peer.state==='working'){
+   const [x,z]=plots[s.peer.plot]
+   if(Math.abs(q.x-x)<5.25&&Math.abs(q.z-z)<6)continue
+  }
   if(blocks(q,t)||Math.abs(q.x-(t.px??0))<5.25&&Math.abs(q.z-(t.pz??-2.5))<4.8)continue
   if(Object.values(sites).some(([x,z])=>Math.hypot(x-q.x,z-q.z)<3.3))continue
   if(clearLane(s,plan,c,b,sign,d))return {...q,sign}

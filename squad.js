@@ -1,7 +1,7 @@
-import {reserve,convoyStep} from './convoy.js?v=town1'
-export {endConvoy} from './convoy.js?v=town1'
-import {clear,resetMotion} from './traversal.js?v=town1'
-import {follow,navigate,rest,forget} from './navigation.js?v=town1'
+import {reserve,convoyStep} from './convoy.js?v=duo1'
+export {endConvoy} from './convoy.js?v=duo1'
+import {clear,resetMotion} from './traversal.js?v=duo1'
+import {follow,navigate,rest,forget} from './navigation.js?v=duo1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Little Quay fits two extra two-person rows in the Parcel cargo bay.
@@ -36,7 +36,7 @@ export function unload(s,plan,id){
 export function syncRiders(s,plan){
  for(const o of [...s.bots,...s.people])if(o.ride>=0){
   const p=s.players[o.leader],c=s.cars[o.ride]
-  if(o.building&&s.work?.issue?.phase==='moving'&&s.work.issue.car===o.ride){o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y;continue}
+  if(o.building&&[s.work,s.work?.parallel].some(w=>w?.issue?.phase==='moving'&&w.issue.car===o.ride)){o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y;continue}
   if(p?.car!==o.ride&&p?.ride!==o.ride&&p?.convoy?.car!==o.ride&&disembark(s,plan,o))continue
   o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y
  }

@@ -1,11 +1,11 @@
-import {construction,front,completed} from './plots.js?v=town1'
-import {address,resolve,words} from './amp-language.js?v=town1'
-import {distance} from './sim.js?v=town1'
+import {projects,active,construction,front,completed} from './plots.js?v=duo1'
+import {address,resolve,words} from './amp-language.js?v=duo1'
+import {distance} from './sim.js?v=duo1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=town1'
-import {forget} from './navigation.js?v=town1'
-import {members,unassign,enlist,capacity} from './squad.js?v=town1'
-import {goals,projectOrder} from './workshop.js?v=town1'
+import {requestCar} from './guides.js?v=duo1'
+import {forget} from './navigation.js?v=duo1'
+import {members,unassign,enlist,capacity} from './squad.js?v=duo1'
+import {goals,projectOrder} from './workshop.js?v=duo1'
 export const groups=[
  ['Workshop',[
   ['buildHouse','Build a house','Recruit guides and up to three pedestrians to gather, craft and build at the plot west of spawn.','Build a house|Build house|Build me a home|Build me a house|Construct a home|I need a house|Build a small house|Put up a house|Build a home|Construct a house|Make me a house|Build us a house|Build a cottage|Build the house|Build another house|Build two houses|Build two houses and a workshop|Build a house and a workshop and a shed|Recruit workers and build a house|Get a crew to build a house|Have the squad build a house|Recruit a crew and build a house'],
@@ -111,12 +111,15 @@ export function parse(text){
  return id?{id,bot}:null
 }
 export function target(s,plan,p,id){
- const spots={houseSite:front(s.work?.plot),pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
+ const jobs=projects(s.work).filter(active)
+ const site=jobs.find(w=>w.lead===p.siteLead)??jobs[0]??s.work
+ const spots={houseSite:front(site?.plot),pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
  if(['builtHouse','builtShed','workshop'].includes(id)){
   const kind={builtHouse:'house',builtShed:'shed',workshop:'workshop'}[id]
   const dist=b=>{const [x,z]=front(b.plot);return Math.hypot(p.x-x,p.z-z)}
   const b=completed(s.work).filter(b=>b.kind===kind).sort((a,b)=>dist(a)-dist(b))[0]
-  if(!b&&s.work?.goal===kind)return front(s.work.plot)
+  const pending=jobs.find(j=>j.goal===kind)
+  if(!b&&pending)return front(pending.plot)
   if(b)return front(b.plot)
  }
  if(id==='cafe'||id==='workshop'){
@@ -158,6 +161,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
  const point=target(s,plan,p,id)
  if(!point&&['builtHouse','builtShed'].includes(id))return refuse('None built yet. Try building one first.')
  if(point){
+  if(id==='houseSite'&&bot>=0)p.siteLead=bot
   p.marker=id
   return 'Marked · '+rows.find(r=>r.id===id).title+' · '+Math.round(Math.hypot(point[0]-p.x,point[1]-p.z))+' m'
  }

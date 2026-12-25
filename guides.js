@@ -1,6 +1,6 @@
-import {drive} from './physics.js?v=town1'
-import {navigate,rest,forget} from './navigation.js?v=town1'
-import {unassign,members,capacity} from './squad.js?v=town1'
+import {drive} from './physics.js?v=duo1'
+import {navigate,rest,forget} from './navigation.js?v=duo1'
+import {unassign,members,capacity} from './squad.js?v=duo1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -46,7 +46,7 @@ export function requestCar(s,p,i,n,id,plan,model){
  b.job={car:s.cars.indexOf(c),elapsed:0,driving:false,ride:id==='pickupRide',bay:{x:c.x,z:c.z}}
  return (n?'Bolt':'Pip')+' is collecting '+c.model+'.'
 }
-import {route} from './road.js?v=town1'
+import {route} from './road.js?v=duo1'
 export function guideStep(s,plan,b,n,dt){
  const j=b.job
  if(j){
