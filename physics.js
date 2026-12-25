@@ -1,10 +1,12 @@
 import {specs} from './catalog.js'
+import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=body1'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
 export function car(model,x,z,a){
- return {model,x,z,a,driver:-1,v:0,steer:0,yaw:0,slip:0,lateral:0,roll:0,pitch:0,damage:0,dx:0,dz:0}
+ const c={model,x,z,a,driver:-1,v:0,steer:0,yaw:0,slip:0,lateral:0,roll:0,pitch:0,damage:0,dx:0,dz:0}
+ setup(c);return c
 }
-// Flat-course adaptation of vehicle_dynamics.corner. Forward is -Z here.
+// Load-sensitive adaptation of vehicle_dynamics.corner. Forward is -Z here.
 function corner(c,h,s,drift){
  const v=c.v,lock=Math.min(.79,s.lock*1.43)/(1+.006*v*v)
  const wheel=lock*c.steer,k=Math.tan(wheel)/s.base
@@ -17,8 +19,9 @@ function corner(c,h,s,drift){
  }
  const twist=s.base*.5*c.yaw,side=v*Math.sin(c.slip),forward=v*Math.cos(c.slip)
  const capacity=s.sport?8.1:7.6,usage=Math.min(.87,Math.abs(c.acceleration)/24)
- const front=capacity*Math.sqrt(1-usage**2)
- const rear=capacity*Math.sqrt(1-Math.min(.94,usage*(s.sport&&c.acceleration>0?1.32:1))**2)*(drift?.13:1)
+ const grip=i=>Math.min(1.08,(Math.sqrt(c.loads[i])+Math.sqrt(c.loads[i+1]))*.5)
+ const front=grip(0)*capacity*Math.sqrt(1-usage**2)
+ const rear=grip(2)*capacity*Math.sqrt(1-Math.min(.94,usage*(s.sport&&c.acceleration>0?1.32:1))**2)*(drift?.13:1)
  const f=front*Math.tanh(10*(wheel-Math.atan2(side+twist,forward)))
  const r=rear*Math.tanh(-12*Math.atan2(side-twist,forward))
  c.lateral=f+r
@@ -31,6 +34,8 @@ function corner(c,h,s,drift){
  c.slip=clamp(c.slip+h*(c.lateral/v-c.yaw),.82)
 }
 export function drive(c,input,h){
+ setup(c)
+ if(c.q)return
  const spec=specs[c.model],old=c.v,boost=input.boost&&c.damage<65
  const power=1-.006*c.damage
  c.steer=approach(c.steer,input.r,h*(!input.r||input.r*c.steer<0?12:Math.max(5.5,10-.23*Math.abs(old))))
@@ -45,42 +50,103 @@ export function drive(c,input,h){
  }
  c.brake=input.brake||c.stopping||old*input.f<0
  c.drift=!!input.drift
- c.v=approach(old,goal,rate*h)
+ const support=c.loads.reduce((a,b)=>a+b,0)/4
+ c.v=approach(old,goal,h*Math.min(rate,support*spec.brake))
  if(!c.v)c.stopping=false
  c.acceleration=(c.v-old)/h
  corner(c,h,spec,input.drift)
  c.a+=c.yaw*h
- c.roll+=(clamp(-c.lateral*(spec.sport?.006:.01),.22)-c.roll)*(1-Math.exp(-8*h))
- c.pitch+=(clamp(c.acceleration*.004,.1)-c.pitch)*(1-Math.exp(-10*h))
 }
-function hit(c,speed){
- c.damage=Math.min(100,c.damage+Math.max(0,speed-4)*1.45)
+// Resolve velocity changes along the collision normal. Keep tangent speed.
+function strike(c,nx,nz,dv,arm=0){
+ const v=velocity(c),side=nx*Math.cos(c.a)+nz*Math.sin(c.a)
+ const forward=nx*Math.sin(c.a)-nz*Math.cos(c.a)
+ damage(c,dv,Math.abs(side)>Math.abs(forward)?side>0?'left':'right':forward>0?'rear':'front')
+ const roll=side*dv,spin=clamp(arm*roll*.48,4)
+ if(c.q||Math.abs(roll)>8){
+  releaseBody(c,!c.q?-Math.sign(roll)*(5.3+Math.min(2,dv*.12)):0)
+  c.velocity[0]=(v.x+nx*dv)*.95;c.velocity[2]=(v.z+nz*dv)*.95
+  c.omega[1]-=spin
+  c.omega[0]+=Math.cos(c.a)*forward*dv*.11
+  c.omega[2]+=Math.sin(c.a)*forward*dv*.11
+ }else{
+  const x=Math.sin(c.a+c.slip),z=-Math.cos(c.a+c.slip)
+  const along=c.driver===-1?0:dv*(nx*x+nz*z)
+  c.v+=along;c.dx+=nx*dv-x*along;c.dz+=nz*dv-z*along
+  c.bankRate+=roll*.17;c.gradeRate+=forward*dv*.13
+  c.yaw+=spin
+ }
+}
+function extent(c){
+ if(!c.q)return c.pivot
+ const [x,y,z,w]=c.q
+ return .82*Math.abs(2*(x*y+w*z))+c.pivot*Math.abs(1-2*(x*x+z*z))+specs[c.model].base/2*Math.abs(2*(y*z-w*x))
+}
+// Retain support over a low obstacle crossed from above. Check the
+// pre-step underside so a descending chassis cannot hit its vertical face.
+function deckAt(c,blocks){
+ const bottom=c.y+c.pivot-extent(c)
+ let deck=0
+ for(const [kind,x,z,w,d,height] of blocks){
+  if(kind==='rail'||(bottom<height-.01&&height!==c.deck))continue
+  if(Math.abs(c.x-x)<w/2+1.55&&Math.abs(c.z-z)<d/2+1.55)deck=Math.max(deck,height)
+ }
+ return deck
+}
+function walls(c,blocks){
+ const bottom=c.y+c.pivot-extent(c)
+ for(const [kind,x,z,w,d,height] of blocks){
+  if(kind!=='rail'&&(bottom>height||c.deck>=height))continue
+  const dx=c.x-x,dz=c.z-z
+  const px=w/2+1.55-Math.abs(dx),pz=d/2+1.55-Math.abs(dz)
+  if(px<=0||pz<=0)continue
+  const nx=px<pz?Math.sign(dx)||1:0,nz=px<pz?0:Math.sign(dz)||1
+  c.x+=nx*px;c.z+=nz*pz
+  const v=velocity(c),speed=-nx*v.x-nz*v.z
+  if(speed>0)strike(c,nx,nz,speed*1.12)
+ }
+}
+function pair(a,b){
+ const d=Math.hypot(a.x-b.x,a.z-b.z)
+ if(d>=3.2||Math.abs(a.y+a.pivot-b.y-b.pivot)>=extent(a)+extent(b))return
+ const nx=d?(b.x-a.x)/d:1,nz=d?(b.z-a.z)/d:0
+ const va=velocity(a),vb=velocity(b)
+ const speed=nx*(va.x-vb.x)+nz*(va.z-vb.z)
+ const ma=specs[a.model].mass,mb=specs[b.model].mass
+ for(const c of [a,b]){
+  const sign=c===a?-1:1,k=(c===a?mb:ma)/(ma+mb)
+  c.x+=sign*nx*k*(3.2-d);c.z+=sign*nz*k*(3.2-d)
+  if(speed>0){
+   const arm=-sign*1.55*(nx*Math.sin(c.a)-nz*Math.cos(c.a))
+   strike(c,sign*nx,sign*nz,1.2*speed*k,arm)
+  }
+ }
+}
+export function recover(c){
+ if(!c.settled)return
+ const fresh=car(c.model,c.x,c.z,c.a)
+ Object.assign(c,fresh,{driver:c.driver,damage:c.damage,impact:c.impact,
+  acceleration:0,stopping:false,brake:false,drift:false})
 }
 export function integrate(cars,blocks,h){
+ const steps=Math.ceil(h*120),dt=h/steps
  for(const c of cars){
-  if(c.driver===-1){c.v=0;c.pitch*=.9;c.roll*=.9}
-  const vx=Math.sin(c.a+c.slip)*c.v+c.dx,vz=-Math.cos(c.a+c.slip)*c.v+c.dz
-  c.dx*=Math.exp(-3*h);c.dz*=Math.exp(-3*h)
-  if(Math.abs(vx)+Math.abs(vz)<.001)continue
-  const x=c.x+vx*h,z=c.z+vz*h
-  if(blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+1.55&&Math.abs(z-bz)<d/2+1.55)){
-   hit(c,Math.hypot(vx,vz));c.v=0;c.dx=-vx*.18;c.dz=-vz*.18
-  }else{c.x=x;c.z=z}
+  setup(c)
+  c.cooldown=Math.max(0,c.cooldown-h)
+  if(c.driver===-1&&!c.q){c.v=c.lateral=c.acceleration=c.yaw=c.slip=0}
  }
- for(let i=0;i<cars.length;i++)for(const b of cars.slice(i+1)){
-  const a=cars[i],d=Math.hypot(a.x-b.x,a.z-b.z)
-  if(d>=3.2||d<.001)continue
-  const nx=(b.x-a.x)/d,nz=(b.z-a.z)/d
-  const normal=c=>nx*(Math.sin(c.a+c.slip)*c.v+c.dx)+nz*(-Math.cos(c.a+c.slip)*c.v+c.dz)
-  const speed=normal(a)-normal(b)
-  if(speed<=0)continue
-  const impulse=1.2*speed/(1/specs[a.model].mass+1/specs[b.model].mass)
-  for(const c of [a,b]){
-   const dv=(c===a?-1:1)*impulse/specs[c.model].mass
-   const x=Math.sin(c.a+c.slip),z=-Math.cos(c.a+c.slip)
-   const along=c.driver===-1?0:dv*(nx*x+nz*z)
-   c.v+=along;c.dx+=nx*dv-x*along;c.dz+=nz*dv-z*along
-   hit(c,Math.abs(dv))
+ for(let k=0;k<steps;k++){
+  for(const c of cars){
+   if(c.q||c.deck)c.deck=deckAt(c,blocks)
+   if(!c.q)suspension(c,dt)
+   if(c.q)flight(c,dt)
+   else{
+    const v=velocity(c)
+    c.x+=v.x*dt;c.z+=v.z*dt
+    c.dx*=Math.exp(-3*dt);c.dz*=Math.exp(-3*dt)
+   }
   }
+  for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)pair(cars[i],cars[j])
+  for(const c of cars)walls(c,blocks)
  }
 }

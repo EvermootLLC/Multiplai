@@ -1,6 +1,6 @@
-import {distance} from './sim.js?v=shared1'
+import {distance} from './sim.js?v=body1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js'
+import {requestCar} from './guides.js?v=body1'
 export const groups=[
  ['Guides',[
   ['follow','Walk with a guide','Stand within 8 m on foot. Switch guides by naming the other one.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],
@@ -74,7 +74,7 @@ export function target(s,plan,p,id){
  return obj?[obj.x,obj.z]:spots[id]
 }
 function nearestCar(s,p){
- return s.cars.filter(c=>c.driver===-1&&c.reserved==null).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+ return s.cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
 }
 export function order(text,s,plan,input,i=0){
  const cmd=parse(text)
@@ -122,7 +122,8 @@ export function order(text,s,plan,input,i=0){
    if(!car)return 'You’re on foot.'
    car.stopping=true;return 'Braking.'
   case 'exit':
-   if(!car||Math.abs(car.v)>=2)return 'Stop the vehicle before exiting.'
+   if(car?.settled)return 'Use Right car or E before exiting.'
+   if(!car||car.q||Math.abs(car.v)>=2)return 'Stop the vehicle before exiting.'
    input.action='use';return 'Trying to exit on a clear side.'
   case 'delivery':return 'That needs the full city. Try “Get me a car” or “Pick me up”.'
   case 'rescue':return 'Emergency dispatch is available only in the full game.'

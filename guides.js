@@ -1,4 +1,4 @@
-import {drive} from './physics.js'
+import {drive} from './physics.js?v=body1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-4],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -35,7 +35,7 @@ export function requestCar(s,p,i,n,id,plan){
  if(s.crate.holder===i)return 'Put down the crate first.'
  if(p.car>=0)return 'Exit the car first.'
  if(b.owner!=null&&b.owner!==i)return 'That guide is helping someone else.'
- const c=s.cars.filter(c=>c.driver===-1&&c.reserved==null).sort((a,b)=>near(a,p)-near(b,p))[0]
+ const c=s.cars.filter(c=>c.driver===-1&&c.reserved==null&&!c.q).sort((a,b)=>near(a,p)-near(b,p))[0]
  if(!c)return 'All cars are in use.'
  if(p.guide===n)p.guide=-1
  b.owner=i;b.goal=null;b.patrol=false
@@ -69,6 +69,8 @@ export function guideStep(s,plan,b,n,dt){
  const j=b.job
  if(j){
   const c=s.cars[j.car],p=s.players[b.owner]
+  if(c.settled){finish(s,plan,b,'Car overturned. Take the wheel and use Right car or E.');return}
+  if(c.q)return
   j.elapsed+=dt
   if(j.waiting){
    if(j.elapsed>=30)finish(s,plan,b,'Pickup expired.')

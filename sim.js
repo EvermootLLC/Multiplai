@@ -1,10 +1,10 @@
-import {car,drive,integrate} from './physics.js'
-import {guideStep} from './guides.js'
+import {car,drive,integrate,recover} from './physics.js?v=body1'
+import {guideStep} from './guides.js?v=body1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,step:0,guide:-1,marker:null})
 export function initial(){
  return {players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
   cars:[car('Comet',26,-15,-Math.PI/2),car('Outpost',26,-9,0),car('Rivet',31,-9,0),
-   car('Parcel',-23,15,0),car('Anvil',-29,9,0),car('Howler',-24,9,0)],
+   car('Parcel',-23,20.5,0),car('Anvil',-29,9,0),car('Howler',-24,9,0)],
   crate:{x:9,z:-10,holder:-1}}
 }
 export function release(s,i){
@@ -64,7 +64,8 @@ function move(s,plan,i,input,dt){
  if(input.action==='use'||input.action==='enter'){
   if(p.car>=0){
    const c=cars[p.car]
-   if(Math.abs(c.v)<2)for(const d of [1,-1]){
+   if(c.settled){recover(c);input.action='';return}
+   if(!c.q&&Math.abs(c.v)<2)for(const d of [1,-1]){
     const x=c.x+2.2*d*Math.cos(c.a),z=c.z+2.2*d*Math.sin(c.a)
     if(valid(x,z,.32)){Object.assign(p,{x,z,car:-1});c.driver=-1;c.v=0;break}
    }
@@ -74,7 +75,7 @@ function move(s,plan,i,input,dt){
   }else if(input.action!=='enter'&&crate.holder<0&&distance(p,crate)<2.2&&p.step!==4){
    crate.holder=i
   }else{
-   const available=cars.filter(c=>c.driver===-1&&c.reserved==null)
+   const available=cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled))
    const c=available.length&&nearest(available)
    if(c&&distance(p,c)<3.4){c.driver=i;p.car=cars.indexOf(c)}
   }

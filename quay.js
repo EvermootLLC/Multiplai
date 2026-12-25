@@ -1,9 +1,10 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=orders2'
-import {initial,distance} from './sim.js?v=shared1'
-import {models} from './fleet.js'
-import {session} from './session.js'
-import {target,rows} from './commands.js?v=shared1'
+import {harborCourse} from './harbor-course.js?v=body1'
+import {initial,distance} from './sim.js?v=body1'
+import {ground} from './chassis.js?v=body1'
+import {models} from './fleet.js?v=body1'
+import {session} from './session.js?v=body1'
+import {target,rows} from './commands.js?v=body1'
 
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
@@ -69,7 +70,7 @@ function nameplate(g,name,y){
 }
 function shadow(g,w,d){
  const o=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x102532,opacity:.22,transparent:true,depthWrite:false}))
- o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.position.y=.04;g.add(o)
+ o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.position.y=.04;g.add(o);return o
 }
 const hero=group()
 box(hero,0x137f82,0,1,0,.65,.74,.42)
@@ -206,7 +207,7 @@ const wire=new T.MeshBasicMaterial({wireframe:true,color:0x63e4d5})
 const night=new T.Color(0x081b29),sky=scene.background
 let prev=performance.now(),sample=prev,frames=0,angle=0
 function place(model,data){
- model.position.set(data.x,0,data.z);model.rotation.y=-data.a
+ model.position.set(data.x,data.y??ground(data.x,data.z),data.z);model.rotation.y=-data.a
 }
 const guests=new Map()
 let lastSnapshot=0
@@ -248,33 +249,34 @@ function frame(now){
   place(g,c);g.userData.draw(c,distance(c,p),now,dt)
   if(c.driver!==-1){
    const t=Math.min(.045,Math.max(0,now-lastSnapshot)/1000)
-   g.position.x+=Math.sin(c.a+c.slip)*c.v*t
-   g.position.z-=Math.cos(c.a+c.slip)*c.v*t
+   g.position.x+=(c.velocity?.[0]??Math.sin(c.a+c.slip)*c.v)*t
+   g.position.z+=(c.velocity?.[2]??-Math.cos(c.a+c.slip)*c.v)*t
+   if(c.airborne)g.position.y+=c.vy*t
   }
  })
- crate.position.set(s.crate.x,s.crate.holder>=0?2.15:0,s.crate.z)
+ crate.position.set(s.crate.x,ground(s.crate.x,s.crate.z)+(s.crate.holder>=0?2.15:0),s.crate.z)
  const diff=input.angle-angle
  angle+=Math.atan2(Math.sin(diff),Math.cos(diff))*(1-Math.exp(-dt*13))
  const portrait=cam.aspect<.8
  const back=driving?(portrait?11:9):(portrait?7.9:6.1),h=driving?6.2:(portrait?5.4:4.8)
  const focus=driving?cars[seat].position:hero.position
- cam.position.set(focus.x-back*Math.sin(angle),h,focus.z+back*Math.cos(angle))
- cam.lookAt(focus.x+Math.sin(angle)*2,.85,focus.z-Math.cos(angle)*2)
+ cam.position.set(focus.x-back*Math.sin(angle),h+focus.y,focus.z+back*Math.cos(angle))
+ cam.lookAt(focus.x+Math.sin(angle)*2,.85+focus.y,focus.z-Math.cos(angle)*2)
  const marker=p.marker&&target(s,plan,p,p.marker)
- lesson.update({course:p.step,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i],pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ lesson.update({course:p.step,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i],pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=getComputedStyle($('touch')).display!=='none'
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
- const near=s.cars.some(c=>c.driver===-1&&c.reserved==null&&distance(p,c)<3.4)
+ const near=s.cars.some(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled)&&distance(p,c)<3.4)
  const boarding=s.cars.some(c=>c.board===local&&distance(p,c)<3.5)&&s.crate.holder!==local
- const label=passenger?'End ride':boarding?'Ride':driving?'Exit':s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
- $('use').disabled=passenger?false:driving?Math.abs(car.v)>=2:label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
+ const label=passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
+ $('use').disabled=passenger?false:driving?(!car.settled&&(!!car.q||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
  const goal=marker||[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
  
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
- text('hud',driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
+ text('hud',driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
   (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag to look':'WASD move · E interact · O map'))
  const lines=$('wire').checked
  scene.background=lines?night:sky

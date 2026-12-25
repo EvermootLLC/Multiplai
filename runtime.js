@@ -1,5 +1,5 @@
-import {initial,player,advance,release} from './sim.js?v=shared1'
-import {order,target} from './commands.js?v=shared1'
+import {initial,player,advance,release} from './sim.js?v=body1'
+import {order,target} from './commands.js?v=body1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -47,10 +47,17 @@ export function runtime(plan,send,saved=null){
  let local=false
  function snapshot(){
   const bots=s.bots.map(({job,...b})=>({...b,job:job?{driving:job.driving,car:job.car}:null}))
+  // Send only the rendered pose and public interaction state, never solver history.
+  const cars=s.cars.map(c=>{
+   const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+    q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
+   return {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+    q,pivot,velocity,vy,wheels,settled,tipped,airborne}
+  })
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p||j===i?p:{x:p.x,z:p.z,a:p.a,car:p.car,ride:p.ride})
-   send(i,{version,id:i,world:{players,bots,cars:s.cars,crate:s.crate}})
+   send(i,{version,id:i,world:{players,bots,cars,crate:s.crate}})
   })
  }
  return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}

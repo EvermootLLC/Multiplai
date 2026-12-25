@@ -1,4 +1,5 @@
 import * as T from './three.module.min.js'
+import {ground} from './chassis.js?v=body1'
 import {assemble} from './modular.js'
 
 // The stock models use +Z as forward. The walking camera uses -Z.
@@ -25,15 +26,24 @@ export async function models(cars,group,shadow){
   const g=group(),low=silhouette(data[model])
   const body=new T.Group()
   body.rotation.y=Math.PI
-  g.add(low,body);shadow(g,1.42,2.46)
+  const pivot=new T.Group(),base=new T.Group()
+  g.add(pivot);pivot.add(base);base.add(low,body)
+  const shade=shadow(g,1.42,2.46)
   let rig
   g.userData.draw=(c,d,time,dt)=>{
+   g.rotation.y=0
+   const height=c.pivot??.86
+   pivot.position.y=height;base.position.y=-height
+   if(c.q)pivot.quaternion.fromArray(c.q)
+   else pivot.rotation.set(c.pitch,-c.a,c.roll,'YXZ')
+   shade.rotation.set(-Math.PI/2,-c.a,0,'YXZ')
+   shade.position.y=ground(c.x,c.z)+.045-g.position.y
+   shade.material.opacity=.22/(1+Math.max(0,-shade.position.y))
    const show=d<(body.visible?15:11)
    low.visible=!show;body.visible=show
    if(!show)return
    rig??=assemble(body,model)
-   rig.shell.rotation.z=-c.roll
-   rig.shell.rotation.x=-c.pitch
+   rig.steering.forEach(({swivel,radius},i)=>{swivel.position.y=radius+(c.wheels?.[i]||0)})
    rig.animate({speed:c.v,steer:c.steer,slip:c.slip,handbrake:c.drift,brake:c.brake},time/1000,dt)
   }
   return g
