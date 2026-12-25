@@ -1,7 +1,7 @@
-import {initial,player,advance,release} from './sim.js?v=v2'
-import {order,target} from './commands.js?v=v2'
-import {populate} from './traffic.js?v=v2'
-import {walkers,pose} from './people.js?v=v2'
+import {initial,player,advance,release} from './sim.js?v=parkour1'
+import {order,target} from './commands.js?v=parkour1'
+import {populate} from './traffic.js?v=parkour1'
+import {walkers,pose} from './people.js?v=parkour1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -22,17 +22,17 @@ export function runtime(plan,send,saved=null){
   if(!a||!m||typeof m!=='object')return
   if(m.type==='controls'){
    a.f=axis(m.f);a.r=axis(m.r);a.angle=Number.isFinite(m.angle)?Math.atan2(Math.sin(m.angle),Math.cos(m.angle)):0
-   a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
+   a.hold=m.hold===true;a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
    age[i]=0
   }else if(pending[i].length<6){
    if(m.type==='order'&&typeof m.text==='string'&&m.text.length<=180)pending[i].push({text:m.text})
-   if(m.type==='action'&&['use','enter','guide','reset'].includes(m.action))pending[i].push({action:m.action,bot:[0,1].includes(m.bot)?m.bot:-1})
+   if(m.type==='action'&&['use','enter','guide','reset','jump','letGo'].includes(m.action))pending[i].push({action:m.action,bot:[0,1].includes(m.bot)?m.bot:-1})
   }
  }
  function step(){
   advance(s,plan,inputs,1/60,i=>{
    const a=inputs[i]
-   if(++age[i]>21){a.f=a.r=0;a.brake=true;a.drift=a.boost=false}
+   if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
    if(m?.text!=null)send(i,{reply:order(m.text,s,plan,a,i)})
    else if(m){
@@ -60,7 +60,7 @@ export function runtime(plan,send,saved=null){
   })
   inputs.forEach((a,i)=>{
    if(!a)return
-   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),car:p.car,ride:p.ride,vx:p.vx,vz:p.vz})
+   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
    send(i,{version,id:i,world:{players,people,bots,cars,crate:s.crate}})
   })
  }

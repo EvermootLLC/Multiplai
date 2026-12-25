@@ -1,6 +1,6 @@
-import {distance} from './sim.js?v=v2'
+import {distance} from './sim.js?v=parkour1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=v2'
+import {requestCar} from './guides.js?v=parkour1'
 export const groups=[
  ['Guides',[
   ['follow','Walk with a guide','Stand within 8 m on foot. Switch guides by naming the other one.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],
@@ -18,7 +18,7 @@ export const groups=[
   ['finish','Line up for the finish','Points to the checkered stripe on North Street.','Mark the finish line|Find the finish|Where is the finish stripe|Show me the checkered line'],
   ['cafe','Visit the café','Points outside Sunrise Café.','Where is the cafe|Find Sunrise Café|Mark the coffee shop|Show me the cafe'],
   ['workshop','Visit the workshop','Marks the eastern workshop entrance.','Mark the workshop|Find the garage|Show me the workshop|Where is the workshop'],
-  ['steps','Find the practice steps','Marks the west side of the courtyard.','Find the steps|Where are the steps|Mark the steps|Show me the stairs'],
+  ['steps','Find the practice steps','Marks the practice platforms. Face a ledge, then hold Jump or Space to grab.','Find the steps|Where are the steps|Mark the steps|Show me the stairs'],
   ['north','Find North Street','Points to the center of the north road.','Where is North Street|Mark North Street|Show me the north road|Find North Street'],
   ['parking','Find parked cars','Points to the small car park east of the pad.','Find the car park|Mark the parking lot|Where are the cars|Show me the parking bays'],
   ['clear','Resume course directions','Removes the custom destination.','Clear marker|Remove waypoint|Cancel directions|Clear directions|Back to the course']
@@ -65,7 +65,7 @@ export function parse(text){
  return id?{id,bot:prefix?Number(prefix[1]==='bolt'):-1}:null
 }
 export function target(s,plan,p,id){
- const spots={pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-2],north:[0,-15],parking:[28,-7]}
+ const spots={pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
  if(id==='cafe'||id==='workshop'){
   const [,x,z,,d]=plan.blocks.find(([kind,x,z])=>z<0&&(id==='cafe'?kind==='cafe':kind==='shop'&&x>0))
   return [x,z+d/2+1]
@@ -81,6 +81,7 @@ export function order(text,s,plan,input,i=0){
  if(!cmd)return 'Try one example at a time. No action taken.'
  const {id,bot}=cmd,p=s.players[i],car=s.cars[p.car],held=s.crate.holder===i
  const n=bot>=0?bot:p.guide>=0?p.guide:Number(distance(p,s.bots[1])<distance(p,s.bots[0]))
+ if((p.air||p.traverse)&&['drive','pickup','drop','fetchCar','pickupRide'].includes(id))return 'Land first.'
  if(p.fall)return 'Wait until you’re back on your feet.'
  const b=s.bots[n],name=n?'Bolt':'Pip',d=distance(b,p)
  if(b.fall&&['follow','wait','come','home','patrol','fetchCar','pickupRide'].includes(id))return name+' is getting back up.'

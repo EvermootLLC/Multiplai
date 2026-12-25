@@ -1,4 +1,4 @@
-import {drive} from './physics.js?v=v2'
+import {drive} from './physics.js?v=parkour1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-4],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -6,7 +6,7 @@ function finish(s,plan,b,message){
  c.reserved=null
  b.goal=null
  if(b.job.onboard&&p){
-  p.ride=-1
+  p.ride=-1;delete p.y
   exit:for(const r of [2.2,3,4,6])for(let k=0;k<16;k++){
    const a=c.a+k*Math.PI/8,x=c.x-r*Math.cos(a),z=c.z-r*Math.sin(a)
    if(Math.abs(x)>=42.68||Math.abs(z)>=38.68)continue

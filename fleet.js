@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=v2'
+import {ground} from './chassis.js?v=parkour1'
 import {assemble,trafficDriver} from './modular.js'
 
 // The stock models use +Z as forward. The walking camera uses -Z.

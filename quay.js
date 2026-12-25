@@ -1,13 +1,14 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=v2'
-import {initial,distance} from './sim.js?v=v2'
-import {ground} from './chassis.js?v=v2'
-import {models} from './fleet.js?v=v2'
-import {session} from './session.js?v=v2'
-import {target,rows} from './commands.js?v=v2'
+import {harborCourse} from './harbor-course.js?v=parkour1'
+import {initial,distance} from './sim.js?v=parkour1'
+import {ground} from './chassis.js?v=parkour1'
+import {models} from './fleet.js?v=parkour1'
+import {session} from './session.js?v=parkour1'
+import {target,rows} from './commands.js?v=parkour1'
 
-import {figures,robotFall} from './figures.js?v=v2'
-import {controller} from './controller.js?v=v2'
+import {figures,robotFall} from './figures.js?v=parkour1'
+import {controller} from './controller.js?v=parkour1'
+import {ledge,floorAt} from './traversal.js?v=parkour1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -48,7 +49,7 @@ function batch(g){
 box(scene,0x3089ab,0,-1.14,0,200,.4,200)
 const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
 const keys=new Set()
-let sx=0,sy=0,boost=false,brake=false,stick,sprint=false
+let jumpPointer=null,sx=0,sy=0,boost=false,brake=false,stick,sprint=false
 const view=controller(canvas,cam,plan,(x,y)=>{
  const ray=new T.Raycaster()
  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
@@ -63,7 +64,7 @@ $('sprint').onclick=()=>setSprint(!sprint)
 $('shoulder').onclick=view.swap
 
 function stop(){
- view.cancel();setSprint(false)
+ jumpPointer=null;view.cancel();setSprint(false)
  keys.clear();sx=sy=0;stick=null;brake=boost=false
  $('stick').firstElementChild.style.transform=''
  input.action=''
@@ -108,12 +109,24 @@ const crate=group()
 box(crate,0x9b512d,0,.44,0,.85,.84,.85)
 for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
 const cars=await models(s.cars,group,shadow)
+function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
+ if(canDrop()){input.action='letGo';return}
  if(p.ride>=0){link.send({type:'order',text:'Cancel my ride'});return}
  input.action=$('use').textContent==='Follow'?'guide':$('use').textContent==='Drive'?'enter':'use'
  input.bot=-1
 }
+$('use').onpointerdown=e=>{
+ // Secondary touches may never synthesize a click while Jump is held.
+ if(canDrop()){e.preventDefault();input.action='letGo'}
+}
 $('use').onclick=action
+$('jump').onpointerdown=e=>{
+ if(jumpPointer!==null)return
+ jumpPointer=e.pointerId;e.currentTarget.setPointerCapture(e.pointerId)
+ input.action='jump'
+}
+$('jump').onlostpointercapture=e=>{if(e.pointerId===jumpPointer)jumpPointer=null}
 $('inspect').onclick=()=>{$('stats').hidden=!$('stats').hidden}
 const orders=$('orders'),field=$('ask').querySelector('input')
 let toastTimer
@@ -169,9 +182,13 @@ onkeydown=e=>{
  if(e.code==='KeyK'){view.swap();return}
  if(e.code==='Home'){e.preventDefault();view.center(p.a);return}
  if(e.code==='Escape'&&view.locked()){view.cancel();return}
+ if(e.code==='KeyC'&&canDrop()){input.action='letGo';return}
  if(e.code==='KeyC'){$('commands').click();return}
  if(e.code==='F2'){$('inspect').click();return}
- if(e.code==='Space')e.preventDefault()
+ if(e.code==='Space'){
+  e.preventDefault()
+  if(p.car<0&&p.ride<0&&!p.fall&&!p.traverse)input.action='jump'
+ }
  keys.add(e.code)
  if(e.code==='KeyE'){if(p.ride>=0)action();else input.action='use'}
  if(e.code==='KeyQ'){input.action='guide';input.bot=-1}
@@ -199,6 +216,7 @@ const night=new T.Color(0x081b29),sky=scene.background
 let prev=performance.now(),sample=prev,frames=0,angle=0
 function place(model,data){
  model.position.set(data.x,data.y??ground(data.x,data.z),data.z);model.rotation.y=-data.a
+ if(data.y!=null&&data.car!=null)model.children[0].position.y=.04+floorAt(plan,data.x,data.z,data.y)-data.y
 }
 const guests=new Map(),rendered=[]
 let lastSnapshot=0
@@ -217,6 +235,7 @@ function frame(now){
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')))
+ input.hold=!paused&&(jumpPointer!==null||keys.has('Space'))
  input.brake=paused||brake||keys.has('Space')
  input.boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||(p.car>=0?boost:sprint)
  input.drift=keys.has('KeyX')
@@ -231,6 +250,7 @@ function frame(now){
   const old=rendered[i]
   const pose=rendered[i]={...player}
   if(player.car>=0||player.ride>=0||player.fall)return
+  if(player.traverse)return
   if(player.walking){
    pose.x+=(player.vx||0)*lead;pose.z+=(player.vz||0)*lead
   }
@@ -277,15 +297,24 @@ function frame(now){
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
  const near=s.cars.some(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled)&&distance(p,c)<3.4)
  const boarding=s.cars.some(c=>c.board===local&&distance(p,c)<3.5)&&s.crate.holder!==local
- const label=p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
- $('use').disabled=p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
+ const move=p.traverse
+ const edge=!driving&&!p.fall&&!move&&s.crate.holder!==local?ledge(s,plan,p,angle):null
+ const jumpLabel=move?.hang?'Release':move?(move.kind==='vault'?'Vaulting':'Climbing'):edge?.kind==='vault'?'Vault':edge?'Climb':'Jump'
+ $('jump').hidden=driving
+ $('jump').disabled=!!p.fall||s.crate.holder===local
+ text('jump',jumpLabel)
+ const label=canDrop()?'Let go':p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
+ $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
  const goal=marker||[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
  
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
- text('hud',p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
-  (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Shift sprint · Tab lock · K shoulder · E interact'))
+ const prompt=move?.hang?(touch?'Release to climb · Let go to drop':'Release Space to climb · C to drop'):
+  move?(move.kind==='vault'?'Vaulting':'Climbing'):edge?(touch?jumpLabel:'Space · '+jumpLabel)+(edge.kind==='climb'?' · Hold to grab':''):
+  p.air?(touch?'Hold Jump toward a ledge':'Hold Space toward a ledge'):''
+ text('hud',prompt?prompt:p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
+  (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
  const lines=$('wire').checked
  scene.background=lines?night:sky
  const original=renderer.renderBufferDirect

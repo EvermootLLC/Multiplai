@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=v2'
-import {bones,anchor,spine} from './people.js?v=v2'
+import {ground} from './chassis.js?v=parkour1'
+import {bones,anchor,spine} from './people.js?v=parkour1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -8,10 +8,14 @@ const vec=(...args)=>new T.Vector3(...args)
 const axis=vec(0,1,0)
 function pose(p){
  const f=p.fall,w=f?.blend||0,a=f?.a??p.a
- const hip=vec(p.x,ground(p.x,p.z)+.68,p.z),up=axis.clone()
+ const hip=vec(p.x,(p.y??ground(p.x,p.z))+.68,p.z),up=axis.clone()
  if(f){
   hip.lerp(vec(...f.points[0]),w)
   up.lerp(vec(...f.points[1]).sub(vec(...f.points[0])).normalize(),w).normalize()
+ }
+ if(p.traverse){
+  const lean=Math.sin(Math.PI*p.traverse.t)*(p.traverse.kind==='vault'?.66:.27)
+  up.set(Math.sin(a)*Math.sin(lean),Math.cos(lean),-Math.cos(a)*Math.sin(lean))
  }
  const right=vec(Math.cos(a),0,Math.sin(a))
  const back=right.clone().cross(up).normalize()
@@ -72,10 +76,28 @@ export function figures(scene){
    const arm=i%2===1,diam=arm?.175:.24
    const from=at(width,h,0),swing=stride*Math.sign(width)*(arm?-1:1)
    const bend=swing*(arm?1:track.forward)
+   const climb=p.traverse
+   let reach
+   if(arm&&climb&&climb.t<.77){
+    const goal=vec(climb.x+climb.nx*(climb.gap+.035),climb.top+.05,climb.z+climb.nz*(climb.gap+.035)).addScaledVector(right,width)
+    const delta=goal.sub(from),length=Math.max(.03,Math.min(l+m,delta.length()))
+    const along=(length*length+l*l-m*m)/(2*length)
+    const normal=delta.normalize()
+    const elbow=vec(0,-1,0).addScaledVector(right,Math.sign(width)*.3).projectOnPlane(normal).normalize()
+    const upper=normal.clone().multiplyScalar(along).addScaledVector(elbow,Math.sqrt(Math.max(0,l*l-along*along)))
+    reach=[upper.clone().normalize(),normal.multiplyScalar(length).sub(upper).normalize()]
+   }
    for(let k=0;k<2;k++){
     const angle=bend+(k?Math.abs(stride)*(arm?-.8:1):0)
     const dir=back.clone().multiplyScalar(Math.sin(angle)).addScaledVector(axis,-Math.cos(angle))
     if(!arm)dir.addScaledVector(right,-swing*track.side).normalize()
+    if(p.air||climb){
+     const lift=climb?Math.sin(Math.PI*climb.t):.72
+     const flex=arm?(k?-.96:-.42):k?1.14:-1.12
+     const swing=flex*lift+(arm?-.4:.32)*Math.sign(width)
+     dir.copy(back).multiplyScalar(Math.sin(swing)).addScaledVector(up,-Math.cos(swing)).normalize()
+     if(reach)dir.lerp(reach[k],Math.min(1,climb.t*6,(.77-climb.t)*6)).normalize()
+    }
     if(f){
      const j=2+i*2+k,start=k?f.points[j-1]:anchor(f.points,f.a,i)
      dir.lerp(vec(...f.points[j]).sub(vec(...start)).normalize(),w).normalize()

@@ -1,4 +1,4 @@
-import {ground} from './chassis.js?v=v2'
+import {ground} from './chassis.js?v=parkour1'
 import {specs} from './catalog.js'
 
 // Short waterfront walks. The third coordinate marks a crossing destination.
@@ -50,7 +50,8 @@ export function anchor(points,a,i){
  return [p[0]+(q[0]-p[0])*t+width*Math.cos(a),p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t+width*Math.sin(a)]
 }
 function launch(p,dx,dz,speed){
- const a=Math.atan2(dx,-dz),y=ground(p.x,p.z)+.68
+ const a=Math.atan2(dx,-dz),y=(p.y??ground(p.x,p.z))+.68
+ if(p.car!=null){p.traverse=null;p.air=false;p.queue=p.vy=p.edge=0;delete p.y}
  const points=[[p.x,y,p.z],[p.x,y+spine,p.z]]
  bones.forEach(([, ,l,m],i)=>{
   const [x,y,z]=anchor(points,a,i)
@@ -132,7 +133,7 @@ export function impacts(s,plan,before,h){
     const tx=c.x+end*Math.sin(c.a)-sx,tz=c.z-end*Math.cos(c.a)-sz
     const rx=p.x-sx,rz=p.z-sz
     const t=Math.min(1,Math.max(0,(rx*tx+rz*tz)/Math.max(1e-8,tx*tx+tz*tz)))
-    const height=y+(c.y-y)*t-ground(p.x,p.z)
+    const height=y+(c.y-y)*t-(p.y??ground(p.x,p.z))
     if(height>1.65||height< -1.6||Math.hypot(rx-t*tx,rz-t*tz)>1.23||(rx*dx+rz*dz)/d<-.1)continue
     const side=(rx*dz-rz*dx)/d,angle=Math.atan2(dx,dz)+side*.65
     launch(p,Math.sin(angle),Math.cos(angle),Math.min(17,speed*.94*kg/(kg+490)*(1-.23*Math.abs(side))))

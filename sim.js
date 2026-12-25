@@ -1,7 +1,8 @@
-import {car,drive,integrate,recover} from './physics.js?v=v2'
-import {guideStep} from './guides.js?v=v2'
-import {populate,trafficStep} from './traffic.js?v=v2'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=v2'
+import {car,drive,integrate,recover} from './physics.js?v=parkour1'
+import {guideStep} from './guides.js?v=parkour1'
+import {populate,trafficStep} from './traffic.js?v=parkour1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=parkour1'
+import {onFoot,resetMotion} from './traversal.js?v=parkour1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -33,18 +34,18 @@ export function advance(s,plan,inputs,dt,beforeMove){
  impacts(s,plan,before,dt)
  for(const p of s.players)if(p&&p.ride>=0){
   const c=s.cars[p.ride]
-  p.x=c.x;p.z=c.z;p.a=c.a
+  p.x=c.x;p.z=c.z;p.a=c.a;resetMotion(p)
  }
  for(const p of s.players)if(p&&p.car>=0){
   const c=s.cars[p.car]
-  p.x=c.x;p.z=c.z;p.a=c.a
+  p.x=c.x;p.z=c.z;p.a=c.a;resetMotion(p)
   if(p.step===5&&Math.abs(c.x-plan.finish[0])<1&&Math.abs(c.z-plan.finish[1])<3.5)p.step=6
  }
 }
 export function tick(s,plan,i,input,dt){advance(s,plan,{[i]:input},dt)}
 function move(s,plan,i,input,dt){
  const p=s.players[i],{cars,bots,crate}=s
- const forward=input.f,side=input.r
+ const motion=input.action
  const valid=(x,z,rad,ignore=-1)=>Math.abs(x)<43-rad&&Math.abs(z)<39-rad&&
   !plan.blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+rad&&Math.abs(z-bz)<d/2+rad)&&
   !cars.some((c,j)=>j!==ignore&&Math.hypot(x-c.x,z-c.z)<rad+1.47)
@@ -55,6 +56,8 @@ function move(s,plan,i,input,dt){
  }
  if(p.car>=0||p.ride>=0||p.fall)p.vx=p.vz=0
  if(p.ride>=0||p.fall){input.action='';return}
+ if(p.car>=0)resetMotion(p)
+ if((p.air||p.traverse)&&!['jump','letGo'].includes(input.action))input.action=''
  const boarding=cars.findIndex(c=>c.board===i&&distance(c,p)<3.5)
  if(input.action==='use'&&boarding>=0&&crate.holder!==i&&p.car<0){
   const c=cars[boarding],j=bots[c.reserved].job
@@ -76,7 +79,7 @@ function move(s,plan,i,input,dt){
    if(c.settled){recover(c);input.action='';return}
    if(!c.q&&!c.spin&&Math.abs(c.v)<2)for(const d of [1,-1]){
     const x=c.x+2.2*d*Math.cos(c.a),z=c.z+2.2*d*Math.sin(c.a)
-    if(valid(x,z,.32)){Object.assign(p,{x,z,car:-1});c.driver=-1;c.v=0;break}
+    if(valid(x,z,.32)){Object.assign(p,{x,z,car:-1});resetMotion(p);c.driver=-1;c.v=0;break}
    }
   }else if(crate.holder===i){
    crate.holder=-1
@@ -97,20 +100,8 @@ function move(s,plan,i,input,dt){
 
  }else{
   if(p.step===5)p.step=4
-  const a=input.angle,mag=Math.hypot(forward,side)
-  const pace=input.boost?8.25:5.6
-  const speed=pace/Math.max(1,mag),sin=Math.sin(a),cos=Math.cos(a)
-  const vx=p.vx||0,vz=p.vz||0
-  const dx=(forward*sin+side*cos)*speed-vx,dz=(side*sin-forward*cos)*speed-vz
-  const step=Math.min(1,dt*(mag?44:58)/Math.max(.0001,Math.hypot(dx,dz)))
-  p.vx=vx+step*dx;p.vz=vz+step*dz
-  if(valid(p.x+dt*p.vx,p.z,.32))p.x+=dt*p.vx
-  else p.vx=0
-  if(valid(p.x,p.z+dt*p.vz,.32))p.z+=dt*p.vz
-  else p.vz=0
-  p.walking=Math.hypot(p.vx,p.vz)>.02
-  if(mag)p.a=a
-  if(p.step===1&&Math.hypot(p.x-plan.pad[0],p.z-plan.pad[1])<2)p.step=2
+  onFoot(s,plan,p,input,motion,crate.holder===i,dt)
+  if(!p.air&&!p.traverse&&p.step===1&&Math.hypot(p.x-plan.pad[0],p.z-plan.pad[1])<2)p.step=2
   if(crate.holder===i){
    if(p.step===2)p.step=3
    crate.x=p.x;crate.z=p.z

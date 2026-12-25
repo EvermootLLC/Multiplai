@@ -15,6 +15,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <h2>Third-person controls</h2>
 <article><b>Desktop</b><p>W and S move forward and back. A and D strafe. Hold Shift to sprint. Drag to look or press Tab for mouse lock. Tab or Escape releases it. Scroll to zoom, hold right mouse for a closer view, press K to switch shoulders or Home to recenter.</p></article>
 <article><b>Mobile</b><p>Move with the stick and drag the world with a second finger to look. Tap Sprint to toggle it. Use Shoulder to switch sides. Pinch the world to zoom or double-tap empty space to reset the zoom and pitch.</p></article>
+<article><b>Jump, climb and vault</b><p>On foot, press Space or tap Jump. Use “Find the steps” to locate the practice platforms. Face an edge and tap Climb or Space to pull up. Hold the control as you approach an edge in the air to catch it. Release to climb, or use C or Let go while hanging to drop. Sprint straight at the broad side of a low bench to vault, or tap Vault or Space up close. Set the crate down first. Space still brakes in a car.</p></article>
 <h2>Practice runs</h2>
 <article><b>01 · Change guides</b><p>At the start, send “Pip, follow me”. Move a few steps. Send “Pip, hold position”, then “Bolt, walk with me”. Only Bolt should move with you. Ask “Pip, status report” to check.</p></article>
 <article><b>02 · Finish the delivery</b><p>With a follower, try “Mark the practice pad”. Walk onto the square. Say “Find the crate”, get close and send “Grab the box”. Walk a few steps and send “Set it down”. Ask “What now?”</p></article>
@@ -27,7 +28,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows} from './commands.js?v=v2'
+import {rows} from './commands.js?v=parkour1'
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')
 field.oninput=()=>{

@@ -1,4 +1,4 @@
-import {version} from './runtime.js?v=v2'
+import {version} from './runtime.js?v=parkour1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
  let ready=false,worker,socket,expired=false
@@ -28,7 +28,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=v2',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=parkour1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})
@@ -42,10 +42,10 @@ export function session(plan,receive,reply,stop){
  let previous='',last=0
  function controls(input,now){
   if(!ready)return
-  const {f,r,angle,brake,boost,drift,action,bot}=input
-  const frame={type:'controls',f,r,angle,brake,boost,drift}
+  const {f,r,angle,hold,brake,boost,drift,action,bot}=input
+  const frame={type:'controls',f,r,angle,hold,brake,boost,drift}
   const key=JSON.stringify(frame)
-  if(now-last>130||key!==previous&&(!shared||now-last>22)){
+  if(action||now-last>130||key!==previous&&(!shared||now-last>22)){
    send(frame);previous=key;last=now
   }
   if(action){send({type:'action',action,bot});input.action=''}

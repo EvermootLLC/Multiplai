@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=v2'
+import {ramp} from './chassis.js?v=parkour1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -110,7 +110,7 @@ function lesson(plan,target,send,stopDriving){
   ['Set it down','Tap Drop or press E again.'],
   ['Take the wheel','Find Comet on North Street. Tap Drive or press E.'],
   ['Cross the finish stripe','Push forward or hold W. Follow North Street west.'],
-  ['Free play','Try the orange jump on South Street. Use Right car or E if overturned.']
+  ['Free play','Try the CLIMB steps west of the square or the orange vehicle jump on South Street.']
  ]
  const style=document.createElement('style')
  style.textContent=`
