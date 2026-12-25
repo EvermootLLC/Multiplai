@@ -1,12 +1,12 @@
-import {villageOrder,villageRequest} from './village.js?v=life1'
-import {projects,active,construction,front,completed} from './plots.js?v=life1'
-import {address,resolve,words} from './amp-language.js?v=life1'
-import {distance} from './sim.js?v=life1'
+import {villageOrder,villageRequest} from './village.js?v=market1'
+import {projects,active,construction,front,completed} from './plots.js?v=market1'
+import {address,resolve,words} from './amp-language.js?v=market1'
+import {distance} from './sim.js?v=market1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=life1'
-import {forget} from './navigation.js?v=life1'
-import {members,unassign,enlist,capacity} from './squad.js?v=life1'
-import {goals,projectOrder} from './workshop.js?v=life1'
+import {requestCar} from './guides.js?v=market1'
+import {forget} from './navigation.js?v=market1'
+import {members,unassign,enlist,capacity} from './squad.js?v=market1'
+import {goals,projectOrder} from './workshop.js?v=market1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -82,6 +82,7 @@ export const groups=[
   ['next','Continue the lesson','Reports your next step, including after you finish.','What do I do next|Next step|What is my objective|What now|What is my mission'],
   ['pickup','Carry the crate','Stand within 2.2 m of the crate on foot.','Pick up the crate|Grab the box|Lift the crate|Pick it up|Take the crate'],
   ['drop','Release the crate','Put the carried crate at your feet.','Drop the crate|Put the box down|Set it down|Drop it|Release the crate'],
+  ['economy','Village economy','Track wages, rent, purchases and store inventories.','Village economy|Show economy|Show village economy|Show wages|Who pays rent|Show local businesses|Show village finances'],
   ['map','Check the map','Opens the map and course checklist.','Open the map|Show map|Show me the map|Map|Village status|Who lives here|Show village jobs|Show residents|Who works here'],
   ['stats','Inspect performance','Displays FPS and triangle count.','Show stats|Show FPS|Show triangle count|Show performance'],
   ['hide','Hide performance','Closes the performance readout.','Hide stats|Hide FPS|Hide performance'],

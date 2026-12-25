@@ -1,8 +1,9 @@
-import {villageModel} from './village-models.js?v=life1'
-import {roadView} from './village-roads.js?v=life1'
-import {plots,completed,level,structures,syncBuildings} from './plots.js?v=life1'
-import {workerName} from './work-access.js?v=life1'
-import {sites,recipes,requirements} from './workshop.js?v=life1'
+import {products} from './village-economy.js?v=market1'
+import {villageModel} from './village-models.js?v=market1'
+import {roadView} from './village-roads.js?v=market1'
+import {plots,completed,level,structures,syncBuildings} from './plots.js?v=market1'
+import {workerName} from './work-access.js?v=market1'
+import {sites,recipes,requirements} from './workshop.js?v=market1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -107,8 +108,10 @@ export function buildSite(plan,group,box,batch){
    for(const g of [plot,base,frame])g.position.set(x,0,z)
    base.visible=phase>=1;frame.visible=phase>=2
    for(const g of built.values())g.visible=false
+   let shopIndex=0
    for(const b of list){
-    const key=b.plot+b.kind+(b.style||'')
+    const product=b.kind==='workshop'&&b.style?products[shopIndex++%products.length]:null
+    const key=b.plot+b.kind+(b.style||'')+(product?.name||'')
     if(!built.has(key)){
      const g=group(),[x,z]=plots[b.plot]
      g.position.set(x,0,z)
@@ -126,6 +129,14 @@ export function buildSite(plan,group,box,batch){
        box(steps,0x604631,x,.41,2.13,.72,.82,.31)
        box(steps,0xdfa458,x,.86,2.15,.93,.1,.43)
        box(steps,0x344952,x+.19*side,.99,2.16,.28,.16,.23)
+      }
+      if(product){
+       box(steps,0x674633,.51,.41,2.17,.91,.82,.41)
+       box(steps,0xeabc85,.51,.87,2.18,1,.1,.46)
+       for(let i=0;i<5;i++){
+        box(steps,i%2?0xffedbf:product.color,.51+.25*(i-2),2.19,2.19,.25,.16,.81).rotation.x=.18
+        box(steps,product.color,.51+.17*(i-2),1.01,2.23,.145,.18,.18)
+       }
       }
       batch(steps);g.add(steps)
      }

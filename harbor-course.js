@@ -1,8 +1,9 @@
-import {plots} from './plots.js?v=life1'
+import {marketPanel} from './market-panel.js?v=market1'
+import {plots} from './plots.js?v=market1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=life1'
+import {ramp} from './chassis.js?v=market1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -122,6 +123,17 @@ function lesson(plan,target,send,stopDriving){
  #quayMap{width:min(430px,90vw);padding:18px;max-height:85vh;overflow:auto}
  #quayMap::backdrop{background:#09253570}#quayMap h2{margin:5px 0 10px}
  #quayMap canvas{display:block;position:static;z-index:auto;height:auto;width:100%;border-radius:9px}
+ #market{margin:6px 0 10px;background:#071f2c;border-radius:10px;padding:10px 12px;color:#dbeae9;font-size:12px;font-variant-numeric:tabular-nums}
+ #market summary{color:#82efd3;cursor:pointer;font-size:15px;font-weight:700;padding:4px 0}
+ #market[open]~:not(footer),#quayMap:has(#market[open]) h2{display:none}
+ #quayMap:has(#market[open]) footer{position:sticky;bottom:0;background:#102b39;padding:5px 0}
+ #market header,#market section{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:5px}
+ #market header{margin-top:9px;color:#b6cdd6}
+ #market header b{display:block;font-size:22px;color:white}
+ #market section{border-top:1px solid #ffffff19;padding:4px 0}
+ #market section :last-child{text-align:right}
+ #market p{color:#b6cdd6;margin:6px 0}
+ #market h3{color:#ffcf7d;font-size:13px;margin:12px 0 5px}
  #residents{margin:10px 0;padding:10px;border-radius:10px;background:#071f2c;font-size:12px}
  #residents strong{color:#81efce;font-size:14px}
  #residents p{margin:4px 0 8px;color:#b6cdd6}
@@ -138,6 +150,7 @@ function lesson(plan,target,send,stopDriving){
  tip.innerHTML='<small></small><strong></strong><span></span>'
  map.innerHTML='<small>LITTLE QUAY &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
  document.head.append(style);document.body.append(tip,map)
+ const market=marketPanel(map)
  const panel=map.querySelector('#residents')
  let work,rosterKey
  function village(){
@@ -176,6 +189,7 @@ function lesson(plan,target,send,stopDriving){
  let player=plan.spawn,point,stage=0,last='',cars=[],people=[]
  const ctx=map.querySelector('canvas').getContext('2d')
  function draw(){
+  if(market.box.open){market.update(work,people);return}
   ctx.setTransform(8,0,0,8,352,320)
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
   rect(0,0,88,80,'#9cbc89')
@@ -218,7 +232,7 @@ function lesson(plan,target,send,stopDriving){
   }
   map.querySelectorAll('li').forEach((li,i)=>{li.className=i===stage?'now':'';li.textContent=(i<stage?'✓ ':'')+stages[i][0]})
  }
- function show(){stopDriving();document.exitPointerLock?.();draw();map.showModal();map.scrollTop=0}
+ function show(economy=false){market.box.open=economy===true;stopDriving();document.exitPointerLock?.();draw();map.showModal();map.scrollTop=0}
  tip.onclick=show
  map.querySelector('button:last-child').autofocus=true
  map.querySelector('button').onclick=()=>{send('courseReset');map.close()}

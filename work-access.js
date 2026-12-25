@@ -1,6 +1,6 @@
-import {plots} from './plots.js?v=life1'
-import {drive} from './physics.js?v=life1'
-import {navigate,forget,rest} from './navigation.js?v=life1'
+import {plots} from './plots.js?v=market1'
+import {drive} from './physics.js?v=market1'
+import {navigate,forget,rest} from './navigation.js?v=market1'
 
 export const worker=(s,n)=>n<2?s.bots[n]:s.people[n-2]
 export const workerName=n=>n<2?['Pip','Bolt'][n]:'Walker '+(n-1)

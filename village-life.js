@@ -1,5 +1,6 @@
-import {front} from './plots.js?v=life1'
-import {forget,navigate,rest} from './navigation.js?v=life1'
+import {openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=market1'
+import {front} from './plots.js?v=market1'
+import {forget,navigate,rest} from './navigation.js?v=market1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -46,6 +47,7 @@ export function settle(s,dt){
  const life=w.life??={next:0,shifts:0,nails:0}
  if((life.next-=dt)>0)return
  life.next=1
+ openMarket(w)
  const houses=w.buildings.filter(b=>b.style&&b.kind==='house')
  const shops=w.buildings.filter(b=>b.style&&b.kind==='workshop')
  const count=(field,plot)=>s.people.filter(p=>p.resident?.[field]===plot).length
@@ -91,7 +93,9 @@ function bench(r){
 }
 function returnHome(p){
  const r=p.resident
- trip(p,'heading home',[...r.path.slice().reverse(),doorstep(r)])
+ const path=r.fromStore||r.path.slice().reverse()
+ delete r.fromStore;delete r.store
+ trip(p,'heading home',[...path,doorstep(r)])
 }
 export function residentStep(s,plan,p,h){
  const r=p.resident
@@ -102,6 +106,7 @@ export function residentStep(s,plan,p,h){
  }
  if(r.phase==='away'){
   const back=r.path&&r.path.slice().reverse()
+  delete r.store;delete r.fromStore
   // Rejoin the closest part of the homebound route after a squad or job
   // interruption. Keep the same bed and work slot.
   const steps=back?back.slice(back.reduce((best,q,i)=>distance(p,q)<distance(p,back[best])?i:best,0)):[entrance(r.home)]
@@ -110,6 +115,14 @@ export function residentStep(s,plan,p,h){
  if(r.phase==='home'){
   if(r.shop==null||(r.timer-=h)>0)return true
   trip(p,'to work',[...r.path,bench(r)])
+ }
+ if(r.phase==='shopping'){
+  rest(s,plan,p,h);p.a=0
+  if((r.timer-=h)<=0){
+   purchase(s.work,p)
+   returnHome(p)
+  }
+  return true
  }
  if(r.phase==='working'){
   if(distance(p,bench(r))>.55||p.air||p.traverse){
@@ -126,7 +139,11 @@ export function residentStep(s,plan,p,h){
      if(w.parallel)w.parallel.stock.nails=w.stock.nails
      w.life.nails++
     }
-    returnHome(p)
+    const choice=payday(w,p)&&chooseStore(w,p,route)
+    if(choice){
+     r.store=choice.plot;r.fromStore=choice.back
+     trip(p,'to market',choice.path)
+    }else returnHome(p)
    }
    return true
   }
@@ -145,15 +162,19 @@ export function residentStep(s,plan,p,h){
  r.steps.shift();r.best=Infinity;r.stall=0;forget(p)
  if(r.steps.length)return true
  rest(s,plan,p,h);p.walking=false;p.a=0
- if(r.phase==='to work'){
+ if(r.phase==='to market'){
+  r.phase='shopping';r.timer=1.6
+ }else if(r.phase==='to work'){
   r.phase='working';r.timer=10+p.id%3
  }else{
-  r.moved=true;r.phase='home';r.timer=6+p.id%4
+  payRent(s.work,p)
+  r.moved=true;r.phase='home';r.timer=(r.food?5:6)+p.id%4
+  delete r.food
  }
  return true
 }
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved}
+ return {home,shop,phase,shifts,moved,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }

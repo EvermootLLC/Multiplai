@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=life1'
-import {bones,anchor,spine} from './people.js?v=life1'
+import {ground} from './chassis.js?v=market1'
+import {bones,anchor,spine} from './people.js?v=market1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -47,6 +47,10 @@ export function figures(scene){
   box(at(0,.33,0),rotation,shirt,.65,.71,.42)
   box(at(0,spine,0),rotation,face,.51,.52,.5)
   box(at(0,1.15,.02),rotation,id%3===2?0x412e26:0x573629,.55,.16,.54)
+  if(p.resident?.food&&!p.building&&!p.fall){
+   box(at(.48,.04,-.19),rotation,0xeab772,.3,.34,.26)
+   box(at(.48,.23,-.19),rotation,0x75ad65,.21,.09,.17)
+  }
   if(p.resident?.phase==='working'){
    box(at(0,.26,-.22),rotation,0xb76a36,.51,.53,.07)
    box(at(0,1.24,0),rotation,0x168d89,.64,.18,.61)

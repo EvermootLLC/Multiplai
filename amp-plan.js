@@ -1,6 +1,6 @@
-import {address,clauses,veto,words} from './amp-language.js?v=life1'
-import {parse,order,rows} from './commands.js?v=life1'
-import {goals} from './workshop.js?v=life1'
+import {address,clauses,veto,words} from './amp-language.js?v=market1'
+import {parse,order,rows} from './commands.js?v=market1'
+import {goals} from './workshop.js?v=market1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title
 const guideActions=new Set(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status'])
@@ -104,7 +104,7 @@ export function planner(s,plan){
    if(cmd.bot>=0)last=cmd.bot
    steps.push({line,...cmd})
   }
-  if(steps.some((step,index)=>index<steps.length-1&&['map','pickupRide'].includes(step.id)))
+  if(steps.some((step,index)=>index<steps.length-1&&['map','economy','pickupRide'].includes(step.id)))
    return 'Put the map or passenger ride last. No steps started.'
   const token=++serial
   sessions.set(i,{steps,pending:true,token,ttl:1800})

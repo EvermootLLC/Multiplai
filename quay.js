@@ -1,16 +1,16 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=life1'
-import {initial,distance} from './sim.js?v=life1'
-import {ground} from './chassis.js?v=life1'
-import {models} from './fleet.js?v=life1'
-import {session} from './session.js?v=life1'
-import {target,rows} from './commands.js?v=life1'
+import {harborCourse} from './harbor-course.js?v=market1'
+import {initial,distance} from './sim.js?v=market1'
+import {ground} from './chassis.js?v=market1'
+import {models} from './fleet.js?v=market1'
+import {session} from './session.js?v=market1'
+import {target,rows} from './commands.js?v=market1'
 
-import {figures,robotFall} from './figures.js?v=life1'
-import {controller} from './controller.js?v=life1'
-import {ledge,floorAt} from './traversal.js?v=life1'
-import {capacity,members} from './squad.js?v=life1'
-import {buildSite} from './build-site.js?v=life1'
+import {figures,robotFall} from './figures.js?v=market1'
+import {controller} from './controller.js?v=market1'
+import {ledge,floorAt} from './traversal.js?v=market1'
+import {capacity,members} from './squad.js?v=market1'
+import {buildSite} from './build-site.js?v=market1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -180,7 +180,7 @@ function reply(result){
   review.querySelector('button')?.focus()
   return
  }
- if(result==='map'){lesson.show();return}
+ if(result==='map'||result==='economy'){lesson.show(result==='economy');return}
  if(['wire','solid','stats','hide'].includes(result)){
   if(result!=='solid')$('stats').hidden=result==='hide'
   if(result==='wire'||result==='solid')$('wire').checked=result==='wire'

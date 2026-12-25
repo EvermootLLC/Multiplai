@@ -1,0 +1,82 @@
+import {front} from './plots.js?v=market1'
+
+export const wage=12,rent=4
+export const products=[
+ {name:'Bakery',item:'bread',price:5,color:0xc95533},
+ {name:'Greengrocer',item:'fruit',price:6,color:0x287b59},
+ {name:'Café',item:'lunch',price:7,color:0x35649a}
+]
+export function counter(plot){
+ const [x,z]=front(plot)
+ return {x:x+.53,z:z-.4}
+}
+// All money is integer credits. Only outside orders and wholesale deliveries
+// cross the village boundary. Opening inventory is supplied with the stall.
+export function openMarket(w){
+ const e=w.economy??={firms:{},houses:{},exports:0,wages:0,rent:0,sales:0,imports:0,log:[]}
+ let index=0
+ for(const b of w.buildings){
+  if(!b.style)continue
+  if(b.kind==='house')e.houses[b.plot]??={received:0}
+  if(b.kind==='workshop'){
+   e.firms[b.plot]??={type:index%products.length,payroll:0,orders:0,stock:4,till:0,sold:0,spent:0}
+   index++
+  }
+ }
+ return e
+}
+function post(e,p,kind,amount,plot){
+ e.log.unshift({id:p.id,kind,amount,plot})
+ e.log.length=Math.min(e.log.length,8)
+}
+export function payday(w,p){
+ const e=openMarket(w),r=p.resident,firm=e.firms[r.shop]
+ if(!firm||r.paidShift===r.shifts)return false
+ r.paidShift=r.shifts
+ firm.orders++;e.exports+=wage
+ firm.payroll+=wage;e.wages+=wage
+ r.cash=(r.cash||0)+wage
+ r.earned=(r.earned||0)+wage
+ r.due=(r.due||0)+rent
+ post(e,p,'wage',wage,r.shop)
+ return true
+}
+export function payRent(w,p){
+ const r=p.resident
+ if(!r.due)return
+ const e=w.economy,home=e.houses[r.home]
+ const paid=Math.min(r.cash,r.due)
+ if(!paid||!home)return
+ home.received+=paid;e.rent+=paid
+ r.cash-=paid;r.due-=paid;r.rentPaid=(r.rentPaid||0)+paid
+ post(e,p,'rent',-paid,r.home)
+}
+export function chooseStore(w,p,route){
+ const r=p.resident
+ const offers=[]
+ for(const [key,store] of Object.entries(w.economy.firms)){
+  const plot=Number(key),product=products[store.type]
+  if(!store.stock||r.cash-r.due<product.price)continue
+  const out=route(w.roads,r.shop,plot),back=route(w.roads,plot,r.home)
+  if(!out||!back)continue
+  // Stay close to the normal commute but favour variety on later visits.
+  const cost=out.length+back.length+product.price+(plot===r.lastStore?55:0)
+  offers.push({plot,cost,path:[...out.path,counter(plot)],back:back.path})
+ }
+ return offers.sort((a,b)=>a.cost-b.cost)[0]
+}
+export function purchase(w,p){
+ const r=p.resident,e=w.economy,plot=r.store
+ const store=e.firms[plot]
+ if(!store||!store.stock||r.boughtShift===r.paidShift||r.phase!=='shopping')return false
+ const {x,z}=counter(plot),product=products[store.type]
+ if(Math.hypot(p.x-x,p.z-z)>.45||r.cash-r.due<product.price)return false
+ r.cash-=product.price;r.spent=(r.spent||0)+product.price
+ r.boughtShift=r.paidShift;r.lastStore=plot;r.food=product.item
+ store.stock--;store.sold++;store.till+=product.price;e.sales+=product.price
+ post(e,p,product.item,-product.price,plot)
+ if(store.stock===0&&store.till>=8){
+  store.till-=8;store.spent+=8;e.imports+=8;store.stock+=4
+ }
+ return true
+}
