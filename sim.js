@@ -1,8 +1,9 @@
-import {car,drive,integrate,recover} from './physics.js?v=parkour1'
-import {guideStep} from './guides.js?v=parkour1'
-import {populate,trafficStep} from './traffic.js?v=parkour1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=parkour1'
-import {onFoot,resetMotion} from './traversal.js?v=parkour1'
+import {car,drive,integrate,recover} from './physics.js?v=follow1'
+import {guideStep} from './guides.js?v=follow1'
+import {populate,trafficStep} from './traffic.js?v=follow1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=follow1'
+import {onFoot,resetMotion} from './traversal.js?v=follow1'
+import {remember,forget} from './navigation.js?v=follow1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -17,7 +18,9 @@ export function release(s,i){
  if(!p)return
  if(p.car>=0)Object.assign(s.cars[p.car],{driver:-1,v:0,stopping:false})
  if(s.crate.holder===i)s.crate.holder=-1
+ for(const o of s.people)if(o.leader===i){o.leader=null;forget(o)}
  for(const b of s.bots)if(b.owner===i){
+  forget(b)
   if(b.job){const c=s.cars[b.job.car];Object.assign(c,{driver:-1,reserved:null,board:null,v:0})}
   Object.assign(b,{owner:null,goal:null,job:null,patrol:false})
  }
@@ -68,7 +71,8 @@ function move(s,plan,i,input,dt){
   const n=input.bot===0||input.bot===1?input.bot:bots.indexOf(nearest(bots))
   const b=bots[n]
   if(distance(p,b)<8&&!b.fall&&!b.job&&(b.owner==null||b.owner===i)){
-   if(p.guide>=0)bots[p.guide].owner=null
+   if(p.guide>=0){forget(bots[p.guide]);bots[p.guide].owner=null}
+   forget(b)
    p.guide=n;Object.assign(b,{owner:i,goal:null,patrol:false})
   }
  }
@@ -100,20 +104,14 @@ function move(s,plan,i,input,dt){
 
  }else{
   if(p.step===5)p.step=4
+  const wasClimbing=p.traverse,wasAir=p.air
   onFoot(s,plan,p,input,motion,crate.holder===i,dt)
+  if((p.traverse&&!wasClimbing)||(!wasAir&&p.air&&p.vy>0))remember(s,p,i)
   if(!p.air&&!p.traverse&&p.step===1&&Math.hypot(p.x-plan.pad[0],p.z-plan.pad[1])<2)p.step=2
   if(crate.holder===i){
    if(p.step===2)p.step=3
    crate.x=p.x;crate.z=p.z
   }
  }
- if(p.guide>=0&&!bots[p.guide].fall){
-  const b=bots[p.guide],side=p.guide?1:-1
-  const x=p.x+side*1.95*Math.cos(input.angle),z=p.z+side*1.95*Math.sin(input.angle)
-  const d=Math.hypot(x-b.x,z-b.z)
-  if(d>.08){
-   b.a=Math.atan2(x-b.x,b.z-z)
-   b.x+=Math.sin(b.a)*Math.min(d,dt*(input.boost?8.8:6));b.z-=Math.cos(b.a)*Math.min(d,dt*(input.boost?8.8:6))
-  }
- }
+
 }

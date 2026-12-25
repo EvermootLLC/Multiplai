@@ -1,6 +1,7 @@
-import {drive} from './physics.js?v=parkour1'
+import {drive} from './physics.js?v=follow1'
+import {navigate,follow,rest,forget} from './navigation.js?v=follow1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-const patrol=[[5,-4],[18,-4],[18,5],[5,5]]
+const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
  const c=s.cars[b.job.car],p=s.players[b.owner]
  c.reserved=null
@@ -38,7 +39,7 @@ export function requestCar(s,p,i,n,id,plan){
  const c=s.cars.filter(c=>c.driver===-1&&c.reserved==null&&!c.q).sort((a,b)=>near(a,p)-near(b,p))[0]
  if(!c)return 'All cars are in use.'
  if(p.guide===n)p.guide=-1
- b.owner=i;b.goal=null;b.patrol=false
+ forget(b);b.owner=i;b.goal=null;b.patrol=false
  c.reserved=n
  b.job={car:s.cars.indexOf(c),elapsed:0,driving:false,ride:id==='pickupRide',bay:{x:c.x,z:c.z}}
  return (n?'Bolt':'Pip')+' is collecting '+c.model+'.'
@@ -68,6 +69,7 @@ function route(s,plan,c,p){
  return []
 }
 export function guideStep(s,plan,b,n,dt){
+ if(b.owner!=null&&s.players[b.owner]?.guide===n)return follow(s,plan,b,b.owner,dt)
  const j=b.job
  if(j){
   const c=s.cars[j.car],p=s.players[b.owner]
@@ -81,7 +83,7 @@ export function guideStep(s,plan,b,n,dt){
   if(j.elapsed>40||p.car>=0){finish(s,plan,b,'Collection ended. Try a clear stretch of road.');return}
   if(!j.driving){
    b.goal=[c.x,c.z]
-   if(near(c,b)<1.3){j.driving=true;c.driver=-2-n;b.goal=null}
+   if(near(c,b)<2.1&&!b.air&&!b.traverse){forget(b);b.vx=b.vz=0;b.walking=false;delete b.y;j.driving=true;c.driver=-2-n;b.goal=null}
   }
   if(j.driving){
    const destination=j.onboard?j.bay:p
@@ -115,8 +117,11 @@ export function guideStep(s,plan,b,n,dt){
   }
  }
  if(b.patrol&&!b.goal){b.goal=patrol[b.index];b.index=(b.index+1)%4}
- if(!b.goal)return
- const dx=b.goal[0]-b.x,dz=b.goal[1]-b.z,d=Math.hypot(dx,dz)
- if(d<.08){b.goal=null;if(!b.patrol&&!b.job)b.owner=null}
- else{const t=Math.min(1,dt*5/d);b.x+=dx*t;b.z+=dz*t}
+ if(!b.goal)return rest(s,plan,b,dt)
+ const target={x:b.goal[0],z:b.goal[1]}
+ if(near(b,target)<(b.order==='come'?1.1:.19)&&!b.air&&!b.traverse){
+  b.goal=null;forget(b);if(!b.patrol&&!b.job)b.owner=null
+  return rest(s,plan,b,dt)
+ }
+ navigate(s,plan,b,target,5,dt)
 }

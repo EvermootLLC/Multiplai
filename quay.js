@@ -1,14 +1,14 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=parkour1'
-import {initial,distance} from './sim.js?v=parkour1'
-import {ground} from './chassis.js?v=parkour1'
-import {models} from './fleet.js?v=parkour1'
-import {session} from './session.js?v=parkour1'
-import {target,rows} from './commands.js?v=parkour1'
+import {harborCourse} from './harbor-course.js?v=follow1'
+import {initial,distance} from './sim.js?v=follow1'
+import {ground} from './chassis.js?v=follow1'
+import {models} from './fleet.js?v=follow1'
+import {session} from './session.js?v=follow1'
+import {target,rows} from './commands.js?v=follow1'
 
-import {figures,robotFall} from './figures.js?v=parkour1'
-import {controller} from './controller.js?v=parkour1'
-import {ledge,floorAt} from './traversal.js?v=parkour1'
+import {figures,robotFall} from './figures.js?v=follow1'
+import {controller} from './controller.js?v=follow1'
+import {ledge,floorAt} from './traversal.js?v=follow1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -94,15 +94,32 @@ const drawPeople=figures(scene)
 shadow(hero,.52,.41)
 const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
  const g=group()
+ const limbs=[]
  box(g,color,0,.7,0,.68,.72,.5)
  box(g,cream,0,1.4,0,1,.64,.71)
  box(g,ink,0,1.4,-.36,.89,.47,.05)
  for(const k of [-1,1]){
   box(g,0x70ffff,k*.2,1.4,-.4,.13,.2,.05)
-  box(g,ink,k*.24,.25,0,.22,.46,.46)
-  box(g,color,k*.47,.82,0,.21,.49,.34)
+  const foot=box(g,ink,k*.24,.25,0,.22,.46,.46)
+  const arm=box(g,color,k*.47,.82,0,.21,.49,.34)
+  limbs.push({foot,arm,k})
  }
- nameplate(g,i?'Bolt':'Pip',2.18);shadow(g,.61,.4)
+ nameplate(g,i?'Bolt':'Pip',2.18)
+ const shade=shadow(g,.61,.4)
+ g.userData.animate=(b,now)=>{
+  const lift=b.traverse?Math.sin(Math.PI*b.traverse.t):b.air?.72:0
+  const stride=b.walking&&!b.fall?Math.sin(now*.014)*.55:0
+  shade.visible=!b.fall
+  shade.position.y=.04+floorAt(plan,b.x,b.z,b.y||0)-(b.y||0)
+  for(const {foot,arm,k} of limbs){
+   arm.rotation.x=lift*(b.traverse?.kind==='climb'?2.55:1.28)+k*stride
+   arm.position.y=1.06-.24*Math.cos(arm.rotation.x)
+   arm.position.z=-.24*Math.sin(arm.rotation.x)
+   foot.rotation.x=-k*stride-.82*lift
+   foot.position.z=-.2*Math.sin(foot.rotation.x)
+   foot.position.y=.45-.2*Math.cos(foot.rotation.x)
+  }
+ }
  return g
 })
 const crate=group()
@@ -271,8 +288,9 @@ function frame(now){
  })
  bots.forEach((g,i)=>{
   const b=s.bots[i];g.visible=!b.job?.driving
-  if(b.fall)robotFall(g,b)
-  else{place(g,b);g.rotation.set(0,-Math.atan2(p.x-b.x,b.z-p.z),0)}
+  g.userData.animate(b,now)
+  if(b.fall||b.traverse)robotFall(g,b)
+  else{place(g,b);g.rotation.set(0,b.walking||b.air?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
  })
  cars.forEach((g,i)=>{
   const c=s.cars[i]
@@ -314,7 +332,7 @@ function frame(now){
   move?(move.kind==='vault'?'Vaulting':'Climbing'):edge?(touch?jumpLabel:'Space · '+jumpLabel)+(edge.kind==='climb'?' · Hold to grab':''):
   p.air?(touch?'Hold Jump toward a ledge':'Hold Space toward a ledge'):''
  text('hud',prompt?prompt:p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
-  (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
+  (p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':'')+(s.people.some(o=>o.leader===local)?'Walker following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
  const lines=$('wire').checked
  scene.background=lines?night:sky
  const original=renderer.renderBufferDirect

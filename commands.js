@@ -1,8 +1,11 @@
-import {distance} from './sim.js?v=parkour1'
+import {distance} from './sim.js?v=follow1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=parkour1'
+import {requestCar} from './guides.js?v=follow1'
+import {forget} from './navigation.js?v=follow1'
 export const groups=[
  ['Guides',[
+  ['invite','Invite a pedestrian','Ask the nearest available pedestrian within 12 m to follow you on foot.','Pedestrian, follow me|Ask a pedestrian to follow me|Nearest pedestrian, follow me|Walker, follow me'],
+  ['dismissWalker','Let a pedestrian return to their route','Releases your pedestrian companion.','Pedestrian, stop following me|Dismiss pedestrian|Walker, go back|Let the pedestrian go'],
   ['follow','Walk with a guide','Stand within 8 m on foot. Switch guides by naming the other one.','Follow me|Walk with me|Stay close to me|Tag along|Keep up with me|Come with me|Trail behind me'],
   ['wait','Leave a guide in place','Stops the named follower without moving the other guide.','Wait here|Hold position|Stay put|Stand still|Stop following me|Stay here|Stop'],
   ['come','Call a guide over','The selected guide approaches you and waits.','Come here|Come to me|Over here|Approach me|Meet me here'],
@@ -95,11 +98,25 @@ export function order(text,s,plan,input,i=0){
   return 'Marked · '+rows.find(r=>r.id===id).title+' · '+Math.round(Math.hypot(point[0]-p.x,point[1]-p.z))+' m'
  }
  switch(id){
+  case 'invite':{
+   if(car||p.ride>=0)return 'Exit the vehicle first.'
+   if(s.people.some(o=>o.leader===i))return 'A pedestrian is already following you.'
+   const walker=s.people.filter(o=>o.leader==null&&!o.fall&&distance(o,p)<=12).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+   if(!walker)return 'Move within 12 m of an available pedestrian.'
+   forget(walker);walker.leader=i
+   return 'A pedestrian is following you.'
+  }
+  case 'dismissWalker':{
+   const walker=s.people.find(o=>o.leader===i)
+   if(!walker)return 'No pedestrian is following you.'
+   walker.leader=null;forget(walker)
+   return 'The pedestrian is heading back to their route.'
+  }
   case 'follow':
    if(car||d>=8)return 'Get within 8 m of '+name+' on foot first.'
    input.bot=n;input.action='guide';return name+' will follow you.'
   case 'wait':case 'come':case 'home':case 'patrol':
-   b.owner=id==='wait'?null:i;b.patrol=id==='patrol';b.index=0
+   forget(b);b.owner=id==='wait'?null:i;b.patrol=id==='patrol';b.index=0
    if(p.guide===n)p.guide=-1
    b.goal=id==='come'?[p.x,p.z+1]:id==='home'?[n?12:8,-2]:null
    b.order=id

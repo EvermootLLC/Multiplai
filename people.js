@@ -1,6 +1,7 @@
-import {ground} from './chassis.js?v=parkour1'
+import {ground} from './chassis.js?v=follow1'
 import {specs} from './catalog.js'
 
+import {navigate,follow,rest,forget} from './navigation.js?v=follow1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -9,7 +10,7 @@ const routes=[
  [[27,24.1],[10,24.1],[10,11.45,true],[10,24.1,true]],
  [[-31,-5],[-20,-5],[-20,6],[-31,6]],
  [[18,6],[28,6],[28,-3],[18,-3]],
- [[-6,8],[5,8],[5,3],[-6,3]],
+ [[5,3],[-6,3],[-6,8],[5,8]],
  [[-19,-11.45],[-5,-11.45],[10,-11.45]]
 ]
 export function walkers(){
@@ -23,21 +24,17 @@ export function walk(s,plan,h){
  for(const p of s.people){
   p.walking=false
   if(p.fall)continue
-  if(p.wait>0){p.wait-=h;continue}
+  if(p.leader!=null){follow(s,plan,p,p.leader,h);continue}
+  if(p.wait>0){rest(s,plan,p,h);p.wait-=h;continue}
   const route=routes[p.id],[x,z,cross]=route[p.next]
   const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)
-  if(d<.12){
+  if(d<.15&&!p.air&&!p.traverse){forget(p);
    p.next=(p.next+1)%route.length;p.wait=.6+.18*(p.id%3);continue
   }
   // Look both ways at the curb. Once committed, clear the lane promptly.
   if(cross&&d>10.7&&s.cars.some(c=>Math.abs(c.z-15*Math.sign(z))<5.6&&
     Math.abs(c.x-x)<Math.max(4,Math.abs(c.v)*2.1)))continue
-  const step=h*(cross?2.55:p.pace),a=Math.atan2(dx,-dz)
-  for(const turn of [0,.62,-.62,1.32,-1.32]){
-   const b=a+turn,u=p.x+step*Math.sin(b),v=p.z-step*Math.cos(b)
-   if(!free(plan,u,v,.31)||!clearCar(s,u,v,2.14))continue
-   p.x=u;p.z=v;p.a=b;p.walking=true;break
-  }
+  navigate(s,plan,p,{x,z},cross?2.55:p.pace,h)
  }
 }
 
@@ -51,7 +48,8 @@ export function anchor(points,a,i){
 }
 function launch(p,dx,dz,speed){
  const a=Math.atan2(dx,-dz),y=(p.y??ground(p.x,p.z))+.68
- if(p.car!=null){p.traverse=null;p.air=false;p.queue=p.vy=p.edge=0;delete p.y}
+ p.traverse=null;p.air=false;p.queue=p.vy=p.edge=p.vx=p.vz=0;delete p.y
+ if(p.car==null)forget(p)
  const points=[[p.x,y,p.z],[p.x,y+spine,p.z]]
  bones.forEach(([, ,l,m],i)=>{
   const [x,y,z]=anchor(points,a,i)
@@ -150,5 +148,5 @@ export function impacts(s,plan,before,h){
 // Omit integrator history and route decisions from public snapshots.
 export function pose(p){
  const {x,z,a,walking,fall}=p
- return {x,z,a,walking,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {x,z,a,walking,y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

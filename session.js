@@ -1,4 +1,4 @@
-import {version} from './runtime.js?v=parkour1'
+import {version} from './runtime.js?v=follow1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
  let ready=false,worker,socket,expired=false
@@ -28,7 +28,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=parkour1',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=follow1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})

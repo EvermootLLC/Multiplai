@@ -1,4 +1,4 @@
-import {ground} from './chassis.js?v=parkour1'
+import {ground} from './chassis.js?v=follow1'
 
 const supported=k=>k==='bench'||k==='step'
 const overlap=(b,x,z,r)=>Math.abs(x-b[1])<b[3]/2+r&&Math.abs(z-b[2])<b[4]/2+r
@@ -8,7 +8,7 @@ export function floorAt(plan,x,z,y){
  for(const b of plan.blocks)if(supported(b[0])&&b[5]<=y+.001&&overlap(b,x,z,.32))top=Math.max(top,b[5])
  return top
 }
-function clear(s,plan,x,z,y,ignore=null){
+export function clear(s,plan,x,z,y,ignore=null){
  if(Math.abs(x)>=42.68||Math.abs(z)>=38.68)return false
  if(plan.blocks.some(b=>b!==ignore&&(!supported(b[0])||y<b[5]-.001)&&overlap(b,x,z,.32)))return false
  return !s.cars.some(c=>Math.hypot(x-c.x,z-c.z)<1.79&&y<c.y+2*c.pivot)
@@ -31,6 +31,8 @@ export function ledge(s,plan,p,a){
   const tx=p.x+nx*reach,tz=p.z+nz*reach
   const ty=vault?ground(tx,tz):top
   if(!clear(s,plan,tx,tz,ty)||s.players.some(o=>o&&o!==p&&Math.hypot(o.x-tx,o.z-tz)<.65))continue
+  if(p.car==null&&[...(s.bots||[]),...(s.people||[])].some(o=>o!==p&&o.traverse&&
+   Math.hypot(o.traverse.tx-tx,o.traverse.tz-tz)<.68))continue
   if(!clear(s,plan,p.x+nx*gap,p.z+nz*gap,top,b))continue
   return {kind:vault?'vault':'climb',x:p.x,y,z:p.z,tx,ty,tz,nx,nz,gap,top,t:0,hang:false}
  }
