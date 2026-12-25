@@ -1,6 +1,6 @@
-import {address,clauses,veto,words} from './amp-language.js?v=duo1'
-import {parse,order,rows} from './commands.js?v=duo1'
-import {goals} from './workshop.js?v=duo1'
+import {address,clauses,veto,words} from './amp-language.js?v=village1'
+import {parse,order,rows} from './commands.js?v=village1'
+import {goals} from './workshop.js?v=village1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title
 const guideActions=new Set(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status'])
@@ -29,7 +29,7 @@ function clarify(text,s,i){
  if(either&&parse(either[1]))return choose('Which guide should do this?',names.map(n=>n+', '+either[1]))
  const alternatives=line.split(' or ')
  if(alternatives.length===2&&alternatives.every(t=>parse(t)))return choose('Which action did you mean?',alternatives.map(t=>who+t))
- if(/\b(?:build|construct|craft|make)\b/.test(line))return choose('What should the workshop produce?', ['Build a house','Build a workshop','Build a shed','Craft a hammer'])
+ if(/\b(?:build|construct|craft|make)\b/.test(line))return choose('What should the workshop produce?', ['Build a village','Build a house','Build a workshop','Build a shed','Craft a hammer'])
  if(/\b(?:job|work|shift|career|hire)\b/.test(line))
   return choose('City shifts are unavailable here. Which local activity?', ['What do I do next','Find the crate','Find the van'])
  if(/\b(?:car|ride|vehicle|truck|wheels|lift|drive|pickup)\b/.test(line))
@@ -98,6 +98,7 @@ export function planner(s,plan){
   for(const part of parts){
    let line=part,cmd=parse(line)||parse(contextual(line,s,i))
    if(!cmd)return 'Could not match “'+part+'”. No steps started. Edit the request.'
+   if(['village','villagePlan'].includes(cmd.id))return 'Send village orders separately so both crews can coordinate.'
    if(!title(cmd.id)||['rescue','delivery'].includes(cmd.id))return 'That plan needs the full city. No steps started.'
    if(cmd.bot<0&&last>=0&&guideActions.has(cmd.id)&&words(line)!=='stop'){line=names[last]+', '+line;cmd=parse(line)}
    if(cmd.bot>=0)last=cmd.bot

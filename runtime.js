@@ -1,10 +1,10 @@
-import {initial,player,advance,release} from './sim.js?v=duo1'
-import {planner} from './amp-plan.js?v=duo1'
-import {target} from './commands.js?v=duo1'
-import {populate} from './traffic.js?v=duo1'
-import {walkers,pose} from './people.js?v=duo1'
-import {syncBuildings} from './plots.js?v=duo1'
-import {answerAccess} from './work-access.js?v=duo1'
+import {initial,player,advance,release} from './sim.js?v=village1'
+import {planner} from './amp-plan.js?v=village1'
+import {target} from './commands.js?v=village1'
+import {populate} from './traffic.js?v=village1'
+import {walkers,pose} from './people.js?v=village1'
+import {syncBuildings} from './plots.js?v=village1'
+import {answerAccess} from './work-access.js?v=village1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0

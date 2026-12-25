@@ -41,7 +41,7 @@ export const projects=w=>[w,w?.parallel].filter(j=>j?.goal)
 export const active=w=>w?.state==='working'||w?.state==='paused'
 export const reserved=w=>level(w)||active(w)&&structures.includes(w.goal)?1+(active(w)?w.queue?.length||0:0):0
 export function selectPlot(s,plan,skip){
- const free=available(s.work,plan).filter(i=>i!==skip&&(!reserved(s.peer)||s.peer.plot!==i))
+ const free=available(s.work,plan).filter(i=>i!==skip&&!s.peer?.parcels?.includes(i)&&(!reserved(s.peer)||s.peer.plot!==i))
  return free.find(i=>!obstruction(s,i))??(skip==null?free[0]:undefined)
 }
 export function syncBuildings(plan,w){

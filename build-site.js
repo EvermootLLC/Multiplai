@@ -1,6 +1,8 @@
-import {plots,completed,level,structures,syncBuildings} from './plots.js?v=duo1'
-import {workerName} from './work-access.js?v=duo1'
-import {sites,recipes,requirements} from './workshop.js?v=duo1'
+import {villageModel} from './village-models.js?v=village1'
+import {roadView} from './village-roads.js?v=village1'
+import {plots,completed,level,structures,syncBuildings} from './plots.js?v=village1'
+import {workerName} from './work-access.js?v=village1'
+import {sites,recipes,requirements} from './workshop.js?v=village1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -74,7 +76,8 @@ export function buildSite(plan,group,box,batch){
  for(const g of [...layers,workshop,shed]){batch(g);g.visible=false}
  // Keep one reusable set of instances per occupied parcel.
  const models={house:cottage,workshop,shed}
- const built=new Map()
+ const built=new Map(),showRoads=roadView(group,box,batch)
+ let roadsKey=''
  const card=document.getElementById('project')
  const second=card.cloneNode(true)
  second.id='secondProject'
@@ -88,7 +91,15 @@ export function buildSite(plan,group,box,batch){
   const phase=level(work),index=work?.plot??0
   const other=work?.parallel
   const list=completed(work)
-  const signature=[index,phase,other?.plot,level(other),...list.map(b=>b.plot+b.kind)].join()
+  const roads=work?.roads||[]
+  const paving=roads.map(r=>r.style+r.line.join()).join('|')
+  if(paving!==roadsKey){
+   roadsKey=paving
+   showRoads(roads)
+   plan.roads=roads
+  }
+  plan.previews=[work,other].flatMap(w=>w&&['working','paused'].includes(w.state)?w.paving||[]:[])
+  const signature=[index,phase,other?.plot,level(other),...list.map(b=>b.plot+b.kind+(b.style||''))].join()
   if(layout!==signature){
    layout=signature
    syncBuildings(plan,work)
@@ -97,12 +108,25 @@ export function buildSite(plan,group,box,batch){
    base.visible=phase>=1;frame.visible=phase>=2
    for(const g of built.values())g.visible=false
    for(const b of list){
-    const key=b.plot+b.kind
+    const key=b.plot+b.kind+(b.style||'')
     if(!built.has(key)){
      const g=group(),[x,z]=plots[b.plot]
      g.position.set(x,0,z)
-     g.add(base.clone(),models[b.kind].clone())
-     if(b.kind==='house')g.add(frame.clone())
+     g.add(base.clone())
+     if(b.style){
+      g.add(villageModel(group,box,batch,b.style,b.kind))
+      // Bridge the work apron to the inset Cottage and Toolsmith entrances.
+      const steps=group(),axis=b.kind==='house'?-.565:-.706
+      for(let i=0;i<4;i++){
+       const h=.27-.065*i
+       box(steps,b.style==='orbital'?0x6f859c:0xbda689,axis*(1-i/4),h/2,2.14+.32*i,1.35,h,.31)
+      }
+      batch(steps);g.add(steps)
+     }
+     else{
+      g.add(models[b.kind].clone())
+      if(b.kind==='house')g.add(frame.clone())
+     }
      for(const part of g.children){part.position.set(0,0,0);part.visible=true}
      built.set(key,g)
     }
@@ -126,7 +150,7 @@ export function buildSite(plan,group,box,batch){
   card.hidden=!work?.goal
   if(card.hidden){card.previousKey='';return}
   const t=work.issue
-  const key=[signature,work.lead,work.total,Object.values(work.stock),work.update,t?.token,t?.phase,work.owner,local,work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
+  const key=[signature,work.style,work.paving?.length,work.lead,work.total,Object.values(work.stock),work.update,t?.token,t?.phase,work.owner,local,work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
   if(card.previousKey===key)return
   card.previousKey=key
   const done=work.total-work.remaining
@@ -154,12 +178,13 @@ export function buildSite(plan,group,box,batch){
    text.unshift(plots[index][2]+batch)
    if(work.queue?.length)text.push('Next · '+work.queue.join(' → '))
   }
+  if(work.style)text.unshift(work.layoutName+' · '+work.style+' · Roads '+((work.roadCount||0)-(work.paving?.length||0))+'/'+(work.roadCount||0))
   if(work.reason)text.unshift(work.reason)
   if(work.update)text.push(work.update)
   if(work.last)text.push('Finished · '+work.last)
-  const stock=Object.entries(work.stock).filter(([k,n])=>n&&!['foundation','frame'].includes(k)).map(([id,n])=>n+' '+id)
+  const stock=Object.entries(work.stock).filter(([k,n])=>n&&!['road','foundation','frame'].includes(k)).map(([id,n])=>n+' '+id)
   text.push('Shared stock · '+(stock.join(', ')||'Empty'))
-  const next=requirements(work.stock,work.goal,work.quantity).filter(id=>!work.claims.some(j=>j.key===id))
+  const next=requirements(work.stock,work.goal,work.quantity,work.paving?.length).filter(id=>!work.claims.some(j=>j.key===id))
   if(active&&next.length)text.push('Needed · '+[...new Set(next)].slice(0,4).join(', '))
   card.querySelector('div').textContent=text.join('\n')
   if(!active&&work.state!=='paused')card.open=false

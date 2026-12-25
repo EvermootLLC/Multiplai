@@ -1,6 +1,6 @@
-import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=duo1'
-import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=duo1'
-import {navigate,rest,forget} from './navigation.js?v=duo1'
+import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=village1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=village1'
+import {navigate,rest,forget} from './navigation.js?v=village1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.
 export const sites={wood:[5,5],stone:[-5,5],scrap:[10,5],bench:[1,5],lot:[0,.8]}
@@ -15,6 +15,7 @@ export const recipes={
  log:recipe('Cut timber','wood',2,{ },'axe',2),
  plank:recipe('Saw boards','bench',1.8,{log:1},'saw',3),
  nails:recipe('Forge nails','bench',1.6,{scrap:1},'hammer',4),
+ road:recipe('Pave road','road',1.35,{stone:1}),
  foundation:recipe('Lay foundation','lot',3,{stone:4}),
  frame:recipe('Raise frame','lot',3,{foundation:1,plank:6,nails:4},'hammer'),
  workshop:recipe('Install workbenches and shutters','lot',4,{frame:1,plank:3,nails:4,scrap:3},'hammer'),
@@ -31,7 +32,7 @@ function ready(stock,r){
 }
 // Expand shortages against a projected inventory. A reusable tool is required
 // but never consumed. Two branches cannot count the same consumable twice.
-export function requirements(stock,item,quantity){
+export function requirements(stock,item,quantity,paving=0){
  const projected={...stock},tasks=[],stack=new Set()
  function need(k,n){
   const r=recipes[k]
@@ -44,10 +45,15 @@ export function requirements(stock,item,quantity){
   }
   stack.delete(k)
  }
+ if(paving>0)need("road",(stock.road||0)+paving)
  need(item,quantity)
  return tasks
 }
 function station(w,site){
+ if(site==='road'){
+  const [a,b,c,d]=w.paving[0]
+  return [(a+c)/2,(b+d)/2]
+ }
  if(site==='lot')return front(w.plot)
  if(site==='bench'&&w.backup!=null)return front(w.backup)
  return sites[site]
@@ -65,7 +71,7 @@ function chooseBench(s,w){
  w.update=backup==null?'Returned to central bench':'Using workshop at '+plots[backup][2]
 }
 function startSite(s,plan,w,goal){
- w.plot=selectPlot(s,plan)
+ w.plot=w.parcels?.shift()??selectPlot(s,plan)
  w.goal=goal
  w.quantity=(w.stock[goal]||0)+1
  w.total=w.remaining=requirements(w.stock,goal,w.quantity).length
@@ -152,6 +158,7 @@ function orderCrew(s,i,id,bot,outcome,plan,builds){
  if(id==='pauseProject'||id==='cancelProject'){
   if(!['working','paused'].includes(w.state))return refuse('No active project.')
   releaseCrew(s);w.state=id==='pauseProject'?'paused':'cancelled'
+  if(w.state==='cancelled'){delete w.paving;delete w.parcels;w.queue=[];w.count=1}
   return 'Project '+w.state+'. Completed work and supplies retained.'
  }
  if(id==='resumeProject'&&w.state!=='paused')return refuse('No paused project.')
@@ -167,7 +174,7 @@ function orderCrew(s,i,id,bot,outcome,plan,builds){
   if(batch.length>capacity)return refuse('Only '+capacity+' building plots available. No new work started.')
  }
  const quantity=resuming?w.quantity:['axe','hammer','saw'].includes(goal)?1:(w.stock[goal]||0)+recipes[goal].yieldCount
- const steps=requirements(w.stock,goal,quantity)
+ const steps=requirements(w.stock,goal,quantity,resuming?w.paving?.length:0)
  if(!steps.length)return 'Already complete · '+goal
  const lead=resuming&&w.soloLead?w.lead:bot
  const crew=s.bots.filter((b,k)=>!b.building&&(!active(s.peer)||s.peer.lead!==k)&&(!building||lead<0||k===lead)&&!b.job&&!b.fall&&!(b.ride>=0)&&(b.owner==null||b.owner===i))
@@ -189,6 +196,8 @@ function orderCrew(s,i,id,bot,outcome,plan,builds){
  w.buildings=completed(w)
  delete w.update
  if(!resuming){
+  if(!level(w)){delete w.style;delete w.layoutName}
+  delete w.paving;delete w.parcels;delete w.roadCount
   w.soloLead=building&&bot>=0
   w.batchId=(w.batchId||0)+1;w.queue=batch.slice(1);w.count=batch.length
   if(building&&!level(w))w.plot=selectPlot(s,plan)
@@ -202,7 +211,7 @@ function orderCrew(s,i,id,bot,outcome,plan,builds){
 export function summary(w){
  if(!w?.goal)return 'No project. Try “Build a house”.'
  const place=structures.includes(w.goal)?' · '+plots[w.plot??0][2]+(w.queue?.length?' · Next '+w.queue.join(', '):''):''
- return w.goal+place+' · '+w.state+' · '+(w.total-w.remaining)+'/'+w.total+' jobs'+(w.reason?' · '+w.reason:'')
+ return (w.style?w.layoutName+' · '+((w.roadCount||0)-(w.paving?.length||0))+'/'+(w.roadCount||0)+' roads · ':'')+w.goal+place+' · '+w.state+' · '+(w.total-w.remaining)+'/'+w.total+' jobs'+(w.reason?' · '+w.reason:'')
 }
 function assign(s,w,n){
  const free={...w.stock},future={...w.stock}
@@ -220,21 +229,23 @@ function assign(s,w,n){
   spend(free,r);spend(future,r);change(future,j.key,r.yieldCount)
   if(r.tool)change(free,r.tool,-1)
  }
- const tasks=requirements(future,w.goal,w.quantity)
+ const paving=w.paving?.length||0
+ const laying=w.claims.some(j=>j.key==='road')
+ const tasks=requirements(future,w.goal,w.quantity,paving-Number(laying))
  const b=worker(s,n)
  const slots=site=>{
   const [x,z]=station(w,site)
   return [...w.claims,...adjacent].filter(t=>recipes[t.key].site===site&&Math.abs(t.x-x)<2&&Math.abs(t.z-z)<.1)
  }
- const available=[...new Set(tasks)].filter(k=>ready(free,recipes[k])&&slots(recipes[k].site).length<2)
+ const available=[...new Set(tasks)].filter(k=>!(k==="road"&&laying)&&!(paving&&k==="foundation")&&ready(free,recipes[k])&&slots(recipes[k].site).length<2)
  const cost=k=>{
   const [x,z]=station(w,recipes[k].site)
-  return Math.hypot(b.x-x,b.z-z)+tasks.indexOf(k)*.42
+  return Math.hypot(b.x-x,b.z-z)+tasks.indexOf(k)*.42-(k==='road'?30:0)
  }
  const key=available.sort((a,b)=>cost(a)-cost(b))[0]
  if(!key)return
  const [x,z]=station(w,recipes[key].site)
- const offset=recipes[key].site==='lot'?1.46:.69
+ const offset=key==='road'?0:recipes[key].site==='lot'?1.46:.69
  const other=slots(recipes[key].site)[0]
  const side=other?(other.x>x?-1:1):b.x>x?1:-1
  const job={key,n,x:x+side*offset,z,progress:0,travel:0}
@@ -260,7 +271,7 @@ function runCrew(s,plan,dt){
  chooseBench(s,w)
  if(structures.includes(w.goal)){
   w.plot??=0
-  if(!level(w)&&!w.issue&&obstruction(s,w.plot)){
+  if(!w.style&&!level(w)&&!w.issue&&obstruction(s,w.plot)){
    const next=selectPlot(s,plan,w.plot)
    if(next!=null){
     w.plot=next
@@ -285,8 +296,9 @@ function runCrew(s,plan,dt){
   }
   j??=assign(s,w,n)
   if(!j){
-   if(structures.includes(w.goal)&&obstruction(s,w.plot)===b){
-    const [x,z]=front(w.plot)
+   const blocked=[w,s.peer].find(o=>active(o)&&structures.includes(o.goal)&&obstruction(s,o.plot)===b)
+   if(blocked){
+    const [x,z]=front(blocked.plot)
     navigate(s,plan,b,{x,z:z+1.3},4,dt)
    }else rest(s,plan,b,dt)
    continue
@@ -340,13 +352,14 @@ function runCrew(s,plan,dt){
    spend(w.stock,r);change(w.stock,j.key,r.yieldCount)
    w.done[n]=(w.done[n]||0)+1
    w.last=workerName(n)+' · '+r.label
-   const remaining=requirements(w.stock,w.goal,w.quantity).length
+   if(j.key==='road')s.root.roads.push({line:w.paving.shift(),style:w.style})
+   const remaining=requirements(w.stock,w.goal,w.quantity,w.paving?.length).length
    if(s.peer?.goal)w.total=Math.max(remaining,w.total-w.remaining+1+remaining)
    w.remaining=remaining
    if(r.site==='lot'){
     if(structures.includes(j.key)){
      if(s.peer?.goal===j.key&&active(s.peer))s.peer.quantity++
-     w.buildings.push({plot:w.plot,kind:j.key})
+     w.buildings.push({plot:w.plot,kind:j.key,...(w.style?{style:w.style}:{})})
      delete w.partial
     }else w.partial=w.goal
     syncBuildings(plan,s.root)
@@ -362,6 +375,8 @@ function runCrew(s,plan,dt){
    const p=s.players[w.owner]
    if(p?.marker==='houseSite'&&(!active(s.peer)||s.peer.owner!==w.owner))p.marker=null
    if(p)p.notice='Complete · '+w.goal+' · '+w.total+' jobs'
+   if(w.style&&s.root.village?.lots.every(l=>w.buildings.some(b=>b.plot===l.plot&&b.kind===l.kind&&b.style===w.style))&&p)
+    p.notice=w.layoutName+' · Village complete'
    return
   }
  }

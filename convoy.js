@@ -1,5 +1,5 @@
-import {drive} from './physics.js?v=duo1'
-import {route} from './road.js?v=duo1'
+import {drive} from './physics.js?v=village1'
+import {route} from './road.js?v=village1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const stop={brake:true,f:0,r:0}

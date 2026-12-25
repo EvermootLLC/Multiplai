@@ -1,4 +1,5 @@
-import {ground} from './chassis.js?v=duo1'
+import {onRoad} from './village-roads.js?v=village1'
+import {ground} from './chassis.js?v=village1'
 
 const supported=k=>k==='bench'||k==='step'
 const overlap=(b,x,z,r)=>Math.abs(x-b[1])<b[3]/2+r&&Math.abs(z-b[2])<b[4]/2+r
@@ -104,7 +105,8 @@ export function onFoot(s,plan,p,input,action,carrying,dt){
  if(p.queue>0&&p.edge>0&&!carrying){
   p.air=true;p.vy=6.25;p.queue=p.edge=0;p.a=a
  }
- const speed=(input.boost?8.25:5.6)/Math.max(1,mag)
+ const paved=!p.air&&onRoad(s.work?.roads,p.x,p.z)
+ const speed=(input.boost?8.25:5.6)*(paved?1.12:1)/Math.max(1,mag)
  const vx=p.vx||0,vz=p.vz||0
  const dx=(input.f*sin+input.r*cos)*speed-vx,dz=(input.r*sin-input.f*cos)*speed-vz
  const rate=p.air?(mag?17:3):mag?44:58

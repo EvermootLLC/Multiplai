@@ -1,13 +1,16 @@
-import {projects,active,construction,front,completed} from './plots.js?v=duo1'
-import {address,resolve,words} from './amp-language.js?v=duo1'
-import {distance} from './sim.js?v=duo1'
+import {villageOrder,villageRequest} from './village.js?v=village1'
+import {projects,active,construction,front,completed} from './plots.js?v=village1'
+import {address,resolve,words} from './amp-language.js?v=village1'
+import {distance} from './sim.js?v=village1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=duo1'
-import {forget} from './navigation.js?v=duo1'
-import {members,unassign,enlist,capacity} from './squad.js?v=duo1'
-import {goals,projectOrder} from './workshop.js?v=duo1'
+import {requestCar} from './guides.js?v=village1'
+import {forget} from './navigation.js?v=village1'
+import {members,unassign,enlist,capacity} from './squad.js?v=village1'
+import {goals,projectOrder} from './workshop.js?v=village1'
 export const groups=[
  ['Workshop',[
+  ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
+  ['villagePlan','Plan a village','Preview sites, roads and crew assignments.','Plan a village|Design a fantasy village'],
   ['buildHouse','Build a house','Recruit guides and up to three pedestrians to gather, craft and build at the plot west of spawn.','Build a house|Build house|Build me a home|Build me a house|Construct a home|I need a house|Build a small house|Put up a house|Build a home|Construct a house|Make me a house|Build us a house|Build a cottage|Build the house|Build another house|Build two houses|Build two houses and a workshop|Build a house and a workshop and a shed|Recruit workers and build a house|Get a crew to build a house|Have the squad build a house|Recruit a crew and build a house'],
   ['buildWorkshop','Build a workshop','Choose a clear plot and fit a workshop.','Build a workshop|Construct a workshop|Build another workshop'],
   ['buildShed','Build a shed','Put up a storage shed on clear ground.','Build a shed|Build a storage shed|Build another shed'],
@@ -103,6 +106,8 @@ export function parse(text){
  const {bot,line}=address(text)
  if(/^(?:come get me|pick me up|come pick me up) in a (?:truck|van)$/.test(line))return {id:'pickupRide',bot}
  const group=q.replace(/^(?:pip and bolt|bolt and pip|both guides|squad) (?:please )?/,'')
+ const village=villageRequest(group===q?line:group)
+ if(village)return {id:village.preview?'villagePlan':'village',bot:group===q?bot:-1}
  const builds=construction(group===q?line:group)
  if(builds)return {id:{house:'buildHouse',workshop:'buildWorkshop',shed:'buildShed'}[builds[0]],bot:group===q?bot:-1,builds}
  const id=index.get(line==='call in ambulance'?'call an ambulance':line)
@@ -142,6 +147,10 @@ export function order(text,s,plan,input,i=0,outcome={}){
  if((p.air||p.traverse)&&['drive','pickup','drop','fetchCar','pickupRide','follow','board'].includes(id))return refuse('Land first.')
  if(p.fall)return refuse('Wait until you’re back on your feet.')
  const b=s.bots[n],name=n?'Bolt':'Pip',d=distance(b,p)
+ if(id==='village'||id==='villagePlan'){
+  const request=villageRequest(words(text))||villageRequest(address(text).line)
+  return villageOrder(s,plan,i,request,outcome)
+ }
  if(Object.hasOwn(goals,id)||['pauseProject','resumeProject','cancelProject','projectStatus','houseNeeds'].includes(id))return projectOrder(s,i,id,bot,outcome,plan,cmd.builds)
  if(b.building&&['follow','wait','home','come','patrol','fetchCar','pickupRide','escort'].includes(id))return refuse(name+' is working. Pause the project first.')
  if(b.building&&id==='status')return projectOrder(s,i,'projectStatus',bot,outcome)

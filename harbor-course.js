@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=duo1'
+import {ramp} from './chassis.js?v=village1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -138,6 +138,18 @@ function lesson(plan,target,send,stopDriving){
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
   rect(0,0,88,80,'#9cbc89')
   for(const s of [-1,1]){rect(0,15*s,80,10,'#526472');rect(36*s,0,8,36,'#526472')}
+  ctx.save()
+  ctx.lineCap='round'
+  for(const [lines,preview] of [[plan.roads||[],false],[plan.previews||[],true]]){
+   ctx.setLineDash(preview?[.7,.65]:[])
+   ctx.strokeStyle=preview?'#ffec89':'#6e5b4c'
+   ctx.lineWidth=preview?.48:1.8
+   for(const entry of lines){
+    const [x,z,u,v]=preview?entry:entry.line
+    ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(u,v);ctx.stroke()
+   }
+  }
+  ctx.restore()
   for(const [k,x,z,w,d] of plan.blocks)rect(x,z,w,d,k==='tree'?'#2d7a58':k==='step'?'#9b6936':'#fff1d4')
   rect(ramp.x,ramp.z,2*ramp.run,2*ramp.width,'#ffa546')
   rect(...plan.pad,4,4,'#117e75')
