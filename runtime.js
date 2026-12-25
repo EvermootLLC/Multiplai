@@ -1,13 +1,16 @@
-import {initial,player,advance,release} from './sim.js?v=amp1'
-import {planner} from './amp-plan.js?v=amp1'
-import {target} from './commands.js?v=amp1'
-import {populate} from './traffic.js?v=amp1'
-import {walkers,pose} from './people.js?v=amp1'
+import {initial,player,advance,release} from './sim.js?v=goals1'
+import {planner} from './amp-plan.js?v=goals1'
+import {target} from './commands.js?v=goals1'
+import {populate} from './traffic.js?v=goals1'
+import {walkers,pose} from './people.js?v=goals1'
+import {syncLot} from './workshop.js?v=goals1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
+ plan={...plan,blocks:plan.blocks.filter(b=>b[0]!=='house')}
+ syncLot(plan,s.work?.stock)
  const orders=planner(s,plan)
  if(!saved)s.players=[]
  else {
@@ -45,7 +48,7 @@ export function runtime(plan,send,saved=null){
    }else{
     orders.cancel(i)
     if(m.action==='reset'&&local){
-     Object.assign(s,initial());Object.assign(a,neutral());pending[i]=[]
+     Object.assign(s,initial());syncLot(plan,null);Object.assign(a,neutral());pending[i]=[]
     }else Object.assign(a,m)
    }
   })
@@ -69,7 +72,7 @@ export function runtime(plan,send,saved=null){
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{players,people,bots,cars,crate:s.crate}})
+   send(i,{version,id:i,world:{players,people,bots,cars,crate:s.crate,work:s.work}})
   })
  }
  return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}

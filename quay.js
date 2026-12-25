@@ -1,15 +1,16 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=amp1'
-import {initial,distance} from './sim.js?v=amp1'
-import {ground} from './chassis.js?v=amp1'
-import {models} from './fleet.js?v=amp1'
-import {session} from './session.js?v=amp1'
-import {target,rows} from './commands.js?v=amp1'
+import {harborCourse} from './harbor-course.js?v=goals1'
+import {initial,distance} from './sim.js?v=goals1'
+import {ground} from './chassis.js?v=goals1'
+import {models} from './fleet.js?v=goals1'
+import {session} from './session.js?v=goals1'
+import {target,rows} from './commands.js?v=goals1'
 
-import {figures,robotFall} from './figures.js?v=amp1'
-import {controller} from './controller.js?v=amp1'
-import {ledge,floorAt} from './traversal.js?v=amp1'
-import {capacity,members} from './squad.js?v=amp1'
+import {figures,robotFall} from './figures.js?v=goals1'
+import {controller} from './controller.js?v=goals1'
+import {ledge,floorAt} from './traversal.js?v=goals1'
+import {capacity,members} from './squad.js?v=goals1'
+import {buildSite} from './build-site.js?v=goals1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -93,6 +94,7 @@ function shadow(g,w,d){
 const hero=group()
 const drawPeople=figures(scene)
 shadow(hero,.52,.41)
+const updateSite=buildSite(plan,group,box,batch)
 const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
  const g=group()
  const limbs=[]
@@ -107,13 +109,13 @@ const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
  }
  nameplate(g,i?'Bolt':'Pip',2.18)
  const shade=shadow(g,.61,.4)
- g.userData.animate=(b,now)=>{
+ g.userData.animate=(b,now,working)=>{
   const lift=b.traverse?Math.sin(Math.PI*b.traverse.t):b.air?.72:0
   const stride=b.walking&&!b.fall?Math.sin(now*.014)*.55:0
   shade.visible=!b.fall
   shade.position.y=.04+floorAt(plan,b.x,b.z,b.y||0)-(b.y||0)
   for(const {foot,arm,k} of limbs){
-   arm.rotation.x=lift*(b.traverse?.kind==='climb'?2.55:1.28)+k*stride
+   arm.rotation.x=working?1.05+k*.64*Math.sin(now*.011):lift*(b.traverse?.kind==='climb'?2.55:1.28)+k*stride
    arm.position.y=1.06-.24*Math.cos(arm.rotation.x)
    arm.position.z=-.24*Math.sin(arm.rotation.x)
    foot.rotation.x=-k*stride-.82*lift
@@ -265,6 +267,7 @@ const guests=new Map(),rendered=[]
 let lastSnapshot=0
 const link=session(plan,(world,i)=>{
  const first=!lastSnapshot
+ updateSite(world.work)
  s=world;local=i;p=s.players[i];lastSnapshot=performance.now()
  if(first){
   $('notice').hidden=true
@@ -314,9 +317,10 @@ function frame(now){
  })
  bots.forEach((g,i)=>{
   const b=s.bots[i];g.visible=!b.job?.driving&&!(b.ride>=0)
-  g.userData.animate(b,now)
+  const working=b.building&&!b.fall&&!b.walking&&s.work?.claims.some(j=>j.n===i&&j.progress>0)
+  g.userData.animate(b,now,working)
   if(b.fall||b.traverse)robotFall(g,b)
-  else{place(g,b);g.rotation.set(0,b.walking||b.air?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
+  else{place(g,b);g.rotation.set(0,b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
  })
  cars.forEach((g,i)=>{
   const c=s.cars[i]

@@ -1,0 +1,85 @@
+import {sites,house,recipes,stage,syncLot,requirements} from './workshop.js?v=goals1'
+
+export function buildSite(plan,group,box,batch){
+ const layers=Array.from({length:5},()=>group())
+ const [supplies,plot,base,frame,cottage]=layers
+ for(const [key,[x,z]] of Object.entries(sites)){
+  if(key==='lot')continue
+  const color={wood:0xb9794d,scrap:0x536877,stone:0x97a3ac,bench:0x18645f}[key]
+  box(supplies,0x574838,x,.055,z-1,2.1,.11,1)
+  if(key==='bench'){
+   box(supplies,color,x,.37,z-1,1.85,.55,.8)
+   box(supplies,0xf6be75,x,.69,z-1,2,.09,.94)
+   box(supplies,0x354855,x+.5,.8,z-1,.35,.16,.34)
+  }else for(let i=0;i<3;i++)for(let j=0;j<2;j++){
+   box(supplies,color,x+(i-1)*.61,.24+.23*j,z-1,.56,.22,.8)
+  }
+ }
+ const [,x,z]=house
+ for(const g of layers.slice(1))g.position.set(x,0,z)
+ const timber=0x925534,trim=0xffedc6,paint=0x269c94,roof=0xb14632
+ for(const side of [-1,1]){
+  box(plot,0xffcf5e,side*2.46,.025,0,.08,.045,4)
+  box(plot,0xffcf5e,0,.025,side*1.96,5,.045,.08)
+  for(const end of [-1,1])box(plot,timber,side*2.46,.23,end*1.96,.11,.45,.11)
+ }
+ box(base,0x64646a,0,.14,0,5,.28,4)
+ box(base,0xddc9a6,0,.31,0,5,.08,4)
+ for(const side of [-1,1]){
+  for(const dx of [-2.39,-.54,.54,2.39])box(frame,timber,dx,1.6,side*1.88,.17,2.55,.17)
+  box(frame,timber,0,2.85,side*1.88,5,.2,.2)
+  box(frame,timber,side*2.39,2.85,0,.2,.2,3.8)
+  box(cottage,paint,side*2.35,1.58,0,.16,2.45,3.72)
+  box(cottage,roof,side*1.32,3.54,0,3.08,.2,4.58).rotation.z=-side*.47
+  for(const face of [-1,1]){
+   const dx=side*1.48
+   box(cottage,trim,dx,1.67,face*1.98,1.32,1.34,.1)
+   box(cottage,0x265068,dx,1.67,face*2.04,1.12,1.14,.07)
+   box(cottage,trim,dx,1.67,face*2.09,.065,1.14,.06)
+   box(cottage,trim,dx,1.68,face*2.09,1.12,.065,.06)
+   box(cottage,trim,dx,.98,face*2.04,1.49,.11,.21)
+  }
+  box(cottage,paint,0,1.58,side*1.82,4.8,2.45,.18)
+  for(let j=0;j<9;j++)box(cottage,trim,0,3+j*.14,side*1.88,4.88-j*.54,.145,.16)
+  box(cottage,trim,side*2.65,2.86,0,.18,.21,4.58)
+ }
+ box(cottage,0x833728,0,4.24,0,.23,.16,4.65)
+ box(cottage,0xe0ae7d,1.42,4,-1,.55,1.48,.6)
+ box(cottage,roof,1.42,4.75,-1,.7,.15,.76)
+ box(cottage,trim,0,1.49,1.95,1.18,2.37,.11)
+ box(cottage,0xe4893d,0,1.45,2.02,.98,2.25,.09)
+ box(cottage,0x203e49,.33,1.4,2.11,.09,.09,.1)
+ box(cottage,0x93897e,0,.16,2.16,1.5,.29,.4)
+ for(const g of layers){batch(g);g.visible=false}
+ const card=document.getElementById('project')
+ let previous='',lastLevel=-1
+ return work=>{
+  const level=stage(work?.stock)
+  if(level!==lastLevel){
+   syncLot(plan,work?.stock);lastLevel=level
+   base.visible=level>=1;frame.visible=level>=2;cottage.visible=level>=3
+  }
+  const active=work?.state==='working'
+  supplies.visible=active
+  plot.visible=work?.goal==='house'&&!level&&work.state!=='cancelled'
+  card.hidden=!work?.goal
+  if(card.hidden){previous='';return}
+  const key=[work.goal,work.remaining,work.state,work.reason,...work.claims.map(j=>j.n+j.key)].join()
+  if(previous===key)return
+  previous=key
+  const done=work.total-work.remaining
+  card.querySelector('summary').textContent=work.goal.toUpperCase()+' · '+work.state+' · '+done+'/'+work.total
+  const meter=card.querySelector('progress')
+  meter.max=work.total;meter.value=done
+  const text=work.claims.map(j=>(j.n?'Bolt':'Pip')+' · '+recipes[j.key].label)
+  if(work.reason)text.unshift(work.reason)
+  if(work.last)text.push('Finished · '+work.last)
+  const stock=Object.entries(work.stock).filter(([,n])=>n).map(([id,n])=>n+' '+id)
+  text.push('Stock · '+(stock.join(', ')||'Empty'))
+  const next=requirements(work.stock,work.goal,work.quantity).filter(id=>!work.claims.some(j=>j.key===id))
+  if(active&&next.length)text.push('Needed · '+[...new Set(next)].slice(0,4).join(', '))
+  card.querySelector('div').textContent=text.join('\n')
+  if(!active&&work.state!=='paused')card.open=false
+  else if(!done||work.reason)card.open=true
+ }
+}

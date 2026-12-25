@@ -1,13 +1,14 @@
-import {car,drive,integrate,recover} from './physics.js?v=amp1'
-import {guideStep} from './guides.js?v=amp1'
-import {populate,trafficStep} from './traffic.js?v=amp1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=amp1'
-import {onFoot,resetMotion} from './traversal.js?v=amp1'
-import {remember,forget} from './navigation.js?v=amp1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=amp1'
+import {car,drive,integrate,recover} from './physics.js?v=goals1'
+import {guideStep} from './guides.js?v=goals1'
+import {populate,trafficStep} from './traffic.js?v=goals1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=goals1'
+import {onFoot,resetMotion} from './traversal.js?v=goals1'
+import {remember,forget} from './navigation.js?v=goals1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=goals1'
+import {workStep,leaveProject} from './workshop.js?v=goals1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
- const world={people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
+ const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
   cars:[car('Comet',26,-15,-Math.PI/2),car('Outpost',26,-9,0),car('Rivet',31,-9,0),
    car('Parcel',-23,20.5,0),car('Anvil',-29,9,0),car('Howler',-24,9,0)],
   crate:{x:9,z:-10,holder:-1}}
@@ -17,6 +18,7 @@ export function initial(){
 export function release(s,i,plan){
  const p=s.players[i]
  if(!p)return
+ leaveProject(s,i)
  endConvoy(s,i)
  if(plan)unload(s,plan,i)
  if(p.car>=0)Object.assign(s.cars[p.car],{driver:-1,v:0,stopping:false})
@@ -33,8 +35,9 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function advance(s,plan,inputs,dt,beforeMove){
  s.players.forEach((p,i)=>{if(p){beforeMove?.(i);move(s,plan,i,inputs[i],dt)}})
  s.players.forEach((p,i)=>{if(p)squadStep(s,plan,i,dt)})
+ workStep(s,plan,dt)
  walk(s,plan,dt)
- s.bots.forEach((b,n)=>{if(!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
+ s.bots.forEach((b,n)=>{if(!b.building&&!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
  for(const c of s.cars)if(c.npc)trafficStep(s,plan,c,dt)
  const before=beforeCars(s)
  integrate(s.cars,plan.blocks,dt)
@@ -75,7 +78,7 @@ function move(s,plan,i,input,dt){
  if(input.action==='guide'&&p.car<0){
   const n=input.bot===0||input.bot===1?input.bot:bots.indexOf(nearest(bots))
   const b=bots[n]
-  if(distance(p,b)<8&&!b.fall&&!b.job&&(b.owner==null||b.owner===i)){
+  if(distance(p,b)<8&&!b.building&&!b.fall&&!b.job&&(b.owner==null||b.owner===i)){
    enlist(b,i)
    p.guide=n;Object.assign(b,{owner:i,goal:null,patrol:false})
   }

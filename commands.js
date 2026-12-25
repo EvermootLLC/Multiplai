@@ -1,10 +1,27 @@
-import {address,resolve,words} from './amp-language.js?v=amp1'
-import {distance} from './sim.js?v=amp1'
+import {address,resolve,words} from './amp-language.js?v=goals1'
+import {distance} from './sim.js?v=goals1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=amp1'
-import {forget} from './navigation.js?v=amp1'
-import {members,unassign,enlist,capacity} from './squad.js?v=amp1'
+import {requestCar} from './guides.js?v=goals1'
+import {forget} from './navigation.js?v=goals1'
+import {members,unassign,enlist,capacity} from './squad.js?v=goals1'
+import {goals,projectOrder} from './workshop.js?v=goals1'
 export const groups=[
+ ['Workshop',[
+  ['buildHouse','Build a house','Assign available guides to gather, craft and build at the plot west of spawn.','Build a house|Build house|Build me a home|Build me a house|Construct a home|I need a house|Build a small house|Put up a house|Build a home|Construct a house|Make me a house|Build us a house|Build a cottage|Build the house'],
+  ['houseNeeds','Plan a house','Check missing ingredients and tools before assigning work.','What do we need to build a house|Plan a house|What do we need for the house|What is missing for the house'],
+  ['projectStatus','Check progress','Inspect the current goal.','Project status|How is construction going|What are you building|Goal status'],
+  ['houseSite','Locate the plot','Marks the front of the house plot.','Find the house|Mark the building site|Show me the house'],
+  ['pauseProject','Pause the project','Release the guides and retain completed work.','Pause construction|Pause project|Pause the build'],
+  ['resumeProject','Continue work','Replan from remaining stock.','Resume construction|Resume project|Continue building|Finish the house'],
+  ['cancelProject','Cancel the project','Keep supplies and completed structures.','Cancel project|Cancel construction|Stop building'],
+  ['craftHammer','Make a hammer','Requires branches and scrap.','Make a hammer|Craft a hammer'],
+  ['craftSaw','Make a saw','Requires branches and scrap.','Craft a saw|Make a saw'],
+  ['craftAxe','Make an axe','Requires branches and stone.','Craft an axe|Make an axe'],
+  ['saw','Produce three boards','Collect timber and craft tools if needed.','Make boards|Make planks|Saw boards'],
+  ['makeNails','Produce four nails','Forge scrap with a hammer.','Make nails|Forge nails'],
+  ['gatherStone','Gather two stones','Collect from the stone pile.','Gather stone|Collect stone'],
+  ['timber','Cut two logs','Make an axe if needed.','Cut timber|Gather logs']
+ ]],
  ['Squad',[
   ['squad','Form a squad','Call both available guides and up to three walkers within 32 m. They board automatically when you stop.','Squad, follow me|Everyone follow me|Form a squad|Assemble the squad|All of you follow me|Gather my squad'],
   ['pair','Bring both guides','Call both available guides within 32 m.','Both guides follow me|Both of you follow me|Guides follow me'],
@@ -76,6 +93,7 @@ export function parse(text){
  if(typeof text!=='string'||text.length>180)return null
  const q=words(text)
  if(/^(pip and bolt|bolt and pip) (please )?(follow me|come with me)$/.test(q))return {id:'pair',bot:-1}
+ if(/^(?:pip and bolt|bolt and pip|both guides|squad) (?:please )?(?:build|construct) (?:me |us )?a (?:house|home)$/.test(q))return {id:'buildHouse',bot:-1}
  if(q==='pip and bolt follow me with the walkers')return {id:'squad',bot:-1}
  const {bot,line}=address(text)
  if(/^(?:come get me|pick me up|come pick me up) in a (?:truck|van)$/.test(line))return {id:'pickupRide',bot}
@@ -85,7 +103,7 @@ export function parse(text){
  return id?{id,bot}:null
 }
 export function target(s,plan,p,id){
- const spots={pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
+ const spots={houseSite:[0,.8],pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
  if(id==='cafe'||id==='workshop'){
   const [,x,z,,d]=plan.blocks.find(([kind,x,z])=>z<0&&(id==='cafe'?kind==='cafe':kind==='shop'&&x>0))
   return [x,z+d/2+1]
@@ -106,6 +124,9 @@ export function order(text,s,plan,input,i=0,outcome={}){
  if((p.air||p.traverse)&&['drive','pickup','drop','fetchCar','pickupRide','follow','board'].includes(id))return refuse('Land first.')
  if(p.fall)return refuse('Wait until you’re back on your feet.')
  const b=s.bots[n],name=n?'Bolt':'Pip',d=distance(b,p)
+ if(Object.hasOwn(goals,id)||['pauseProject','resumeProject','cancelProject','projectStatus','houseNeeds'].includes(id))return projectOrder(s,i,id,bot,outcome)
+ if(b.building&&['follow','wait','home','come','patrol','fetchCar','pickupRide','escort'].includes(id))return refuse(name+' is working. Pause the project first.')
+ if(b.building&&id==='status')return projectOrder(s,i,'projectStatus',bot,outcome)
  if(b.fall&&['follow','wait','come','home','patrol','fetchCar','pickupRide'].includes(id))return refuse(name+' is getting back up.')
  if(['fetchCar','pickupRide','carStatus','cancelCar'].includes(id)){
   const model=address(text).line.match(/ in a (truck|van)$/)?.[1]
@@ -152,7 +173,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
     return 'Squad dismissed.'
    }
    if(id!=='walkers')s.bots.forEach((o,j)=>{
-    if(o.job||o.fall||o.owner!=null&&o.owner!==i||distance(p,o)>32)return
+    if(o.building||o.job||o.fall||o.owner!=null&&o.owner!==i||distance(p,o)>32)return
     enlist(o,i);Object.assign(o,{owner:i,goal:null,patrol:false});p.guide=j
    })
    if(id!=='pair'){

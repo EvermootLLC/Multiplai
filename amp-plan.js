@@ -1,5 +1,6 @@
-import {address,clauses,veto,words} from './amp-language.js?v=amp1'
-import {parse,order,rows} from './commands.js?v=amp1'
+import {address,clauses,veto,words} from './amp-language.js?v=goals1'
+import {parse,order,rows} from './commands.js?v=goals1'
+import {goals} from './workshop.js?v=goals1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title
 const guideActions=new Set(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status'])
@@ -18,6 +19,7 @@ function contextual(text,s,i){
  }
  if(line==='drop it'&&s.crate.holder===i)return 'Drop the crate'
  if(line==='get in'||line==='lets go')return p.car>=0||p.guide>=0||s.people.some(o=>o.leader===i)?'Squad get in':'Enter the car'
+ if(line==='status'&&bot<0&&s.work?.state==='working')return 'Project status'
  if(line==='status')return bot>=0?who+'status report':p.convoy?'Convoy status':p.guide>=0?'Squad status':'Status report'
  return text
 }
@@ -27,6 +29,7 @@ function clarify(text,s,i){
  if(either&&parse(either[1]))return choose('Which guide should do this?',names.map(n=>n+', '+either[1]))
  const alternatives=line.split(' or ')
  if(alternatives.length===2&&alternatives.every(t=>parse(t)))return choose('Which action did you mean?',alternatives.map(t=>who+t))
+ if(/\b(?:build|construct|craft|make)\b/.test(line))return choose('What should the workshop produce?', ['Build a house','Craft a hammer','Make boards','Make nails'])
  if(/\b(?:job|work|shift|career|hire)\b/.test(line))
   return choose('City shifts are unavailable here. Which local activity?', ['What do I do next','Find the crate','Find the van'])
  if(/\b(?:car|ride|vehicle|truck|wheels|lift|drive|pickup)\b/.test(line))
@@ -59,6 +62,10 @@ export function planner(s,plan){
    return choose('Who should drive the second car?',names.map(name=>name+', drive the second car'))
   if(request.line==='pick it up'&&Math.hypot(s.players[i].x-s.crate.x,s.players[i].z-s.crate.z)>2.2)
    return choose('Do you mean the crate or a ride?', ['Find the crate','Pick me up'])
+  if(parse(single)?.id==='houseNeeds'){
+   const [question,...steps]=order(single,s,plan,input,i).split(' · ')
+   return steps.length?{question:question+' · '+steps.shift(),steps,options:['Build a house']}:question
+  }
   if(parse(single))return order(single,s,plan,input,i)
   const parts=clauses(text)
   if(!parts.length&&/\b(?:and|then)\b/.test(words(text)))return 'Use up to four direct steps. No action taken.'
@@ -86,6 +93,11 @@ export function planner(s,plan){
   if(!state)return
   if(--state.ttl<=0){cancel(i);return 'Plan expired.'}
   if(state.pending)return
+  if(state.project){
+   if(s.work?.owner!==i||s.work.goal!==state.project||!['working','complete'].includes(s.work.state)){cancel(i);return 'Project interrupted. Plan stopped.'}
+   if(s.work.state==='working')return
+   state.project=null;state.ttl=2400
+  }
   const p=s.players[i]
   if(state.exiting&&p.car>=0){cancel(i);return 'No clear exit. Plan stopped.'}
   state.exiting=false
@@ -101,6 +113,9 @@ export function planner(s,plan){
   if(!id){cancel(i);return 'The target changed. Plan stopped.'}
   const outcome={}
   const result=order(line,s,plan,input,i,outcome)
+  if(!outcome.blocked&&(goals[id]||id==='resumeProject')&&s.work?.state==='working'){
+   state.project=s.work.goal;state.ttl=18000
+  }
   const job=s.bots.find(b=>b.owner===i&&b.job)?.job
   if(id==='fetchCar'&&job&&!outcome.blocked)state.delivery={car:job.car}
   state.exiting=id==='exit'
