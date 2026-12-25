@@ -142,16 +142,16 @@ function lesson(plan,target,send,stopDriving){
  return {show,update(s,p){
   stage=s.course??0;player=p.pos;cars=s.vehicles||[]
   const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
-  point=[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]
+  point=s.marker||[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]
   target.visible=!!point
   if(point)target.position.set(point[0],.046,point[1])
   const d=point?Math.round(Math.hypot(point[0]-player[0],point[1]-player[1])):0
-  const key=stage+'-'+d
+  const key=stage+'-'+d+'-'+(s.place||'')
   if(last!==key){
    last=key
    tip.children[0].textContent='LITTLE QUAY   /   '+(stage<6?(stage+1)+' OF 6':'DONE')+'   ·   MAP [O]'
-   tip.children[1].textContent=stages[stage][0]+(point?' · '+d+' m':'')
-   tip.children[2].textContent=stages[stage][1]
+   tip.children[1].textContent=(s.place||stages[stage][0])+(point?' · '+d+' m':'')
+   tip.children[2].textContent=s.place?'Say “Clear marker” to resume the course.':stages[stage][1]
   }
   if(map.open)draw()
  }}

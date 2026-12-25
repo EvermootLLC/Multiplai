@@ -17,12 +17,32 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
 @media(max-width:680px){#stats{top:auto;bottom:134px}}
 </style>
 <canvas id="world"></canvas><div id="arrow" hidden aria-hidden="true">↑</div>
-<nav><a href="./">Home</a><button id="inspect">Stats</button></nav>
+<nav><a href="./">Home</a><button id="commands">Commands</button><button id="inspect">Stats</button></nav>
+<dialog id="orders" aria-label="Guide commands">
+ <header><strong>Pip &amp; Bolt · Solo</strong><button id="dismiss" aria-label="Close commands">×</button></header>
+ <form id="ask"><input maxlength="180" autocomplete="off" aria-label="Command" placeholder="Pip, follow me"><button>Send</button></form>
+ <p>Type one command or tap an example to run it. Start with Pip or Bolt to choose a guide.</p>
+ <input id="search" type="search" aria-label="Search commands" placeholder="Find a phrase or task">
+ <section id="examples"></section>
+</dialog>
 <div id="stats" hidden><span></span> <label><input type="checkbox" id="wire">Wireframe</label></div>
 <div id="notice">Loading Little Quay…</div><div id="hud">WASD · Move &nbsp; E · Interact &nbsp; Drag · Look &nbsp; O · Map</div>
 <div id="touch"><div id="stick" aria-label="Movement joystick"><div></div></div><section><button id="brake">Brake</button><button id="use">Follow</button></section></div>
 <style>
 body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#orders{width:min(460px,94vw);box-sizing:border-box;max-height:88dvh;padding:14px;background:#102b39}
+#orders[open]{display:flex;flex-direction:column;gap:10px}
+#orders header,#ask{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#orders button{padding:8px 11px;color:#8cecd1}
+#orders input{box-sizing:border-box;min-width:0;width:100%;padding:10px;font:16px system-ui;background:#061c26;border:1px solid #51737f;border-radius:9px;color:white}
+#ask button{background:#8cecd1;color:#123544}
+#orders p{margin:0;color:#c4d9e0;font-size:13px}
+#examples{overflow:auto;overscroll-behavior:contain;min-height:68px}
+#examples h3{color:#8cecd1;letter-spacing:.05em;font-size:13px}
+#examples summary{padding:10px 0;cursor:pointer;font-weight:bold}
+#examples details{border-top:1px solid #ffffff24}
+#examples button{margin:6px 4px 7px 0;text-align:left}
+body:has(#orders[open]) #touch{visibility:hidden}
 #arrow{position:fixed;top:26%;left:calc(50% - 19px);height:38px;width:38px;text-align:center;background:#102b39eb;color:#ffe58c;border-radius:50%;font:bold 26px/36px system-ui;pointer-events:none}
 #touch button:disabled{background:#253c4bc9;color:#ddedee}
 #touch button{-webkit-tap-highlight-color:transparent}
@@ -37,17 +57,17 @@ body{user-select:none;-webkit-user-select:none;overscroll-behavior:none}
  #notice{bottom:205px}nav{top:10px;right:9px;gap:4px}nav>*{padding:8px}
  body #quayTip{left:10px;top:55px;font-size:12px;max-width:78vw}
  body #quayTip strong{font-size:15px}
- #stats{bottom:auto;top:7px;left:6px;font-size:11px;max-width:48vw;padding:6px}
+ #stats{bottom:auto;top:7px;left:6px;font-size:11px;max-width:calc(100vw - 248px);padding:6px}
 }
 @media(max-height:540px){
  body #quayTip{top:8px;max-width:36vw;padding:7px 10px}
  body #quayTip span{display:none}
- #stats{left:auto;right:8px;top:58px}
+ #stats{left:auto;right:8px;top:58px;bottom:auto}
  #hud{bottom:7px;max-width:44vw}#notice{bottom:68px;max-width:43vw}
 }
 </style>
 <script type="module">
-import('./quay.js').catch(error=>{
+import('./quay.js?v=orders1').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })

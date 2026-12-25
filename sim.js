@@ -15,10 +15,10 @@ export function tick(s,plan,i,input,dt){
  if(input.action==='reset'){p.step=0;p.guide=-1}
  if(input.action==='guide'&&p.car<0){
   const n=input.bot===0||input.bot===1?input.bot:bots.indexOf(nearest(bots))
-  if(distance(p,bots[n])<8)p.guide=n
+  if(distance(p,bots[n])<8){p.guide=n;bots[n].goal=null}
  }
  if(p.guide>=0&&p.step===0)p.step=1
- if(input.action==='use'){
+ if(input.action==='use'||input.action==='enter'){
   if(p.car>=0){
    const c=cars[p.car]
    if(Math.abs(c.v)<2)for(const d of [1,-1]){
@@ -28,7 +28,7 @@ export function tick(s,plan,i,input,dt){
   }else if(crate.holder===i){
    crate.holder=-1
    if(p.step===3)p.step=4
-  }else if(crate.holder<0&&distance(p,crate)<2.2&&p.step!==4){
+  }else if(input.action!=='enter'&&crate.holder<0&&distance(p,crate)<2.2&&p.step!==4){
    crate.holder=i
   }else{
    const c=nearest(cars)
@@ -38,9 +38,11 @@ export function tick(s,plan,i,input,dt){
  input.action=''
  if(p.car>=0){
   const c=cars[p.car]
-  const target=input.brake?0:forward*(forward>0?20:8)
-  const change=dt*(input.brake?22:forward?10:4)
+  const braking=input.brake||c.stopping
+  const target=braking?0:forward*(forward>0?20:8)
+  const change=dt*(braking?22:forward?10:4)
   c.v+=Math.max(-change,Math.min(change,target-c.v))
+  if(!c.v)c.stopping=false
   c.a+=side*Math.min(1.95,Math.abs(c.v)*.32)*Math.sign(c.v)*dt
   const x=c.x+Math.sin(c.a)*c.v*dt,z=c.z-Math.cos(c.a)*c.v*dt
   if(valid(x,z,1.55,p.car)){c.x=x;c.z=z}else c.v=0
@@ -56,9 +58,14 @@ export function tick(s,plan,i,input,dt){
   if(valid(p.x,p.z+dz,.32))p.z+=dz
   if(p.step===1&&Math.hypot(p.x-plan.pad[0],p.z-plan.pad[1])<2)p.step=2
   if(crate.holder===i){
-  if(p.step===2)p.step=3
-  crate.x=p.x;crate.z=p.z
+   if(p.step===2)p.step=3
+   crate.x=p.x;crate.z=p.z
   }
+ }
+ for(const b of bots)if(b.goal){
+  const dx=b.goal[0]-b.x,dz=b.goal[1]-b.z,d=Math.hypot(dx,dz)
+  if(d<.08)b.goal=null
+  else{const t=Math.min(1,dt*5/d);b.x+=dx*t;b.z+=dz*t}
  }
  if(p.guide>=0){
   const b=bots[p.guide],side=p.guide?1:-1

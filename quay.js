@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js'
-import {initial,tick,distance} from './sim.js'
+import {harborCourse} from './harbor-course.js?v=orders1'
+import {initial,tick,distance} from './sim.js?v=orders1'
+import {order,target,rows} from './commands.js'
 
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
@@ -49,7 +50,7 @@ function stop(){
  input.action=''
 }
 const lesson=harborCourse(plan,scene,box,batch,()=>{
- Object.assign(s,initial(),{players:[p]})
+ Object.assign(s,initial(),{players:[p],marker:null})
  Object.assign(p,initial().players[0]);input.angle=0
 },stop)
 function group(){
@@ -124,8 +125,55 @@ function action(){
 }
 $('use').onclick=action
 $('inspect').onclick=()=>{$('stats').hidden=!$('stats').hidden}
+const orders=$('orders'),field=$('ask').querySelector('input')
+let toastTimer
+function execute(line){
+ orders.close()
+ stop()
+ const result=order(line,s,plan,input)
+ if(result==='map'){lesson.show();return}
+ if(['wire','solid','stats','hide'].includes(result)){
+  if(result!=='solid')$('stats').hidden=result==='hide'
+  if(result==='wire'||result==='solid')$('wire').checked=result==='wire'
+  return
+ }
+ $('notice').textContent=result
+ $('notice').hidden=false
+ clearTimeout(toastTimer)
+ toastTimer=setTimeout(()=>$('notice').hidden=true,3500)
+}
+function examples(){
+ const query=$('search').value.trim().toLowerCase()
+ const list=$('examples')
+ list.replaceChildren()
+ let previous=''
+ for(const row of rows){
+  if(![row.title,row.group,row.detail,...row.lines].join(' ').toLowerCase().includes(query))continue
+  if(previous!==row.group){
+   previous=row.group
+   const heading=document.createElement('h3');heading.textContent=previous;list.append(heading)
+  }
+  const item=document.createElement('details')
+  const title=document.createElement('summary'),desc=document.createElement('p')
+  title.textContent=row.title;desc.textContent=row.detail
+  item.append(title,desc);item.open=!!query
+  for(const phrase of row.lines){
+   const button=document.createElement('button')
+   button.textContent=phrase;button.onclick=()=>execute(phrase)
+   item.append(button)
+  }
+  list.append(item)
+ }
+ if(!previous)list.textContent='Try “car”, “crate” or “follow”.'
+ list.scrollTop=0
+}
+$('commands').onclick=()=>{stop();field.value='';$('search').value='';examples();orders.showModal()}
+$('dismiss').onclick=()=>orders.close()
+$('search').oninput=examples
+$('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
- if($('quayMap').open||e.repeat)return
+ if(orders.open||$('quayMap').open||e.repeat)return
+ if(e.code==='KeyC'){$('commands').click();return}
  if(e.code==='F2'){$('inspect').click();return}
  if(e.code==='Space')e.preventDefault()
  keys.add(e.code)
@@ -174,7 +222,7 @@ function place(model,data){
 }
 function frame(now){
  const dt=Math.min(.1,(now-prev)/1000);prev=now
- const paused=$('quayMap').open
+ const paused=$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')))
@@ -193,7 +241,8 @@ function frame(now){
  const back=driving?(portrait?11:9):(portrait?7.9:6.1),h=driving?6.2:(portrait?5.4:4.8)
  cam.position.set(p.x-back*Math.sin(angle),h,p.z+back*Math.cos(angle))
  cam.lookAt(p.x+Math.sin(angle)*2,.85,p.z-Math.cos(angle)*2)
- lesson.update({course:p.step,vehicles:s.cars.map((c,i)=>({id:plan.cars[i],pos:[c.x,c.z],driver:c.driver<0?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ const marker=s.marker&&target(s,plan,p,s.marker)
+ lesson.update({course:p.step,marker,place:marker&&rows.find(r=>r.id===s.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i],pos:[c.x,c.z],driver:c.driver<0?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=getComputedStyle($('touch')).display!=='none'
  $('brake').hidden=!driving
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
@@ -201,7 +250,8 @@ function frame(now){
  const label=driving?'Exit':s.crate.holder===0?'Drop':p.step===0?'Follow':near||p.step===4?'Drive':'Pick up'
  $('use').disabled=driving?Math.abs(car.v)>=2:label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
- const goal=[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
+ const goal=marker||[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
+ if(s.marker&&goal&&Math.hypot(goal[0]-p.x,goal[1]-p.z)<2)s.marker=null
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
  text('hud',driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(touch?'Stick to steer · Stop to exit':'WASD · Space brake · E exit'):

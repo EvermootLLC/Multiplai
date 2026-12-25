@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Little Quay · Command guide</title>
+<style>
+body{background:#081c28;color:#ecfaf9;font:16px/1.55 system-ui;max-width:760px;margin:auto;padding:24px}
+a,h2,small{color:#8cecd1}h1,h2{line-height:1.14}header{display:flex;justify-content:space-between;align-items:center}
+article,details{background:#102c39;margin:10px 0;padding:15px;border-radius:14px}
+p{margin:6px 0;color:#c4d7df}summary{cursor:pointer;font-weight:700}
+em{display:inline-block;background:#061c26;color:#b2f6e3;padding:4px 9px;border-radius:7px;font-style:normal;margin:3px;font-size:15px}
+input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c26;color:white;border-radius:10px;font:inherit;padding:12px}
+</style>
+<header><small>MULTIPLAI / LITTLE QUAY</small><a href="play.html">Play solo →</a></header>
+<h1>Talking to Pip &amp; Bolt</h1>
+<p>Open <b>Commands</b> in the game or press C. Type a phrase or tap an example. Give one instruction at a time. Name Pip or Bolt first, or let your follower or the closest guide answer. Each step below is a separate request.</p>
+<h2>Practice runs</h2>
+<article><b>01 · Change guides</b><p>At the start, send “Pip, follow me”. Move a few steps. Send “Pip, hold position”, then “Bolt, walk with me”. Only Bolt should move with you. Ask “Pip, status report” to check.</p></article>
+<article><b>02 · Finish the delivery</b><p>With a follower, try “Mark the practice pad”. Walk onto the square. Say “Find the crate”, get close and send “Grab the box”. Walk a few steps and send “Set it down”. Ask “What now?”</p></article>
+<article><b>03 · Drive the course</b><p>Send “Mark Comet”. Follow the arrow to the orange car on North Street and use “Take the wheel”. Push forward to cross the stripe. Try “How fast am I going?”, “Hit the brakes”, then “Exit the car” once stopped.</p></article>
+<article><b>04 · Get your bearings</b><p>Try “Find Sunrise Café”. Open the map to see the gold dot. Replace it with “Find the garage”. Send “Clear marker” to bring back the lesson arrow. Markers give directions. You move yourself.</p></article>
+<article><b>05 · Call a guide back</b><p>Send “Bolt, go home” and walk away. Send “Bolt, come here”. Wait for arrival. Move again and check that Bolt stays. Send “Bolt, tag along” to resume following.</p></article>
+<article><b>06 · Inspect the world</b><p>Send “Show FPS”, “Show wireframe”, “Normal view”, then “Hide stats”. Check the mesh edges disappear and the ordinary view returns.</p></article>
+<article><b>07 · Check limits</b><p>Ask “Get me a car” or “Call an ambulance”. Solo play explains the full game requirement. “Find a car” marks a parked one. “Don’t follow me” and “Pip or Bolt, follow me” should leave both guides unchanged.</p></article>
+<h2 id="total">Phrases</h2>
+<input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
+<main></main>
+<script type="module">
+import {rows} from './commands.js'
+document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
+const field=document.querySelector('input'),main=document.querySelector('main')
+field.oninput=()=>{
+ main.replaceChildren()
+ const q=field.value.trim().toLowerCase()
+ for(const r of rows){
+  if(![r.group,r.title,r.detail,...r.lines].join(' ').toLowerCase().includes(q))continue
+  const card=document.createElement('details')
+  card.open=!!q
+  const heading=document.createElement('summary'),info=document.createElement('p')
+  heading.textContent=r.group+' / '+r.title;info.textContent=r.detail
+  card.append(heading,info)
+  for(const phrase of r.lines){const tag=document.createElement('em');tag.textContent=phrase;card.append(tag)}
+  main.append(card)
+ }
+ if(!main.children.length)main.textContent='No matches. Try “car”, “guide” or “map”.'
+}
+field.oninput()
+</script></html>
