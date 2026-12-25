@@ -17,6 +17,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <article><b>Mobile</b><p>Move with the stick and drag the world with a second finger to look. Tap Sprint to toggle it. Use Shoulder to switch sides. Pinch the world to zoom or double-tap empty space to reset the zoom and pitch.</p></article>
 <article><b>Jump, climb and vault</b><p>On foot, press Space or tap Jump. Use “Find the steps” to locate the practice platforms. Face an edge and tap Climb or Space to pull up. Hold the control as you approach an edge in the air to catch it. Release to climb, or use C or Let go while hanging to drop. Sprint straight at the broad side of a low bench to vault, or tap Vault or Space up close. Set the crate down first. Space still brakes in a car.</p></article>
 <h2>Practice runs</h2>
+<article><b>Trade village property</b><p>Say “My properties” or choose Property Registry on the map. You start with 60 credits and own the village buildings you commission. Older unclaimed buildings start on the town market. Set a price to sell or offer a lease. Residents can bid on their home or workplace after 30 seconds. A tenant collects house rent or shop profits and pays the owner in advance every 60 seconds. Stop renewal to finish the paid term, or let the lease expire after three terms. Sales and gifts wait until the lease ends.</p></article>
 <article><b>Follow the money</b><p>Say “Village economy” or open the map and select Village economy. Each completed workshop shift earns 12 credits from an export order. Workers set aside 4 credits for rent, shop at a local counter and pay their house when they return. Bread costs 5, fruit 6 and lunch 7. Stalls buy four more items for 8 credits when they sell out. The panel shows wallets, stock, money in each till and recent payments.</p></article>
 <article><b>Village life</b><p>Say “Village status” or open the map to see residents, workplaces and completed shifts. Orange dots show residents outside. Each village house has two beds and each village workshop offers two jobs. Workers follow paved roads, work at outdoor benches and return home. They can join your squad and resume their routine after dismissal. Between construction projects, a shift can add one nail to the shared stock, up to 16.</p></article>
 <article><b>Found a village</b><p>“Plan a village” previews the layout. “Pip and Bolt, build a village” starts a Tudor village. Try “Build an elven village” or choose contemporary, orbital, Roman or pirate. Each style has its own layout, buildings and road finish. A village needs two to four clear plots and both guides. Workers pave roads with stone and build homes and workshops. Open the map to see planned and finished routes. Paving speeds up travel on foot by 12%.</p></article>
@@ -36,7 +37,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows} from './commands.js?v=market1'
+import {rows} from './commands.js?v=deeds1'
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')
 field.oninput=()=>{

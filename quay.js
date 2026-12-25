@@ -1,16 +1,17 @@
+import {registryPanel} from './registry-panel.js?v=deeds1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=market1'
-import {initial,distance} from './sim.js?v=market1'
-import {ground} from './chassis.js?v=market1'
-import {models} from './fleet.js?v=market1'
-import {session} from './session.js?v=market1'
-import {target,rows} from './commands.js?v=market1'
+import {harborCourse} from './harbor-course.js?v=deeds1'
+import {initial,distance} from './sim.js?v=deeds1'
+import {ground} from './chassis.js?v=deeds1'
+import {models} from './fleet.js?v=deeds1'
+import {session} from './session.js?v=deeds1'
+import {target,rows} from './commands.js?v=deeds1'
 
-import {figures,robotFall} from './figures.js?v=market1'
-import {controller} from './controller.js?v=market1'
-import {ledge,floorAt} from './traversal.js?v=market1'
-import {capacity,members} from './squad.js?v=market1'
-import {buildSite} from './build-site.js?v=market1'
+import {figures,robotFall} from './figures.js?v=deeds1'
+import {controller} from './controller.js?v=deeds1'
+import {ledge,floorAt} from './traversal.js?v=deeds1'
+import {capacity,members} from './squad.js?v=deeds1'
+import {buildSite} from './build-site.js?v=deeds1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -74,6 +75,7 @@ function stop(){
 const lesson=harborCourse(plan,scene,box,batch,()=>{
  link.send({type:'action',action:'reset'});input.angle=0;view.center(0)
 },stop)
+const registry=registryPanel(m=>link.send(m),stop)
 function group(){
  const g=new T.Group();scene.add(g);return g
 }
@@ -157,6 +159,8 @@ function execute(line){
  link.send({type:'order',text:line})
 }
 function reply(result){
+ if(result==='registry'){registry.show();return}
+ if(result?.property){registry.message(result.property);return}
  if(result?.question){
   stop()
   const review=$('review')
@@ -222,7 +226,7 @@ field.oninput=()=>{$('review').hidden=true}
 $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
- if(orders.open||$('quayMap').open||e.repeat)return
+ if(registry.dialog.open||orders.open||$('quayMap').open||e.repeat)return
  if(e.code==='Tab'&&!e.shiftKey){e.preventDefault();view.lock();return}
  if(e.code==='KeyK'){view.swap();return}
  if(e.code==='Home'){e.preventDefault();view.center(p.a);return}
@@ -267,6 +271,7 @@ const guests=new Map(),rendered=[]
 let lastSnapshot=0
 const link=session(plan,(world,i)=>{
  const first=!lastSnapshot
+ registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
  s=world;local=i;p=s.players[i];lastSnapshot=performance.now()
  if(first){
@@ -277,7 +282,7 @@ const link=session(plan,(world,i)=>{
 function frame(now){
  if(!link.ready){requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
- const paused=$('quayMap').open||orders.open
+ const paused=registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')))

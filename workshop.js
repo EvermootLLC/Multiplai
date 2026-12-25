@@ -1,6 +1,6 @@
-import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=market1'
-import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=market1'
-import {navigate,rest,forget} from './navigation.js?v=market1'
+import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=deeds1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=deeds1'
+import {navigate,rest,forget} from './navigation.js?v=deeds1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.
 export const sites={wood:[5,5],stone:[-5,5],scrap:[10,5],bench:[1,5],lot:[0,.8]}
@@ -196,7 +196,7 @@ function orderCrew(s,i,id,bot,outcome,plan,builds){
  w.buildings=completed(w)
  delete w.update
  if(!resuming){
-  if(!level(w)){delete w.style;delete w.layoutName}
+  if(!level(w)){delete w.style;delete w.layoutName;w.commissioner=s.players[i].account}
   delete w.paving;delete w.parcels;delete w.roadCount
   w.soloLead=building&&bot>=0
   w.batchId=(w.batchId||0)+1;w.queue=batch.slice(1);w.count=batch.length
@@ -359,7 +359,7 @@ function runCrew(s,plan,dt){
    if(r.site==='lot'){
     if(structures.includes(j.key)){
      if(s.peer?.goal===j.key&&active(s.peer))s.peer.quantity++
-     w.buildings.push({plot:w.plot,kind:j.key,...(w.style?{style:w.style}:{})})
+     w.buildings.push({plot:w.plot,kind:j.key,...(w.style?{style:w.style,builder:w.commissioner||s.players[w.owner]?.account}:{})})
      delete w.partial
     }else w.partial=w.goal
     syncBuildings(plan,s.root)
