@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=orders1'
+import {harborCourse} from './harbor-course.js?v=orders2'
 import {initial,tick,distance} from './sim.js?v=orders1'
 import {order,target,rows} from './commands.js'
 

@@ -105,7 +105,6 @@ function lesson(plan,target,send,stopDriving){
  #quayMap button{background:#8decce;color:#153543;border:none;border-radius:9px;padding:10px 16px;font-weight:700;cursor:pointer}
  #quayMap footer{display:flex;justify-content:space-between}
  #quayMap li{padding:2px}#quayMap li.now{color:#8debd1;font-weight:bold}
- body:has(#quayTip) :is(#robotRadio:not(.transmitting),#orders,#hailTaxi,#showJobs,#openTasks,#openMarket){display:none!important}
  @media(max-width:580px){#quayTip{top:66px;left:10px;padding:8px 12px}}
  `
  const tip=document.createElement('button'),map=document.createElement('dialog')
