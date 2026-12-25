@@ -1,7 +1,7 @@
-import {initial,player,advance,release} from './sim.js?v=squad1'
-import {order,target} from './commands.js?v=squad1'
-import {populate} from './traffic.js?v=squad1'
-import {walkers,pose} from './people.js?v=squad1'
+import {initial,player,advance,release} from './sim.js?v=convoy1'
+import {order,target} from './commands.js?v=convoy1'
+import {populate} from './traffic.js?v=convoy1'
+import {walkers,pose} from './people.js?v=convoy1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -53,7 +53,7 @@ export function runtime(plan,send,saved=null){
  let local=false
  function snapshot(){
   const people=s.people.map(p=>({id:p.id,...pose(p)}))
-  const bots=s.bots.map(({job,trail,detour,retry,blocked,...b})=>({...b,...pose(b),job:job?{driving:job.driving,car:job.car}:null}))
+  const bots=s.bots.map(({job,motor,trail,detour,retry,blocked,...b})=>({...b,...pose(b),job:job?{driving:job.driving,car:job.car}:null}))
   // Send only the rendered pose and public interaction state, never solver history.
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,

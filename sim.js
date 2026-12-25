@@ -1,10 +1,10 @@
-import {car,drive,integrate,recover} from './physics.js?v=squad1'
-import {guideStep} from './guides.js?v=squad1'
-import {populate,trafficStep} from './traffic.js?v=squad1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=squad1'
-import {onFoot,resetMotion} from './traversal.js?v=squad1'
-import {remember,forget} from './navigation.js?v=squad1'
-import {enlist,squadStep,syncRiders,unload} from './squad.js?v=squad1'
+import {car,drive,integrate,recover} from './physics.js?v=convoy1'
+import {guideStep} from './guides.js?v=convoy1'
+import {populate,trafficStep} from './traffic.js?v=convoy1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=convoy1'
+import {onFoot,resetMotion} from './traversal.js?v=convoy1'
+import {remember,forget} from './navigation.js?v=convoy1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=convoy1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -17,6 +17,7 @@ export function initial(){
 export function release(s,i,plan){
  const p=s.players[i]
  if(!p)return
+ endConvoy(s,i)
  if(plan)unload(s,plan,i)
  if(p.car>=0)Object.assign(s.cars[p.car],{driver:-1,v:0,stopping:false})
  if(s.crate.holder===i)s.crate.holder=-1
@@ -86,7 +87,7 @@ function move(s,plan,i,input,dt){
    if(c.settled){recover(c);input.action='';return}
    if(!c.q&&!c.spin&&Math.abs(c.v)<2)for(const d of [1,-1]){
     const x=c.x+2.2*d*Math.cos(c.a),z=c.z+2.2*d*Math.sin(c.a)
-    if(valid(x,z,.32)){Object.assign(p,{x,z,car:-1});resetMotion(p);c.driver=-1;c.v=0;break}
+    if(valid(x,z,.32)){endConvoy(s,i);Object.assign(p,{x,z,car:-1});resetMotion(p);c.driver=-1;c.v=0;break}
    }
   }else if(crate.holder===i){
    crate.holder=-1

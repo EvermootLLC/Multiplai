@@ -1,5 +1,7 @@
-import {clear,resetMotion} from './traversal.js?v=squad1'
-import {follow,navigate,rest,forget} from './navigation.js?v=squad1'
+import {reserve,convoyStep} from './convoy.js?v=convoy1'
+export {endConvoy} from './convoy.js?v=convoy1'
+import {clear,resetMotion} from './traversal.js?v=convoy1'
+import {follow,navigate,rest,forget} from './navigation.js?v=convoy1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Little Quay fits two extra two-person rows in the Parcel cargo bay.
@@ -34,18 +36,28 @@ export function unload(s,plan,id){
 export function syncRiders(s,plan){
  for(const o of [...s.bots,...s.people])if(o.ride>=0){
   const p=s.players[o.leader],c=s.cars[o.ride]
-  if(p?.car!==o.ride&&p?.ride!==o.ride&&disembark(s,plan,o))continue
+  if(p?.car!==o.ride&&p?.ride!==o.ride&&p?.convoy?.car!==o.ride&&disembark(s,plan,o))continue
   o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y
  }
 }
 export function squadStep(s,plan,id,dt){
  const p=s.players[id],team=members(s,id)
- const car=p.car>=0?p.car:p.ride,c=s.cars[car]
- const first=p.ride>=0?2:1
+ const lead=p.car>=0?p.car:p.ride,first=p.ride>=0?2:1
+ const slots=lead>=0?capacity(s.cars[lead].model)-first:0
+ if(p.car<0)delete p.noConvoy
+ if(p.car>=0&&team.length>slots&&!p.convoy&&!p.noConvoy){
+  reserve(s,p,team,slots,capacity)
+  if(!p.convoy){p.noConvoy=true;p.notice='No free guide or suitable convoy vehicle. Extra members will wait.'}
+ }
+ const driver=s.bots[p.convoy?.bot]
+ const restOfTeam=team.filter(o=>o!==driver)
+ const crew=driver?[driver,...restOfTeam.slice(slots)]:[]
  for(const [index,o] of team.entries()){
   if(o.fall||o.ride>=0)continue
-  if(!c){follow(s,plan,o,id,dt,index,team.length);continue}
-  const seat=first+index
+  if(lead<0){follow(s,plan,o,id,dt,index,team.length);continue}
+  const second=crew.indexOf(o)
+  const car=second>=0?p.convoy.car:lead,c=s.cars[car]
+  const seat=second>=0?second:first+restOfTeam.indexOf(o)
   if(seat>=capacity(c.model)||Math.abs(c.v)>.55||c.spin||c.q||c.airborne||c.tipped){
    rest(s,plan,o,dt);continue
   }
@@ -59,4 +71,5 @@ export function squadStep(s,plan,id,dt){
    Object.assign(o,{ride:car,seat,walking:false,vx:0,vz:0,vy:0})
   }else navigate(s,plan,o,clear(s,plan,door.x,door.z,0)?door:c,7,dt)
  }
+ if(driver)convoyStep(s,plan,id,crew,dt)
 }

@@ -1,15 +1,15 @@
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=squad1'
-import {initial,distance} from './sim.js?v=squad1'
-import {ground} from './chassis.js?v=squad1'
-import {models} from './fleet.js?v=squad1'
-import {session} from './session.js?v=squad1'
-import {target,rows} from './commands.js?v=squad1'
+import {harborCourse} from './harbor-course.js?v=convoy1'
+import {initial,distance} from './sim.js?v=convoy1'
+import {ground} from './chassis.js?v=convoy1'
+import {models} from './fleet.js?v=convoy1'
+import {session} from './session.js?v=convoy1'
+import {target,rows} from './commands.js?v=convoy1'
 
-import {figures,robotFall} from './figures.js?v=squad1'
-import {controller} from './controller.js?v=squad1'
-import {ledge,floorAt} from './traversal.js?v=squad1'
-import {capacity,members} from './squad.js?v=squad1'
+import {figures,robotFall} from './figures.js?v=convoy1'
+import {controller} from './controller.js?v=convoy1'
+import {ledge,floorAt} from './traversal.js?v=convoy1'
+import {capacity,members} from './squad.js?v=convoy1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -310,7 +310,7 @@ function frame(now){
  drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
- lesson.update({course:p.step,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ lesson.update({course:p.step,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=matchMedia('(pointer:coarse)').matches
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
@@ -334,7 +334,9 @@ function frame(now){
   p.air?(touch?'Hold Jump toward a ledge':'Hold Space toward a ledge'):''
  const team=members(s,local),aboard=team.filter(o=>o.ride>=0).length
  const seats=driving?capacity(car.model)-(passenger?2:1):0
- const squadInfo=driving&&team.length?' · Squad '+aboard+'/'+team.length+
+ const convoy=p.convoy
+ const squadInfo=convoy?' · Squad '+aboard+'/'+team.length+' · '+(convoy.bot?'Bolt':'Pip')+' · '+s.cars[convoy.car].model+' · '+convoy.phase:
+  driving&&team.length?' · Squad '+aboard+'/'+team.length+
   (aboard<Math.min(seats,team.length)?Math.abs(car.v)>.55?' · Stop to board':' · Boarding':aboard<team.length?' · Full':' · All aboard'):''
  text('hud',prompt?prompt:p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+squadInfo+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
   (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?'Walker following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))

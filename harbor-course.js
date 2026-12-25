@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=squad1'
+import {ramp} from './chassis.js?v=convoy1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -151,6 +151,7 @@ function lesson(plan,target,send,stopDriving){
    ctx.lineWidth=.27;ctx.strokeStyle='#142333';ctx.stroke()
   }
   for(const v of cars){
+   if(v.escort){ctx.beginPath();ctx.arc(...v.pos,2.45,0,Math.PI*2);ctx.fillStyle="#64ffdf";ctx.fill()}
    if(v.traffic==null){rect(v.pos[0],v.pos[1],2.6,1.9,'#163745');continue}
    ctx.save();ctx.translate(...v.pos);ctx.rotate(v.a)
    ctx.beginPath();ctx.moveTo(0,-2);ctx.lineTo(1.35,1.4);ctx.lineTo(0,.84);ctx.lineTo(-1.35,1.4);ctx.closePath()

@@ -1,15 +1,17 @@
-import {distance} from './sim.js?v=squad1'
+import {distance} from './sim.js?v=convoy1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=squad1'
-import {forget} from './navigation.js?v=squad1'
-import {members,unassign,enlist,capacity} from './squad.js?v=squad1'
+import {requestCar} from './guides.js?v=convoy1'
+import {forget} from './navigation.js?v=convoy1'
+import {members,unassign,enlist,capacity} from './squad.js?v=convoy1'
 export const groups=[
  ['Squad',[
   ['squad','Form a squad','Call both available guides and up to three walkers within 32 m. They board automatically when you stop.','Squad, follow me|Everyone follow me|Form a squad|Assemble the squad|All of you follow me|Gather my squad'],
   ['pair','Bring both guides','Call both available guides within 32 m.','Both guides follow me|Both of you follow me|Guides follow me'],
   ['walkers','Recruit pedestrians','Invite up to three nearby pedestrians within 32 m.','Pedestrians follow me|Recruit pedestrians|Walkers follow me'],
+  ['escort','Choose a convoy driver','Before entering a car, name a squad guide to drive the overflow vehicle.','Drive the second car|Drive the convoy|Take the other car|Drive the other vehicle|Lead the second car'],
+  ['convoy','Check the convoy','A spare guide automatically takes overflow passengers to a free vehicle. Wait for everyone to board before leaving.','Convoy status|Where is my convoy|Check convoy'],
   ['roster','Check the squad','See who is following and how many seats are free.','Squad status|Who is with me|Who is in my squad'],
-  ['board','Board together','Enter a nearby car or stop and let your squad board. Extra members wait outside.','Squad get in|Everyone get in the car|Squad get in the car|Get in with me|Everyone get in|Board the vehicle'],
+  ['board','Board together','Enter a nearby car or stop and let your squad board. Overflow members join a guide in a second car when available.','Squad get in|Everyone get in the car|Squad get in the car|Get in with me|Everyone get in|Board the vehicle'],
   ['van','Find the squad van','Mark the six-seat Parcel van on the map.','Find the van|Where is the squad van|Mark the van|Find the squad van'],
   ['dismiss','Dismiss the squad','On foot, release both guides and all your pedestrian companions.','Dismiss squad|Disband squad|Dismiss everyone|Squad stop following me|Everyone stop following me']
  ]],
@@ -110,10 +112,21 @@ export function order(text,s,plan,input,i=0){
   return 'Marked · '+rows.find(r=>r.id===id).title+' · '+Math.round(Math.hypot(point[0]-p.x,point[1]-p.z))+' m'
  }
  switch(id){
+  case 'escort':
+   if(car||p.ride>=0)return 'Choose the convoy driver before boarding.'
+   if(b.leader!==i)return 'Ask '+name+' to follow you first.'
+   p.convoyDriver=n
+   return name+' will drive the second car if you need more seats.'
+  case 'convoy':{
+   const j=p.convoy
+   if(!j)return p.noConvoy?'No suitable second vehicle or guide available.':'Drive a car with fewer seats than your squad to start a convoy.'
+   const other=s.cars[j.car]
+   return (j.bot?'Bolt':'Pip')+' · '+other.model+' · '+j.phase+' · '+members(s,i).filter(o=>o.ride===j.car).length+' aboard · '+Math.round(distance(p,other))+' m'
+  }
   case 'roster':{
    const team=members(s,i),vehicle=car||s.cars[p.ride]
    const names=team.map(o=>o===s.bots[0]?'Pip':o===s.bots[1]?'Bolt':'Walker '+(o.id+1))
-   return (names.join(', ')||'Squad empty')+(vehicle?' · '+team.filter(o=>o.ride>=0).length+' aboard · '+(capacity(vehicle.model)-(car?1:2))+' squad seats':'')
+   return (names.join(', ')||'Squad empty')+(vehicle?' · '+team.filter(o=>o.ride>=0).length+' aboard · '+(capacity(vehicle.model)-(car?1:2))+' lead car seats':'')
   }
   case 'board':
    if(car||p.ride>=0)return 'Stop and wait for your squad to board available seats.'
@@ -164,7 +177,7 @@ export function order(text,s,plan,input,i=0){
    return name+' · '+({come:'Coming over.',home:'Heading home.',wait:'Holding position.',patrol:'On patrol.'})[id]
   case 'hello':return 'Hello! I’m '+name+'. Try “Follow me”.'
   case 'help':return 'Ask me to follow, mark a place, check a task or control your view.'
-  case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
+  case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':p.convoy?.bot===n?'Convoy · '+p.convoy.phase:b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
   case 'clear':p.marker=null;return 'Course directions restored.'
   case 'next':return ['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
   case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'
