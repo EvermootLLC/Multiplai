@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=grip1'
-import {bones,anchor,spine} from './people.js?v=grip1'
+import {ground} from './chassis.js?v=goods1'
+import {bones,anchor,spine} from './people.js?v=goods1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -47,23 +47,7 @@ export function figures(scene){
   box(at(0,.33,0),rotation,shirt,.65,.71,.42)
   box(at(0,spine,0),rotation,face,.51,.52,.5)
   box(at(0,1.15,.02),rotation,id%3===2?0x412e26:0x573629,.55,.16,.54)
-  const item=!f&&(p.held||p.resident?.held)
-  if(item){
-   const part=(x,y,z,c,w,h,d)=>box(at(x,.36+y,z-.56),rotation,c,w,h,d)
-   if(item.startsWith('crate')){
-    part(0,0,0,0x92582d,.74,.32,.49)
-    for(const y of [-.09,.08])part(0,y,0,0xe5ab61,.77,.09,.51)
-    for(const x of [-.22,0,.22])part(x,.19,0,[0xdf3e31,0x97c741,0xff9826][+item[5]],.18,.17,.26)
-   }else if(item==='flour') {
-    part(0,.1,0,0xffebbc,.48,.52,.35);part(0,.14,0,0x4788a2,.5,.14,.37)
-   }else{
-    part(0,0,0,0x805434,.71,.06,.49)
-    part(0,.1,0,item==='loaf'?0xc87b32:0xffe4aa,.46,.17,.32)
-    if(item==='drink'||item==='tray')part(.26,.16,0,0x49b4bf,.16,.28,.18)
-    if(item==='tray')part(0,.22,0,0x61b352,.28,.06,.24)
-   }
-  }
-  if(!item&&p.resident?.food&&!p.building&&!p.fall){
+  if(!p.grip&&p.resident?.food&&!p.building&&!p.fall){
    box(at(.48,.04,-.19),rotation,0xeab772,.3,.34,.26)
    box(at(.48,.23,-.19),rotation,0x75ad65,.21,.09,.17)
   }
@@ -105,12 +89,12 @@ export function figures(scene){
    const bend=arm&&p.atWork?1+.55*Math.sin(time*.011+width*4):swing*(arm?1:track.forward)
    const climb=p.traverse
    let reach
-   const holding=arm&&!f&&!climb&&(p.grip||item)
+   const holding=arm&&!f&&!climb&&p.grip
    if(holding||arm&&climb&&climb.t<.77){
     const grip=p.grip,side=Math.sign(width)
     const handle=grip?vec(Math.cos(grip.a),0,-Math.sin(grip.a)):right
     if(handle.dot(right)<0)handle.negate()
-    const goal=holding?(grip?vec(grip.x,grip.y,grip.z).addScaledVector(handle,side*grip.width):at(side*(item.startsWith('crate')?.38:.3),.36,-.51)):vec(climb.x+climb.nx*(climb.gap+.035),climb.top+.05,climb.z+climb.nz*(climb.gap+.035)).addScaledVector(right,width)
+    const goal=holding?vec(grip.x,grip.y,grip.z).addScaledVector(handle,side*grip.width):vec(climb.x+climb.nx*(climb.gap+.035),climb.top+.05,climb.z+climb.nz*(climb.gap+.035)).addScaledVector(right,width)
     const delta=goal.sub(from),length=Math.max(.03,Math.min(l+m-.0001,delta.length()))
     if(delta.lengthSq()<1e-8)delta.copy(back).negate()
     const along=(length*length+l*l-m*m)/(2*length)
@@ -120,7 +104,7 @@ export function figures(scene){
     reach=[upper.clone().normalize(),normal.multiplyScalar(length).sub(upper).normalize()]
    }
    for(let k=0;k<2;k++){
-    const angle=arm&&item?(k?-1.88:-.44):bend+(k?Math.abs(stride)*(arm?-.8:1):0)
+    const angle=bend+(k?Math.abs(stride)*(arm?-.8:1):0)
     const dir=back.clone().multiplyScalar(Math.sin(angle)).addScaledVector(axis,-Math.cos(angle))
     if(!arm)dir.addScaledVector(right,-swing*track.side).normalize()
     if(p.air||climb){

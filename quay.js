@@ -1,19 +1,19 @@
-import {gripView} from './grip-view.js?v=grip1'
-import {workstations} from './workstations.js?v=grip1'
-import {registryPanel} from './registry-panel.js?v=grip1'
+import {gripView} from './grip-view.js?v=goods1'
+import {workstations} from './workstations.js?v=goods1'
+import {registryPanel} from './registry-panel.js?v=goods1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=grip1'
-import {initial,distance} from './sim.js?v=grip1'
-import {ground} from './chassis.js?v=grip1'
-import {models} from './fleet.js?v=grip1'
-import {session} from './session.js?v=grip1'
-import {target,rows} from './commands.js?v=grip1'
+import {harborCourse} from './harbor-course.js?v=goods1'
+import {initial,distance} from './sim.js?v=goods1'
+import {ground} from './chassis.js?v=goods1'
+import {models} from './fleet.js?v=goods1'
+import {session} from './session.js?v=goods1'
+import {target,rows} from './commands.js?v=goods1'
 
-import {figures,robotFall} from './figures.js?v=grip1'
-import {controller} from './controller.js?v=grip1'
-import {ledge,floorAt} from './traversal.js?v=grip1'
-import {capacity,members} from './squad.js?v=grip1'
-import {buildSite} from './build-site.js?v=grip1'
+import {figures,robotFall} from './figures.js?v=goods1'
+import {controller} from './controller.js?v=goods1'
+import {ledge,floorAt} from './traversal.js?v=goods1'
+import {capacity,members} from './squad.js?v=goods1'
+import {buildSite} from './build-site.js?v=goods1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -298,7 +298,7 @@ function frame(now){
  input.drift=keys.has('KeyX')
  if(paused)input.f=input.r=0
  jobs.update(s,p,input,paused,angle,view)
- hands.update(s,p,local,paused||jobs.active())
+ hands.update(s,p,local,paused,jobs.active())
  const passenger=p.ride>=0,seat=passenger?p.ride:p.car,car=s.cars[seat],driving=!!car
  if(car&&sprint)setSprint(false)
  // Smooth large changes in body facing and bridge the gap between snapshots.
@@ -307,15 +307,14 @@ function frame(now){
  s.players.forEach((player,i)=>{
   if(!player){rendered[i]=null;return}
   const old=rendered[i]
-  const held=jobs.held(player.account)
-  const pose=rendered[i]={...player,held}
+  const pose=rendered[i]={...player}
   if(player.car>=0||player.ride>=0||player.fall)return
   if(player.traverse)return
   if(player.walking){
    pose.x+=(player.vx||0)*lead;pose.z+=(player.vz||0)*lead
   }
   if(old&&!old.fall&&old.car<0&&old.ride<0){
-   const facing=player.grip?player.a+Math.atan2(player.grip.side,player.grip.depth):held?(Math.abs(player.vx)>.35?Math.sign(player.vx)*1.36:Math.sign(old.a||1)*.91):player.a
+   const facing=player.grip?player.a+Math.atan2(player.grip.side,player.grip.depth):player.a
    const gap=facing-old.a
    pose.a=old.a+Math.atan2(Math.sin(gap),Math.cos(gap))*(1-Math.exp(-dt*24))
   }

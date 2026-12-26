@@ -1,7 +1,8 @@
-import {ticket,perform,instruction,station,loadItem} from './shift-tasks.js?v=grip1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=grip1'
-import {front} from './plots.js?v=grip1'
-import {forget,navigate,rest} from './navigation.js?v=grip1'
+import {supplyFor,dock} from './grip.js?v=goods1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=goods1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=goods1'
+import {front} from './plots.js?v=goods1'
+import {forget,navigate,rest} from './navigation.js?v=goods1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -195,6 +196,14 @@ export function residentStep(s,plan,p,h){
     return true
    }
    rest(s,plan,p,h);p.a=0
+   const body=supplyFor(s,task)
+   if(body?.kind==="pin"&&r.timer>.2)return true
+   if(body&&!body.docked){
+    dock(body,goal);r.timer=Math.max(.18,r.timer);return true
+   }
+   if(task.type===0&&task.stage===1&&!task.rolling){
+    task.rolling=true;r.timer=Math.max(.75,r.timer);return true
+   }
    if(r.timer<=0&&task.wait===0){
     if(task.type===0&&task.stage===3&&!task.removed){task.removed=true;r.timer=.5;return true}
     perform(firm,task,instruction(task).answer)
@@ -246,5 +255,5 @@ export function residentStep(s,plan,p,h){
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved,task:p.resident.task,held:loadItem(p.resident.task),activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
+ return {home,shop,phase,shifts,moved,task:p.resident.task,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }

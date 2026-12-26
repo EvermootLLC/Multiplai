@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {nearby} from './grip.js?v=grip1'
+import {nearby} from './grip.js?v=goods1'
 
 export function gripView(scene,box,batch,send,canvas,cam){
  const models=new Map()
@@ -18,17 +18,31 @@ export function gripView(scene,box,batch,send,canvas,cam){
  document.head.append(style)
  function model(o){
   const g=new T.Group(),r=o.r
+  g.userData.kind=o.kind
   scene.add(g)
   const add=(c,x,y,z,w,h,d)=>box(g,c,x*r,y*r,z*r,w*r,h*r,d*r)
-  if(o.name==='Parcel'){
+  if(o.kind==='pin'){
+   add(0xb7753e,0,0,0,8,.86,.86)
+   add(0xe7b478,0,0,0,5.2,1.85,1.85)
+  }else if(o.kind==='flour'){
+   add(0xffedc4,0,0,0,2.2,2,1.6)
+   add(0x268996,0,.15,0,2.24,.66,1.64)
+   add(0xffedc4,0,1.15,0,1.65,.34,1)
+  }else if(o.kind&&!o.kind.startsWith('crate')){
+   add(0x674532,0,-.85,0,3.8,.28,2.6)
+   add(o.kind==='loaf'?0xb5682e:0xffe3ad,-.25,-.2,0,2.25,1.12,1.55)
+   if(['meal','drink','tray'].includes(o.kind))add(0xcf5732,-.25,.34,0,1.91,.3,1.41)
+   if(['drink','tray'].includes(o.kind))add(0x38afbd,1.18,-.04,0,.83,1.47,.83)
+   if(o.kind==='tray')add(0x6ca844,-.25,.61,0,1.4,.33,1)
+  }else if(o.name==='Parcel'){
    add(0xca874a,0,0,0,2,2,2)
    add(0xffdc95,0,0,0,.38,2.02,2.02)
    add(0xfff3dc,.53,.2,1.01,.61,.55,.02)
    for(let i=0;i<3;i++)add(0x314451,.53,.33-i*.13,1.03,.42,.05,.02)
-  }else if(o.name==='Fruit'){
+  }else if(o.name==='Fruit'||o.kind?.startsWith('crate')){
    add(0x85502e,0,-.35,0,2,1.3,2)
    for(const y of [-.74,.12])add(0xdfa450,0,y,0,2.06,.31,2.06)
-   for(const x of [-.46,.46])for(const z of [-.46,.46])add(x*z>0?0x91b542:0xd94428,x,.56,z,.73,.72,.73)
+   for(const x of [-.46,.46])for(const z of [-.46,.46])add(o.kind?[0xd94428,0x91b542,0xff9d25][+o.kind[5]]:x*z>0?0x91b542:0xd94428,x,.56,z,.73,.72,.73)
   }else{
    add(0x167a80,0,-.2,0,2,1.6,1.65)
    add(0x193447,0,.25,0,2.04,.14,1.69)
@@ -58,20 +72,25 @@ export function gripView(scene,box,batch,send,canvas,cam){
  }
  for(const event of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,pointer,true)
  let actions={},signature=''
- function update(s,p,id,paused){
+ function update(s,p,id,paused,working){
   const props=s.props||[]
+  for(const [key,g] of models)if(!props.some(o=>o.id===key&&o.kind===g.userData.kind)){
+   scene.remove(g);g.children.forEach(m=>m.dispose());models.delete(key)
+  }
   for(const o of props){
    const g=models.get(o.id)||model(o)
    g.position.set(o.x,o.y,o.z);g.rotation.y=o.a
   }
   const held=props.find(o=>o.owner==='p'+id)
-  const choices=held?[]:nearby(props,p)
+  const supply=props.find(o=>o.worker==='p'+id)
+  const choices=held?[]:nearby(props,p).filter(o=>working?o===supply:!o.kind)
+  const recall=working&&supply&&!held&&!choices.length
   heldView=held;near=choices
-  const helper=props.find(o=>o.leader===id&&o.owner?.startsWith('n'))
-  const following=s.people.some(q=>q.leader===id)
-  const visible=!paused&&p.car<0&&p.ride<0&&!p.fall&&!p.traverse&&s.crate.holder!==id&&(held||choices.length||helper||following)
+  const helper=!working&&props.find(o=>o.leader===id&&o.owner?.startsWith('n'))
+  const following=!working&&s.people.some(q=>q.leader===id)
+  const visible=!paused&&p.car<0&&p.ride<0&&!p.fall&&!p.traverse&&s.crate.holder!==id&&(recall||held||choices.length||helper||following)
   panel.hidden=!visible
-  const sig=[held?.id,choices.map(o=>o.id),following,helper?.id].join('|')
+  const sig=[recall,supply?.id,held?.id,choices.map(o=>o.id),following,helper?.id].join('|')
   if(sig===signature)return
   signature=sig;actions={};panel.replaceChildren()
   function button(op,title,o=held,parent=panel){
@@ -86,6 +105,7 @@ export function gripView(scene,box,batch,send,canvas,cam){
    const row=document.createElement('div');row.className='adjust';panel.append(row)
    for(const [op,name] of Object.entries({down:'Lower',up:'Lift',near:'In',far:'Out',left:'←',right:'→'}))button(op,name,held,row)
   }else for(const [i,o] of choices.entries())button('grab','Grab '+o.name+(i?'':' · G'),o)
+  if(recall)button('recall','Recover '+supply.name,supply)
   if(!held&&helper){
    for(const [op,name] of [['rotate','Turn'],['up','Lift'],['down','Lower'],['left','←'],['right','→']])button(op,name,helper)
   }

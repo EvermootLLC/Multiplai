@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=grip1'
+import {ground} from './chassis.js?v=goods1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const ease=(from,to,rate,h)=>from+(to-from)*(1-Math.exp(-rate*h))

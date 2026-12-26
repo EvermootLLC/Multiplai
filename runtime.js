@@ -1,12 +1,12 @@
-import {seedProps,manipulate,handsStep} from './grip.js?v=grip1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=grip1'
-import {initial,player,advance,release} from './sim.js?v=grip1'
-import {planner} from './amp-plan.js?v=grip1'
-import {target} from './commands.js?v=grip1'
-import {populate} from './traffic.js?v=grip1'
-import {walkers,pose} from './people.js?v=grip1'
-import {syncBuildings} from './plots.js?v=grip1'
-import {answerAccess} from './work-access.js?v=grip1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=goods1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=goods1'
+import {initial,player,advance,release} from './sim.js?v=goods1'
+import {planner} from './amp-plan.js?v=goods1'
+import {target} from './commands.js?v=goods1'
+import {populate} from './traffic.js?v=goods1'
+import {walkers,pose} from './people.js?v=goods1'
+import {syncBuildings} from './plots.js?v=goods1'
+import {answerAccess} from './work-access.js?v=goods1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -47,7 +47,7 @@ export function runtime(plan,send,saved=null){
    a.hold=m.hold===true;a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
    age[i]=0
   }else if(pending[i].length<6){
-   if(m.type==='grip'&&['drag','grab','place','throw','rotate','up','down','near','far','left','right','helper'].includes(m.op))pending[i].push({grip:m.op,id:m.id,side:m.side,height:m.height})
+   if(m.type==='grip'&&['recall','drag','grab','place','throw','rotate','up','down','near','far','left','right','helper'].includes(m.op))pending[i].push({grip:m.op,id:m.id,side:m.side,height:m.height})
    if(m.type==='property'&&typeof m.op==='string'&&m.op.length<12){
     const {plot,op,rev,value,worker}=m
     pending[i].push({property:{plot,op,rev,value,worker}})
@@ -79,7 +79,7 @@ export function runtime(plan,send,saved=null){
    }else{
     orders.cancel(i)
     if(m.action==='reset'&&local){
-     delete s.registry;s.props=seedProps();Object.assign(s,initial());s.players[i].account='p1';syncBuildings(plan,null);Object.assign(a,neutral());pending[i]=[]
+     delete s.nextSupply;delete s.registry;s.props=seedProps();Object.assign(s,initial());s.players[i].account='p1';syncBuildings(plan,null);Object.assign(a,neutral());pending[i]=[]
     }else Object.assign(a,m)
    }
   })

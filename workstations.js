@@ -1,9 +1,9 @@
 import * as T from './three.module.min.js'
-import {front} from './plots.js?v=grip1'
-import {offset,station,instruction,loadItem} from './shift-tasks.js?v=grip1'
+import {front} from './plots.js?v=goods1'
+import {offset,station,instruction} from './shift-tasks.js?v=goods1'
 
 export function workstations(scene,box,batch,send){
- const models=new Map(),items=new Map()
+ const models=new Map()
  const panel=document.createElement('aside')
  panel.id='shiftHUD'
  panel.style.cssText='position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:16;width:min(92vw,395px);text-align:center;background:#102939f2;color:#fff;padding:10px;border-radius:14px;font:14px system-ui;box-shadow:0 5px 20px #0004'
@@ -38,7 +38,7 @@ export function workstations(scene,box,batch,send){
     add(3,0xd9903e,1.05,.23,.19,.44,a*.29)
    }
    add(1,cream,1,.45,.13,.32)
-   add(1,oak,1.13,.81,.1,.1)
+
    add(2,0x596370,1.39,1.09,.9,.55)
    add(2,dark,1.34,.91,.55,.06,0,.29)
    add(2,baking?0xff8135:0x151d26,1.3,.72,.28,.05,0,.33)
@@ -71,12 +71,12 @@ export function workstations(scene,box,batch,send){
   if(!current)return false
   if(!current.near){walking=true;return true}
   const {t,step,task}=current
-  if(!task.wait)send({type:'property',plot:t.plot,op:'task',rev:t.rev,value:choice??step.answer})
+  if(!task.wait&&step.options.length)send({type:'property',plot:t.plot,op:'task',rev:t.rev,value:choice??step.answer})
   return true
  }
  function update(s,p,input,paused,angle,view){
   const firms=s.work?.economy?.firms||{}
-  current=null;items.clear()
+  current=null
   for(const [plot,{g}] of models)if(!firms[plot]){
    scene.remove(g);g.children.forEach(m=>m.dispose());models.delete(plot)
   }
@@ -92,11 +92,18 @@ export function workstations(scene,box,batch,send){
    }
    const j=f.relief,task=j?.task
    if(!task||task.stage>=4)continue
-   items.set(j.id,loadItem(task))
+
    if(j.id!==s.property.me||paused)continue
    const goal=station(t.plot,task),dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)
    const step=instruction(task),near=d<.75
    if(!task.type&&task.stage===3&&!task.removed)Object.assign(step,{prompt:'Remove loaf',options:['Take loaf'],answer:0})
+   const body=s.props?.find(o=>o.id===task.body)
+   if(body&&!body.docked){
+    const label=body.owner?'Place '+body.name:'Grab or recover '+body.name+' below'
+    Object.assign(step,{prompt:label,options:body.owner?[label]:[],answer:3})
+   }else if(body&&task.type===0&&task.stage===1&&!task.rolling){
+    Object.assign(step,{prompt:'Dough bench',options:['Grab rolling pin'],answer:3})
+   }
    current={t,task,step,near}
    if(last!==task.n+'-'+t.plot){view.center(0);last=task.n+'-'+t.plot}
    ring.position.set(goal.x,(p.y||0)+.045,goal.z);pin.position.set(goal.x,2.48+.1*Math.sin(performance.now()/220),goal.z-.91)
@@ -107,20 +114,20 @@ export function workstations(scene,box,batch,send){
     input.r=(dx*Math.cos(angle)+dz*Math.sin(angle))*k
     input.boost=false
    }
-   const sig=[t.plot,t.rev,near,!!task.wait,task.stage].join()
+   const sig=[t.plot,t.rev,near,!!task.wait,task.stage,body?.id,body?.owner,body?.docked].join()
    verb=!near?'Walk over':task.wait?'Baking':'Use'
    if(sig!==signature){
     signature=sig
     panel.querySelector('b').textContent=step.title
     panel.querySelector('div').textContent=(task.stage+1)+'/4 · '+goal.name+' · '+(task.wait?'Baking…':step.prompt)
     const row=panel.querySelector('section')
-    const item=loadItem(task)
+    const item=body?.owner?body.name:null
     panel.querySelector('small').textContent=item?'Carrying '+(item.startsWith('crate')?['apples','pears','oranges'][+item[5]]+' crate':item):''
     row.replaceChildren()
     function button(text,choice){
      const b=document.createElement('button');b.textContent=text
      b.style.cssText='position:static;margin:4px;padding:8px;font-size:13px;background:#83eed7;color:#102939;min-height:38px'
-     b.onclick=()=>use(choice);row.append(b)
+     b.onclick=()=>use(step.answer===3?3:choice);row.append(b)
     }
     if(!near)button('Walk to '+goal.name)
     else if(!task.wait)step.options.forEach((name,i)=>button(name,i))
@@ -130,5 +137,5 @@ export function workstations(scene,box,batch,send){
   if(panel.hidden===!!current)document.body.classList.toggle('onShift',!!current)
   panel.hidden=!current;ring.visible=pin.visible=!!current
  }
- return {update,use,active:()=>!!current,verb:()=>verb,held:id=>items.get(id),feedback:text=>{panel.querySelector('small').textContent=text}}
+ return {update,use,active:()=>!!current,verb:()=>verb,feedback:text=>{panel.querySelector('small').textContent=text}}
 }

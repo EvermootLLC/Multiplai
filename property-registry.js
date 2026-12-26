@@ -1,7 +1,8 @@
-import {hireWorker} from './village-life.js?v=grip1'
-import {ticket,perform,station} from './shift-tasks.js?v=grip1'
-import {front} from './plots.js?v=grip1'
-import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=grip1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=goods1'
+import {hireWorker} from './village-life.js?v=goods1'
+import {ticket,perform,station} from './shift-tasks.js?v=goods1'
+import {front} from './plots.js?v=goods1'
+import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=goods1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -89,6 +90,21 @@ function employment(s,t,actor,op,value){
   if(j.shiftPay==null||!present(s,actor,t.plot)||!j.task||j.task.stage>=4)return 'Start a shift at the entrance.'
   const goal=station(t.plot,j.task)
   if(!s.players.some(p=>p?.account===actor&&Math.hypot(p.x-goal.x,p.z-goal.z)<.82))return 'Move to '+goal.name+'.'
+  const supply=supplyFor(s,j.task)
+  if(supplyKind(j.task)){
+   if(!supply||supply.worker!=='p'+s.players.findIndex(p=>p?.account===actor))return 'Check your supplies.'
+   if(!supply.docked){
+    if(!supply.owner)return 'Pick up your '+supply.name+' first.'
+    if(value!==3||Math.hypot(supply.x-goal.x,supply.z-goal.z)>1.7)return 'Place the supply at the station.'
+    dock(supply,goal);t.rev++;reg.version++
+    return 'Placed '+supply.name+'.'
+   }
+   if(j.task.type===0&&j.task.stage===1&&!j.task.rolling){
+    if(value!==3)return 'Pick up the rolling pin.'
+    j.task.rolling=true;t.rev++;reg.version++
+    return 'Rolling pin collected.'
+   }
+  }
   if(j.task.wait>0)return 'The loaf is still baking.'
   if(j.task.type===0&&j.task.stage===3&&!j.task.removed){
    if(value!==0)return 'Take the loaf out.'
@@ -153,7 +169,11 @@ export function transact(s,actor,request){
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
- if(['task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op))return employment(s,t,actor,op,value)
+ if(['task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
+  const result=employment(s,t,actor,op,value)
+  syncSupplies(s)
+  return result
+ }
  if(['salary','wage','open','close','price','order','stockMode','hireMode','hire','release'].includes(op)){
   if(actor!==(t.lease?.tenant||t.owner))return 'Only the operator can manage this business.'
   const e=s.work.economy,f=e?.firms[plot]
@@ -344,6 +364,7 @@ export function registryStep(s,dt){
   t.settled=count;t.rent+=amount
   note(reg,t,'Rent',recipient,amount)
  }
+ syncSupplies(s)
  if(reg.time>=reg.next){reg.next=reg.time+5;citizens(s,reg)}
 }
 export function propertyView(s,i){
