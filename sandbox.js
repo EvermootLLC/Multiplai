@@ -1,18 +1,19 @@
-import {veto} from './amp-language.js?v=lab1'
-import {ramp} from './chassis.js?v=lab1'
-import {car} from './physics.js?v=lab1'
-import {walkers} from './people.js?v=lab1'
-import {populate} from './traffic.js?v=lab1'
-import {enlist,unassign} from './squad.js?v=lab1'
-import {available,obstruction,syncBuildings} from './plots.js?v=lab1'
-import {openMarket} from './village-economy.js?v=lab1'
-import {villageLayout} from './village-layout.js?v=lab1'
-import {seedProps} from './grip.js?v=lab1'
-import {clear,resetMotion} from './traversal.js?v=lab1'
+import {station,buildOrder} from './evermoot.js?v=ebs1'
+import {veto} from './amp-language.js?v=ebs1'
+import {ramp} from './chassis.js?v=ebs1'
+import {car} from './physics.js?v=ebs1'
+import {walkers} from './people.js?v=ebs1'
+import {populate} from './traffic.js?v=ebs1'
+import {enlist,unassign} from './squad.js?v=ebs1'
+import {available,obstruction,syncBuildings} from './plots.js?v=ebs1'
+import {openMarket} from './village-economy.js?v=ebs1'
+import {villageLayout} from './village-layout.js?v=ebs1'
+import {seedProps} from './grip.js?v=ebs1'
+import {clear,resetMotion} from './traversal.js?v=ebs1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
-export const desks=['Motorworks','Job board','Businesses','NPC lab','Workshop']
+export const desks=['Motorworks','Job board','Businesses','NPC lab','Workshop','Evermoot']
 export const deskX=n=>10+(n-2)*4.6
 export function blank(s){
  s.lab=true;s.cars=[];s.people=[];s.props=[]
@@ -64,6 +65,7 @@ export function labAction(s,plan,i,m){
  const p=s.players[i],v=m.value
  if(!p||!s.lab)return
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
+ if(['blueprint','utility','removeSite','visitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
  case 'training':
   if(!s.training){
@@ -112,6 +114,8 @@ export function prepare(s,plan,i,text){
  if(veto(text))return
  const p=s.players[i],line=text.toLowerCase().trim().replace(/[.!?]$/,'')
  const cmd=line.replace(/^(pip|bolt)[, ]+/, '')
+ const building=buildOrder(s,plan,p,line,cmd)
+ if(building)return building
  const create=cmd.match(/^(?:spawn|create|make) (?:a |an )?(comet|outpost|rivet|parcel|anvil|howler|car|van|vehicle)$/)
  if(create)return vehicle(s,plan,p,fleet.find(m=>m.toLowerCase()===create[1])||(create[1]==='van'?'Parcel':'Comet'))
  const n=cmd.match(/^(?:spawn|add) (?:([1-8]) |a )?(?:walkers?|npcs?|pedestrians?)$/)

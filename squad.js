@@ -1,7 +1,7 @@
-import {reserve,convoyStep} from './convoy.js?v=lab1'
-export {endConvoy} from './convoy.js?v=lab1'
-import {clear,resetMotion} from './traversal.js?v=lab1'
-import {follow,navigate,rest,forget} from './navigation.js?v=lab1'
+import {reserve,convoyStep} from './convoy.js?v=ebs1'
+export {endConvoy} from './convoy.js?v=ebs1'
+import {clear,resetMotion} from './traversal.js?v=ebs1'
+import {follow,navigate,rest,forget} from './navigation.js?v=ebs1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Little Quay fits two extra two-person rows in the Parcel cargo bay.

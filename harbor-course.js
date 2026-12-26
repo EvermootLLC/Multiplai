@@ -1,9 +1,9 @@
-import {marketPanel} from './market-panel.js?v=lab1'
-import {plots} from './plots.js?v=lab1'
+import {marketPanel} from './market-panel.js?v=ebs1'
+import {plots} from './plots.js?v=ebs1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=lab1'
+import {ramp} from './chassis.js?v=ebs1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -224,7 +224,7 @@ function lesson(plan,target,send,stopDriving){
   ctx.font='bold 2.6px system-ui';ctx.textAlign='center';ctx.fillStyle='#132f39'
   for(const [x,z,t] of [[0,-34,'NORTH STREET'],[25,0,'CARS'],[0,16,'JUMP'],[-5,-4,'CLIMB'],[10,7,'START'],[-10,-20,'FINISH']])ctx.fillText(t,x,z)
   }
-  if(plan.lab)for(let i=0;i<5;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
+  if(plan.lab)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
   for(const person of people){
    if(person.ride>=0||person.resident?.phase==="home")continue

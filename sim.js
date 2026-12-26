@@ -1,11 +1,11 @@
-import {car,drive,integrate,recover} from './physics.js?v=lab1'
-import {guideStep} from './guides.js?v=lab1'
-import {populate,trafficStep} from './traffic.js?v=lab1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=lab1'
-import {onFoot,resetMotion} from './traversal.js?v=lab1'
-import {remember,forget} from './navigation.js?v=lab1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=lab1'
-import {workStep,leaveProject} from './workshop.js?v=lab1'
+import {car,drive,integrate,recover} from './physics.js?v=ebs1'
+import {guideStep} from './guides.js?v=ebs1'
+import {populate,trafficStep} from './traffic.js?v=ebs1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=ebs1'
+import {onFoot,resetMotion} from './traversal.js?v=ebs1'
+import {remember,forget} from './navigation.js?v=ebs1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=ebs1'
+import {workStep,leaveProject} from './workshop.js?v=ebs1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],

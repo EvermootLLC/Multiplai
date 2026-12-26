@@ -1,8 +1,8 @@
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=lab1'
-import {hireWorker} from './village-life.js?v=lab1'
-import {ticket,perform,station} from './shift-tasks.js?v=lab1'
-import {front} from './plots.js?v=lab1'
-import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=lab1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=ebs1'
+import {hireWorker} from './village-life.js?v=ebs1'
+import {ticket,perform,station} from './shift-tasks.js?v=ebs1'
+import {front} from './plots.js?v=ebs1'
+import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=ebs1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.

@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=lab1'
-import {bones,anchor,spine} from './people.js?v=lab1'
+import {ground} from './chassis.js?v=ebs1'
+import {bones,anchor,spine} from './people.js?v=ebs1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -41,7 +41,7 @@ export function figures(scene){
  const tracks=new Map()
  function person(p,id,time,key){
   const {hip,up,right,back,w}=pose(p)
-  const f=p.fall,shirt=shirts[id],face=faces[id%4]
+  const f=p.fall,shirt=shirts[id%shirts.length],face=faces[id%4]
   const rotation=new T.Quaternion().setFromRotationMatrix(matrix.makeBasis(right,up,back))
   const at=(x,y,z)=>hip.clone().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(back,z)
   box(at(0,.33,0),rotation,shirt,.65,.71,.42)

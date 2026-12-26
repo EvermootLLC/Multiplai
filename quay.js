@@ -1,20 +1,20 @@
-import {gripView} from './grip-view.js?v=lab1'
-import {workstations} from './workstations.js?v=lab1'
-import {registryPanel} from './registry-panel.js?v=lab1'
+import {gripView} from './grip-view.js?v=ebs1'
+import {workstations} from './workstations.js?v=ebs1'
+import {registryPanel} from './registry-panel.js?v=ebs1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=lab1'
-import {initial,distance} from './sim.js?v=lab1'
-import {deskPanel} from './desk-panel.js?v=lab1'
-import {ground,ramp} from './chassis.js?v=lab1'
-import {models} from './fleet.js?v=lab1'
-import {session} from './session.js?v=lab1'
-import {target,rows} from './commands.js?v=lab1'
+import {harborCourse} from './harbor-course.js?v=ebs1'
+import {initial,distance} from './sim.js?v=ebs1'
+import {deskPanel} from './desk-panel.js?v=ebs1'
+import {ground,ramp} from './chassis.js?v=ebs1'
+import {models} from './fleet.js?v=ebs1'
+import {session} from './session.js?v=ebs1'
+import {target,rows} from './commands.js?v=ebs1'
 
-import {figures,robotFall} from './figures.js?v=lab1'
-import {controller} from './controller.js?v=lab1'
-import {ledge,floorAt} from './traversal.js?v=lab1'
-import {capacity,members} from './squad.js?v=lab1'
-import {buildSite} from './build-site.js?v=lab1'
+import {figures,robotFall} from './figures.js?v=ebs1'
+import {controller} from './controller.js?v=ebs1'
+import {ledge,floorAt} from './traversal.js?v=ebs1'
+import {capacity,members} from './squad.js?v=ebs1'
+import {buildSite} from './build-site.js?v=ebs1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -142,7 +142,7 @@ const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,les
 function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
  if(desks?.near()){desks.show();return}
- if(jobs.use())return
+ if(desks?.use()||jobs.use())return
  if(canDrop()){input.action='letGo';return}
  if(p.ride>=0){link.send({type:'order',text:'Cancel my ride'});return}
  input.action=$('use').textContent==='Follow'?'guide':$('use').textContent==='Drive'?'enter':'use'
@@ -212,7 +212,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']}]:[]
+ const tests=lab?[{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'Two furnished sites. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(![row.title,row.group,row.detail,...row.lines].join(' ').toLowerCase().includes(query))continue
   if(previous!==row.group){
@@ -255,7 +255,7 @@ onkeydown=e=>{
   if(p.car<0&&p.ride<0&&!p.fall&&!p.traverse)input.action='jump'
  }
  keys.add(e.code)
- if(e.code==='KeyE'){if(!jobs.use()){if(p.ride>=0)action();else input.action='use'}}
+ if(e.code==='KeyE'){if(!desks?.use()&&!jobs.use()){if(p.ride>=0)action();else input.action='use'}}
  if(e.code==='KeyQ'){input.action='guide';input.bot=-1}
 }
 onkeyup=e=>keys.delete(e.code)
@@ -286,7 +286,7 @@ function place(model,data){
 const guests=new Map(),rendered=[]
 let lastSnapshot=0
 const link=session(plan,(world,i)=>{
- const first=!lastSnapshot
+ const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
  s=world;local=i;p=s.players[i];desks?.update(s,p);lastSnapshot=performance.now()
@@ -362,7 +362,7 @@ function frame(now){
  const focus=driving?cars[seat].position:hero.position
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
  link.controls(input,now)
- drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
+ drawPeople({players:rendered,people:s.sites?.length?s.people.concat(s.sites.flatMap(t=>t.staff.filter(q=>q.posted||!q.delay))):s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
  lesson.update({course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
@@ -380,6 +380,7 @@ function frame(now){
  const label=canDrop()?'Let go':p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&s.crate.hidden)?'Follow':p.step===4?'Drive':'Pick up'
  $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
+ if(desks?.spot()){$('use').disabled=false;text('use','Use')}
  if(desks?.near()){$('use').disabled=false;text('use','Station')}
  if(jobs.active()){
   $('use').disabled=false;text('use',jobs.verb())

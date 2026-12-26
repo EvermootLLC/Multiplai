@@ -1,5 +1,5 @@
-import {onRoad} from './village-roads.js?v=lab1'
-import {ground} from './chassis.js?v=lab1'
+import {onRoad} from './village-roads.js?v=ebs1'
+import {ground} from './chassis.js?v=ebs1'
 
 const supported=k=>k==='bench'||k==='step'
 const overlap=(b,x,z,r)=>Math.abs(x-b[1])<b[3]/2+r&&Math.abs(z-b[2])<b[4]/2+r
@@ -11,7 +11,7 @@ export function floorAt(plan,x,z,y){
 }
 export function clear(s,plan,x,z,y,ignore=null){
  if(Math.abs(x)>=42.68||Math.abs(z)>=38.68)return false
- if(plan.blocks.some(b=>b!==ignore&&(!supported(b[0])||y<b[5]-.001)&&overlap(b,x,z,.32)))return false
+ if(plan.blocks.some(b=>b!==ignore&&(!supported(b[0])||y<b[5]-.001)&&overlap(b,x,z,b[0]==='ebs'?.18*b[6]:.32)))return false
  return !s.cars.some(c=>Math.hypot(x-c.x,z-c.z)<1.79&&y<c.y+2*c.pivot)
 }
 // Only the simulation picks a face, landing point and traversal time.

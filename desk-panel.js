@@ -1,9 +1,10 @@
+import {evermootView} from './evermoot-view.js?v=ebs1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=lab1'
-import {ramp} from './chassis.js?v=lab1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=lab1'
+import {jump} from './harbor-course.js?v=ebs1'
+import {ramp} from './chassis.js?v=ebs1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=ebs1'
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
- const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86']
+ const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
  const pads=new T.Group();scene.add(pads)
  for(const [i,name] of desks.entries()){
   const x=deskX(i),z=-9,c=parseInt(colors[i].slice(1),16)
@@ -42,6 +43,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  @media(max-width:560px){nav:has(#stations){gap:3px;right:6px}nav:has(#stations) :is(button,a){font-size:12px;padding:10px 7px}}
  `
  document.head.append(style)
+ const buildings=evermootView(plan,scene,box,batch,send,dialog)
  const tab=dialog.querySelector('.tabs'),area=dialog.querySelector('article')
  let active=0,world,player,close=-1,canvas,select,painted=0
  const status=t=>dialog.querySelector('output').textContent=t
@@ -95,7 +97,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
     send({type:'lab',op:'move',value:+select.value,x:88*((e.clientX-r.left)/r.width-.5),z:80*((e.clientY-r.top)/r.height-.5)})
    }
    refresh()
-  }else{
+  }else if(index===5){buildings.page(area,button,info)}else{
    info('Try a bot command. Construction crews appear as needed.')
    for(const text of ['Build a house','Build a workshop','Build a shed','Build a village','Build an orbital village','Project status'])order(text)
    info('Interaction tests')
@@ -103,6 +105,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   }
  }
  function refresh(){
+  if(active===5)buildings.refresh()
   if(!select||!world)return
   const list=world.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0))
   const key=list.map(q=>q.id).join()
@@ -120,8 +123,8 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  dialog.querySelector('footer button').onclick=()=>{
   if(confirm('Clear only this sandbox, including its projects, properties and wages? Your original course save is separate.'))send({type:'lab',op:'resetLab'})
  }
- return {dialog,status,show,near:()=>close>=0,update(s,p){
-  world=s;player=p
+ return {use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
+  world=s;player=p;buildings.update(s,p)
   if(s.training&&!plan.training){
    plan.training=true;ramp.height=.9
    plan.blocks.push(...obstacles)
