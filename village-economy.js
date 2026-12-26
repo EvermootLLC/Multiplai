@@ -1,4 +1,4 @@
-import {front} from './plots.js?v=jobs1'
+import {front} from './plots.js?v=workpay1'
 
 export const wage=12,rent=4
 export const products=[
@@ -47,17 +47,21 @@ export function payday(w,p){
  const e=openMarket(w),r=p.resident,firm=e.firms[r.shop]
  if(!firm||r.paidShift===r.shifts)return false
  r.paidShift=r.shifts
+ const pay=settleShift(e,firm,r)
+ r.due=(r.due||0)+rent
+ post(e,p,'wage',pay,r.shop)
+ return true
+}
+export function settleShift(e,firm,r,wallet=r){
  const pay=r.shiftPay??wage
  cancelShift(firm,r)
  firm.orders++;e.exports+=wage
  firm.balance=(firm.balance||0)+wage
  firm.balance-=pay
  firm.payroll+=pay;e.wages+=pay
- r.cash=(r.cash||0)+pay
- r.earned=(r.earned||0)+pay
- r.due=(r.due||0)+rent
- post(e,p,'wage',pay,r.shop)
- return true
+ wallet.cash=(wallet.cash||0)+pay
+ wallet.earned=(wallet.earned||0)+pay
+ return pay
 }
 export function payRent(w,p){
  const r=p.resident

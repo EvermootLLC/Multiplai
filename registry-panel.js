@@ -1,6 +1,6 @@
-import {products} from './village-economy.js?v=jobs1'
-import {plots} from './plots.js?v=jobs1'
-import {label,term,startingCash} from './property-registry.js?v=jobs1'
+import {products} from './village-economy.js?v=workpay1'
+import {front,plots} from './plots.js?v=workpay1'
+import {label,term,startingCash} from './property-registry.js?v=workpay1'
 
 const name=t=>(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+plots[t.plot][2]+' '+t.kind
 export function registryPanel(send,stop){
@@ -9,7 +9,7 @@ export function registryPanel(send,stop){
  dialog.innerHTML=`<header><strong>Property Registry</strong><button aria-label="Close registry">×</button></header>
  <div id="balance"></div>
  <p>Owners collect home rent and shop profits. A lease gives that income to the tenant, who pays the owner every ${term}s for up to 3 terms. Residents stay in place.</p><div id="receipt" role="status"></div>
- <details id="jobs"><summary>Job market</summary><div></div></details><div id="deeds"></div><h3>Recent activity</h3><div id="history"></div>`
+ <details id="jobs"><summary>Job market</summary><div></div></details><section id="employment"></section><div id="deeds"></div><h3>Recent activity</h3><div id="history"></div>`
  const style=document.createElement('style')
  style.textContent=`
  #registry{background:#0c2330;max-height:82vh;padding:15px;width:min(440px,86vw);font-size:13px}
@@ -24,6 +24,8 @@ export function registryPanel(send,stop){
  #registry .business{border-top:1px solid #456376;margin-top:10px}
  #registry .controls,#registry .team{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
  #registry .controls input{width:68px}
+ #employment label{display:inline-block}#employment input{width:58px}
+ #employment button{margin:3px}#employment article{border-left:3px solid #87eacf}
  #jobs{padding:10px 0}#jobs summary{cursor:pointer;font-weight:bold;color:#87eacf}#jobs div{max-height:130px;overflow:auto}#history{line-height:1.8;color:#c4dce6}#registryOpen{margin-bottom:10px;width:100%}`
  document.head.append(style);document.body.append(dialog)
  const el=selector=>dialog.querySelector(selector)
@@ -43,6 +45,7 @@ export function registryPanel(send,stop){
  function draw(){
   const d=world?.property
   if(!d){
+   el('#employment').replaceChildren();el('#jobs div').replaceChildren()
    el('#balance').textContent='Starting wallet · '+money(startingCash)
    el('#deeds').innerHTML='<p id="emptyRegistry">Build a village to register its houses and workshops.</p>'
    el('#history').textContent=''
@@ -55,10 +58,56 @@ export function registryPanel(send,stop){
   const signature=[d.version,d.now,d.builders,people.map(p=>p.id)].join()
   if(key===signature)return
   key=signature
+  const jobs=el('#employment')
+  if(!jobs.children.length)jobs.innerHTML='<h3>Player shifts</h3><p>One relief position per shop. Offers expire in 60s. Work on foot at the entrance for 10s. Leaving interrupts the shift.</p>'
+  const player=world.players.find(p=>p?.account===me)
   const lines=[]
   for(const t of titles){
    const firm=world.work.economy?.firms[t.plot]
    if(!firm)continue
+   const j=firm.relief,mine=j?.id===me,boss=(t.lease?.tenant||t.owner)===me
+   let card=el('#work'+t.plot)
+   if(!card){
+    card=document.createElement('article');card.id='work'+t.plot;jobs.append(card)
+   }
+   const state=[t.rev,me,firm.closed,j?.id,j?.offer,j?.ask,j?.salary].join()
+   if(card.state!==state){
+    card.state=state
+    card.innerHTML='<strong></strong><p></p>'
+    card.firstChild.textContent=name(t)+' · '+products[firm.type].name
+    function action(op,text,amount=0){
+     const b=document.createElement('button')
+     b.dataset.op=op;b.textContent=text
+     b.onclick=()=>{
+      const value=typeof amount==='function'?amount():amount
+      if(!Number.isInteger(value)||value<0){el('#receipt').textContent='Enter whole credits.';return}
+      if(op==='leave'&&j.salary&&!b.confirmed){b.confirmed=true;b.textContent='Confirm quit';return}
+      send({type:'property',plot:t.plot,op,rev:t.rev,value})
+     }
+     card.append(b)
+    }
+    function wage(op,text,rate){
+     const input=document.createElement('input')
+     input.type='number';input.min=10;input.max=20;input.value=rate
+     input.setAttribute('aria-label',text+' per shift')
+     card.append(input);action(op,text,()=>input.valueAsNumber)
+    }
+    if(!j&&!firm.closed)action('apply','Apply')
+    if(mine){
+     if(!firm.closed){
+      if(j.shiftPay==null&&j.offer&&j.offer!==j.salary)action('sign','Accept '+j.offer+' cr',j.offer)
+      if(j.salary&&j.shiftPay==null)action('clockIn','Start shift')
+      if(j.shiftPay==null)wage('askPay','Request pay',Math.min(20,(j.salary||j.offer||firm.wage||12)+1))
+     }
+     action('leave',j.salary?'Quit job':'Withdraw')
+    }else if(boss&&j&&(!j.salary||j.ask)){
+     wage('respond','Offer wage',j.ask||firm.wage||12);action('reject','Decline')
+    }
+   }
+   const [x,z]=front(t.plot),dx=x-player?.x,dz=z-player?.z
+   const distance=Math.hypot(dx,dz)
+   const where=distance<=2.5?'At entrance':Math.round(distance)+'m · '+(Math.abs(dx)>1?Math.round(Math.abs(dx))+(dx>0?'m east ':'m west '):'')+(Math.abs(dz)>1?Math.round(Math.abs(dz))+(dz>0?'m south':'m north'):'')
+   card.querySelector('p').textContent=(firm.closed?'Closed · ':'')+(!j?'Starting pay '+money(firm.wage??12):((mine?'You':label(j.id))+' · '+(j.salary?money(j.salary)+'/shift':'Applied')+(j.ask?' · Requested '+money(j.ask):'')+(j.offer?' · Offer '+money(j.offer):'')+(j.expires?' · '+Math.ceil(j.expires-d.now)+'s':'')+(mine&&j.salary?' · '+where+' · '+(j.completed||0)+((j.completed||0)===1?' shift paid':' shifts paid')+(j.remaining?' · Working '+Math.ceil(j.remaining)+'s':''):'')))
    const staff=people.filter(p=>p.resident.shop===t.plot)
    const applicants=people.filter(p=>p.resident.application?.plot===t.plot)
    lines.push('W'+(t.plot+1)+' · '+products[firm.type].name+' · '+(firm.closed?'Closed':(firm.wage??12)+' cr/shift · '+(2-staff.length)+' vacancies · '+applicants.length+' applying'))
@@ -67,7 +116,7 @@ export function registryPanel(send,stop){
   board.replaceChildren(...[...lines,...(world.work.economy?.jobs||[])].map(text=>{
    const line=document.createElement('p');line.textContent=text;return line
   }))
-  el('#balance').textContent=label(me)+' · '+money(wallet.cash)+' available · '+money(wallet.rent+wallet.lease)+' rent earned · '+money(wallet.profit)+' profits'
+  el('#balance').textContent=label(me)+' · '+money(wallet.cash)+' available · '+money(wallet.rent+wallet.lease)+' rent earned · '+money(wallet.profit)+' profits · '+money(wallet.earned||0)+' wages'
   const options=[...d.builders.filter(v=>v!==me).map(v=>[Number(v.slice(1)),label(v)]),...people.map(p=>[100000+p.id,'Walker '+(p.id+1)])]
   const targets=options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')
   for(const t of titles){
@@ -152,7 +201,7 @@ export function registryPanel(send,stop){
     }
     const item=products[firm.type],staff=people.filter(p=>p.resident.shop===t.plot)
     shop.querySelector('p').textContent=item.name+' · '+(firm.closed?'Closed':item.item+' '+money(firm.price??item.price))+' · '+firm.stock+'/16 stock · '+money(firm.till)+' till · '+staff.length+'/2 staff'
-    const needed=staff.reduce((n,p)=>n+Math.max(0,p.resident.salary-12),0)
+    const needed=staff.reduce((n,p)=>n+Math.max(0,p.resident.salary-12),Math.max(0,(firm.relief?.salary||0)-12))
     const gap=Math.max(0,needed-(firm.balance||0))
     shop.querySelector('p').textContent+=' · Paid '+money(firm.payroll)+' · Payroll reserve '+money(firm.balance||0)+' ('+(firm.locked||0)+' committed). Each shift brings in 12 cr. Sales cover raises before profits.'+(gap?' Short by '+money(gap)+' for a full round. Wait for sales or negotiate lower pay.':'')
     const team=shop.querySelector('.team'),ids=people.map(p=>[p.id,p.resident.moved,p.resident.shop,p.resident.phase==='home',p.resident.salary,p.resident.raise,p.resident.application?.plot,p.resident.counterPay].join()).join('|')

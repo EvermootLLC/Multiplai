@@ -1,5 +1,6 @@
-import {hireWorker} from './village-life.js?v=jobs1'
-import {products} from './village-economy.js?v=jobs1'
+import {hireWorker} from './village-life.js?v=workpay1'
+import {front} from './plots.js?v=workpay1'
+import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=workpay1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -51,12 +52,88 @@ export function register(s){
  }
  return reg
 }
+function present(s,id,plot){
+ const [x,z]=front(plot)
+ return s.players.some(p=>p?.account===id&&p.car<0&&p.ride<0&&!p.fall&&!p.air&&!p.traverse&&Math.hypot(p.x-x,p.z-z)<=2.5)
+}
+function employment(s,t,actor,op,value){
+ const reg=s.registry,f=s.work.economy?.firms[t.plot],operator=t.lease?.tenant||t.owner
+ if(!f||!actor.startsWith('p'))return 'Choose a workshop.'
+ const j=f.relief,auto=!f.manualHire||operator===actor||!operator.startsWith('p')
+ const done=msg=>{t.rev++;note(reg,t,msg,actor,0);return msg}
+ if(op==='apply'){
+  if(f.closed||j)return 'Position unavailable.'
+  if(Object.values(s.work.economy.firms).some(o=>o.relief?.id===actor))return 'Leave your current position or withdraw first.'
+  f.relief={id:actor,offer:auto?f.wage??12:null,expires:reg.time+60}
+  return done(auto?'Offer received.':'Application sent for review.')
+ }
+ if(!j)return 'Position unavailable.'
+ if(op==='respond'||op==='reject'){
+  if(actor!==operator||actor===j.id||j.salary&&!j.ask)return 'No pending application for this operator.'
+  if(op==='reject'){
+   if(j.salary){delete j.ask;delete j.expires}
+   else delete f.relief
+   return done('Request declined.')
+  }
+  if(value<10||value>20)return 'Offer 10 to 20 credits.'
+  j.offer=value;delete j.ask;j.expires=reg.time+60
+  return done('Offer sent.')
+ }
+ if(j.id!==actor)return 'This is another worker’s contract.'
+ if(op==='leave'){
+  cancelShift(f,j);delete f.relief
+  return done(j.salary?'Job ended.':'Application withdrawn.')
+ }
+ if(f.closed)return 'Workshop closed.'
+ if(op==='askPay'){
+  if(j.shiftPay!=null)return 'Finish your current shift first.'
+  if(value<10||value>20)return 'Request 10 to 20 credits.'
+  j.ask=value;j.offer=null;j.expires=reg.time+60
+  if(auto){
+   const ceiling=Math.max(f.wage??12,12+Math.max(0,(f.balance||0)-(f.locked||0)))
+   j.offer=Math.min(value,ceiling);delete j.ask
+   return done(j.offer===value?'Request accepted. Confirm the rate.':'Counteroffer · '+j.offer+' cr per shift.')
+  }
+  return done('Wage request sent.')
+ }
+ if(op==='sign'){
+  if(j.shiftPay!=null||!j.offer||value!==j.offer||j.offer===j.salary)return 'Review the current offer.'
+  j.salary=j.offer;delete j.offer;delete j.expires
+  return done('Agreed · '+value+' cr per shift.')
+ }
+ if(op==='clockIn'){
+  if(!j.salary||j.shiftPay!=null)return 'Check your contract.'
+  if(!present(s,actor,t.plot))return 'Stand on foot at the workshop entrance.'
+  if(!startShift(f,j))return 'Payroll is short. Wait for sales.'
+  j.remaining=10
+  return done('Shift started. Stay at the entrance for 10 seconds.')
+ }
+ return 'Unknown action.'
+}
+function updateShift(s,t,f,dt){
+ const j=f.relief,reg=s.registry
+ if(!j)return
+ if(j.expires<=reg.time){
+  if(!j.salary)delete f.relief
+  delete j.offer;delete j.ask;delete j.expires;t.rev++;reg.version++
+ }
+ if(j.shiftPay==null)return
+ if(!present(s,j.id,t.plot)){
+  cancelShift(f,j);delete j.remaining;t.rev++
+  note(reg,t,'Shift interrupted',j.id,0)
+ }else if((j.remaining-=dt)<=0){
+  const pay=settleShift(s.work.economy,f,j,reg.accounts[j.id])
+  delete j.remaining;j.completed=(j.completed||0)+1;t.rev++
+  note(reg,t,'Shift paid',j.id,pay)
+ }
+}
 export function transact(s,actor,request){
  const reg=s.registry,{plot,rev,op,value}=request
  const t=Number.isInteger(plot)&&reg?.titles[plot]
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
+ if(['apply','leave','respond','reject','askPay','sign','clockIn'].includes(op))return employment(s,t,actor,op,value)
  if(['salary','wage','open','close','price','order','stockMode','hireMode','hire','release'].includes(op)){
   if(actor!==(t.lease?.tenant||t.owner))return 'Only the operator can manage this business.'
   const e=s.work.economy,f=e?.firms[plot]
@@ -221,6 +298,7 @@ export function registryStep(s,dt){
   if(!source)continue
   const count=house?source.received:source.sold
   if(!house){
+   updateShift(s,t,source,dt)
    const margin=(count-t.settled)*((source.price??products[source.type].price)-2)
    if(margin>0){
     source.till-=margin;source.balance=(source.balance||0)+margin;t.settled=count
@@ -230,7 +308,7 @@ export function registryStep(s,dt){
    const npcManaged=(t.lease?.tenant||t.owner).startsWith('n')
    const target=staff.reduce((sum,{resident:r})=>sum+Math.max(0,(r.salary??12)-12,(r.shiftPay??12)-12,npcManaged?(r.raise||0)-12:0),0)
    const hiring=source.closed?0:(2-staff.length)*Math.max(0,(source.wage??12)-12)
-   const payout=source.balance-Math.max(target+hiring,source.locked||0)
+   const payout=source.balance-Math.max(target+hiring+Math.max(0,(source.relief?.salary||0)-12,(source.relief?.shiftPay||0)-12),source.locked||0)
    if(payout<=0)continue
    source.balance-=payout;source.distributed=(source.distributed||0)+payout
    const recipient=t.lease?.tenant||t.owner

@@ -1,6 +1,6 @@
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=jobs1'
-import {front} from './plots.js?v=jobs1'
-import {forget,navigate,rest} from './navigation.js?v=jobs1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=workpay1'
+import {front} from './plots.js?v=workpay1'
+import {forget,navigate,rest} from './navigation.js?v=workpay1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

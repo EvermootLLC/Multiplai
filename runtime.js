@@ -1,11 +1,11 @@
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=jobs1'
-import {initial,player,advance,release} from './sim.js?v=jobs1'
-import {planner} from './amp-plan.js?v=jobs1'
-import {target} from './commands.js?v=jobs1'
-import {populate} from './traffic.js?v=jobs1'
-import {walkers,pose} from './people.js?v=jobs1'
-import {syncBuildings} from './plots.js?v=jobs1'
-import {answerAccess} from './work-access.js?v=jobs1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=workpay1'
+import {initial,player,advance,release} from './sim.js?v=workpay1'
+import {planner} from './amp-plan.js?v=workpay1'
+import {target} from './commands.js?v=workpay1'
+import {populate} from './traffic.js?v=workpay1'
+import {walkers,pose} from './people.js?v=workpay1'
+import {syncBuildings} from './plots.js?v=workpay1'
+import {answerAccess} from './work-access.js?v=workpay1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0

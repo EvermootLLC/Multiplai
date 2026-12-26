@@ -1,4 +1,4 @@
-import {front,plots} from './plots.js?v=jobs1'
+import {front,plots} from './plots.js?v=workpay1'
 
 // Evermoot Settlement, Village / Balanced / seed 614. Adapt the six
 // generated patterns to Little Quay's surveyed entrances and road reserve.
