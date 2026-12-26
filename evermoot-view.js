@@ -1,10 +1,53 @@
+import {figures} from './figures.js?v=estate1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=ebs1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=estate1'
 
-export function evermootView(plan,scene,box,batch,send,dialog){
+export function evermootView(plan,scene,box,batch,send,dialog,registry){
+ const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
+ sun.position.set(-8,12,4)
+ room.add(sun,new T.HemisphereLight(0xfff7ed,0xc0d4ea,2.1))
+ room.background=new T.Color(0x263841)
+ const draw=figures(room),panel=document.createElement('aside')
+ panel.id='interior';panel.hidden=true
+ panel.style.cssText='position:fixed;top:72px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;background:#102938ed;padding:8px;color:white;border-radius:12px;font:13px system-ui;text-align:center;z-index:3'
+ panel.innerHTML='<strong></strong><div></div><button>Registry</button><button>Buy</button><button>Exit building</button>'
+ document.body.append(panel)
+ const [manage,buy,exit]=panel.querySelectorAll('button')
+ for(const btn of [manage,buy,exit])btn.style.cssText='position:static;margin:3px;padding:8px;font-size:13px'
+ manage.onclick=()=>registry.show()
+ exit.onclick=()=>send({type:'lab',op:'exitSite'})
+ const map=document.createElement('canvas')
+ map.width=map.height=260
+ map.style.cssText='position:fixed;left:10px;top:74px;width:min(138px,26vw);border-radius:10px;pointer-events:none'
+ map.hidden=true;document.body.append(map)
+ function floorPlan(l,p,goal){
+  const ctx=map.getContext('2d'),o=l.bounds,k=232/Math.max(o.w,o.d)
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#102938ef';ctx.fillRect(0,0,260,260)
+  ctx.setTransform(k,0,0,k,130-o.x*k,130-o.z*k)
+  function fill(items,color){
+   ctx.fillStyle=color
+   for(const {x,z,w,d} of items)ctx.fillRect(x-w/2,z-d/2,Math.max(w,3/k),Math.max(d,3/k))
+  }
+  fill(l.rooms,'#345365');fill(l.props,'#976849');fill(l.segments,'#d6ecfa')
+  function dot(q,color,size){
+   ctx.beginPath();ctx.arc(q.x,q.z,size/k,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
+  }
+  if(goal)dot(goal,'#ffbb37',11)
+  else for(const u of l.uses)dot(u,'#57ffbe',5)
+  dot(p,'white',8)
+  ctx.beginPath();ctx.moveTo(p.x,p.z);ctx.lineTo(p.x+Math.sin(p.a)*20/k,p.z-Math.cos(p.a)*20/k)
+  ctx.lineWidth=4/k;ctx.strokeStyle='white';ctx.stroke()
+ }
+ const marker=box(room,0xffac26,0,.1,0,.66,.06,.66)
+ const beacon=box(room,0xffac26,0,2.3,0,.2,.35,.2)
+ let active,inside
+ function render(p,time,hidden){
+  draw({players:[p],people:inside.staff.filter(q=>q.employee!=null)},time,hidden)
+  return room
+ }
  const hint=document.createElement('output')
  hint.hidden=true;hint.id='spotHint'
- hint.style.cssText='position:fixed;top:26%;left:50%;transform:translateX(-50%);background:#102938ed;color:#a4ffe1;border-radius:12px;padding:9px 14px;font:600 14px system-ui;pointer-events:none;text-align:center;max-width:70vw'
+ hint.style.cssText='position:fixed;top:34%;left:50%;transform:translateX(-50%);background:#102938ed;color:#a4ffe1;border-radius:12px;padding:9px 14px;font:600 14px system-ui;pointer-events:none;text-align:center;max-width:70vw'
  document.body.append(hint)
  let spot,records,last='',choice=library.find(b=>b.name==='Compact Bakery'),sites=[],groups=[]
  function model(t,stage){
@@ -67,6 +110,12 @@ export function evermootView(plan,scene,box,batch,send,dialog){
    put(mint,u.x,.07,u.z,.48,.014,.48)
    put(trim,u.x,.08,u.z,.28,.01,.28)
   }
+  if(t.ready)for(const g of layout(t).gates){
+   put(wood,g.x,1.55,g.z,g.w,3.1,g.d)
+   put(trim,g.x,1.55,g.z,g.w+.04,2.85,g.d+.04)
+   put(0xb87846,g.x,1.49,g.z,g.w+.06,2.69,g.d+.06)
+   put(0xffce68,g.x+.22,1.21,g.z,.15,.15,.26)
+  }
   batch(base);batch(roof);scene.add(base,roof)
   return {base,roof,t}
  }
@@ -87,7 +136,8 @@ export function evermootView(plan,scene,box,batch,send,dialog){
   }
   family.onchange=load;list.onchange=show;load()
   for(const [bot,name] of ['Pip','Bolt'].entries())button(area,'Build with '+name,()=>send({type:'lab',op:'blueprint',bot,value:choice.id}))
-  info('Two south plots · supplies included. Visit the entrance, walk inside and press E or tap Use on a mint square.')
+  info('Two south plots · supplies included. Visit the door and press E or tap Enter. Buy or lease the property in the registry.')
+  button(area,'Property & jobs',()=>{dialog.close();registry.show()})
   records=document.createElement('section');area.append(records);last='';refresh()
  }
  function refresh(){
@@ -116,7 +166,7 @@ export function evermootView(plan,scene,box,batch,send,dialog){
   sites.forEach((t,i)=>{
    const detail=records.children[i].children[1]
    detail.style.cssText='margin:6px 0;font-size:13px;color:#a9d8de'
-   detail.textContent=t.ready?t.staff.map((q,k)=>layout(t).team[k].action+' '+(q.posted?q.done:'…')).join(' · ')+
+   detail.textContent=t.ready?t.staff.map((q,k)=>layout(t).team[k].action+' '+(q.done)).join(' · ')+
     Object.entries(t.counts).map(([k,v])=>' / '+k+' '+v).join(''):t.blocked?'Clear the footprint to finish.':t.ticks?'Building '+Math.floor(t.ticks/3.6)+'%':'Guide approaching…'
   })
  }
@@ -128,21 +178,70 @@ export function evermootView(plan,scene,box,batch,send,dialog){
   if(key!==signature){
    signature=key;syncSites(plan,sites)
    for(const pair of groups)for(const g of [pair.base,pair.roof]){
-    scene.remove(g);g.children.forEach(m=>m.dispose())
+    g.removeFromParent();g.children.forEach(m=>m.dispose())
    }
    groups=sites.map(t=>model(t,stage(t)))
   }
-  for(const {roof,t} of groups){
-   const {bounds:o}=layout(t)
-   roof.visible=t.ready&&(Math.abs(p.x-o.x)>o.w/2+3||Math.abs(p.z-o.z)>o.d/2+3)
+
+  inside=sites.find(t=>t.ready&&p.room?.plot===t.lot+6)
+  for(const {base,t} of groups){
+   const target=inside?.lot===t.lot?room:scene
+   if(base.parent!==target)target.add(base)
+  }
+  map.hidden=panel.hidden=!inside
+  map.style.top=innerWidth<650?'180px':'74px'
+  marker.visible=beacon.visible=false
+  spot=null;active=null;hint.hidden=true
+  document.getElementById('quayTip').style.visibility=inside?'hidden':''
+  if(!inside){
+   delete plan.interior
+   if(p.car<0&&p.ride<0&&!p.fall&&!p.air)for(const t of sites)if(t.ready){
+    const {door,b}=layout(t)
+    if(Math.hypot(p.x-door.x,p.z-door.z)>1.8)continue
+    spot={verb:'Enter',lot:t.lot}
+    hint.hidden=false;hint.textContent=b.name+' · Enter [E]'
+   }
+   return
+  }
+  const l=layout(inside),plot=p.room.plot
+  plan.interior=l.interior
+  const title=s.property.titles.find(t=>t.plot===plot),firm=s.work.economy.firms[plot]
+  panel.firstChild.textContent=l.b.name+' · '+s.property.wallet.cash+' cr'
+  const info=panel.children[1]
+  buy.hidden=!firm||firm.closed
+  info.textContent=firm?(firm.closed?'Closed':firm.stock+' in stock · '+firm.payroll+' cr paid'):'Residence'
+  if(firm){
+   const price=firm.price??firm.product.price
+   buy.textContent='Buy '+firm.product.item+' · '+price
+   buy.disabled=!firm.stock
+   buy.onclick=()=>send({type:'property',op:'purchase',plot,rev:title.rev,value:price})
+  }
+  const j=firm?.relief
+  floorPlan(l,p.room,j?.task&&j.id===p.account?firm.posts[j.task.stage]:null)
+  if(j?.task&&j.id===p.account){
+   const k=j.task.stage,g=firm.posts[k]
+   if(!g)return
+   marker.visible=beacon.visible=true
+   marker.position.set(g.x,.106,g.z);beacon.position.set(g.x,2.27,g.z)
+   const dx=g.x-p.room.x,dz=g.z-p.room.z
+   const near=Math.hypot(dx,dz)<.82
+   if(near&&!j.task.remaining){
+    spot={verb:'Work'}
+    active={type:'property',op:'task',plot,rev:title.rev,value:k}
+   }
+   info.textContent=(k+1)+'/3 · '+g.action+' · '+(j.task.remaining?Math.ceil(j.task.remaining)+'s':near?'Work [E]':Math.round(Math.abs(dx))+'m '+(dx>0?'E':'W')+' / '+Math.round(Math.abs(dz))+'m '+(dz>0?'S':'N'))
+   return
   }
   spot=nearest(s,p)
-  hint.hidden=!spot
   if(spot){
    const {u,t}=spot
-   const label=p.visit?u.action+' · '+Math.ceil((240-p.visit.ticks)/60)+'s':u.action+'  [E]'+(u.worker==null?'':' · '+layout(t).team[u.worker].action)
-   if(hint.textContent!==label)hint.textContent=label
+   hint.hidden=false
+   hint.textContent=p.visit?u.action+' · '+Math.ceil((240-p.visit.ticks)/60)+'s':u.action+'  [E]'+(u.worker==null?'':' · '+layout(t).team[u.worker].action)
   }
  }
- return {page,update,refresh,spot:()=>spot,use(){if(spot){send({type:'lab',op:'utility'});return true}}}
+ return {page,render,update,refresh,spot:()=>spot,use(){
+  if(!spot)return false
+  send(active||{type:'lab',op:spot.verb==='Enter'?'enterSite':'utility',lot:spot.lot})
+  return true
+ }}
 }

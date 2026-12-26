@@ -1,12 +1,12 @@
-import {villageOrder,villageRequest} from './village.js?v=ebs1'
-import {projects,active,construction,front,completed} from './plots.js?v=ebs1'
-import {address,resolve,words} from './amp-language.js?v=ebs1'
-import {distance} from './sim.js?v=ebs1'
+import {villageOrder,villageRequest} from './village.js?v=estate1'
+import {projects,active,construction,front,completed} from './plots.js?v=estate1'
+import {address,resolve,words} from './amp-language.js?v=estate1'
+import {distance} from './sim.js?v=estate1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=ebs1'
-import {forget} from './navigation.js?v=ebs1'
-import {members,unassign,enlist,capacity} from './squad.js?v=ebs1'
-import {goals,projectOrder} from './workshop.js?v=ebs1'
+import {requestCar} from './guides.js?v=estate1'
+import {forget} from './navigation.js?v=estate1'
+import {members,unassign,enlist,capacity} from './squad.js?v=estate1'
+import {goals,projectOrder} from './workshop.js?v=estate1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -214,7 +214,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
     enlist(o,i);Object.assign(o,{owner:i,goal:null,patrol:false});p.guide=j
    })
    if(id!=='pair'){
-    const free=s.people.filter(o=>!o.building&&o.leader==null&&!o.fall&&distance(p,o)<=32).sort((a,b)=>distance(a,p)-distance(b,p))
+    const free=s.people.filter(o=>!o.resident?.inside&&!o.building&&o.leader==null&&!o.fall&&distance(p,o)<=32).sort((a,b)=>distance(a,p)-distance(b,p))
     for(const o of free.slice(0,Math.max(0,3-s.people.filter(o=>o.leader===i||o.building&&o.owner===i&&o.returnToTeam).length)))enlist(o,i)
    }
    const count=members(s,i).length
@@ -224,7 +224,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
   case 'invite':{
    if(car||p.ride>=0)return refuse('Exit the vehicle first.')
    if(s.people.filter(o=>o.leader===i||o.building&&o.owner===i&&o.returnToTeam).length>=3)return refuse('Three pedestrians are already following you.')
-   const walker=s.people.filter(o=>!o.building&&o.leader==null&&!o.fall&&distance(o,p)<=12).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+   const walker=s.people.filter(o=>!o.resident?.inside&&!o.building&&o.leader==null&&!o.fall&&distance(o,p)<=12).sort((a,b)=>distance(a,p)-distance(b,p))[0]
    if(!walker)return refuse('Move within 12 m of an available pedestrian.')
    enlist(walker,i)
    return 'A pedestrian is following you.'

@@ -1,20 +1,20 @@
-import {gripView} from './grip-view.js?v=ebs1'
-import {workstations} from './workstations.js?v=ebs1'
-import {registryPanel} from './registry-panel.js?v=ebs1'
+import {gripView} from './grip-view.js?v=estate1'
+import {workstations} from './workstations.js?v=estate1'
+import {registryPanel} from './registry-panel.js?v=estate1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=ebs1'
-import {initial,distance} from './sim.js?v=ebs1'
-import {deskPanel} from './desk-panel.js?v=ebs1'
-import {ground,ramp} from './chassis.js?v=ebs1'
-import {models} from './fleet.js?v=ebs1'
-import {session} from './session.js?v=ebs1'
-import {target,rows} from './commands.js?v=ebs1'
+import {harborCourse} from './harbor-course.js?v=estate1'
+import {initial,distance} from './sim.js?v=estate1'
+import {deskPanel} from './desk-panel.js?v=estate1'
+import {ground,ramp} from './chassis.js?v=estate1'
+import {models} from './fleet.js?v=estate1'
+import {session} from './session.js?v=estate1'
+import {target,rows} from './commands.js?v=estate1'
 
-import {figures,robotFall} from './figures.js?v=ebs1'
-import {controller} from './controller.js?v=ebs1'
-import {ledge,floorAt} from './traversal.js?v=ebs1'
-import {capacity,members} from './squad.js?v=ebs1'
-import {buildSite} from './build-site.js?v=ebs1'
+import {figures,robotFall} from './figures.js?v=estate1'
+import {controller} from './controller.js?v=estate1'
+import {ledge,floorAt} from './traversal.js?v=estate1'
+import {capacity,members} from './squad.js?v=estate1'
+import {buildSite} from './build-site.js?v=estate1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -141,6 +141,7 @@ const makeCar=await models([],group,shadow,true),cars=[]
 const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,lesson):null
 function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
+ if(p.room){desks.use();return}
  if(desks?.near()){desks.show();return}
  if(desks?.use()||jobs.use())return
  if(canDrop()){input.action='letGo';return}
@@ -172,7 +173,7 @@ function reply(result){
  if(lab&&result?.resetLab){location.reload();return}
  if(desks?.dialog.open&&typeof result==="string")desks.status(result)
  if(result==='registry'){registry.show();return}
- if(result?.property){jobs.feedback(result.property);registry.message(result.property);return}
+ if(result?.property){jobs.feedback(result.property);registry.message(result.property);if(p.room&&!registry.dialog.open)reply(result.property);return}
  if(result?.question){
   stop()
   const review=$('review')
@@ -240,6 +241,7 @@ $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(desks?.dialog.open||registry.dialog.open||orders.open||$('quayMap').open||e.repeat)return
+ if(p.room&&e.code==='KeyE'){desks.use();return}
  if(desks&&e.code==='KeyL'){desks.show();return}
  if(desks&&e.code==='KeyE'&&desks.near()){desks.show();return}
  if(hands.key(e.code)){e.preventDefault();return}
@@ -292,7 +294,7 @@ const link=session(plan,(world,i)=>{
  s=world;local=i;p=s.players[i];desks?.update(s,p);lastSnapshot=performance.now()
  if(first){
   $('notice').hidden=true
-  view.center(p.a)
+  view.center(p.room?.a??p.a)
  }
 },reply,stop)
 function frame(now){
@@ -308,7 +310,7 @@ function frame(now){
  input.drift=keys.has('KeyX')
  if(paused)input.f=input.r=0
  jobs.update(s,p,input,paused,angle,view)
- hands.update(s,p,local,paused,jobs.active())
+ hands.update(s,p,local,paused,jobs.active()||!!p.room)
  const passenger=p.ride>=0,seat=passenger?p.ride:p.car,car=s.cars[seat],driving=!!car
  if(car&&sprint)setSprint(false)
  // Smooth large changes in body facing and bridge the gap between snapshots.
@@ -359,10 +361,10 @@ function frame(now){
  })
  crate.visible=!s.crate.hidden
  crate.position.set(s.crate.x,ground(s.crate.x,s.crate.z)+(s.crate.holder>=0?2.15:0),s.crate.z)
- const focus=driving?cars[seat].position:hero.position
+ const focus=p.room|| (driving?cars[seat].position:hero.position)
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
  link.controls(input,now)
- drawPeople({players:rendered,people:s.sites?.length?s.people.concat(s.sites.flatMap(t=>t.staff.filter(q=>q.posted||!q.delay))):s.people},now,view.close?local:-1)
+ drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
  lesson.update({course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
@@ -380,7 +382,8 @@ function frame(now){
  const label=canDrop()?'Let go':p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&s.crate.hidden)?'Follow':p.step===4?'Drive':'Pick up'
  $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
- if(desks?.spot()){$('use').disabled=false;text('use','Use')}
+ if(p.room){$('use').disabled=true;text('use','Use');$('jump').hidden=true}
+ if(desks?.spot()){$('use').disabled=false;text('use',desks.spot().verb||'Use')}
  if(desks?.near()){$('use').disabled=false;text('use','Station')}
  if(jobs.active()){
   $('use').disabled=false;text('use',jobs.verb())
@@ -406,7 +409,7 @@ function frame(now){
  if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
  }
- renderer.render(scene,cam)
+ renderer.render(p.room?desks.render(p.room,now,view.close?local:-1):scene,cam)
  renderer.renderBufferDirect=original
  frames++
  if(now-sample>500){

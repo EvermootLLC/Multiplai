@@ -1,6 +1,9 @@
-import {library} from './evermoot-data.js?v=ebs1'
-import {navigate,forget} from './navigation.js?v=ebs1'
-import {clear,resetMotion} from './traversal.js?v=ebs1'
+import {library} from './evermoot-data.js?v=estate1'
+import {navigate,forget} from './navigation.js?v=estate1'
+import {clear,resetMotion} from './traversal.js?v=estate1'
+import {walkers} from './people.js?v=estate1'
+import {openMarket} from './village-economy.js?v=estate1'
+import {endIndoorShift} from './village-life.js?v=estate1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -30,7 +33,9 @@ export function layout(site){
  const props=b.props.map(([type,...a])=>({type,...rect(a)}))
  const blocks=[...segments,...props].map(o=>['ebs',o.x,o.z,o.w,o.d,o.type?1.3:3.2,scale])
  const door=point([b.entry,depth])
- const data={b,door,blocks,segments,props,rooms:b.rooms.map(rect),bounds:rect([0,0,width,depth]),
+ const gates=b.exits.map(([a,x,z,w])=>rect(a==='x'?[x-w/2,z-.06,w,.12]:[x,z-w/2,.12,w]))
+ const interior={blocks:[...blocks,...gates.map(o=>['ebs',o.x,o.z,o.w,o.d,3,scale])]}
+ const data={b,door,gates,interior,blocks,segments,props,rooms:b.rooms.map(rect),bounds:rect([0,0,width,depth]),
   uses:b.uses.map(([action,at,worker,result,effect])=>({action,...point(at),worker,result,effect})),
   team:b.team.map(([action,path,yaw])=>({action,path:[door,...path.map(point)],a:-yaw}))}
  cache.set(key,data)
@@ -40,8 +45,11 @@ export function syncSites(plan,sites=[]){
  const key=sites.filter(t=>t.ready).map(t=>t.lot+t.id).join('|')
  if((plan.siteKey||'')===key)return
  plan.siteKey=key
- for(let i=plan.blocks.length-1;i>=0;i--)if(plan.blocks[i][0]==='ebs')plan.blocks.splice(i,1)
- for(const t of sites)if(t.ready)plan.blocks.push(...layout(t).blocks)
+ for(let i=plan.blocks.length-1;i>=0;i--)if(plan.blocks[i][0]==='estate')plan.blocks.splice(i,1)
+ for(const t of sites)if(t.ready){
+  const {x,z,w,d}=layout(t).bounds
+  plan.blocks.push(['estate',x,z,w,d,3.6])
+ }
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function blocked(s,t){
@@ -56,9 +64,10 @@ function release(s,t){
  delete b.building;delete b.atWork;b.owner=null;forget(b)
 }
 export function nearest(s,p){
- if(p.car>=0||p.ride>=0||p.fall||p.air||p.traverse)return
+ if(!p.room||p.car>=0||p.ride>=0||p.fall||p.air||p.traverse)return
+ p=p.room
  let best=.98,hit
- for(const t of s.sites||[])if(t.ready){
+ for(const t of s.sites||[])if(t.ready&&t.lot+6===p.plot){
   const {uses,blocks}=layout(t)
   for(const [index,u] of uses.entries()){
    const d=dist(p,u)
@@ -71,6 +80,16 @@ export function nearest(s,p){
 }
 export function station(s,plan,p,m){
  const sites=s.sites??=[],t=sites.find(o=>o.lot===m.lot)
+ if(m.op==='exitSite'&&p.room){
+  for(const offset of [0,2,-2,4,-4,6,-6,8,-8])for(const dz of [0,-1,-2,-3,-5]){
+   const x=p.x+offset,z=p.z+dz
+   if(!clear(s,plan,x,z,0))continue
+   delete p.room;delete p.visit;delete plan.interior
+   Object.assign(p,{x,z,a:0,vx:0,vz:0,visitSeq:(p.visitSeq||0)+1});resetMotion(p)
+   return 'Back in Little Quay.'
+  }
+  return 'The entrance is blocked.'
+ }
  if(m.op==='blueprint'){
   const b=library.find(o=>o.id===m.value)
   if(!b||![0,1].includes(m.bot))return 'Choose a plan and guide.'
@@ -90,23 +109,40 @@ export function station(s,plan,p,m){
   const hit=nearest(s,p)
   if(!hit||p.visit)return 'Stand on a mint spot to interact.'
   const {t,index,u}=hit
-  if(u.worker!=null&&!t.staff[u.worker].posted)return 'The worker is on the way.'
+  const f=s.work.economy.firms[p.room.plot]
+  if(f?.closed)return 'Business closed.'
+  if(f?.relief?.task?.remaining)return 'Finish your work first.'
+  if(f&&u.worker!=null&&!t.staff.some(q=>q.posted))return 'Waiting for an employee to arrive.'
   p.visit={lot:t.lot,index,ticks:0}
   return u.action+' · stay here for 4 seconds'
  }
  if(!t)return 'Site unavailable.'
  if(m.op==='removeSite'){
   if(t.ready&&blocked(s,t))return 'Move people, vehicles and loose objects outside first.'
-  if(!t.ready)release(s,t)
+  if(t.ready){
+   const plot=6+t.lot,title=s.registry.titles[plot],e=s.work.economy,f=e.firms[plot]
+   if(title.owner!=='town'&&title.owner!==p.account||title.lease)return 'Only an unleased town site or your own property can be cleared.'
+   if(f?.relief||s.people.some(o=>o.resident?.home===plot||o.resident?.shop===plot||o.resident?.store===plot)||s.players.some(o=>o?.room?.plot===plot))return 'Occupied. End contracts and release staff before clearing.'
+   s.work.estates=s.work.estates.filter(o=>o.plot!==plot)
+   delete s.registry.titles[plot];delete e.houses[plot];delete e.firms[plot];s.registry.version++
+   for(const o of s.people)if(o.resident?.application?.plot===plot)delete o.resident.application
+  }else release(s,t)
   sites.splice(sites.indexOf(t),1);syncSites(plan,sites)
   return 'Site cleared.'
+ }
+ if(m.op==='enterSite'&&t.ready&&!p.room){
+  const {interior,door,b}=layout(t)
+  if(dist(p,door)>1.8||p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0||s.bots.some(o=>o.job))return 'Approach the door on foot with empty hands after rides finish.'
+  p.room={plot:6+t.lot,x:door.x,z:door.z+.32,a:Math.PI,y:0,vx:0,vz:0,car:-1,ride:-1}
+  plan.interior=interior;p.visitSeq=(p.visitSeq||0)+1;p.vx=p.vz=0
+  return 'Entered '+b.name
  }
  if(m.op==='visitSite'&&t.ready){
   if(p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0)return 'Visit on foot with empty hands.'
   const {x,z}=layout(t).door
   if(!clear(s,plan,x,z-.85,0))return 'Entrance blocked.'
   Object.assign(p,{visitSeq:(p.visitSeq||0)+1,x,z:z-.85,a:Math.PI,vx:0,vz:0});resetMotion(p)
-  return 'Walk through the arch. Use E or tap Use at a mint spot.'
+  return 'Press E or tap Enter at the door.'
  }
 }
 export function buildOrder(s,plan,p,line,cmd){
@@ -115,6 +151,82 @@ export function buildOrder(s,plan,p,line,cmd){
  const name=match[1],alias={bakery:'compact bakery',school:'village school',tavern:'the crooked fox',clinic:'infirmary'}[name]
  const b=library.find(o=>o.name.toLowerCase()===(alias||name))
  if(b)return station(s,plan,p,{op:'blueprint',value:b.id,bot:line.startsWith('bolt')?1:0})
+}
+function enroll(s,t){
+ const {b,team}=layout(t),plot=t.lot+6
+ const w=s.work??={stock:{},claims:[],buildings:[],roads:[],state:'idle',owner:null}
+ w.roads??=[];w.buildings??=[];w.estates??=[]
+ if(w.estates.some(a=>a.plot===plot))return
+ const house=b.family==='House'
+ const type=/bakery/i.test(b.name)?0:/Tavern|Tea House|Banquet/.test(b.family+' '+b.name)?2:1
+ const item=type===0?'bread':type===2?'meal':({
+  Medical:'care kit',School:'study kit',Workshop:'crafted goods',Market:'provisions',Farm:'produce',
+  Artisan:'crafts',Entertainment:'ticket',Church:'candles',Military:'gear',Office:'documents'
+ })[b.family]||b.family.toLowerCase()+' supplies'
+ const product={item,name:b.name,price:5+type}
+ w.estates.push({plot,estate:b.name,style:'evermoot',kind:house?'house':'workshop',type,product,rev:(s.registry?.version||0)+1})
+ const e=openMarket(w)
+ if(!house){
+  e.firms[plot].posts=team.map(j=>({...j.path.at(-1),action:j.action}))
+  e.firms[plot].door=layout(t).door
+ }
+ // Workers who live outside the map can later move into a local home.
+ const roster=walkers()
+ let need=2-s.people.filter(o=>!o.tester&&!o.building&&o.leader==null&&(house?!o.resident||o.resident.home===8:!o.resident||o.resident.shop==null)).length
+ while(need-->0&&s.people.length<roster.length){
+  const o=roster[s.people.length]
+  o.x=0;o.z=8;s.people.push(o)
+ }
+ if(!house)for(const o of s.people){
+  if(o.resident||o.tester||o.building||o.leader!=null||o.ride>=0||o.fall)continue
+  o.resident={home:8,phase:'home',moved:true,timer:1,shifts:0,cash:0}
+ }
+ for(const q of t.staff){q.posted=false;q.atWork=false}
+}
+export function restoreSites(s,plan){
+ syncSites(plan,s.sites)
+ for(const t of s.sites||[])if(t.ready){
+  enroll(s,t)
+  const p=s.players[0],l=layout(t)
+  if(!p)continue
+  // Upgrade older walk-through saves without trapping players in the shell.
+  const o=l.bounds
+  if(!p.room&&p.car<0&&p.ride<0&&Math.abs(p.x-o.x)<o.w/2+.32&&Math.abs(p.z-o.z)<o.d/2+.32){
+   const valid=l.rooms.some(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2)&&clear({cars:[]},l.interior,p.x,p.z,0)
+   p.room={plot:t.lot+6,x:valid?p.x:l.door.x,z:valid?p.z:l.door.z+.32,a:p.a,vx:0,vz:0,car:-1,ride:-1,y:0}
+   p.x=l.door.x;p.z=l.door.z-.85
+  }
+  if(p.room?.plot===t.lot+6)plan.interior=l.interior
+ }
+}
+function runPosts(s,t,team,door){
+ const plot=t.lot+6,f=s.work.economy.firms[plot]
+ if(!f)return
+ for(const o of s.people){
+  const r=o.resident
+  if(r?.shop!==plot||!r.inside)continue
+  if(t.staff.some(q=>q.employee===o.id))continue
+  if(f.closed){endIndoorShift(s,o,false);continue}
+  const lane=[0,1,2].map(i=>(i+r.shifts+r.slot)%3).find(i=>t.staff[i].employee==null)
+  if(lane==null)continue
+  Object.assign(t.staff[lane],{employee:o.id,id:o.id,x:door.x,z:door.z,a:Math.PI,next:0,delay:0,posted:false})
+ }
+ t.staff.forEach((q,i)=>{
+  if(q.employee==null)return
+  const o=s.people[q.employee],job=team[i],dest=job.path[q.next]
+  if(dest&&!f.closed){
+   const d=dist(q,dest),k=Math.min(1,.042/(d||1))
+   q.a=Math.atan2(dest.x-q.x,q.z-dest.z)
+   q.x+=(dest.x-q.x)*k;q.z+=(dest.z-q.z)*k
+   if(d<=.042)q.next++
+   return
+  }
+  q.a=job.a;q.posted=true;q.atWork=true
+  if(!f.closed&&++q.delay<360)return
+  if(!f.closed)q.done++
+  endIndoorShift(s,o,!f.closed)
+  delete q.employee;q.posted=q.atWork=false
+ })
 }
 export function siteStep(s,plan){
  for(const t of s.sites||[]){
@@ -136,21 +248,8 @@ export function siteStep(s,plan){
    t.staff=team.map((_,i)=>({id:8+t.lot*3+i,x:door.x,z:door.z-.7,a:Math.PI,next:0,delay:i*45,done:0}))
    s.players[0].notice=b.name+' ready. Visit via Stations → Evermoot.'
   }
-  t.staff.forEach((q,i)=>{
-   if(!q.posted&&q.delay>0){q.delay--;return}
-   const job=team[i],dest=job.path[q.next]
-   if(dest){
-    const d=dist(q,dest),f=Math.min(1,.042/(d||1))
-    q.a=Math.atan2(dest.x-q.x,q.z-dest.z)
-    q.x+=(dest.x-q.x)*f;q.z+=(dest.z-q.z)*f
-    if(d<=.042)q.next++
-    return
-   }
-   q.a=job.a;q.posted=true
-   const serving=s.players.some(p=>p?.visit?.lot===t.lot&&layout(t).uses[p.visit.index].worker===i)
-   q.atWork=serving||q.delay<240
-   if(!serving&&++q.delay===360){q.done++;q.delay=0}
-  })
+  enroll(s,t)
+  runPosts(s,t,team,door)
  }
  for(const p of s.players)if(p?.visit){
   const v=p.visit,h=nearest(s,p)

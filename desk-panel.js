@@ -1,8 +1,8 @@
-import {evermootView} from './evermoot-view.js?v=ebs1'
+import {evermootView} from './evermoot-view.js?v=estate1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=ebs1'
-import {ramp} from './chassis.js?v=ebs1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=ebs1'
+import {jump} from './harbor-course.js?v=estate1'
+import {ramp} from './chassis.js?v=estate1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=estate1'
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
  const pads=new T.Group();scene.add(pads)
@@ -43,7 +43,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  @media(max-width:560px){nav:has(#stations){gap:3px;right:6px}nav:has(#stations) :is(button,a){font-size:12px;padding:10px 7px}}
  `
  document.head.append(style)
- const buildings=evermootView(plan,scene,box,batch,send,dialog)
+ const buildings=evermootView(plan,scene,box,batch,send,dialog,registry)
  const tab=dialog.querySelector('.tabs'),area=dialog.querySelector('article')
  let active=0,world,player,close=-1,canvas,select,painted=0
  const status=t=>dialog.querySelector('output').textContent=t
@@ -123,7 +123,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  dialog.querySelector('footer button').onclick=()=>{
   if(confirm('Clear only this sandbox, including its projects, properties and wages? Your original course save is separate.'))send({type:'lab',op:'resetLab'})
  }
- return {use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
+ return {render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
   world=s;player=p;buildings.update(s,p)
   if(s.training&&!plan.training){
    plan.training=true;ramp.height=.9

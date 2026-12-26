@@ -1,9 +1,9 @@
-import {marketPanel} from './market-panel.js?v=ebs1'
-import {plots} from './plots.js?v=ebs1'
+import {marketPanel} from './market-panel.js?v=estate1'
+import {plots,address} from './plots.js?v=estate1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=ebs1'
+import {ramp} from './chassis.js?v=estate1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -163,14 +163,14 @@ function lesson(plan,target,send,stopDriving){
  const panel=map.querySelector('#residents')
  let work,rosterKey
  function village(){
-  const buildings=work?.buildings?.filter(b=>b.style)||[]
+  const buildings=[...(work?.buildings||[]),...(work?.estates||[])].filter(b=>b.style)
   panel.hidden=!buildings.length
   map.querySelector('ol').hidden=plan.lab||buildings.length>0&&stage===6
   if(panel.hidden){rosterKey=null;return}
   const list=people.filter(p=>p.resident)
   const homes=buildings.filter(b=>b.kind==='house').length
   const jobs=buildings.filter(b=>b.kind==='workshop').length
-  const residents=list.filter(p=>p.resident.moved).length
+  const residents=list.filter(p=>p.resident.moved&&p.resident.home!==8).length
   const hired=list.filter(p=>p.resident.shop!=null).length
   const shifts=work.life?.shifts||0,nails=work.life?.nails||0
   const key=[homes,jobs,shifts,nails,residents,hired,...list.map(p=>[p.id,p.resident.home,p.resident.shop,p.resident.phase])].join()
@@ -181,14 +181,14 @@ function lesson(plan,target,send,stopDriving){
     '<section><b>Walker</b><b>Home</b><b>Workshop</b></section>'+
     list.map(p=>{
      const {home,shop,phase}=p.resident
-     const label=(n,k)=>n==null?'Seeking job':k+(n+1)+' '+plots[n][2]
+     const label=(n,k)=>n==null?'Seeking job':n===8?'Commuter':k+(n+1)+' '+address(n)
      return '<section><span>Walker '+(p.id+1)+'<em>'+phase+'</em></span><span>'+label(home,'H')+'</span><span>'+label(shop,'W')+'</span></section>'
     }).join('')
   }
   ctx.save()
   ctx.font='bold 2.15px system-ui';ctx.textAlign='center'
   for(const b of buildings){
-   const [x,z]=plots[b.plot]
+   const [x,z]=plots[b.plot]||[b.plot===6?22:-22,14]
    ctx.fillStyle=b.kind==='house'?'#174e5b':'#a54121'
    ctx.fillRect(x-2.5,z-2,5,4)
    ctx.fillStyle='#fff';ctx.fillText((b.kind==='house'?'H':'W')+(b.plot+1),x,z+.77)

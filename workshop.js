@@ -1,6 +1,6 @@
-import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=ebs1'
-import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=ebs1'
-import {navigate,rest,forget} from './navigation.js?v=ebs1'
+import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=estate1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=estate1'
+import {navigate,rest,forget} from './navigation.js?v=estate1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.
 export const sites={wood:[5,5],stone:[-5,5],scrap:[10,5],bench:[1,5],lot:[0,.8]}
@@ -183,7 +183,7 @@ function orderCrew(s,i,id,bot,outcome,plan,builds){
  // Existing followers get first refusal. Do not recruit another player's
  // workers, passengers or pedestrians recovering from a collision.
  const distance=b=>Math.hypot(b.x-sites.bench[0],b.z-sites.bench[1])
- const people=s.people.filter(b=>!b.building&&!b.fall&&!(b.ride>=0)&&
+ const people=s.people.filter(b=>!b.resident?.inside&&!b.building&&!b.fall&&!(b.ride>=0)&&
   (b.leader===i||b.leader==null&&(distance(b)<32||active(s.peer))))
  people.sort((a,b)=>Number(b.leader===i)-Number(a.leader===i)||distance(a)-distance(b))
  crew.push(...people.slice(0,Math.min(3,steps.length)))

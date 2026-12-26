@@ -1,8 +1,8 @@
-import {settle,residentStep,publicResident} from './village-life.js?v=ebs1'
-import {ground} from './chassis.js?v=ebs1'
+import {settle,residentStep,publicResident} from './village-life.js?v=estate1'
+import {ground} from './chassis.js?v=estate1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=ebs1'
+import {navigate,rest,forget} from './navigation.js?v=estate1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -129,7 +129,7 @@ export function impacts(s,plan,before,h){
   if(speed<3.5||speed>55)return
   const kg=specs[c.model].mass
   for(const p of people){
-   if(!p||p.resident?.phase==='home'||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
+   if(!p||p.room||p.resident?.inside||p.resident?.phase==='home'||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
    for(const end of [.84,0,-.84]){
     const sx=x+end*Math.sin(a),sz=z-end*Math.cos(a)
     const tx=c.x+end*Math.sin(c.a)-sx,tz=c.z-end*Math.cos(c.a)-sz

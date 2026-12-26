@@ -4,7 +4,9 @@ export const plots=[
  [-16.4,0,'West green'],[23,0,'East yard'],[-25,0,'West yard']
 ]
 export const structures=['house','workshop','shed']
-export const front=index=>{const [x,z]=plots[index??0];return [x,z+3.3]}
+export const estateNames=['East site','West site','Commuter']
+export const address=n=>plots[n]?.[2]??estateNames[n-6]
+export const front=index=>{if(index>=6)return [index===6?22:index===7?-22:0,8];const [x,z]=plots[index??0];return [x,z+3.3]}
 export const level=w=>w?.stock?.frame?2:w?.stock?.foundation?1:0
 export const completed=w=>w?.buildings??(w?.stock?.house?[{plot:0,kind:'house'}]:[])
 export function construction(line){

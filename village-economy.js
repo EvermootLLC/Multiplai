@@ -1,4 +1,4 @@
-import {front} from './plots.js?v=ebs1'
+import {front} from './plots.js?v=estate1'
 
 export const wage=12,rent=4
 export const products=[
@@ -15,11 +15,11 @@ export function counter(plot){
 export function openMarket(w){
  const e=w.economy??={firms:{},houses:{},exports:0,wages:0,rent:0,sales:0,imports:0,log:[]}
  let index=0
- for(const b of w.buildings){
+ for(const b of [...w.buildings,...(w.estates||[])]){
   if(!b.style)continue
   if(b.kind==='house')e.houses[b.plot]??={received:0}
   if(b.kind==='workshop'){
-   e.firms[b.plot]??={type:index%products.length,payroll:0,orders:0,stock:4,till:0,sold:0,spent:0}
+   e.firms[b.plot]??={type:b.type??index%products.length,...(b.product?{product:b.product}:{}),payroll:0,orders:0,stock:4,till:0,sold:0,spent:0}
    index++
   }
  }
@@ -48,7 +48,7 @@ export function payday(w,p){
  if(!firm||r.paidShift===r.shifts)return false
  r.paidShift=r.shifts
  const pay=settleShift(e,firm,r)
- r.due=(r.due||0)+rent
+ if(r.home!==8)r.due=(r.due||0)+rent
  post(e,p,'wage',pay,r.shop)
  return true
 }
@@ -77,7 +77,7 @@ export function chooseStore(w,p,route){
  const r=p.resident
  const offers=[]
  for(const [key,store] of Object.entries(w.economy.firms)){
-  const plot=Number(key),product=products[store.type],price=store.price??product.price
+  const plot=Number(key),product=store.product??products[store.type],price=store.price??product.price
   if(store.closed||!store.stock||r.cash-r.due<price)continue
   const out=route(w.roads,r.shop,plot),back=route(w.roads,plot,r.home)
   if(!out||!back)continue
@@ -91,12 +91,19 @@ export function purchase(w,p){
  const r=p.resident,e=w.economy,plot=r.store
  const store=e.firms[plot]
  if(!store||store.closed||!store.stock||r.boughtShift===r.paidShift||r.phase!=='shopping')return false
- const {x,z}=counter(plot),product=products[store.type],price=store.price??product.price
+ const {x,z}=counter(plot),product=store.product??products[store.type],price=store.price??product.price
  if(Math.hypot(p.x-x,p.z-z)>.45||r.cash-r.due<price)return false
- r.cash-=price;r.spent=(r.spent||0)+price
+ if(!sell(e,store,r))return false
+ r.spent=(r.spent||0)+price
  r.boughtShift=r.paidShift;r.lastStore=plot;r.food=product.item
- store.stock--;store.sold++;store.till+=price;e.sales+=price
  post(e,p,product.item,-price,plot)
+ return true
+}
+export function sell(e,store,wallet){
+ const price=store.price??(store.product??products[store.type]).price
+ if(store.closed||store.stock<=0||wallet.cash-(wallet.due||0)<price)return false
+ wallet.cash-=price
+ store.stock--;store.sold++;store.till+=price;e.sales+=price
  if(!store.manualStock&&store.stock===0&&store.till>=8){
   store.till-=8;store.spent+=8;e.imports+=8;store.stock+=4
  }

@@ -1,14 +1,14 @@
-import {syncSites,siteStep} from './evermoot.js?v=ebs1'
-import {blank,labAction,prepare,obstacles} from './sandbox.js?v=ebs1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=ebs1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=ebs1'
-import {initial,player,advance,release} from './sim.js?v=ebs1'
-import {planner} from './amp-plan.js?v=ebs1'
-import {target} from './commands.js?v=ebs1'
-import {populate} from './traffic.js?v=ebs1'
-import {walkers,pose} from './people.js?v=ebs1'
-import {syncBuildings} from './plots.js?v=ebs1'
-import {answerAccess} from './work-access.js?v=ebs1'
+import {restoreSites,siteStep} from './evermoot.js?v=estate1'
+import {blank,labAction,prepare,obstacles} from './sandbox.js?v=estate1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=estate1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=estate1'
+import {initial,player,advance,release} from './sim.js?v=estate1'
+import {planner} from './amp-plan.js?v=estate1'
+import {target} from './commands.js?v=estate1'
+import {populate} from './traffic.js?v=estate1'
+import {walkers,pose} from './people.js?v=estate1'
+import {syncBuildings} from './plots.js?v=estate1'
+import {answerAccess} from './work-access.js?v=estate1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -17,7 +17,7 @@ export function runtime(plan,send,saved=null){
  if(plan.lab&&!saved)blank(s)
  plan={...plan,blocks:plan.lab?[...plan.blocks.filter(b=>b[0]==='rail'),...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
- if(plan.lab)syncSites(plan,s.sites)
+ if(plan.lab)restoreSites(s,plan)
  const orders=planner(s,plan)
  s.props??=seedProps()
  if(!saved)s.players=[]
@@ -68,6 +68,10 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   if(s.players[i].room&&!m?.property&&!['exitSite','utility'].includes(m?.lab?.op)){
+    if(m)send(i,{reply:'Exit the building first.'})
+    return
+   }
    if(local&&plan.lab&&(m?.lab||m?.text)){
     const reply=m.lab?labAction(s,plan,i,m.lab):prepare(s,plan,i,m.text)
     if(reply){send(i,{reply});return}

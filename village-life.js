@@ -1,8 +1,8 @@
-import {supplyFor,dock} from './grip.js?v=ebs1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=ebs1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=ebs1'
-import {front} from './plots.js?v=ebs1'
-import {forget,navigate,rest} from './navigation.js?v=ebs1'
+import {supplyFor,dock} from './grip.js?v=estate1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=estate1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=estate1'
+import {front} from './plots.js?v=estate1'
+import {forget,navigate,rest} from './navigation.js?v=estate1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -13,6 +13,10 @@ function entrance(plot){
 // Shortest walk over completed pavement only. The road generator shares
 // exact endpoints at junctions, including the two branches of the ring.
 export function route(roads,from,to){
+ if(from>=6||to>=6){
+  const a=entrance(from),b=entrance(to)
+  return {path:[a,{x:a.x,z:8},{x:b.x,z:8},b],length:distance(a,b)}
+ }
  const nodes=new Map()
  function node(x,z){
   const key=x+','+z
@@ -46,22 +50,23 @@ export function route(roads,from,to){
 
 export function settle(s,dt){
  const w=s.work
- if(!w?.roads?.length||!w.buildings?.length)return
+ if(!w?.estates?.length&&(!w?.roads?.length||!w.buildings?.length))return
  const life=w.life??={next:0,shifts:0,nails:0}
  if((life.next-=dt)>0)return
  life.next=1
  openMarket(w)
- const houses=w.buildings.filter(b=>b.style&&b.kind==='house')
- const shops=w.buildings.filter(b=>b.style&&b.kind==='workshop')
+ const houses=[...w.buildings,...(w.estates||[])].filter(b=>b.style&&b.kind==='house')
+ const shops=[...w.buildings,...(w.estates||[])].filter(b=>b.style&&b.kind==='workshop')
  const count=(field,plot)=>s.people.filter(p=>p.resident?.[field]===plot).length
  // Reserve a bed before walking to it, so two applicants cannot take it.
  for(let round=0;round<2;round++)for(const {plot} of houses){
   if(count('home',plot)>round)continue
   const door=entrance(plot)
-  const p=s.people.filter(o=>!o.tester&&!o.resident&&!busy(o)&&!o.air&&!o.traverse)
+  const p=s.people.filter(o=>!o.tester&&(!o.resident||o.resident.home===8&&o.resident.phase==='home')&&!busy(o)&&!o.air&&!o.traverse)
    .sort((a,b)=>distance(a,door)-distance(b,door))[0]
   if(!p)continue
-  p.resident={home:plot,phase:'moving in',shifts:0,steps:[door,doorstep({home:plot})]}
+  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:[door,doorstep({home:plot})]}
+  if(p.resident.shop!=null)p.resident.path=route(w.roads,plot,p.resident.shop)?.path||p.resident.path
   p.wait=0;forget(p)
  }
  reviewJobs(s,shops)
@@ -155,6 +160,7 @@ function returnHome(p){
 export function residentStep(s,plan,p,h){
  const r=p.resident
  if(!r)return false
+ if(r.inside)return true
  if(busy(p)){
   delete r.task
   if(r.shiftPay!=null)cancelShift(s.work.economy.firms[r.shop],r)
@@ -172,7 +178,9 @@ export function residentStep(s,plan,p,h){
  if(r.phase==='home'){
   if(r.application||r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
   if(!startShift(s.work.economy.firms[r.shop],r))return true
-  trip(p,'to work',[...r.path,bench(r)])
+  const door=s.work.economy.firms[r.shop].door
+  const target=door?{x:door.x,z:door.z-.75}:bench(r)
+  trip(p,'to work',[...r.path,target])
  }
  if(r.phase==='shopping'){
   rest(s,plan,p,h);p.a=0
@@ -245,6 +253,7 @@ export function residentStep(s,plan,p,h){
   r.phase='shopping';r.timer=1.6
  }else if(r.phase==='to work'){
   r.phase='working';r.timer=(10+p.id%3)/4
+  if(r.shop>=6)r.inside=true
  }else{
   payRent(s.work,p)
   r.moved=true;r.phase='home';r.timer=(r.food?5:6)+p.id%4
@@ -252,8 +261,22 @@ export function residentStep(s,plan,p,h){
  }
  return true
 }
+export function endIndoorShift(s,p,completed){
+ const r=p.resident,w=s.work
+ delete r.inside
+ if(completed){
+  r.shifts++;w.life.shifts++
+  const choice=payday(w,p)&&chooseStore(w,p,route)
+  if(choice){
+   r.store=choice.plot;r.fromStore=choice.back
+   trip(p,'to market',choice.path)
+   return
+  }
+ }else cancelShift(w.economy.firms[r.shop],r)
+ returnHome(p)
+}
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved,task:p.resident.task,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
+ return {home,shop,phase,shifts,moved,inside:p.resident.inside,task:p.resident.task,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }

@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {front} from './plots.js?v=ebs1'
-import {offset,station,instruction} from './shift-tasks.js?v=ebs1'
+import {front} from './plots.js?v=estate1'
+import {offset,station,instruction} from './shift-tasks.js?v=estate1'
 
 export function workstations(scene,box,batch,send){
  const models=new Map()
@@ -81,7 +81,7 @@ export function workstations(scene,box,batch,send){
    scene.remove(g);g.children.forEach(m=>m.dispose());models.delete(plot)
   }
   for(const t of s.property?.titles||[]){
-   const f=firms[t.plot];if(!f)continue
+   const f=firms[t.plot];if(!f||t.estate)continue
    const inOven=t=>t?.type===0&&t.stage===3&&!t.removed
    const baking=inOven(f.relief?.task)||s.people.some(q=>q.resident?.shop===t.plot&&inOven(q.resident.task))
    const key=[f.type,f.shelves,!!f.served,baking].join()

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=ebs1'
+import {ground} from './chassis.js?v=estate1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const ease=(from,to,rate,h)=>from+(to-from)*(1-Math.exp(-rate*h))
@@ -123,7 +123,7 @@ export function controller(canvas,cam,plan,tap,notify){
   ready=true
   const sin=Math.sin(yaw),cos=Math.cos(yaw),flat=range*Math.cos(tilt)
   delta.set(-flat*sin+offset*cos,range*Math.sin(tilt),flat*cos+offset*sin)
-  const safe=clearance(target,delta,plan.blocks,cars,seat)
+  const safe=clearance(target,delta,plan.interior?.blocks??plan.blocks,plan.interior?[]:cars,seat)
   fraction=Math.min(safe,ease(fraction,safe,8,h))
   cam.position.copy(target).addScaledVector(delta,fraction)
   cam.position.y=Math.max(ground(cam.position.x,cam.position.z)+.28,cam.position.y)

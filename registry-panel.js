@@ -1,8 +1,8 @@
-import {products} from './village-economy.js?v=ebs1'
-import {front,plots} from './plots.js?v=ebs1'
-import {label,term,startingCash} from './property-registry.js?v=ebs1'
+import {products} from './village-economy.js?v=estate1'
+import {front,address} from './plots.js?v=estate1'
+import {label,term,startingCash} from './property-registry.js?v=estate1'
 
-const name=t=>(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+plots[t.plot][2]+' '+t.kind
+const name=t=>t.estate?t.estate+' · '+address(t.plot):(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+address(t.plot)+' '+t.kind
 export function registryPanel(send,stop){
  const dialog=document.createElement('dialog')
  dialog.id='registry'
@@ -44,6 +44,7 @@ export function registryPanel(send,stop){
  const money=n=>n+' cr'
  function draw(){
   const d=world?.property
+  for(const node of dialog.querySelectorAll('article[id]'))if(!d?.titles.some(t=>node.id==='title'+t.plot||node.id==='work'+t.plot))node.remove()
   if(!d){
    el('#employment').replaceChildren();el('#jobs div').replaceChildren()
    el('#balance').textContent='Starting wallet · '+money(startingCash)
@@ -55,11 +56,11 @@ export function registryPanel(send,stop){
   const {wallet,me,titles}=d
   const people=world.people.filter(p=>p.resident)
   const board=el('#jobs div')
-  const signature=[d.version,d.now,d.builders,people.map(p=>p.id)].join()
+  const signature=[d.version,d.now,world.players.find(p=>p?.account===me)?.room?.plot,d.builders,people.map(p=>p.id)].join()
   if(key===signature)return
   key=signature
   const jobs=el('#employment')
-  if(!jobs.children.length)jobs.innerHTML='<h3>Player shifts</h3><p>One relief position per shop. Offers expire in 60s. Use the 3D workstations across the shopfront. Leaving interrupts the shift.</p>'
+  if(!jobs.children.length)jobs.innerHTML='<h3>Player shifts</h3><p>One relief position per shop. Offers expire in 60s. Enter Evermoot buildings to work. Village workshops use outdoor stations. Leaving interrupts the shift.</p>'
   const player=world.players.find(p=>p?.account===me)
   const lines=[]
   for(const t of titles){
@@ -74,7 +75,7 @@ export function registryPanel(send,stop){
    if(card.state!==state){
     card.state=state
     card.innerHTML='<strong></strong><p></p>'
-    card.firstChild.textContent=name(t)+' · '+products[firm.type].name
+    card.firstChild.textContent=t.estate?name(t):name(t)+' · '+products[firm.type].name
     function action(op,text,amount=0){
      const b=document.createElement('button')
      b.dataset.op=op;b.textContent=text
@@ -110,17 +111,17 @@ export function registryPanel(send,stop){
    }
    const [x,z]=front(t.plot),dx=x-player?.x,dz=z-player?.z
    const distance=Math.hypot(dx,dz)
-   const where=distance<=2.5?'At entrance':Math.round(distance)+'m · '+(Math.abs(dx)>1?Math.round(Math.abs(dx))+(dx>0?'m east ':'m west '):'')+(Math.abs(dz)>1?Math.round(Math.abs(dz))+(dz>0?'m south':'m north'):'')
+   const where=t.estate?(player.room?.plot===t.plot?'Inside':'Enter via Stations → Evermoot'):distance<=2.5?'At entrance':Math.round(distance)+'m · '+(Math.abs(dx)>1?Math.round(Math.abs(dx))+(dx>0?'m east ':'m west '):'')+(Math.abs(dz)>1?Math.round(Math.abs(dz))+(dz>0?'m south':'m north'):'')
    card.querySelector('p').textContent=(firm.closed?'Closed · ':'')+(!j?'Starting pay '+money(firm.wage??12):((mine?'You':label(j.id))+' · '+(j.salary?money(j.salary)+'/shift':'Applied')+(j.ask?' · Requested '+money(j.ask):'')+(j.offer?' · Offer '+money(j.offer):'')+(j.expires?' · '+Math.ceil(j.expires-d.now)+'s':'')+(mine&&j.salary?' · '+where+' · '+(j.completed||0)+((j.completed||0)===1?' shift paid':' shifts paid'):'')))
    const staff=people.filter(p=>p.resident.shop===t.plot)
    const applicants=people.filter(p=>p.resident.application?.plot===t.plot)
-   lines.push('W'+(t.plot+1)+' · '+products[firm.type].name+' · '+(firm.closed?'Closed':(firm.wage??12)+' cr/shift · '+(2-staff.length)+' vacancies · '+applicants.length+' applying'))
+   lines.push((t.estate||'W'+(t.plot+1)+' · '+products[firm.type].name)+' · '+(firm.closed?'Closed':(firm.wage??12)+' cr/shift · '+(2-staff.length)+' vacancies · '+applicants.length+' applying'))
    for(const p of staff)if(p.resident.raise)lines.push('Walker '+(p.id+1)+' requests '+p.resident.raise+' cr')
   }
   board.replaceChildren(...[...lines,...(world.work.economy?.jobs||[])].map(text=>{
    const line=document.createElement('p');line.textContent=text;return line
   }))
-  el('#balance').textContent=label(me)+' · '+money(wallet.cash)+' available · '+money(wallet.rent+wallet.lease)+' rent earned · '+money(wallet.profit)+' profits · '+money(wallet.earned||0)+' wages'
+  el('#balance').textContent=label(me)+' · '+money(wallet.cash)+' available · '+money(wallet.rent+wallet.lease)+' rent earned · '+money(wallet.profit)+' profits · '+money(wallet.earned||0)+' wages'+Object.entries(wallet.items||{}).map(([k,n])=>' · '+k+' × '+n).join('')
   const options=[...d.builders.filter(v=>v!==me).map(v=>[Number(v.slice(1)),label(v)]),...people.map(p=>[100000+p.id,'Walker '+(p.id+1)])]
   const targets=options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')
   for(const t of titles){
@@ -144,7 +145,7 @@ export function registryPanel(send,stop){
        el('#receipt').textContent='Enter a positive whole-credit amount.';return
       }
       const check=card.querySelector('.check')
-      const detail=op==='salary'?'Offer Walker '+(worker+1)+' '+money(value)+' per shift':op==='wage'?'Pay new hires '+money(value)+' per shift':op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+products[value].name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
+      const detail=op==='salary'?'Offer Walker '+(worker+1)+' '+money(value)+' per shift':op==='wage'?'Pay new hires '+money(value)+' per shift':op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+(firm.product??products[value]).name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
        op==='notice'?'End after the paid term':op==='withdraw'?'Withdraw listing':
        ({buy:'Buy for ',list:'List for ',offer:'Offer for ',rent:'Pay '})[op]+money(value)+(['rent','offer'].includes(op)?' per '+term+'s · up to 3 prepaid terms':'')
       check.innerHTML='<span></span><button class="confirm">Confirm</button><button>Cancel</button>'
@@ -191,9 +192,10 @@ export function registryPanel(send,stop){
      shop.innerHTML='<p></p><div class="controls"></div><div class="team"></div>'
      card.append(shop)
      const controls=shop.querySelector('.controls')
-     for(const [i,p] of products.entries())card.action('open','Open '+p.name,i)
+     if(t.estate){if(firm.closed)card.action('open','Reopen',firm.type)}
+     else for(const [i,p] of products.entries())card.action('open','Open '+p.name,i)
      if(!firm.closed)card.action('close','Close shop',0)
-     controls.insertAdjacentHTML('beforeend','<input aria-label="Unit price" type="number" min="3" max="20" value="'+(firm.price??products[firm.type].price)+'">')
+     controls.insertAdjacentHTML('beforeend','<input aria-label="Unit price" type="number" min="3" max="20" value="'+(firm.price??(firm.product??products[firm.type]).price)+'">')
      card.action('price','Set price',()=>controls.querySelector('input').valueAsNumber)
      controls.insertAdjacentHTML('beforeend','<label>New hires <input aria-label="Starting pay" type="number" min="10" max="20" value="'+(firm.wage??12)+'"></label>')
      card.action('wage','Set starting pay',()=>controls.querySelector('[aria-label="Starting pay"]').valueAsNumber)
@@ -203,7 +205,7 @@ export function registryPanel(send,stop){
      controls.append(...actions.querySelectorAll('button:not([data-op=list],[data-op=offer],[data-op=give],[data-op=notice],[data-op=withdraw])'))
      card.append(card.querySelector('.check'))
     }
-    const item=products[firm.type],staff=people.filter(p=>p.resident.shop===t.plot)
+    const item=(firm.product??products[firm.type]),staff=people.filter(p=>p.resident.shop===t.plot)
     shop.querySelector('p').textContent=item.name+' · '+(firm.closed?'Closed':item.item+' '+money(firm.price??item.price))+' · '+firm.stock+'/16 stock · '+money(firm.till)+' till · '+staff.length+'/2 staff'
     const needed=staff.reduce((n,p)=>n+Math.max(0,p.resident.salary-12),Math.max(0,(firm.relief?.salary||0)-12))
     const gap=Math.max(0,needed-(firm.balance||0))
@@ -234,7 +236,7 @@ export function registryPanel(send,stop){
   }
   el('#history').replaceChildren(...d.history.map(h=>{
    const div=document.createElement('div')
-   div.textContent=label(h.who)+' · '+h.action+' · '+plots[h.plot][2]+(h.amount?' · '+money(h.amount):'')
+   div.textContent=label(h.who)+' · '+h.action+' · '+address(h.plot)+(h.amount?' · '+money(h.amount):'')
    return div
   }))
  }

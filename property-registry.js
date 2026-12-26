@@ -1,8 +1,8 @@
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=ebs1'
-import {hireWorker} from './village-life.js?v=ebs1'
-import {ticket,perform,station} from './shift-tasks.js?v=ebs1'
-import {front} from './plots.js?v=ebs1'
-import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=ebs1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=estate1'
+import {hireWorker} from './village-life.js?v=estate1'
+import {ticket,perform,station} from './shift-tasks.js?v=estate1'
+import {front} from './plots.js?v=estate1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=estate1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -37,7 +37,7 @@ function change(reg,t,action,who,amount=0){
 }
 const cost=kind=>kind==='house'?16:24
 export function register(s){
- const buildings=s.work?.buildings
+ const buildings=[...(s.work?.buildings||[]),...(s.work?.estates||[])]
  if(!buildings?.some(b=>b.style))return
  const reg=s.registry??={accounts:{town:{cash:0}},titles:{},time:0,next:5,version:0,history:[]}
  for(const p of s.players)if(p?.account)reg.accounts[p.account]??=account()
@@ -46,7 +46,7 @@ export function register(s){
   const {plot,kind}=b,owner=b.builder||town
   if(owner!==town)reg.accounts[owner]??=account()
   const e=s.work.economy
-  const t=reg.titles[plot]={plot,kind,owner,rev:1,since:reg.time,
+  const t=reg.titles[plot]={plot,kind,owner,estate:b.estate,rev:b.rev||1,since:reg.time,
    price:owner===town?cost(kind):0,rate:owner===town?3:0,rent:0,profit:0,
    // Older accumulated receipts stay in their original accounts.
    settled:kind==='house'?e?.houses[plot]?.received||0:e?.firms[plot]?.sold||0}
@@ -55,6 +55,7 @@ export function register(s){
  return reg
 }
 function present(s,id,plot){
+ if(plot>=6)return s.players.some(p=>p?.account===id&&p.room?.plot===plot)
  const [x,z]=front(plot)
  return s.players.some(p=>p?.account===id&&p.car<0&&p.ride<0&&s.crate.holder!==s.players.indexOf(p)&&!p.fall&&!p.air&&!p.traverse&&Math.hypot(p.x-x,p.z-z)<=2.95)
 }
@@ -88,6 +89,13 @@ function employment(s,t,actor,op,value){
  }
  if(op==='task'){
   if(j.shiftPay==null||!present(s,actor,t.plot)||!j.task||j.task.stage>=4)return 'Start a shift at the entrance.'
+  if(t.estate){
+   const p=s.players.find(o=>o?.account===actor)
+   const goal=f.posts[j.task.stage]
+   if(!goal||value!==j.task.stage||j.task.remaining||p.visit||Math.hypot(p.room.x-goal.x,p.room.z-goal.z)>.82)return 'Stand at the marked work post.'
+   j.task.remaining=4
+   return goal.action+' · stay here for 4 seconds'
+  }
   const goal=station(t.plot,j.task)
   if(!s.players.some(p=>p?.account===actor&&Math.hypot(p.x-goal.x,p.z-goal.z)<.82))return 'Move to '+goal.name+'.'
   const supply=supplyFor(s,j.task)
@@ -136,10 +144,10 @@ function employment(s,t,actor,op,value){
  if(op==='clockIn'){
   if(s.players.some(p=>p?.account===actor&&p.grip))return 'Put down your object first.'
   if(!j.salary||j.shiftPay!=null)return 'Check your contract.'
-  if(!present(s,actor,t.plot))return 'Stand on foot at the workshop entrance.'
+  if(!present(s,actor,t.plot))return t.estate?'Enter the building to start your shift.':'Stand on foot at the workshop entrance.'
   if(!startShift(f,j))return 'Payroll is short. Wait for sales.'
-  j.task=ticket(f)
-  return done('Shift started. Complete the order below.')
+  j.task=t.estate?{indoor:true,stage:0,wait:0}:ticket(f)
+  return done(t.estate?'Shift started. Use the three gold posts.':'Shift started. Complete the order below.')
  }
  return 'Unknown action.'
 }
@@ -153,8 +161,20 @@ function updateShift(s,t,f,dt){
  if(j.shiftPay==null)return
  j.task??=ticket(f)
  delete j.remaining
+ if(j.task.indoor&&j.task.remaining){
+  const p=s.players.find(o=>o?.account===j.id),goal=f.posts[j.task.stage]
+  if(p?.room?.plot!==t.plot||Math.hypot(p.room.x-goal.x,p.room.z-goal.z)>.82){
+   delete j.task.remaining
+   if(p)p.notice='Work paused. Return to the marked post.'
+  }else if((j.task.remaining-=dt)<=0){
+   delete j.task.remaining
+   s.sites.find(o=>o.lot+6===t.plot).staff[j.task.stage].done++
+   if(++j.task.stage===3){j.task.stage=4;p.notice='Shift paid · '+j.shiftPay+' cr'}
+   t.rev++;reg.version++
+  }
+ }
  j.task.wait=Math.max(0,j.task.wait-dt)
- if(!present(s,j.id,t.plot)){
+ if(!present(s,j.id,t.plot)||t.estate&&f.closed){
   cancelShift(f,j);delete j.task;t.rev++
   note(reg,t,'Shift interrupted',j.id,0)
  }else if(j.task.stage===4){
@@ -169,6 +189,16 @@ export function transact(s,actor,request){
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
+ if(op==='purchase'){
+  const e=s.work.economy,f=e?.firms[plot],wallet=holder(s,actor)
+  if(!t.estate||!f||!present(s,actor,plot)||value!==(f.price??f.product.price))return 'Enter this business and check the price.'
+  if(!sell(e,f,wallet))return 'Closed, out of stock or insufficient credits.'
+  wallet.items??={}
+  const item=f.product.item
+  wallet.items[item]=(wallet.items[item]||0)+1
+  note(reg,t,'Purchased '+item,actor,value)
+  return 'Purchased '+item+' · '+wallet.items[item]+' held.'
+ }
  if(['task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
   const result=employment(s,t,actor,op,value)
   syncSupplies(s)
@@ -201,10 +231,11 @@ export function transact(s,actor,request){
     break
    }
    case 'open':
+    if(t.estate&&value!==f.type)return 'The blueprint determines this business.'
     if(value!==f.type&&(f.relief?.task||staff.some(p=>p.resident.task)))return 'Finish active orders before changing business.'
     if(!products[value])return 'Choose a business.'
     delete f.price
-    f.type=value;f.closed=false;action='Opened '+products[value].name
+    f.type=value;f.closed=false;action='Opened '+(f.product??products[value]).name
     break
    case 'close':
     f.closed=true;action='Closed';break
@@ -293,8 +324,8 @@ function citizens(s,reg){
      transact(s,manager,{...t,op:'salary',worker:p.id,value:offer})
    }
    if(f.manualHire)manage('hireMode')
-   const price=products[f.type].price+(f.stock<=1?1:f.sold===f.lastSold?-1:0)
-   if(price!==(f.price??products[f.type].price))manage('price',price)
+   const price=(f.product??products[f.type]).price+(f.stock<=1?1:f.sold===f.lastSold?-1:0)
+   if(price!==(f.price??(f.product??products[f.type]).price))manage('price',price)
    f.lastSold=f.sold
   }
   if(t.lease)continue
@@ -341,7 +372,7 @@ export function registryStep(s,dt){
   if(!house){
    if(source.served&&(source.served.left-=dt)<=0)delete source.served
    updateShift(s,t,source,dt)
-   const margin=(count-t.settled)*((source.price??products[source.type].price)-2)
+   const margin=(count-t.settled)*((source.price??(source.product??products[source.type]).price)-2)
    if(margin>0){
     source.till-=margin;source.balance=(source.balance||0)+margin;t.settled=count
    }
