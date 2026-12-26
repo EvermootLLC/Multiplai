@@ -1,6 +1,6 @@
-import {products} from './village-economy.js?v=shops1'
-import {plots} from './plots.js?v=shops1'
-import {label,term,startingCash} from './property-registry.js?v=shops1'
+import {products} from './village-economy.js?v=pay1'
+import {plots} from './plots.js?v=pay1'
+import {label,term,startingCash} from './property-registry.js?v=pay1'
 
 const name=t=>(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+plots[t.plot][2]+' '+t.kind
 export function registryPanel(send,stop){
@@ -69,7 +69,7 @@ export function registryPanel(send,stop){
     card.revision=t.rev;card.targets=null;card.staff=null
     card.innerHTML='<strong>'+name(t)+'</strong><p></p><div class="actions"></div><div class="check"></div>'
     const actions=card.querySelector('.actions')
-    const button=(op,title,amount)=>{
+    const button=(op,title,amount,worker)=>{
      const b=document.createElement('button')
      b.dataset.op=op;b.textContent=title
      b.onclick=()=>{
@@ -78,14 +78,14 @@ export function registryPanel(send,stop){
        el('#receipt').textContent='Enter a positive whole-credit amount.';return
       }
       const check=card.querySelector('.check')
-      const detail=op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+products[value].name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
+      const detail=op==='salary'?'Offer Walker '+(worker+1)+' '+money(value)+' per shift':op==='wage'?'Pay new hires '+money(value)+' per shift':op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+products[value].name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
        op==='notice'?'End after the paid term':op==='withdraw'?'Withdraw listing':
        ({buy:'Buy for ',list:'List for ',offer:'Offer for ',rent:'Pay '})[op]+money(value)+(['rent','offer'].includes(op)?' per '+term+'s · up to 3 prepaid terms':'')
       check.innerHTML='<span></span><button class="confirm">Confirm</button><button>Cancel</button>'
       check.firstChild.textContent=detail+'?'
       check.lastChild.onclick=()=>check.replaceChildren()
       check.querySelector('.confirm').onclick=()=>{
-       send({type:'property',op,value,plot:t.plot,rev:t.rev})
+       send({type:'property',op,value,worker,plot:t.plot,rev:t.rev})
        check.replaceChildren()
       }
      }
@@ -129,6 +129,8 @@ export function registryPanel(send,stop){
      if(!firm.closed)card.action('close','Close shop',0)
      controls.insertAdjacentHTML('beforeend','<input aria-label="Unit price" type="number" min="3" max="20" value="'+(firm.price??products[firm.type].price)+'">')
      card.action('price','Set price',()=>controls.querySelector('input').valueAsNumber)
+     controls.insertAdjacentHTML('beforeend','<label>New hires <input aria-label="Starting pay" type="number" min="10" max="20" value="'+(firm.wage??12)+'"></label>')
+     card.action('wage','Set starting pay',()=>controls.querySelector('[aria-label="Starting pay"]').valueAsNumber)
      card.action('order','Order 4 · 8 cr',0)
      card.action('stockMode',firm.manualStock?'Enable auto stock':'Use manual stock',0)
      card.action('hireMode',firm.manualHire?'Enable auto hiring':'Use manual hiring',0)
@@ -137,12 +139,24 @@ export function registryPanel(send,stop){
     }
     const item=products[firm.type],staff=people.filter(p=>p.resident.shop===t.plot)
     shop.querySelector('p').textContent=item.name+' · '+(firm.closed?'Closed':item.item+' '+money(firm.price??item.price))+' · '+firm.stock+'/16 stock · '+money(firm.till)+' till · '+staff.length+'/2 staff'
-    const team=shop.querySelector('.team'),ids=people.map(p=>[p.id,p.resident.moved,p.resident.shop,p.resident.phase==='home'].join()).join('|')
+    const needed=staff.reduce((n,p)=>n+Math.max(0,p.resident.salary-12),0)
+    const gap=Math.max(0,needed-(firm.balance||0))
+    shop.querySelector('p').textContent+=' · Paid '+money(firm.payroll)+' · Payroll reserve '+money(firm.balance||0)+' ('+(firm.locked||0)+' committed). Each shift brings in 12 cr. Sales cover raises before profits.'+(gap?' Short by '+money(gap)+' for a full round. Wait for sales or negotiate lower pay.':'')
+    const team=shop.querySelector('.team'),ids=people.map(p=>[p.id,p.resident.moved,p.resident.shop,p.resident.phase==='home',p.resident.salary,p.resident.counterPay].join()).join('|')
     if(ids!==card.staff){
      card.staff=ids;team.replaceChildren()
      for(const p of staff){
+      const row=document.createElement('div'),r=p.resident
+      row.style.width='100%'
+      row.textContent='Walker '+(p.id+1)+' · '+money(r.salary)+'/shift'+(r.counterPay?' · Counters at '+money(r.counterPay):'')+' '
+      const input=document.createElement('input')
+      input.type='number';input.min=1;input.max=20;input.value=r.counterPay??r.salary
+      input.setAttribute('aria-label','Salary offer for Walker '+(p.id+1))
+      row.append(input)
+      card.action('salary','Offer pay',()=>input.valueAsNumber,p.id)
+      row.append(actions.lastChild);team.append(row)
       if(p.resident.phase==='home')card.action('release','Release Walker '+(p.id+1),p.id)
-      else team.append('Walker '+(p.id+1)+' · away ')
+
      }
      if(!firm.closed&&staff.length<2)for(const p of people)if(p.resident.moved&&p.resident.shop==null)card.action('hire','Hire Walker '+(p.id+1),p.id)
      team.append(...actions.querySelectorAll('[data-op=release],[data-op=hire]'))

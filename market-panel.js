@@ -1,4 +1,4 @@
-import {products,wage,rent} from './village-economy.js?v=shops1'
+import {products,wage,rent} from './village-economy.js?v=pay1'
 
 export function marketPanel(map){
  const box=document.createElement('details')
@@ -21,10 +21,10 @@ export function marketPanel(map){
   previous=key
   article.innerHTML=`
    <header><span>Wages<b>${e.wages}</b></span><span>Rent paid<b>${e.rent}</b></span><span>Purchases<b>${e.sales}</b></span></header>
-   <p>Credits · ${wage} per shift · ${rent} rent on return home</p>
+   <p>Credits · ${wage} export revenue per shift · ${rent} rent on return home</p>
    <h3>Residents</h3>
    <section><b>Wallet</b><b>Activity</b><b>Rent due</b></section>
-   ${residents.map(({id,resident:r})=>`<section><span>Walker ${id+1} · ${r.cash}</span><span>${r.phase}</span><span>H${r.home+1} · ${r.due}</span></section>`).join('')}
+   ${residents.map(({id,resident:r})=>`<section><span>Walker ${id+1} · ${r.cash}</span><span>${r.phase} ${r.shop!=null?r.salary+' cr/shift':''}</span><span>H${r.home+1} · ${r.due}</span></section>`).join('')}
    <h3>Local businesses</h3>
    ${Object.entries(e.firms).map(([plot,f])=>{
     const product=products[f.type]

@@ -1,4 +1,4 @@
-import {front} from './plots.js?v=shops1'
+import {front} from './plots.js?v=pay1'
 
 export const wage=12,rent=4
 export const products=[
@@ -29,16 +29,34 @@ function post(e,p,kind,amount,plot){
  e.log.unshift({id:p.id,kind,amount,plot})
  e.log.length=Math.min(e.log.length,8)
 }
+// The export contract pays the firm on delivery. Reserve any difference
+// before dispatch so another employee cannot spend the same revenue.
+export function startShift(f,r){
+ if(r.shiftPay!=null)return true
+ const rate=r.salary??wage,extra=Math.max(0,rate-wage)
+ if((f.balance||0)-(f.locked||0)<extra)return false
+ f.locked=(f.locked||0)+extra;r.shiftPay=rate
+ return true
+}
+export function cancelShift(f,r){
+ if(r.shiftPay==null)return
+ f.locked-=Math.max(0,r.shiftPay-wage)
+ delete r.shiftPay
+}
 export function payday(w,p){
  const e=openMarket(w),r=p.resident,firm=e.firms[r.shop]
  if(!firm||r.paidShift===r.shifts)return false
  r.paidShift=r.shifts
+ const pay=r.shiftPay??wage
+ cancelShift(firm,r)
  firm.orders++;e.exports+=wage
- firm.payroll+=wage;e.wages+=wage
- r.cash=(r.cash||0)+wage
- r.earned=(r.earned||0)+wage
+ firm.balance=(firm.balance||0)+wage
+ firm.balance-=pay
+ firm.payroll+=pay;e.wages+=pay
+ r.cash=(r.cash||0)+pay
+ r.earned=(r.earned||0)+pay
  r.due=(r.due||0)+rent
- post(e,p,'wage',wage,r.shop)
+ post(e,p,'wage',pay,r.shop)
  return true
 }
 export function payRent(w,p){

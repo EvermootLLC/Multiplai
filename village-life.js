@@ -1,6 +1,6 @@
-import {openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=shops1'
-import {front} from './plots.js?v=shops1'
-import {forget,navigate,rest} from './navigation.js?v=shops1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=pay1'
+import {front} from './plots.js?v=pay1'
+import {forget,navigate,rest} from './navigation.js?v=pay1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -76,7 +76,7 @@ export function settle(s,dt){
   }
   const job=offers.sort((a,b)=>a.slot-b.slot||a.length-b.length)[0]
   if(job){
-   r.shop=job.plot;r.slot=job.slot;r.path=job.path
+   r.salary=w.economy.firms[job.plot].wage??12;r.shop=job.plot;r.slot=job.slot;r.path=job.path
    r.timer=2+p.id*.8
   }
  }
@@ -104,6 +104,7 @@ export function residentStep(s,plan,p,h){
  const r=p.resident
  if(!r)return false
  if(busy(p)){
+  if(r.shiftPay!=null)cancelShift(s.work.economy.firms[r.shop],r)
   if(r.phase!=='away')Object.assign(r,{phase:'away',steps:[],timer:0})
   return false
  }
@@ -117,6 +118,7 @@ export function residentStep(s,plan,p,h){
  }
  if(r.phase==='home'){
   if(r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
+  if(!startShift(s.work.economy.firms[r.shop],r))return true
   trip(p,'to work',[...r.path,bench(r)])
  }
  if(r.phase==='shopping'){
@@ -179,5 +181,5 @@ export function residentStep(s,plan,p,h){
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
+ return {home,shop,phase,shifts,moved,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }

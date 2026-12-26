@@ -1,11 +1,11 @@
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=shops1'
-import {initial,player,advance,release} from './sim.js?v=shops1'
-import {planner} from './amp-plan.js?v=shops1'
-import {target} from './commands.js?v=shops1'
-import {populate} from './traffic.js?v=shops1'
-import {walkers,pose} from './people.js?v=shops1'
-import {syncBuildings} from './plots.js?v=shops1'
-import {answerAccess} from './work-access.js?v=shops1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=pay1'
+import {initial,player,advance,release} from './sim.js?v=pay1'
+import {planner} from './amp-plan.js?v=pay1'
+import {target} from './commands.js?v=pay1'
+import {populate} from './traffic.js?v=pay1'
+import {walkers,pose} from './people.js?v=pay1'
+import {syncBuildings} from './plots.js?v=pay1'
+import {answerAccess} from './work-access.js?v=pay1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -45,8 +45,8 @@ export function runtime(plan,send,saved=null){
    age[i]=0
   }else if(pending[i].length<6){
    if(m.type==='property'&&typeof m.op==='string'&&m.op.length<12){
-    const {plot,op,rev,value}=m
-    pending[i].push({property:{plot,op,rev,value}})
+    const {plot,op,rev,value,worker}=m
+    pending[i].push({property:{plot,op,rev,value,worker}})
    }
    if(m.type==='workAccess'&&Number.isSafeInteger(m.token)&&typeof m.allow==='boolean')pending[i].push({access:{token:m.token,allow:m.allow}})
    if(m.type==='order'&&typeof m.text==='string'&&m.text.length<=180)pending[i].push({text:m.text})

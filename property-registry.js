@@ -1,5 +1,5 @@
-import {route} from './village-life.js?v=shops1'
-import {products} from './village-economy.js?v=shops1'
+import {route} from './village-life.js?v=pay1'
+import {products} from './village-economy.js?v=pay1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -57,7 +57,7 @@ export function transact(s,actor,request){
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
- if(['open','close','price','order','stockMode','hireMode','hire','release'].includes(op)){
+ if(['salary','wage','open','close','price','order','stockMode','hireMode','hire','release'].includes(op)){
   if(actor!==(t.lease?.tenant||t.owner))return 'Only the operator can manage this business.'
   const e=s.work.economy,f=e?.firms[plot]
   if(!f)return 'Choose a completed workshop.'
@@ -65,6 +65,22 @@ export function transact(s,actor,request){
   const r=s.people[value]?.resident
   let action
   switch(op){
+   case 'wage':
+    if(value<10||value>20)return 'Starting pay must be 10 to 20 credits.'
+    f.wage=value;action='New hires earn '+value+' per shift';break
+   case 'salary':{
+    const employee=staff.find(p=>p.id===request.worker)
+    if(!employee||value<1||value>20)return 'Select an employee and offer 1 to 20 credits.'
+    const worker=employee.resident,name='Walker '+(employee.id+1)
+    const minimum=worker.counterPay??Math.min(12,10+Math.floor(worker.shifts/3))
+    if(value<minimum){
+     worker.counterPay=minimum;worker.payFloor=minimum;action=name+' counters at '+minimum+' per shift'
+    }else{
+     worker.salary=value;delete worker.counterPay
+     action=name+' accepts '+value+' from next shift'
+    }
+    break
+   }
    case 'open':
     if(!products[value])return 'Choose a business.'
     delete f.price
@@ -94,12 +110,12 @@ export function transact(s,actor,request){
     if(f.closed||!r?.moved||r.shop!=null||staff.length>=2)return 'No vacancy or worker unavailable.'
     const trip=route(s.work.roads,r.home,plot)
     if(!trip)return 'No road to work.'
-    Object.assign(r,{shop:plot,path:trip.path,slot:staff.some(p=>!p.resident.slot)?1:0,timer:2})
+    Object.assign(r,{salary:f.wage??12,shop:plot,path:trip.path,slot:staff.some(p=>!p.resident.slot)?1:0,timer:2})
     action='Hired Walker '+(value+1);break
    }
    case 'release':
     if(!r||r.shop!==plot||r.phase!=='home')return 'Wait until this employee returns home.'
-    delete r.shop;delete r.path;delete r.slot;f.manualHire=true
+    delete r.salary;delete r.counterPay;delete r.shop;delete r.path;delete r.slot;f.manualHire=true
     action='Released Walker '+(value+1);break
   }
   t.rev++;note(reg,t,action,actor,0)
@@ -147,6 +163,15 @@ function citizens(s,reg){
    const manage=(op,value=0)=>transact(s,manager,{...t,op,value})
    if(f.closed)manage('open',f.type)
    if(!f.stock)manage('order')
+   const rate=f.sold>0&&f.sold!==f.lastSold?12:11
+   if(f.wage!==rate)manage('wage',rate)
+   for(const p of s.people){
+    const r=p.resident
+    if(r?.shop!==t.plot)continue
+    const offer=r.counterPay??Math.max(rate,r.payFloor||0)
+    if(r.counterPay||(r.salary??12)!==offer)
+     transact(s,manager,{...t,op:'salary',worker:p.id,value:offer})
+   }
    if(f.manualHire)manage('hireMode')
    const price=products[f.type].price+(f.stock<=1?1:f.sold===f.lastSold?-1:0)
    if(price!==(f.price??products[f.type].price))manage('price',price)
@@ -193,14 +218,26 @@ export function registryStep(s,dt){
   const source=house?e?.houses[t.plot]:e?.firms[t.plot]
   if(!source)continue
   const count=house?source.received:source.sold
+  if(!house){
+   const margin=(count-t.settled)*((source.price??products[source.type].price)-2)
+   if(margin>0){
+    source.till-=margin;source.balance=(source.balance||0)+margin;t.settled=count
+   }
+   if(!source.balance)continue
+   const target=s.people.reduce((sum,p)=>sum+(p.resident?.shop===t.plot?Math.max(0,(p.resident.salary??12)-12):0),0)
+   const payout=source.balance-Math.max(target,source.locked||0)
+   if(payout<=0)continue
+   source.balance-=payout;source.distributed=(source.distributed||0)+payout
+   const recipient=t.lease?.tenant||t.owner
+   credit(holder(s,recipient),payout,'profit');t.profit+=payout
+   note(reg,t,'Profit',recipient,payout)
+   continue
+  }
   if(count<=t.settled)continue
-  const type=house?'rent':'profit',recipient=t.lease?.tenant||t.owner
-  // Keep two credits from each sale for the existing four-unit restock.
-  const amount=(count-t.settled)*(house?1:(source.price??products[source.type].price)-2)
-  if(!house){source.till-=amount;source.distributed=(source.distributed||0)+amount}
-  credit(holder(s,recipient),amount,type)
-  t.settled=count;t[type]+=amount
-  note(reg,t,house?'Rent':'Profit',recipient,amount)
+  const recipient=t.lease?.tenant||t.owner,amount=count-t.settled
+  credit(holder(s,recipient),amount,'rent')
+  t.settled=count;t.rent+=amount
+  note(reg,t,'Rent',recipient,amount)
  }
  if(reg.time>=reg.next){reg.next=reg.time+5;citizens(s,reg)}
 }
