@@ -1,5 +1,5 @@
-import {route} from './village-life.js?v=pay1'
-import {products} from './village-economy.js?v=pay1'
+import {hireWorker} from './village-life.js?v=jobs1'
+import {products} from './village-economy.js?v=jobs1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -77,6 +77,8 @@ export function transact(s,actor,request){
      worker.counterPay=minimum;worker.payFloor=minimum;action=name+' counters at '+minimum+' per shift'
     }else{
      worker.salary=value;delete worker.counterPay
+     delete worker.raise;worker.nextReview=worker.shifts+3
+     if(worker.application?.rate<=value)delete worker.application
      action=name+' accepts '+value+' from next shift'
     }
     break
@@ -107,15 +109,12 @@ export function transact(s,actor,request){
    case 'hireMode':
     f.manualHire=!f.manualHire;action=f.manualHire?'Manual hiring':'Auto hiring';break
    case 'hire':{
-    if(f.closed||!r?.moved||r.shop!=null||staff.length>=2)return 'No vacancy or worker unavailable.'
-    const trip=route(s.work.roads,r.home,plot)
-    if(!trip)return 'No road to work.'
-    Object.assign(r,{salary:f.wage??12,shop:plot,path:trip.path,slot:staff.some(p=>!p.resident.slot)?1:0,timer:2})
+    if(!hireWorker(s,s.people[value],plot))return 'No vacancy or worker unavailable.'
     action='Hired Walker '+(value+1);break
    }
    case 'release':
     if(!r||r.shop!==plot||r.phase!=='home')return 'Wait until this employee returns home.'
-    delete r.salary;delete r.counterPay;delete r.shop;delete r.path;delete r.slot;f.manualHire=true
+    delete r.raise;delete r.application;delete r.salary;delete r.counterPay;delete r.shop;delete r.path;delete r.slot;f.manualHire=true
     action='Released Walker '+(value+1);break
   }
   t.rev++;note(reg,t,action,actor,0)
@@ -158,7 +157,7 @@ export function transact(s,actor,request){
 function citizens(s,reg){
  for(const t of Object.values(reg.titles)){
   const manager=t.lease?.tenant||t.owner,f=s.work.economy?.firms[t.plot]
-  if(f&&manager.startsWith('n')&&reg.time>=(f.review||0)){
+  if(f&&manager.startsWith('n')&&(reg.time>=(f.review||0)||s.people.some(p=>p.resident?.shop===t.plot&&p.resident.application&&p.resident.raise))){
    f.review=reg.time+15
    const manage=(op,value=0)=>transact(s,manager,{...t,op,value})
    if(f.closed)manage('open',f.type)
@@ -168,7 +167,10 @@ function citizens(s,reg){
    for(const p of s.people){
     const r=p.resident
     if(r?.shop!==t.plot)continue
-    const offer=r.counterPay??Math.max(rate,r.payFloor||0)
+    const committed=s.people.reduce((n,q)=>q!==p&&q.resident?.shop===t.plot?n+Math.max(0,(q.resident.salary??12)-12,(q.resident.shiftPay??12)-12):n,0)
+    const affordable=(f.balance||0)>=committed+Math.max(0,(r.raise||0)-12)
+    const offer=r.counterPay??(r.raise&&affordable?r.raise:Math.max(rate,r.payFloor||0))
+    if(r.raise&&!affordable||!r.raise&&r.salary>12&&f.sold!==f.lastSold)continue
     if(r.counterPay||(r.salary??12)!==offer)
      transact(s,manager,{...t,op:'salary',worker:p.id,value:offer})
    }
@@ -224,8 +226,11 @@ export function registryStep(s,dt){
     source.till-=margin;source.balance=(source.balance||0)+margin;t.settled=count
    }
    if(!source.balance)continue
-   const target=s.people.reduce((sum,p)=>sum+(p.resident?.shop===t.plot?Math.max(0,(p.resident.salary??12)-12):0),0)
-   const payout=source.balance-Math.max(target,source.locked||0)
+   const staff=s.people.filter(p=>p.resident?.shop===t.plot)
+   const npcManaged=(t.lease?.tenant||t.owner).startsWith('n')
+   const target=staff.reduce((sum,{resident:r})=>sum+Math.max(0,(r.salary??12)-12,(r.shiftPay??12)-12,npcManaged?(r.raise||0)-12:0),0)
+   const hiring=source.closed?0:(2-staff.length)*Math.max(0,(source.wage??12)-12)
+   const payout=source.balance-Math.max(target+hiring,source.locked||0)
    if(payout<=0)continue
    source.balance-=payout;source.distributed=(source.distributed||0)+payout
    const recipient=t.lease?.tenant||t.owner

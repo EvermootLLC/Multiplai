@@ -1,6 +1,6 @@
-import {products} from './village-economy.js?v=pay1'
-import {plots} from './plots.js?v=pay1'
-import {label,term,startingCash} from './property-registry.js?v=pay1'
+import {products} from './village-economy.js?v=jobs1'
+import {plots} from './plots.js?v=jobs1'
+import {label,term,startingCash} from './property-registry.js?v=jobs1'
 
 const name=t=>(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+plots[t.plot][2]+' '+t.kind
 export function registryPanel(send,stop){
@@ -9,7 +9,7 @@ export function registryPanel(send,stop){
  dialog.innerHTML=`<header><strong>Property Registry</strong><button aria-label="Close registry">×</button></header>
  <div id="balance"></div>
  <p>Owners collect home rent and shop profits. A lease gives that income to the tenant, who pays the owner every ${term}s for up to 3 terms. Residents stay in place.</p><div id="receipt" role="status"></div>
- <div id="deeds"></div><h3>Recent activity</h3><div id="history"></div>`
+ <details id="jobs"><summary>Job market</summary><div></div></details><div id="deeds"></div><h3>Recent activity</h3><div id="history"></div>`
  const style=document.createElement('style')
  style.textContent=`
  #registry{background:#0c2330;max-height:82vh;padding:15px;width:min(440px,86vw);font-size:13px}
@@ -24,7 +24,7 @@ export function registryPanel(send,stop){
  #registry .business{border-top:1px solid #456376;margin-top:10px}
  #registry .controls,#registry .team{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
  #registry .controls input{width:68px}
- #history{line-height:1.8;color:#c4dce6}#registryOpen{margin-bottom:10px;width:100%}`
+ #jobs{padding:10px 0}#jobs summary{cursor:pointer;font-weight:bold;color:#87eacf}#jobs div{max-height:130px;overflow:auto}#history{line-height:1.8;color:#c4dce6}#registryOpen{margin-bottom:10px;width:100%}`
  document.head.append(style);document.body.append(dialog)
  const el=selector=>dialog.querySelector(selector)
  const map=document.getElementById('quayMap')
@@ -35,7 +35,7 @@ export function registryPanel(send,stop){
  function show(){
   stop();document.exitPointerLock?.();map.close();key=null
   el('#receipt').textContent=''
-  dialog.showModal();dialog.scrollTop=0;draw()
+  el("#jobs").open=true;dialog.showModal();dialog.scrollTop=0;draw()
  }
  open.onclick=show
  el('header button').onclick=()=>dialog.close()
@@ -51,9 +51,22 @@ export function registryPanel(send,stop){
   el('#emptyRegistry')?.remove()
   const {wallet,me,titles}=d
   const people=world.people.filter(p=>p.resident)
+  const board=el('#jobs div')
   const signature=[d.version,d.now,d.builders,people.map(p=>p.id)].join()
   if(key===signature)return
   key=signature
+  const lines=[]
+  for(const t of titles){
+   const firm=world.work.economy?.firms[t.plot]
+   if(!firm)continue
+   const staff=people.filter(p=>p.resident.shop===t.plot)
+   const applicants=people.filter(p=>p.resident.application?.plot===t.plot)
+   lines.push('W'+(t.plot+1)+' · '+products[firm.type].name+' · '+(firm.closed?'Closed':(firm.wage??12)+' cr/shift · '+(2-staff.length)+' vacancies · '+applicants.length+' applying'))
+   for(const p of staff)if(p.resident.raise)lines.push('Walker '+(p.id+1)+' requests '+p.resident.raise+' cr')
+  }
+  board.replaceChildren(...[...lines,...(world.work.economy?.jobs||[])].map(text=>{
+   const line=document.createElement('p');line.textContent=text;return line
+  }))
   el('#balance').textContent=label(me)+' · '+money(wallet.cash)+' available · '+money(wallet.rent+wallet.lease)+' rent earned · '+money(wallet.profit)+' profits'
   const options=[...d.builders.filter(v=>v!==me).map(v=>[Number(v.slice(1)),label(v)]),...people.map(p=>[100000+p.id,'Walker '+(p.id+1)])]
   const targets=options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')
@@ -142,15 +155,15 @@ export function registryPanel(send,stop){
     const needed=staff.reduce((n,p)=>n+Math.max(0,p.resident.salary-12),0)
     const gap=Math.max(0,needed-(firm.balance||0))
     shop.querySelector('p').textContent+=' · Paid '+money(firm.payroll)+' · Payroll reserve '+money(firm.balance||0)+' ('+(firm.locked||0)+' committed). Each shift brings in 12 cr. Sales cover raises before profits.'+(gap?' Short by '+money(gap)+' for a full round. Wait for sales or negotiate lower pay.':'')
-    const team=shop.querySelector('.team'),ids=people.map(p=>[p.id,p.resident.moved,p.resident.shop,p.resident.phase==='home',p.resident.salary,p.resident.counterPay].join()).join('|')
+    const team=shop.querySelector('.team'),ids=people.map(p=>[p.id,p.resident.moved,p.resident.shop,p.resident.phase==='home',p.resident.salary,p.resident.raise,p.resident.application?.plot,p.resident.counterPay].join()).join('|')
     if(ids!==card.staff){
      card.staff=ids;team.replaceChildren()
      for(const p of staff){
       const row=document.createElement('div'),r=p.resident
       row.style.width='100%'
-      row.textContent='Walker '+(p.id+1)+' · '+money(r.salary)+'/shift'+(r.counterPay?' · Counters at '+money(r.counterPay):'')+' '
+      row.textContent='Walker '+(p.id+1)+' · '+money(r.salary)+'/shift'+(r.counterPay?' · Counters at '+money(r.counterPay):r.raise?' · Requests '+money(r.raise):'')+' '
       const input=document.createElement('input')
-      input.type='number';input.min=1;input.max=20;input.value=r.counterPay??r.salary
+      input.type='number';input.min=1;input.max=20;input.value=r.counterPay??r.raise??r.salary
       input.setAttribute('aria-label','Salary offer for Walker '+(p.id+1))
       row.append(input)
       card.action('salary','Offer pay',()=>input.valueAsNumber,p.id)
@@ -158,7 +171,7 @@ export function registryPanel(send,stop){
       if(p.resident.phase==='home')card.action('release','Release Walker '+(p.id+1),p.id)
 
      }
-     if(!firm.closed&&staff.length<2)for(const p of people)if(p.resident.moved&&p.resident.shop==null)card.action('hire','Hire Walker '+(p.id+1),p.id)
+     if(!firm.closed&&staff.length<2)for(const p of people)if(p.resident.application?.plot===t.plot||p.resident.moved&&p.resident.shop==null&&p.resident.phase==='home')card.action('hire',(p.resident.application?.plot===t.plot?'Accept applicant ':'Hire Walker ')+(p.id+1),p.id)
      team.append(...actions.querySelectorAll('[data-op=release],[data-op=hire]'))
     }
    }

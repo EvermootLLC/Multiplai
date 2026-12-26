@@ -1,6 +1,6 @@
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=pay1'
-import {front} from './plots.js?v=pay1'
-import {forget,navigate,rest} from './navigation.js?v=pay1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=jobs1'
+import {front} from './plots.js?v=jobs1'
+import {forget,navigate,rest} from './navigation.js?v=jobs1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -62,22 +62,72 @@ export function settle(s,dt){
   p.resident={home:plot,phase:'moving in',shifts:0,steps:[door,doorstep({home:plot})]}
   p.wait=0;forget(p)
  }
+ reviewJobs(s,shops)
+}
+
+function record(w,p,message){
+ const log=w.economy.jobs??=[]
+ log.unshift('Walker '+(p.id+1)+' '+message)
+ log.length=Math.min(log.length,6)
+}
+export function hireWorker(s,p,plot,manual=true){
+ const w=s.work,r=p?.resident,f=w.economy.firms[plot]
+ const staff=s.people.filter(o=>o.resident?.shop===plot)
+ if(!f||f.closed||staff.length>=2||!r?.moved||busy(p)||r.phase!=='home'||r.shiftPay!=null)return false
+ const rate=f.wage??12,old=r.shop
+ if(old!=null&&(r.application?.plot!==plot||r.application.rate!==rate||
+    (!w.economy.firms[old].closed&&rate<=(r.salary??12))))return false
+ if(old!=null&&!w.economy.firms[old].closed&&!funded(f,staff,rate))return false
+ if(manual&&r.application?.plot===plot&&r.application.rate!==rate)return false
+ const path=route(w.roads,r.home,plot)?.path
+ if(!path)return false
+ Object.assign(r,{salary:rate,shop:plot,path,slot:staff.some(o=>!o.resident.slot)?1:0,timer:2+p.id*.8,nextReview:r.shifts+3})
+ delete r.counterPay;delete r.application;delete r.raise
+ record(w,p,(old==null?'joined':'left W'+(old+1)+' for')+' W'+(plot+1)+' · '+rate+' cr')
+ return true
+}
+
+function funded(f,staff,rate){
+ const need=staff.reduce((sum,q)=>sum+Math.max(0,(q.resident.salary??12)-12,(q.resident.shiftPay??12)-12),Math.max(0,rate-12))
+ return (f.balance||0)>=need
+}
+export function reviewJobs(s,shops){
+ const w=s.work,firms=w.economy.firms
  for(const p of s.people){
   const r=p.resident
-  if(!r?.moved||r.shop!=null||busy(p))continue
+  if(!r?.moved)continue
+  if(busy(p)||r.phase!=='home'||r.shiftPay!=null){delete r.application;continue}
+  const current=firms[r.shop],pay=r.salary??12
+  if(r.cooldown>0)r.cooldown--
   const offers=[]
   for(const {plot} of shops){
-   const firm=w.economy.firms[plot]
-   if(firm.closed||firm.manualHire)continue
-   const slot=Number(s.people.some(q=>q.resident?.shop===plot&&!q.resident.slot))
-   if(count("shop",plot)>=2)continue
+   const f=firms[plot],rate=f.wage??12
+   if(f.closed||plot===r.shop||current&&!current.closed&&rate<=pay)continue
+   const staff=s.people.filter(q=>q.resident?.shop===plot)
+   if(staff.length>=2||r.cooldown&&r.skip===plot)continue
+   if(current&&!current.closed&&!funded(f,staff,rate))continue
    const trip=route(w.roads,r.home,plot)
-   if(trip)offers.push({plot,slot,...trip})
+   if(trip)offers.push({plot,rate,count:staff.length,length:trip.length})
   }
-  const job=offers.sort((a,b)=>a.slot-b.slot||a.length-b.length)[0]
-  if(job){
-   r.salary=w.economy.firms[job.plot].wage??12;r.shop=job.plot;r.slot=job.slot;r.path=job.path
-   r.timer=2+p.id*.8
+  const best=offers.sort((a,b)=>b.rate-a.rate||a.count-b.count||a.length-b.length)[0]
+  if(!best)delete r.application
+  else{
+   if(r.application?.plot!==best.plot||r.application.rate!==best.rate){
+    r.application={plot:best.plot,rate:best.rate,age:0}
+    record(w,p,'applied to W'+(best.plot+1)+' · '+best.rate+' cr')
+    if(current&&!current.closed)r.raise=best.rate
+   }
+   const app=r.application
+   if(!firms[best.plot].manualHire&&(!current||app.age>=8)){
+    if(hireWorker(s,p,best.plot,false))continue
+   }
+   if(++app.age>=15){
+    r.skip=app.plot;r.cooldown=30;delete r.application
+   }
+  }
+  if(current&&!current.closed&&!r.raise&&!r.counterPay&&r.shifts>=(r.nextReview??3)&&pay<20){
+   r.raise=pay+1;r.nextReview=r.shifts+3
+   record(w,p,'requested '+r.raise+' cr at W'+(r.shop+1))
   }
  }
 }
@@ -117,7 +167,7 @@ export function residentStep(s,plan,p,h){
   trip(p,r.moved?'heading home':'moving in',[...steps,doorstep(r)])
  }
  if(r.phase==='home'){
-  if(r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
+  if(r.application||r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
   if(!startShift(s.work.economy.firms[r.shop],r))return true
   trip(p,'to work',[...r.path,bench(r)])
  }
@@ -181,5 +231,5 @@ export function residentStep(s,plan,p,h){
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
+ return {home,shop,phase,shifts,moved,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }
