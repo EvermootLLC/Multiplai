@@ -1,4 +1,4 @@
-import {front} from './plots.js?v=stations1'
+import {front} from './plots.js?v=grip1'
 export const stations=[['Flour bin','Dough bench','Oven','Wrapping board'],['Produce crates','Shelf A','Shelf B','Shelf C'],['Kitchen','Drinks','Plating','Customer']]
 export const offset=i=>(i-1.5)*1.21
 export function station(plot,task){

@@ -1,8 +1,8 @@
-import {settle,residentStep,publicResident} from './village-life.js?v=stations1'
-import {ground} from './chassis.js?v=stations1'
+import {settle,residentStep,publicResident} from './village-life.js?v=grip1'
+import {ground} from './chassis.js?v=grip1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=stations1'
+import {navigate,rest,forget} from './navigation.js?v=grip1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -151,5 +151,5 @@ export function impacts(s,plan,before,h){
 // Omit integrator history and route decisions from public snapshots.
 export function pose(p){
  const {x,z,a,walking,fall}=p
- return {x,z,a,walking,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {x,z,a,walking,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

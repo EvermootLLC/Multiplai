@@ -1,4 +1,4 @@
-import {runtime,run,version} from './runtime.js?v=stations1'
+import {runtime,run,version} from './runtime.js?v=grip1'
 let db,game
 async function restore(){
  return new Promise((resolve,reject)=>{
@@ -37,6 +37,6 @@ onmessage=async e=>{
  }else if(e.data.type==='save')save()
  else{
   game.receive(0,e.data)
-  if(e.data.action==='reset'||e.data.type==='property')setTimeout(save,150)
+  if(e.data.action==='reset'||e.data.type==='property'||e.data.type==='grip')setTimeout(save,150)
  }
 }

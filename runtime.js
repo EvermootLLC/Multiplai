@@ -1,11 +1,12 @@
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=stations1'
-import {initial,player,advance,release} from './sim.js?v=stations1'
-import {planner} from './amp-plan.js?v=stations1'
-import {target} from './commands.js?v=stations1'
-import {populate} from './traffic.js?v=stations1'
-import {walkers,pose} from './people.js?v=stations1'
-import {syncBuildings} from './plots.js?v=stations1'
-import {answerAccess} from './work-access.js?v=stations1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=grip1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=grip1'
+import {initial,player,advance,release} from './sim.js?v=grip1'
+import {planner} from './amp-plan.js?v=grip1'
+import {target} from './commands.js?v=grip1'
+import {populate} from './traffic.js?v=grip1'
+import {walkers,pose} from './people.js?v=grip1'
+import {syncBuildings} from './plots.js?v=grip1'
+import {answerAccess} from './work-access.js?v=grip1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -14,6 +15,7 @@ export function runtime(plan,send,saved=null){
  plan={...plan,blocks:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
  const orders=planner(s,plan)
+ s.props??=seedProps()
  if(!saved)s.players=[]
  else {
   s.people??=walkers();populate(s)
@@ -34,6 +36,7 @@ export function runtime(plan,send,saved=null){
   inputs[i]=neutral();pending[i]=[];age[i]=0
  }
  function disconnect(i){
+  for(const o of s.props)if(o.leader===i){delete o.owner;delete o.leader}
   orders.cancel(i);release(s,i,plan);inputs[i]=null;pending[i]=null
  }
  function receive(i,m){
@@ -44,6 +47,7 @@ export function runtime(plan,send,saved=null){
    a.hold=m.hold===true;a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
    age[i]=0
   }else if(pending[i].length<6){
+   if(m.type==='grip'&&['drag','grab','place','throw','rotate','up','down','near','far','left','right','helper'].includes(m.op))pending[i].push({grip:m.op,id:m.id,side:m.side,height:m.height})
    if(m.type==='property'&&typeof m.op==='string'&&m.op.length<12){
     const {plot,op,rev,value,worker}=m
     pending[i].push({property:{plot,op,rev,value,worker}})
@@ -58,6 +62,11 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   if(m?.grip){
+    const reply=manipulate(s,plan,i,m.grip,m.id,m)
+    if(reply)send(i,{reply})
+    return
+   }
    if(m?.property){
     const message=transact(s,s.players[i].account,m.property)
     send(i,{reply:{property:message}})
@@ -70,10 +79,11 @@ export function runtime(plan,send,saved=null){
    }else{
     orders.cancel(i)
     if(m.action==='reset'&&local){
-     delete s.registry;Object.assign(s,initial());s.players[i].account='p1';syncBuildings(plan,null);Object.assign(a,neutral());pending[i]=[]
+     delete s.registry;s.props=seedProps();Object.assign(s,initial());s.players[i].account='p1';syncBuildings(plan,null);Object.assign(a,neutral());pending[i]=[]
     }else Object.assign(a,m)
    }
   })
+  handsStep(s,plan,inputs)
   registryStep(s,1/60)
   for(const p of s.players)if(p?.marker){
    const point=target(s,plan,p,p.marker)
@@ -95,7 +105,7 @@ export function runtime(plan,send,saved=null){
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
  }
  return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}

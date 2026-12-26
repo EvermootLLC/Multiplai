@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=stations1'
-import {bones,anchor,spine} from './people.js?v=stations1'
+import {ground} from './chassis.js?v=grip1'
+import {bones,anchor,spine} from './people.js?v=grip1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -105,9 +105,14 @@ export function figures(scene){
    const bend=arm&&p.atWork?1+.55*Math.sin(time*.011+width*4):swing*(arm?1:track.forward)
    const climb=p.traverse
    let reach
-   if(arm&&climb&&climb.t<.77){
-    const goal=vec(climb.x+climb.nx*(climb.gap+.035),climb.top+.05,climb.z+climb.nz*(climb.gap+.035)).addScaledVector(right,width)
-    const delta=goal.sub(from),length=Math.max(.03,Math.min(l+m,delta.length()))
+   const holding=arm&&!f&&!climb&&(p.grip||item)
+   if(holding||arm&&climb&&climb.t<.77){
+    const grip=p.grip,side=Math.sign(width)
+    const handle=grip?vec(Math.cos(grip.a),0,-Math.sin(grip.a)):right
+    if(handle.dot(right)<0)handle.negate()
+    const goal=holding?(grip?vec(grip.x,grip.y,grip.z).addScaledVector(handle,side*grip.width):at(side*(item.startsWith('crate')?.38:.3),.36,-.51)):vec(climb.x+climb.nx*(climb.gap+.035),climb.top+.05,climb.z+climb.nz*(climb.gap+.035)).addScaledVector(right,width)
+    const delta=goal.sub(from),length=Math.max(.03,Math.min(l+m-.0001,delta.length()))
+    if(delta.lengthSq()<1e-8)delta.copy(back).negate()
     const along=(length*length+l*l-m*m)/(2*length)
     const normal=delta.normalize()
     const elbow=vec(0,-1,0).addScaledVector(right,Math.sign(width)*.3).projectOnPlane(normal).normalize()
@@ -123,16 +128,18 @@ export function figures(scene){
      const flex=arm?(k?-.96:-.42):k?1.14:-1.12
      const swing=flex*lift+(arm?-.4:.32)*Math.sign(width)
      dir.copy(back).multiplyScalar(Math.sin(swing)).addScaledVector(up,-Math.cos(swing)).normalize()
-     if(reach)dir.lerp(reach[k],Math.min(1,climb.t*6,(.77-climb.t)*6)).normalize()
+     if(reach&&climb)dir.lerp(reach[k],Math.min(1,climb.t*6,(.77-climb.t)*6)).normalize()
     }
     if(f){
      const j=2+i*2+k,start=k?f.points[j-1]:anchor(f.points,f.a,i)
      dir.lerp(vec(...f.points[j]).sub(vec(...start)).normalize(),w).normalize()
     }
+    if(holding)dir.copy(reach[k])
     const length=k?m:l
     box(from.clone().addScaledVector(dir,length/2),q.setFromUnitVectors(axis,dir),
      arm?(k?face:shirt):ink,diam,length+.018,diam+.04)
     from.addScaledVector(dir,length)
+    if(holding&&k)box(from,rotation,face,.185,.18,.18)
    }
   })
  }

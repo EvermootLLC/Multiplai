@@ -1,7 +1,7 @@
-import {hireWorker} from './village-life.js?v=stations1'
-import {ticket,perform,station} from './shift-tasks.js?v=stations1'
-import {front} from './plots.js?v=stations1'
-import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=stations1'
+import {hireWorker} from './village-life.js?v=grip1'
+import {ticket,perform,station} from './shift-tasks.js?v=grip1'
+import {front} from './plots.js?v=grip1'
+import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=grip1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -118,6 +118,7 @@ function employment(s,t,actor,op,value){
   return done('Agreed · '+value+' cr per shift.')
  }
  if(op==='clockIn'){
+  if(s.players.some(p=>p?.account===actor&&p.grip))return 'Put down your object first.'
   if(!j.salary||j.shiftPay!=null)return 'Check your contract.'
   if(!present(s,actor,t.plot))return 'Stand on foot at the workshop entrance.'
   if(!startShift(f,j))return 'Payroll is short. Wait for sales.'

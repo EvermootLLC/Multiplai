@@ -1,18 +1,19 @@
-import {workstations} from './workstations.js?v=stations1'
-import {registryPanel} from './registry-panel.js?v=stations1'
+import {gripView} from './grip-view.js?v=grip1'
+import {workstations} from './workstations.js?v=grip1'
+import {registryPanel} from './registry-panel.js?v=grip1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=stations1'
-import {initial,distance} from './sim.js?v=stations1'
-import {ground} from './chassis.js?v=stations1'
-import {models} from './fleet.js?v=stations1'
-import {session} from './session.js?v=stations1'
-import {target,rows} from './commands.js?v=stations1'
+import {harborCourse} from './harbor-course.js?v=grip1'
+import {initial,distance} from './sim.js?v=grip1'
+import {ground} from './chassis.js?v=grip1'
+import {models} from './fleet.js?v=grip1'
+import {session} from './session.js?v=grip1'
+import {target,rows} from './commands.js?v=grip1'
 
-import {figures,robotFall} from './figures.js?v=stations1'
-import {controller} from './controller.js?v=stations1'
-import {ledge,floorAt} from './traversal.js?v=stations1'
-import {capacity,members} from './squad.js?v=stations1'
-import {buildSite} from './build-site.js?v=stations1'
+import {figures,robotFall} from './figures.js?v=grip1'
+import {controller} from './controller.js?v=grip1'
+import {ledge,floorAt} from './traversal.js?v=grip1'
+import {capacity,members} from './squad.js?v=grip1'
+import {buildSite} from './build-site.js?v=grip1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -96,6 +97,7 @@ function shadow(g,w,d){
 }
 const hero=group()
 const drawPeople=figures(scene)
+const hands=gripView(scene,box,batch,m=>link.send(m),canvas,cam)
 const jobs=workstations(scene,box,batch,m=>link.send(m))
 shadow(hero,.52,.41)
 const updateSite=buildSite(plan,group,box,batch)
@@ -230,6 +232,7 @@ $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(registry.dialog.open||orders.open||$('quayMap').open||e.repeat)return
+ if(hands.key(e.code)){e.preventDefault();return}
  if(e.code==='Tab'&&!e.shiftKey){e.preventDefault();view.lock();return}
  if(e.code==='KeyK'){view.swap();return}
  if(e.code==='Home'){e.preventDefault();view.center(p.a);return}
@@ -295,6 +298,7 @@ function frame(now){
  input.drift=keys.has('KeyX')
  if(paused)input.f=input.r=0
  jobs.update(s,p,input,paused,angle,view)
+ hands.update(s,p,local,paused||jobs.active())
  const passenger=p.ride>=0,seat=passenger?p.ride:p.car,car=s.cars[seat],driving=!!car
  if(car&&sprint)setSprint(false)
  // Smooth large changes in body facing and bridge the gap between snapshots.
@@ -311,7 +315,7 @@ function frame(now){
    pose.x+=(player.vx||0)*lead;pose.z+=(player.vz||0)*lead
   }
   if(old&&!old.fall&&old.car<0&&old.ride<0){
-   const facing=held?(Math.abs(player.vx)>.35?Math.sign(player.vx)*1.36:Math.sign(old.a||1)*.91):player.a
+   const facing=player.grip?player.a+Math.atan2(player.grip.side,player.grip.depth):held?(Math.abs(player.vx)>.35?Math.sign(player.vx)*1.36:Math.sign(old.a||1)*.91):player.a
    const gap=facing-old.a
    pose.a=old.a+Math.atan2(Math.sin(gap),Math.cos(gap))*(1-Math.exp(-dt*24))
   }
