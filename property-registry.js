@@ -1,7 +1,7 @@
-import {hireWorker} from './village-life.js?v=tasks1'
-import {ticket,perform} from './shift-tasks.js?v=tasks1'
-import {front} from './plots.js?v=tasks1'
-import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=tasks1'
+import {hireWorker} from './village-life.js?v=stations1'
+import {ticket,perform,station} from './shift-tasks.js?v=stations1'
+import {front} from './plots.js?v=stations1'
+import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=stations1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -55,7 +55,7 @@ export function register(s){
 }
 function present(s,id,plot){
  const [x,z]=front(plot)
- return s.players.some(p=>p?.account===id&&p.car<0&&p.ride<0&&!p.fall&&!p.air&&!p.traverse&&Math.hypot(p.x-x,p.z-z)<=2.5)
+ return s.players.some(p=>p?.account===id&&p.car<0&&p.ride<0&&s.crate.holder!==s.players.indexOf(p)&&!p.fall&&!p.air&&!p.traverse&&Math.hypot(p.x-x,p.z-z)<=2.95)
 }
 function employment(s,t,actor,op,value){
  const reg=s.registry,f=s.work.economy?.firms[t.plot],operator=t.lease?.tenant||t.owner
@@ -87,8 +87,16 @@ function employment(s,t,actor,op,value){
  }
  if(op==='task'){
   if(j.shiftPay==null||!present(s,actor,t.plot)||!j.task||j.task.stage>=4)return 'Start a shift at the entrance.'
+  const goal=station(t.plot,j.task)
+  if(!s.players.some(p=>p?.account===actor&&Math.hypot(p.x-goal.x,p.z-goal.z)<.82))return 'Move to '+goal.name+'.'
   if(j.task.wait>0)return 'The loaf is still baking.'
+  if(j.task.type===0&&j.task.stage===3&&!j.task.removed){
+   if(value!==0)return 'Take the loaf out.'
+   j.task.removed=true;t.rev++;reg.version++
+   return 'Loaf collected.'
+  }
   if(!perform(f,j.task,value))return 'Check the order and try again.'
+  if(j.task.stage<4&&j.task.type===0&&j.task.stage===3)j.task.removed=false
   t.rev++;reg.version++
   return j.task.stage===4?'Order complete. Earned '+j.shiftPay+' cr.':'Step complete.'
  }
@@ -172,6 +180,7 @@ export function transact(s,actor,request){
     break
    }
    case 'open':
+    if(value!==f.type&&(f.relief?.task||staff.some(p=>p.resident.task)))return 'Finish active orders before changing business.'
     if(!products[value])return 'Choose a business.'
     delete f.price
     f.type=value;f.closed=false;action='Opened '+products[value].name
@@ -309,6 +318,7 @@ export function registryStep(s,dt){
   if(!source)continue
   const count=house?source.received:source.sold
   if(!house){
+   if(source.served&&(source.served.left-=dt)<=0)delete source.served
    updateShift(s,t,source,dt)
    const margin=(count-t.settled)*((source.price??products[source.type].price)-2)
    if(margin>0){

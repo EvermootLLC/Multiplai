@@ -1,17 +1,18 @@
-import {registryPanel} from './registry-panel.js?v=tasks1'
+import {workstations} from './workstations.js?v=stations1'
+import {registryPanel} from './registry-panel.js?v=stations1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=tasks1'
-import {initial,distance} from './sim.js?v=tasks1'
-import {ground} from './chassis.js?v=tasks1'
-import {models} from './fleet.js?v=tasks1'
-import {session} from './session.js?v=tasks1'
-import {target,rows} from './commands.js?v=tasks1'
+import {harborCourse} from './harbor-course.js?v=stations1'
+import {initial,distance} from './sim.js?v=stations1'
+import {ground} from './chassis.js?v=stations1'
+import {models} from './fleet.js?v=stations1'
+import {session} from './session.js?v=stations1'
+import {target,rows} from './commands.js?v=stations1'
 
-import {figures,robotFall} from './figures.js?v=tasks1'
-import {controller} from './controller.js?v=tasks1'
-import {ledge,floorAt} from './traversal.js?v=tasks1'
-import {capacity,members} from './squad.js?v=tasks1'
-import {buildSite} from './build-site.js?v=tasks1'
+import {figures,robotFall} from './figures.js?v=stations1'
+import {controller} from './controller.js?v=stations1'
+import {ledge,floorAt} from './traversal.js?v=stations1'
+import {capacity,members} from './squad.js?v=stations1'
+import {buildSite} from './build-site.js?v=stations1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 let s=initial(),p=s.players[0],local=0
@@ -95,6 +96,7 @@ function shadow(g,w,d){
 }
 const hero=group()
 const drawPeople=figures(scene)
+const jobs=workstations(scene,box,batch,m=>link.send(m))
 shadow(hero,.52,.41)
 const updateSite=buildSite(plan,group,box,batch)
 const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
@@ -133,6 +135,7 @@ for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
 const cars=await models(s.cars,group,shadow)
 function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
+ if(jobs.use())return
  if(canDrop()){input.action='letGo';return}
  if(p.ride>=0){link.send({type:'order',text:'Cancel my ride'});return}
  input.action=$('use').textContent==='Follow'?'guide':$('use').textContent==='Drive'?'enter':'use'
@@ -160,7 +163,7 @@ function execute(line){
 }
 function reply(result){
  if(result==='registry'){registry.show();return}
- if(result?.property){registry.message(result.property);return}
+ if(result?.property){jobs.feedback(result.property);registry.message(result.property);return}
  if(result?.question){
   stop()
   const review=$('review')
@@ -239,7 +242,7 @@ onkeydown=e=>{
   if(p.car<0&&p.ride<0&&!p.fall&&!p.traverse)input.action='jump'
  }
  keys.add(e.code)
- if(e.code==='KeyE'){if(p.ride>=0)action();else input.action='use'}
+ if(e.code==='KeyE'){if(!jobs.use()){if(p.ride>=0)action();else input.action='use'}}
  if(e.code==='KeyQ'){input.action='guide';input.bot=-1}
 }
 onkeyup=e=>keys.delete(e.code)
@@ -291,6 +294,7 @@ function frame(now){
  input.boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||(p.car>=0?boost:sprint)
  input.drift=keys.has('KeyX')
  if(paused)input.f=input.r=0
+ jobs.update(s,p,input,paused,angle,view)
  const passenger=p.ride>=0,seat=passenger?p.ride:p.car,car=s.cars[seat],driving=!!car
  if(car&&sprint)setSprint(false)
  // Smooth large changes in body facing and bridge the gap between snapshots.
@@ -299,14 +303,16 @@ function frame(now){
  s.players.forEach((player,i)=>{
   if(!player){rendered[i]=null;return}
   const old=rendered[i]
-  const pose=rendered[i]={...player}
+  const held=jobs.held(player.account)
+  const pose=rendered[i]={...player,held}
   if(player.car>=0||player.ride>=0||player.fall)return
   if(player.traverse)return
   if(player.walking){
    pose.x+=(player.vx||0)*lead;pose.z+=(player.vz||0)*lead
   }
   if(old&&!old.fall&&old.car<0&&old.ride<0){
-   const gap=player.a-old.a
+   const facing=held?(Math.abs(player.vx)>.35?Math.sign(player.vx)*1.36:Math.sign(old.a||1)*.91):player.a
+   const gap=facing-old.a
    pose.a=old.a+Math.atan2(Math.sin(gap),Math.cos(gap))*(1-Math.exp(-dt*24))
   }
  })
@@ -359,6 +365,9 @@ function frame(now){
  const label=canDrop()?'Let go':p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':p.step===0?'Follow':p.step===4?'Drive':'Pick up'
  $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
  text('use',label)
+ if(jobs.active()){
+  $('use').disabled=false;text('use',jobs.verb())
+ }
  const goal=marker||[null,plan.pad,[s.crate.x,s.crate.z],null,[s.cars[0].x,s.cars[0].z],plan.finish][p.step]
  
  $('arrow').hidden=!goal

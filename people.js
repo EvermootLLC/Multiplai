@@ -1,8 +1,8 @@
-import {settle,residentStep,publicResident} from './village-life.js?v=tasks1'
-import {ground} from './chassis.js?v=tasks1'
+import {settle,residentStep,publicResident} from './village-life.js?v=stations1'
+import {ground} from './chassis.js?v=stations1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=tasks1'
+import {navigate,rest,forget} from './navigation.js?v=stations1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],

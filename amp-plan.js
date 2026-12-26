@@ -1,6 +1,6 @@
-import {address,clauses,veto,words} from './amp-language.js?v=tasks1'
-import {parse,order,rows} from './commands.js?v=tasks1'
-import {goals} from './workshop.js?v=tasks1'
+import {address,clauses,veto,words} from './amp-language.js?v=stations1'
+import {parse,order,rows} from './commands.js?v=stations1'
+import {goals} from './workshop.js?v=stations1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title
 const guideActions=new Set(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status'])

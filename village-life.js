@@ -1,7 +1,7 @@
-import {ticket,perform,instruction} from './shift-tasks.js?v=tasks1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=tasks1'
-import {front} from './plots.js?v=tasks1'
-import {forget,navigate,rest} from './navigation.js?v=tasks1'
+import {ticket,perform,instruction,station,loadItem} from './shift-tasks.js?v=stations1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=stations1'
+import {front} from './plots.js?v=stations1'
+import {forget,navigate,rest} from './navigation.js?v=stations1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -182,16 +182,23 @@ export function residentStep(s,plan,p,h){
   return true
  }
  if(r.phase==='working'){
-  if(distance(p,bench(r))>.55||p.air||p.traverse){
+  if(p.air||p.traverse){
    trip(p,'to work',[bench(r)])
   }else{
-   rest(s,plan,p,h);p.a=0
    const firm=s.work.economy.firms[r.shop]
    const task=r.task??=ticket(firm)
    task.wait=Math.max(0,task.wait-h)
-   if((r.timer-=h)<=0&&task.wait===0){
+   const goal=station(r.shop,task)
+   r.timer-=h
+   if(distance(p,goal)>.42){
+    navigate(s,plan,p,goal,2.7,h)
+    return true
+   }
+   rest(s,plan,p,h);p.a=0
+   if(r.timer<=0&&task.wait===0){
+    if(task.type===0&&task.stage===3&&!task.removed){task.removed=true;r.timer=.5;return true}
     perform(firm,task,instruction(task).answer)
-    if(task.stage<4){r.timer=Math.max(task.wait,(10+p.id%3)/4);return true}
+    if(task.stage<4){r.timer=Math.max(task.wait,2);return true}
     delete r.task
     const w=s.work
     r.shifts++;w.life.shifts++
@@ -239,5 +246,5 @@ export function residentStep(s,plan,p,h){
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
+ return {home,shop,phase,shifts,moved,task:p.resident.task,held:loadItem(p.resident.task),activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }

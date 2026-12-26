@@ -1,4 +1,4 @@
-import {runtime,run,version} from './runtime.js?v=tasks1'
+import {runtime,run,version} from './runtime.js?v=stations1'
 let db,game
 async function restore(){
  return new Promise((resolve,reject)=>{

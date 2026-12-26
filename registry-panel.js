@@ -1,7 +1,6 @@
-import {instruction} from './shift-tasks.js?v=tasks1'
-import {products} from './village-economy.js?v=tasks1'
-import {front,plots} from './plots.js?v=tasks1'
-import {label,term,startingCash} from './property-registry.js?v=tasks1'
+import {products} from './village-economy.js?v=stations1'
+import {front,plots} from './plots.js?v=stations1'
+import {label,term,startingCash} from './property-registry.js?v=stations1'
 
 const name=t=>(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+plots[t.plot][2]+' '+t.kind
 export function registryPanel(send,stop){
@@ -25,10 +24,6 @@ export function registryPanel(send,stop){
  #registry .business{border-top:1px solid #456376;margin-top:10px}
  #registry .controls,#registry .team{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
  #registry .controls input{width:68px}
- #employment .ticket{background:#f4ebd2;color:#122d36;padding:12px;border-radius:8px;margin:10px 0}
- #employment .ticket strong{display:block;font-size:16px;margin:6px 0}
- #employment .ticket button{background:#174257;color:white}
- #employment .ticket button:disabled{opacity:.5}
  #employment label{display:inline-block}#employment input{width:58px}
  #employment button{margin:3px}#employment article{border-left:3px solid #87eacf}
  #jobs{padding:10px 0}#jobs summary{cursor:pointer;font-weight:bold;color:#87eacf}#jobs div{max-height:130px;overflow:auto}#history{line-height:1.8;color:#c4dce6}#registryOpen{margin-bottom:10px;width:100%}`
@@ -64,7 +59,7 @@ export function registryPanel(send,stop){
   if(key===signature)return
   key=signature
   const jobs=el('#employment')
-  if(!jobs.children.length)jobs.innerHTML='<h3>Player shifts</h3><p>One relief position per shop. Offers expire in 60s. Complete a four-step order on foot at the entrance. Leaving interrupts the shift.</p>'
+  if(!jobs.children.length)jobs.innerHTML='<h3>Player shifts</h3><p>One relief position per shop. Offers expire in 60s. Use the 3D workstations across the shopfront. Leaving interrupts the shift.</p>'
   const player=world.players.find(p=>p?.account===me)
   const lines=[]
   for(const t of titles){
@@ -99,20 +94,9 @@ export function registryPanel(send,stop){
     }
     if(!j&&!firm.closed)action('apply','Apply')
     if(mine){
-     if(j.task&&j.task.stage<4){
-      const step=instruction(j.task),box=document.createElement('section')
-      box.className='ticket'
-      box.innerHTML='<b>ORDER '+j.task.n+' · STEP '+(j.task.stage+1)+' / 4</b><strong></strong><div></div>'
-      box.querySelector('strong').textContent=step.title
-      box.querySelector('div').textContent=j.task.wait?'Baking…':step.prompt
-      card.append(box)
-      for(let i=0;i<3;i++){
-       const choice=(i+j.task.n+j.task.stage)%3
-       action('task',step.options[choice],choice)
-       const button=card.lastChild
-       button.disabled=j.task.wait>0
-       box.append(button)
-      }
+     if(j.task){
+      const resume=document.createElement('button')
+      resume.textContent='Return to stations';resume.onclick=()=>dialog.close();card.append(resume)
      }
      if(!firm.closed){
       if(j.shiftPay==null&&j.offer&&j.offer!==j.salary)action('sign','Accept '+j.offer+' cr',j.offer)
@@ -255,12 +239,7 @@ export function registryPanel(send,stop){
   }))
  }
  return {dialog,show,update(w){world=w;if(dialog.open)draw()},message(text){
+  if(text.startsWith('Shift started'))dialog.close()
   el('#receipt').textContent=text
-  const box=el('.ticket')
-  if(box){
-   let feedback=box.querySelector('small')
-   if(!feedback){feedback=document.createElement('small');box.append(feedback)}
-   feedback.textContent=text
-  }
  }}
 }

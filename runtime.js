@@ -1,11 +1,11 @@
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=tasks1'
-import {initial,player,advance,release} from './sim.js?v=tasks1'
-import {planner} from './amp-plan.js?v=tasks1'
-import {target} from './commands.js?v=tasks1'
-import {populate} from './traffic.js?v=tasks1'
-import {walkers,pose} from './people.js?v=tasks1'
-import {syncBuildings} from './plots.js?v=tasks1'
-import {answerAccess} from './work-access.js?v=tasks1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=stations1'
+import {initial,player,advance,release} from './sim.js?v=stations1'
+import {planner} from './amp-plan.js?v=stations1'
+import {target} from './commands.js?v=stations1'
+import {populate} from './traffic.js?v=stations1'
+import {walkers,pose} from './people.js?v=stations1'
+import {syncBuildings} from './plots.js?v=stations1'
+import {answerAccess} from './work-access.js?v=stations1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -94,7 +94,7 @@ export function runtime(plan,send,saved=null){
   })
   inputs.forEach((a,i)=>{
    if(!a)return
-   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
+   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
    send(i,{version,id:i,world:{players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
  }

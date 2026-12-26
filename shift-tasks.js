@@ -1,3 +1,18 @@
+import {front} from './plots.js?v=stations1'
+export const stations=[['Flour bin','Dough bench','Oven','Wrapping board'],['Produce crates','Shelf A','Shelf B','Shelf C'],['Kitchen','Drinks','Plating','Customer']]
+export const offset=i=>(i-1.5)*1.21
+export function station(plot,task){
+ const [x,z]=front(plot)
+ const i=task.type===0&&task.stage===3&&!task.removed?2:task.type===1?(task.stage%2?instruction(task).answer+1:0):task.stage
+ return {i,x:x+offset(i),z:z+.05,name:stations[task.type][i]}
+}
+export function loadItem(task){
+ if(!task||!task.stage||task.stage>=4)return null
+ const {type,stage}=task
+ if(type===0&&stage===3&&!task.removed)return null
+ if(type===1)return stage%2?'crate'+instruction({...task,stage:stage-1}).answer:null
+ return (type===0?['','flour','dough','loaf']:['','meal','drink','tray'])[stage]||null
+}
 // Each shift fills one outside order. Its supplies and finished goods are
 // separate from the storefront units purchased by local shoppers.
 export function ticket(f){
@@ -32,6 +47,11 @@ export function perform(f,task,choice){
  if(!task||task.wait>0||task.stage>=4)return false
  const step=instruction(task)
  if(choice!==step.answer)return false
+ if(task.type===1&&task.stage%2){
+  f.shelves??=[null,null,null]
+  f.shelves[choice]=loadItem(task)
+ }
+ if(task.type===2&&task.stage===3)f.served={table:choice+1,left:5}
  task.wait=step.delay
  task.stage++
  if(task.stage===4){

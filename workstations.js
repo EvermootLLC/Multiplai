@@ -1,0 +1,134 @@
+import * as T from './three.module.min.js'
+import {front} from './plots.js?v=stations1'
+import {offset,station,instruction,loadItem} from './shift-tasks.js?v=stations1'
+
+export function workstations(scene,box,batch,send){
+ const models=new Map(),items=new Map()
+ const panel=document.createElement('aside')
+ panel.id='shiftHUD'
+ panel.style.cssText='position:fixed;top:12%;left:50%;transform:translateX(-50%);z-index:16;width:min(92vw,395px);text-align:center;background:#102939f2;color:#fff;padding:10px;border-radius:14px;font:14px system-ui;box-shadow:0 5px 20px #0004'
+ panel.innerHTML='<b></b><div></div><section></section><small role="status"></small>'
+ panel.hidden=true;document.body.append(panel)
+ const style=document.createElement('style')
+ style.textContent='body.onShift :is(#quayTip,#project,#secondProject){display:none!important} #shiftHUD small{display:block;color:#8cead8}'
+ document.head.append(style)
+ const ring=new T.Mesh(new T.RingGeometry(.41,.52,32),new T.MeshBasicMaterial({color:0x68ffe1,side:T.DoubleSide}))
+ ring.rotation.x=-Math.PI/2;scene.add(ring)
+ const pin=new T.Mesh(new T.ConeGeometry(.18,.36,6),new T.MeshBasicMaterial({color:0xffda54}))
+ pin.rotation.z=Math.PI;scene.add(pin)
+ const oak=0xb67b49,dark=0x283f4b,cream=0xffedd1,fruit=[0xde443a,0xa6c845,0xff9823]
+ function build(plot,f,key,baking){
+  const g=new T.Group(),[x,z]=front(plot)
+  scene.add(g);g.position.set(x,0,z-1.04)
+  const add=(i,c,y,w,h,d,u=0,v=0)=>box(g,c,offset(i)+u,y,v,w,h,d)
+  for(let i=0;i<4;i++){
+   add(i,dark,.43,1.05,.86,.48)
+   add(i,oak,.89,1.13,.11,.59)
+   add(i,0x507481,.49,.88,.5,.05,0,.25)
+   add(i,cream,.61,.28,.04,.05,0,.29)
+  }
+  const produce=(i,n)=>{
+   add(i,oak,1.07,.89,.24,.48)
+   for(let a=-1;a<=1;a++)add(i,fruit[n],1.21,.23,.21,.29,a*.26)
+  }
+  if(f.type===0){
+   for(let a=-1;a<=1;a++){
+    add(0,cream,1.17,.27,.46,.33,a*.32)
+    add(0,0x43949b,1.15,.28,.14,.34,a*.32)
+    add(3,0xd9903e,1.05,.23,.19,.44,a*.29)
+   }
+   add(1,cream,1,.45,.13,.32)
+   add(1,oak,1.13,.81,.1,.1)
+   add(2,0x596370,1.39,1.09,.9,.55)
+   add(2,dark,1.34,.91,.55,.06,0,.29)
+   add(2,baking?0xff8135:0x151d26,1.3,.72,.28,.05,0,.33)
+   if(baking)add(2,0xffda89,1.26,.46,.12,.05,0,.36)
+   add(2,cream,1.63,.78,.06,.08,0,.34)
+  }else if(f.type===1){
+   produce(0,0)
+   for(let i=1;i<=3;i++){
+    for(const u of [-.5,.5])add(i,oak,1.34,.07,.95,.48,u)
+    add(i,oak,1.78,1.05,.08,.49)
+    for(let k=0;k<i;k++)add(i,cream,1.68,.09,.12,.05,(k-(i-1)/2)*.17,.25)
+    if(f.shelves?.[i-1])produce(i,+f.shelves[i-1][5])
+   }
+  }else{
+   add(0,dark,1,.91,.1,.47);add(0,cream,1.1,.47,.1,.35)
+   add(1,0x3a909b,1.33,.86,.79,.44)
+   add(1,dark,1.21,.66,.48,.07,0,.23)
+   add(1,cream,1.06,.18,.24,.16,0,.28)
+   add(2,cream,.99,.78,.08,.43)
+   add(3,0x368279,1.25,.59,.61,.3,0,-.13)
+   add(3,0xdca77c,1.8,.48,.5,.42,0,-.11)
+   add(3,0x53372a,2.05,.52,.17,.46,0,-.11)
+   for(const u of [-.11,.11])add(3,dark,1.84,.05,.06,.03,u,.11)
+   if(f.served){add(3,cream,1,.57,.05,.36,0,.23);add(3,0xe29345,1.1,.34,.15,.23,0,.23)}
+  }
+  batch(g);models.set(plot,{g,key})
+ }
+ let current,walking=false,signature='',last,verb=''
+ function use(choice){
+  if(!current)return false
+  if(!current.near){walking=true;return true}
+  const {t,step,task}=current
+  if(!task.wait)send({type:'property',plot:t.plot,op:'task',rev:t.rev,value:choice??step.answer})
+  return true
+ }
+ function update(s,p,input,paused,angle,view){
+  const firms=s.work?.economy?.firms||{}
+  current=null;items.clear()
+  for(const [plot,{g}] of models)if(!firms[plot]){
+   scene.remove(g);g.children.forEach(m=>m.dispose());models.delete(plot)
+  }
+  for(const t of s.property?.titles||[]){
+   const f=firms[t.plot];if(!f)continue
+   const inOven=t=>t?.type===0&&t.stage===3&&!t.removed
+   const baking=inOven(f.relief?.task)||s.people.some(q=>q.resident?.shop===t.plot&&inOven(q.resident.task))
+   const key=[f.type,f.shelves,!!f.served,baking].join()
+   const prev=models.get(t.plot)
+   if(prev?.key!==key){
+    if(prev){scene.remove(prev.g);prev.g.children.forEach(m=>m.dispose())}
+    build(t.plot,f,key,baking)
+   }
+   const j=f.relief,task=j?.task
+   if(!task||task.stage>=4)continue
+   items.set(j.id,loadItem(task))
+   if(j.id!==s.property.me||paused)continue
+   const goal=station(t.plot,task),dx=goal.x-p.x,dz=goal.z-p.z,d=Math.hypot(dx,dz)
+   const step=instruction(task),near=d<.75
+   if(!task.type&&task.stage===3&&!task.removed)Object.assign(step,{prompt:'Remove loaf',options:['Take loaf'],answer:0})
+   current={t,task,step,near}
+   if(last!==task.n+'-'+t.plot){view.center(0);last=task.n+'-'+t.plot}
+   ring.position.set(goal.x,(p.y||0)+.045,goal.z);pin.position.set(goal.x,2.48+.1*Math.sin(performance.now()/220),goal.z-.91)
+   if(input.f||input.r||d<.25)walking=false
+   if(walking){
+    const k=Math.min(.53/d,.91)
+    input.f=(dx*Math.sin(angle)-dz*Math.cos(angle))*k
+    input.r=(dx*Math.cos(angle)+dz*Math.sin(angle))*k
+    input.boost=false
+   }
+   const sig=[t.plot,t.rev,near,!!task.wait,task.stage].join()
+   verb=!near?'Walk over':task.wait?'Baking':'Use'
+   if(sig!==signature){
+    signature=sig
+    panel.querySelector('b').textContent=step.title
+    panel.querySelector('div').textContent=(task.stage+1)+'/4 · '+goal.name+' · '+(task.wait?'Baking…':step.prompt)
+    const row=panel.querySelector('section')
+    const item=loadItem(task)
+    panel.querySelector('small').textContent=item?'Carrying '+(item.startsWith('crate')?['apples','pears','oranges'][+item[5]]+' crate':item):''
+    row.replaceChildren()
+    function button(text,choice){
+     const b=document.createElement('button');b.textContent=text
+     b.style.cssText='position:static;margin:4px;padding:8px;font-size:13px;background:#83eed7;color:#102939;min-height:38px'
+     b.onclick=()=>use(choice);row.append(b)
+    }
+    if(!near)button('Walk to '+goal.name)
+    else if(!task.wait)step.options.forEach((name,i)=>button(name,i))
+   }
+  }
+  if(!current){signature='';last=null;walking=false}
+  if(panel.hidden===!!current)document.body.classList.toggle('onShift',!!current)
+  panel.hidden=!current;ring.visible=pin.visible=!!current
+ }
+ return {update,use,active:()=>!!current,verb:()=>verb,held:id=>items.get(id),feedback:text=>{panel.querySelector('small').textContent=text}}
+}
