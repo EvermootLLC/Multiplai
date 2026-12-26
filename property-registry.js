@@ -1,4 +1,5 @@
-import {products} from './village-economy.js?v=deeds1'
+import {route} from './village-life.js?v=shops1'
+import {products} from './village-economy.js?v=shops1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -56,6 +57,54 @@ export function transact(s,actor,request){
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
+ if(['open','close','price','order','stockMode','hireMode','hire','release'].includes(op)){
+  if(actor!==(t.lease?.tenant||t.owner))return 'Only the operator can manage this business.'
+  const e=s.work.economy,f=e?.firms[plot]
+  if(!f)return 'Choose a completed workshop.'
+  const staff=s.people.filter(p=>p.resident?.shop===plot)
+  const r=s.people[value]?.resident
+  let action
+  switch(op){
+   case 'open':
+    if(!products[value])return 'Choose a business.'
+    delete f.price
+    f.type=value;f.closed=false;action='Opened '+products[value].name
+    break
+   case 'close':
+    f.closed=true;action='Closed';break
+   case 'price':
+    if(value<3||value>20)return 'Set a price from 3 to 20.'
+    f.price=value;action='Price '+value;break
+   case 'order':{
+    if(f.stock>12)return 'Stock limit is 16.'
+    const wallet=holder(s,actor),reserve=Math.min(f.till,8),charge=8-reserve
+    if(available(wallet)<charge)return 'Insufficient available credits.'
+    credit(wallet,-charge);f.till-=reserve;f.stock+=4;f.spent+=8;e.imports+=8
+    action='Ordered 4 · wallet debit '+charge;break
+   }
+   case 'stockMode':
+    f.manualStock=!f.manualStock
+    if(!f.manualStock&&!f.stock&&f.till>=8){
+     f.stock+=4;f.till-=8;f.spent+=8;e.imports+=8
+    }
+    action=f.manualStock?'Manual stock':'Auto stock';break
+   case 'hireMode':
+    f.manualHire=!f.manualHire;action=f.manualHire?'Manual hiring':'Auto hiring';break
+   case 'hire':{
+    if(f.closed||!r?.moved||r.shop!=null||staff.length>=2)return 'No vacancy or worker unavailable.'
+    const trip=route(s.work.roads,r.home,plot)
+    if(!trip)return 'No road to work.'
+    Object.assign(r,{shop:plot,path:trip.path,slot:staff.some(p=>!p.resident.slot)?1:0,timer:2})
+    action='Hired Walker '+(value+1);break
+   }
+   case 'release':
+    if(!r||r.shop!==plot||r.phase!=='home')return 'Wait until this employee returns home.'
+    delete r.shop;delete r.path;delete r.slot;f.manualHire=true
+    action='Released Walker '+(value+1);break
+  }
+  t.rev++;note(reg,t,action,actor,0)
+  return action+'.'
+ }
  if(t.lease){
   if(op!=='notice'||![t.owner,t.lease.tenant].includes(actor)||t.lease.ending)return 'The lease locks this title.'
   t.lease.ending=true;change(reg,t,'Notice',actor)
@@ -92,6 +141,17 @@ export function transact(s,actor,request){
 }
 function citizens(s,reg){
  for(const t of Object.values(reg.titles)){
+  const manager=t.lease?.tenant||t.owner,f=s.work.economy?.firms[t.plot]
+  if(f&&manager.startsWith('n')&&reg.time>=(f.review||0)){
+   f.review=reg.time+15
+   const manage=(op,value=0)=>transact(s,manager,{...t,op,value})
+   if(f.closed)manage('open',f.type)
+   if(!f.stock)manage('order')
+   if(f.manualHire)manage('hireMode')
+   const price=products[f.type].price+(f.stock<=1?1:f.sold===f.lastSold?-1:0)
+   if(price!==(f.price??products[f.type].price))manage('price',price)
+   f.lastSold=f.sold
+  }
   if(t.lease)continue
   const age=reg.time-t.since
   if(t.owner.startsWith('n')&&age>=60){
@@ -136,7 +196,7 @@ export function registryStep(s,dt){
   if(count<=t.settled)continue
   const type=house?'rent':'profit',recipient=t.lease?.tenant||t.owner
   // Keep two credits from each sale for the existing four-unit restock.
-  const amount=(count-t.settled)*(house?1:products[source.type].price-2)
+  const amount=(count-t.settled)*(house?1:(source.price??products[source.type].price)-2)
   if(!house){source.till-=amount;source.distributed=(source.distributed||0)+amount}
   credit(holder(s,recipient),amount,type)
   t.settled=count;t[type]+=amount

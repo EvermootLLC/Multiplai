@@ -1,5 +1,6 @@
-import {plots} from './plots.js?v=deeds1'
-import {label,term,startingCash} from './property-registry.js?v=deeds1'
+import {products} from './village-economy.js?v=shops1'
+import {plots} from './plots.js?v=shops1'
+import {label,term,startingCash} from './property-registry.js?v=shops1'
 
 const name=t=>(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+plots[t.plot][2]+' '+t.kind
 export function registryPanel(send,stop){
@@ -20,6 +21,9 @@ export function registryPanel(send,stop){
  #registry input,#registry select{background:#09202b;color:white;border:1px solid #55727f;border-radius:8px;padding:9px;font:14px system-ui;max-width:100%}
  #registry input{width:70px}#registry article>div{justify-content:flex-start;margin-top:6px}
  #balance{margin:9px 0;color:#91efd7;line-height:1.6}#receipt{position:sticky;top:0;background:#0c2330;color:#ffcf7d;font-weight:650}
+ #registry .business{border-top:1px solid #456376;margin-top:10px}
+ #registry .controls,#registry .team{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+ #registry .controls input{width:68px}
  #history{line-height:1.8;color:#c4dce6}#registryOpen{margin-bottom:10px;width:100%}`
  document.head.append(style);document.body.append(dialog)
  const el=selector=>dialog.querySelector(selector)
@@ -62,7 +66,7 @@ export function registryPanel(send,stop){
    }
    // Do not replace an editor on unrelated sales or wallet updates.
    if(card.revision!==t.rev){
-    card.revision=t.rev;card.targets=null
+    card.revision=t.rev;card.targets=null;card.staff=null
     card.innerHTML='<strong>'+name(t)+'</strong><p></p><div class="actions"></div><div class="check"></div>'
     const actions=card.querySelector('.actions')
     const button=(op,title,amount)=>{
@@ -70,11 +74,11 @@ export function registryPanel(send,stop){
      b.dataset.op=op;b.textContent=title
      b.onclick=()=>{
       const value=typeof amount==='function'?amount():amount
-      if(!Number.isInteger(value)||value<0||value>1000000||(op!=='withdraw'&&op!=='notice'&&!value)){
+      if(!Number.isInteger(value)||value<0||value>1000000||(['list','offer','rent','buy','price','give'].includes(op)&&!value)){
        el('#receipt').textContent='Enter a positive whole-credit amount.';return
       }
       const check=card.querySelector('.check')
-      const detail=op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
+      const detail=op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+products[value].name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
        op==='notice'?'End after the paid term':op==='withdraw'?'Withdraw listing':
        ({buy:'Buy for ',list:'List for ',offer:'Offer for ',rent:'Pay '})[op]+money(value)+(['rent','offer'].includes(op)?' per '+term+'s · up to 3 prepaid terms':'')
       check.innerHTML='<span></span><button class="confirm">Confirm</button><button>Cancel</button>'
@@ -111,6 +115,37 @@ export function registryPanel(send,stop){
     if(targets){
      actions.insertAdjacentHTML('beforeend','<select aria-label="Gift recipient">'+targets+'</select>')
      card.action('give','Give title',()=>Number(actions.querySelector('select').value))
+    }
+   }
+   const firm=world.work.economy?.firms[t.plot]
+   if(firm&&(l?.tenant||t.owner)===me){
+    let shop=card.querySelector('.business')
+    if(!shop){
+     shop=document.createElement('section');shop.className='business'
+     shop.innerHTML='<p></p><div class="controls"></div><div class="team"></div>'
+     card.append(shop)
+     const controls=shop.querySelector('.controls')
+     for(const [i,p] of products.entries())card.action('open','Open '+p.name,i)
+     if(!firm.closed)card.action('close','Close shop',0)
+     controls.insertAdjacentHTML('beforeend','<input aria-label="Unit price" type="number" min="3" max="20" value="'+(firm.price??products[firm.type].price)+'">')
+     card.action('price','Set price',()=>controls.querySelector('input').valueAsNumber)
+     card.action('order','Order 4 · 8 cr',0)
+     card.action('stockMode',firm.manualStock?'Enable auto stock':'Use manual stock',0)
+     card.action('hireMode',firm.manualHire?'Enable auto hiring':'Use manual hiring',0)
+     controls.append(...actions.querySelectorAll('button:not([data-op=list],[data-op=offer],[data-op=give],[data-op=notice],[data-op=withdraw])'))
+     card.append(card.querySelector('.check'))
+    }
+    const item=products[firm.type],staff=people.filter(p=>p.resident.shop===t.plot)
+    shop.querySelector('p').textContent=item.name+' · '+(firm.closed?'Closed':item.item+' '+money(firm.price??item.price))+' · '+firm.stock+'/16 stock · '+money(firm.till)+' till · '+staff.length+'/2 staff'
+    const team=shop.querySelector('.team'),ids=people.map(p=>[p.id,p.resident.moved,p.resident.shop,p.resident.phase==='home'].join()).join('|')
+    if(ids!==card.staff){
+     card.staff=ids;team.replaceChildren()
+     for(const p of staff){
+      if(p.resident.phase==='home')card.action('release','Release Walker '+(p.id+1),p.id)
+      else team.append('Walker '+(p.id+1)+' · away ')
+     }
+     if(!firm.closed&&staff.length<2)for(const p of people)if(p.resident.moved&&p.resident.shop==null)card.action('hire','Hire Walker '+(p.id+1),p.id)
+     team.append(...actions.querySelectorAll('[data-op=release],[data-op=hire]'))
     }
    }
    const status=l?'Tenant · '+(l.tenant===me?'You':label(l.tenant))+' · '+money(l.rate)+' / '+term+'s · '+(l.ending||l.paid===3?'Ends':'Renews')+' in '+Math.ceil(l.due-d.now)+'s':

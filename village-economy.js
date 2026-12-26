@@ -1,4 +1,4 @@
-import {front} from './plots.js?v=deeds1'
+import {front} from './plots.js?v=shops1'
 
 export const wage=12,rent=4
 export const products=[
@@ -55,12 +55,12 @@ export function chooseStore(w,p,route){
  const r=p.resident
  const offers=[]
  for(const [key,store] of Object.entries(w.economy.firms)){
-  const plot=Number(key),product=products[store.type]
-  if(!store.stock||r.cash-r.due<product.price)continue
+  const plot=Number(key),product=products[store.type],price=store.price??product.price
+  if(store.closed||!store.stock||r.cash-r.due<price)continue
   const out=route(w.roads,r.shop,plot),back=route(w.roads,plot,r.home)
   if(!out||!back)continue
   // Stay close to the normal commute but favour variety on later visits.
-  const cost=out.length+back.length+product.price+(plot===r.lastStore?55:0)
+  const cost=out.length+back.length+price+(plot===r.lastStore?55:0)
   offers.push({plot,cost,path:[...out.path,counter(plot)],back:back.path})
  }
  return offers.sort((a,b)=>a.cost-b.cost)[0]
@@ -68,14 +68,14 @@ export function chooseStore(w,p,route){
 export function purchase(w,p){
  const r=p.resident,e=w.economy,plot=r.store
  const store=e.firms[plot]
- if(!store||!store.stock||r.boughtShift===r.paidShift||r.phase!=='shopping')return false
- const {x,z}=counter(plot),product=products[store.type]
- if(Math.hypot(p.x-x,p.z-z)>.45||r.cash-r.due<product.price)return false
- r.cash-=product.price;r.spent=(r.spent||0)+product.price
+ if(!store||store.closed||!store.stock||r.boughtShift===r.paidShift||r.phase!=='shopping')return false
+ const {x,z}=counter(plot),product=products[store.type],price=store.price??product.price
+ if(Math.hypot(p.x-x,p.z-z)>.45||r.cash-r.due<price)return false
+ r.cash-=price;r.spent=(r.spent||0)+price
  r.boughtShift=r.paidShift;r.lastStore=plot;r.food=product.item
- store.stock--;store.sold++;store.till+=product.price;e.sales+=product.price
- post(e,p,product.item,-product.price,plot)
- if(store.stock===0&&store.till>=8){
+ store.stock--;store.sold++;store.till+=price;e.sales+=price
+ post(e,p,product.item,-price,plot)
+ if(!store.manualStock&&store.stock===0&&store.till>=8){
   store.till-=8;store.spent+=8;e.imports+=8;store.stock+=4
  }
  return true

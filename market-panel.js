@@ -1,4 +1,4 @@
-import {products,wage,rent} from './village-economy.js?v=deeds1'
+import {products,wage,rent} from './village-economy.js?v=shops1'
 
 export function marketPanel(map){
  const box=document.createElement('details')
@@ -16,7 +16,7 @@ export function marketPanel(map){
    return
   }
   const residents=people.filter(p=>p.resident)
-  const key=[e.wages,e.rent,e.sales,Object.keys(e.firms),Object.keys(e.houses),...residents.map(p=>p.id+p.resident.phase)].join()
+  const key=[e.wages,e.rent,e.sales,JSON.stringify(e.firms),Object.keys(e.houses),...residents.map(p=>p.id+p.resident.phase)].join()
   if(key===previous)return
   previous=key
   article.innerHTML=`
@@ -28,7 +28,7 @@ export function marketPanel(map){
    <h3>Local businesses</h3>
    ${Object.entries(e.firms).map(([plot,f])=>{
     const product=products[f.type]
-    return `<section><b>W${Number(plot)+1} ${product.name}</b><span>${product.item} · ${product.price}</span><span>${f.stock} in stock</span></section>
+    return `<section><b>W${Number(plot)+1} ${product.name}</b><span>${product.item} · ${f.closed?'Closed':f.price??product.price}</span><span>${f.stock} in stock</span></section>
     <section><span>${f.sold} sold</span><span>${f.till} in till</span><span>${f.payroll} wages</span></section>`
    }).join('')}
    <p>Exports ${e.exports} · Restocking ${e.imports}</p>

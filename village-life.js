@@ -1,6 +1,6 @@
-import {openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=deeds1'
-import {front} from './plots.js?v=deeds1'
-import {forget,navigate,rest} from './navigation.js?v=deeds1'
+import {openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=shops1'
+import {front} from './plots.js?v=shops1'
+import {forget,navigate,rest} from './navigation.js?v=shops1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -23,6 +23,7 @@ export function route(roads,from,to){
  }
  const start=node(...front(from)),end=node(...front(to))
  const left=new Set(nodes.values())
+ if(!start||!end)return
  start.cost=0
  while(left.size){
   let now
@@ -66,8 +67,10 @@ export function settle(s,dt){
   if(!r?.moved||r.shop!=null||busy(p))continue
   const offers=[]
   for(const {plot} of shops){
-   const slot=count('shop',plot)
-   if(slot>=2)continue
+   const firm=w.economy.firms[plot]
+   if(firm.closed||firm.manualHire)continue
+   const slot=Number(s.people.some(q=>q.resident?.shop===plot&&!q.resident.slot))
+   if(count("shop",plot)>=2)continue
    const trip=route(w.roads,r.home,plot)
    if(trip)offers.push({plot,slot,...trip})
   }
@@ -113,7 +116,7 @@ export function residentStep(s,plan,p,h){
   trip(p,r.moved?'heading home':'moving in',[...steps,doorstep(r)])
  }
  if(r.phase==='home'){
-  if(r.shop==null||(r.timer-=h)>0)return true
+  if(r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
   trip(p,'to work',[...r.path,bench(r)])
  }
  if(r.phase==='shopping'){
