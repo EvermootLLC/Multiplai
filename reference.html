@@ -12,10 +12,12 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <header><small>MULTIPLAI / LITTLE QUAY</small><a href="play.html">Play solo →</a></header>
 <h1>Talking to Pip &amp; Bolt</h1>
 <p>Open <b>Commands</b> in the game or press C. Type a phrase or tap an example. Combine up to four steps with “then” and review the plan before running it. Try “Squad follow me, then Pip drive the second car, then find the van”. Name Pip or Bolt first, or let your follower or the closest guide answer. Each step below is a separate request.</p>
+<h2>Blank sandbox</h2>
+<article><b>Start a test</b><p>Tap Stations or press L anywhere. You can also walk to a sign and press E. Use Motorworks to spawn cars and traffic, Job board for employment, Businesses to create and buy shops, NPC lab for placement and formations, and Workshop for building and obstacle tests.</p><p>Try “Bolt, spawn 4 walkers”, “Form a ring”, “Pip, spawn a van” or “Build a village”. Add workers separately to populate houses. There are eight pedestrian slots. Reset sandbox starts fresh. Your <a href="play.html?mode=classic">original course and save</a> stay separate.</p></article>
 <h2>Third-person controls</h2>
 <article><b>Desktop</b><p>W and S move forward and back. A and D strafe. Hold Shift to sprint. Drag to look or press Tab for mouse lock. Tab or Escape releases it. Scroll to zoom, hold right mouse for a closer view, press K to switch shoulders or Home to recenter.</p></article>
 <article><b>Mobile</b><p>Move with the stick and drag the world with a second finger to look. Tap Sprint to toggle it. Use Shoulder to switch sides. Pinch the world to zoom or double-tap empty space to reset the zoom and pitch.</p></article>
-<article><b>Jump, climb and vault</b><p>On foot, press Space or tap Jump. Use “Find the steps” to locate the practice platforms. Face an edge and tap Climb or Space to pull up. Hold the control as you approach an edge in the air to catch it. Release to climb, or use C or Let go while hanging to drop. Sprint straight at the broad side of a low bench to vault, or tap Vault or Space up close. Set the crate down first. Space still brakes in a car.</p></article>
+<article><b>Jump, climb and vault</b><p>On foot, press Space or tap Jump. Add Climb steps + ramp at the Workshop, then use “Find the steps” to locate the practice platforms. Face an edge and tap Climb or Space to pull up. Hold the control as you approach an edge in the air to catch it. Release to climb, or use C or Let go while hanging to drop. Sprint straight at the broad side of a low bench to vault, or tap Vault or Space up close. Set the crate down first. Space still brakes in a car.</p></article>
 <h2>Practice runs</h2>
 <article><b>Move loose objects</b><p>Try the parcel near spawn. Press G or tap Grab, then drag the object or use the adjustment buttons. Arrow keys move it, brackets lift or lower it, R rotates it, G places it and T throws it. H asks a nearby pedestrian follower to carry or drop a loose object. During shifts you can also drag, rotate, lift and set down supplies. Grab a dropped item again or use Recover if it is out of reach. Place it at the marked station to continue. At the dough bench take and place the rolling pin before kneading. The course delivery crate keeps its own controls.</p></article>
 <article><b>Work a shift</b><p>Say “My job” or “Apply for a job”. Apply for a relief position, negotiate and accept an offer. Manual player managers review applications. Go to the workshop entrance on foot and select Start shift. Walk to the gold pointer or tap Walk to approach each station. Choose the matching item or press E to interact. Carry flour to the dough bench, bake and retrieve your loaf before wrapping it. Bring produce crates to their marked shelves or prepare a tray and hand it to the customer. Mistakes can be retried. Stay near the entrance until the final step pays your wage. You can request a raise or quit.</p></article>
@@ -41,7 +43,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows} from './commands.js?v=goods1'
+import {rows} from './commands.js?v=lab1'
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')
 field.oninput=()=>{

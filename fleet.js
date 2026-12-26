@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=goods1'
+import {ground} from './chassis.js?v=lab1'
 import {assemble,trafficDriver} from './modular.js'
 
 // The stock models use +Z as forward. The walking camera uses -Z.
@@ -44,9 +44,9 @@ function passenger(shell,seat,kind){
  }
  return g
 }
-export async function models(cars,group,shadow){
+export async function models(cars,group,shadow,factory=false){
  const data=await (await fetch('./parked.json')).json()
- return cars.map(({model})=>{
+ const make=({model})=>{
   const g=group(),low=silhouette(data[model])
   const body=new T.Group()
   body.rotation.y=Math.PI
@@ -83,5 +83,6 @@ export async function models(cars,group,shadow){
    rig.animate({speed:c.v,steer:c.steer,slip:c.slip,handbrake:c.drift,brake:c.brake},time/1000,dt)
   }
   return g
- })
+ }
+ return factory?make:cars.map(make)
 }

@@ -1,8 +1,8 @@
-import {settle,residentStep,publicResident} from './village-life.js?v=goods1'
-import {ground} from './chassis.js?v=goods1'
+import {settle,residentStep,publicResident} from './village-life.js?v=lab1'
+import {ground} from './chassis.js?v=lab1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=goods1'
+import {navigate,rest,forget} from './navigation.js?v=lab1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -28,6 +28,7 @@ export function walk(s,plan,h){
   if(p.building||p.leader!=null||p.ride>=0)continue
   p.walking=false
   if(p.fall)continue
+  if(p.labHold){rest(s,plan,p,h);continue}
   if(p.wait>0){rest(s,plan,p,h);p.wait-=h;continue}
   const route=routes[p.id],[x,z,cross]=route[p.next]
   const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)

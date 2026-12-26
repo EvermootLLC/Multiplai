@@ -1,4 +1,4 @@
-import {onFoot,ledge,clear} from './traversal.js?v=goods1'
+import {onFoot,ledge,clear} from './traversal.js?v=lab1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const heading=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
@@ -135,6 +135,17 @@ export function navigate(s,plan,p,goal,pace,dt,following=false){
 export function follow(s,plan,p,owner,dt,index,count){
  const leader=s.players[owner]
  if(!leader||leader.car>=0||leader.ride>=0||leader.fall)return rest(s,plan,p,dt)
+ if(s.lab&&['line','column','wedge','ring'].includes(leader.formation)&&!leader.traverse&&!p.trail?.length){
+  const mode=leader.formation,n=index+1,theta=index*2*Math.PI/count
+  let side=0,back=1.8
+  if(mode==='line')side=(index-(count-1)/2)*1.65
+  if(mode==='column')back=1.55*n
+  if(mode==='wedge'){back=Math.ceil(n/2)*1.45;side=back*(index%2?1:-1)}
+  if(mode==='ring'){side=2.8*Math.sin(theta);back=2.8*Math.cos(theta)}
+  const x=leader.x+side*Math.cos(leader.a)-back*Math.sin(leader.a)
+  const z=leader.z+side*Math.sin(leader.a)+back*Math.cos(leader.a)
+  if(open(s,plan,x,z,0))return navigate(s,plan,p,{x,z},6,dt)
+ }
  let dest=leader.traverse?{x:leader.traverse.tx,z:leader.traverse.tz,y:leader.traverse.ty}:leader
  // Hold later rows at the approach while the leader occupies a narrow top.
  const next=p.trail?.[0]

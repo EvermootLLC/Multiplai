@@ -1,12 +1,12 @@
-import {villageOrder,villageRequest} from './village.js?v=goods1'
-import {projects,active,construction,front,completed} from './plots.js?v=goods1'
-import {address,resolve,words} from './amp-language.js?v=goods1'
-import {distance} from './sim.js?v=goods1'
+import {villageOrder,villageRequest} from './village.js?v=lab1'
+import {projects,active,construction,front,completed} from './plots.js?v=lab1'
+import {address,resolve,words} from './amp-language.js?v=lab1'
+import {distance} from './sim.js?v=lab1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=goods1'
-import {forget} from './navigation.js?v=goods1'
-import {members,unassign,enlist,capacity} from './squad.js?v=goods1'
-import {goals,projectOrder} from './workshop.js?v=goods1'
+import {requestCar} from './guides.js?v=lab1'
+import {forget} from './navigation.js?v=lab1'
+import {members,unassign,enlist,capacity} from './squad.js?v=lab1'
+import {goals,projectOrder} from './workshop.js?v=lab1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -121,6 +121,7 @@ export function target(s,plan,p,id){
  const jobs=projects(s.work).filter(active)
  const site=jobs.find(w=>w.lead===p.siteLead)??jobs[0]??s.work
  const spots={houseSite:front(site?.plot),pad:plan.pad,finish:plan.finish,start:plan.spawn,steps:[-8,-6.35],north:[0,-15],parking:[28,-7]}
+ if(s.lab&&(['finish','pad','north','parking'].includes(id)||id==='steps'&&!s.training||id==='crate'&&s.crate.hidden))return null
  if(['builtHouse','builtShed','workshop'].includes(id)){
   const kind={builtHouse:'house',builtShed:'shed',workshop:'workshop'}[id]
   const dist=b=>{const [x,z]=front(b.plot);return Math.hypot(p.x-x,p.z-z)}
@@ -130,11 +131,15 @@ export function target(s,plan,p,id){
   if(b)return front(b.plot)
  }
  if(id==='cafe'||id==='workshop'){
+  if(s.lab){
+   const shop=Object.entries(s.work?.economy?.firms||{}).find(([,f])=>id!=='cafe'||f.type===2)
+   return shop?front(+shop[0]):null
+  }
   const [,x,z,,d]=plan.blocks.find(([kind,x,z])=>z<0&&(id==='cafe'?kind==='cafe':kind==='shop'&&x>0))
   return [x,z+d/2+1]
  }
  if(id==='van'){const van=s.cars.find(c=>c.model==='Parcel'&&!c.npc);return van?[van.x,van.z]:null}
- const obj=id==='crate'?s.crate:id==='comet'?s.cars[0]:id==='car'?nearestCar(s,p):null
+ const obj=id==='crate'?s.crate:id==='comet'?s.cars.find(c=>c.model==='Comet'):id==='car'?nearestCar(s,p):null
  return obj?[obj.x,obj.z]:spots[id]
 }
 function nearestCar(s,p){
@@ -170,6 +175,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
  if(['follow','wait','come','home','patrol'].includes(id)&&(b.job||b.owner!=null&&b.owner!==i))return refuse(name+' is busy.')
  if(id==='car'&&!nearestCar(s,p))return refuse('No free cars.')
  const point=target(s,plan,p,id)
+ if(s.lab&&!point&&['cafe','workshop','comet','steps','finish','pad','north','parking'].includes(id))return refuse('Not on this field yet. Use Stations or open the original course.')
  if(!point&&['builtHouse','builtShed'].includes(id))return refuse('None built yet. Try building one first.')
  if(point){
   if(id==='houseSite'&&bot>=0)p.siteLead=bot
@@ -244,8 +250,8 @@ export function order(text,s,plan,input,i=0,outcome={}){
   case 'hello':return 'Hello! I’m '+name+'. Try “Follow me”.'
   case 'help':return 'Ask me to follow, mark a place, check a task or control your view.'
   case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':p.convoy?.bot===n?'Convoy · '+p.convoy.phase:b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
-  case 'clear':p.marker=null;return 'Course directions restored.'
-  case 'next':return ['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
+  case 'clear':p.marker=null;return s.lab?'Marker cleared.':'Course directions restored.'
+  case 'next':return s.lab?'Open Stations or ask Bolt to spawn 4 walkers.':['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
   case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'
   case 'pickup':
    if(held)return refuse('Already carrying the crate.')

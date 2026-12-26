@@ -1,8 +1,8 @@
-import {supplyFor,dock} from './grip.js?v=goods1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=goods1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=goods1'
-import {front} from './plots.js?v=goods1'
-import {forget,navigate,rest} from './navigation.js?v=goods1'
+import {supplyFor,dock} from './grip.js?v=lab1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=lab1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=lab1'
+import {front} from './plots.js?v=lab1'
+import {forget,navigate,rest} from './navigation.js?v=lab1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -58,7 +58,7 @@ export function settle(s,dt){
  for(let round=0;round<2;round++)for(const {plot} of houses){
   if(count('home',plot)>round)continue
   const door=entrance(plot)
-  const p=s.people.filter(o=>!o.resident&&!busy(o)&&!o.air&&!o.traverse)
+  const p=s.people.filter(o=>!o.tester&&!o.resident&&!busy(o)&&!o.air&&!o.traverse)
    .sort((a,b)=>distance(a,door)-distance(b,door))[0]
   if(!p)continue
   p.resident={home:plot,phase:'moving in',shifts:0,steps:[door,doorstep({home:plot})]}

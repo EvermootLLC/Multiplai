@@ -1,8 +1,9 @@
-import {runtime,run,version} from './runtime.js?v=goods1'
-let db,game
+import {runtime,run,version} from './runtime.js?v=lab1'
+import {ramp} from './chassis.js?v=lab1'
+let db,game,lab
 async function restore(){
  return new Promise((resolve,reject)=>{
-  const open=indexedDB.open('multiplai-little-quay',1)
+  const open=indexedDB.open(lab?'multiplai-little-quay-lab':'multiplai-little-quay',1)
   open.onupgradeneeded=()=>open.result.createObjectStore('saves')
   open.onerror=()=>reject(open.error)
   open.onsuccess=()=>{
@@ -24,7 +25,10 @@ function save(){
 function failed(){db=null;postMessage({reply:'Device storage unavailable. Playing without saves.'})}
 onmessage=async e=>{
  if(!game){
+  lab=e.data.plan.lab
+  if(lab)ramp.height=0
   const saved=await restore().catch(failed)
+  if(lab&&saved?.training)ramp.height=.9
   game=runtime(e.data.plan,(_,data)=>postMessage(data),saved)
   game.solo()
   if(saved){
@@ -34,9 +38,16 @@ onmessage=async e=>{
   }
   run(game,60)
   setInterval(save,3000)
+ }else if(lab&&e.data.type==='lab'&&e.data.op==='resetLab'){
+  if(!db)return failed()
+  const tx=db.transaction('saves','readwrite')
+  tx.objectStore('saves').delete(version)
+  db=null
+  tx.oncomplete=()=>postMessage({reply:{resetLab:true}})
+  tx.onabort=failed
  }else if(e.data.type==='save')save()
  else{
   game.receive(0,e.data)
-  if(e.data.action==='reset'||e.data.type==='property'||e.data.type==='grip')setTimeout(save,150)
+  if(e.data.type==='lab'||e.data.action==='reset'||e.data.type==='property'||e.data.type==='grip')setTimeout(save,150)
  }
 }

@@ -1,10 +1,10 @@
-import {marketPanel} from './market-panel.js?v=goods1'
-import {plots} from './plots.js?v=goods1'
+import {marketPanel} from './market-panel.js?v=lab1'
+import {plots} from './plots.js?v=lab1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=goods1'
-function jump(scene,b){
+import {ramp} from './chassis.js?v=lab1'
+export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
  deck.setAttribute('position',new T.Float32BufferAttribute([
@@ -38,6 +38,13 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}))
   m.position.set(x,y,z);scene.add(m)
  }
+ if(plan.lab){
+  b(0x9ebbb1,0,-.51,0,88,1,80)
+  for(let n=-40;n<=40;n+=4){
+   b(0xb1cac0,n,-.006,0,.023,.01,80)
+   b(0xb1cac0,0,-.006,n,88,.01,.023)
+  }
+ }else{
  b(0xc49e77,0,-.51,0,88,1,80)
  b(0x95bc75,0,-.055,0,87,.1,79)
  b(0xe7cea4,0,-.023,0,26,.04,18)
@@ -98,6 +105,7 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
  for(const x of [23.8,28.2,33])b(cream,x,.011,-8.7,.12,.02,5.4)
  for(const x of [-24.8,-21.2])b(cream,x,.011,22.5,.12,.02,5)
  jump(scene,b)
+ }
  batch(fixed)
  const target=new T.Mesh(new T.RingGeometry(1.17,1.34,48),new T.MeshBasicMaterial({color:0xffdf66}))
  target.rotation.x=-Math.PI/2;scene.add(target)
@@ -114,6 +122,7 @@ function lesson(plan,target,send,stopDriving){
   ['Cross the finish stripe','Push forward or hold W. Follow North Street west.'],
   ['Free play','Try the CLIMB steps west of the square or the orange vehicle jump on South Street.']
  ]
+ if(plan.lab)stages[6]=['Command sandbox','L · Stations   /   C · Commands   /   O · Map']
  const style=document.createElement('style')
  style.textContent=`
  #quayTip,#quayMap{font:14px system-ui;color:#f4faf9;background:#102b39f2;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 6px 18px #14233324;text-align:left}
@@ -156,7 +165,7 @@ function lesson(plan,target,send,stopDriving){
  function village(){
   const buildings=work?.buildings?.filter(b=>b.style)||[]
   panel.hidden=!buildings.length
-  map.querySelector('ol').hidden=buildings.length>0&&stage===6
+  map.querySelector('ol').hidden=plan.lab||buildings.length>0&&stage===6
   if(panel.hidden){rosterKey=null;return}
   const list=people.filter(p=>p.resident)
   const homes=buildings.filter(b=>b.kind==='house').length
@@ -193,7 +202,7 @@ function lesson(plan,target,send,stopDriving){
   ctx.setTransform(8,0,0,8,352,320)
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
   rect(0,0,88,80,'#9cbc89')
-  for(const s of [-1,1]){rect(0,15*s,80,10,'#526472');rect(36*s,0,8,36,'#526472')}
+  if(!plan.lab)for(const s of [-1,1]){rect(0,15*s,80,10,'#526472');rect(36*s,0,8,36,'#526472')}
   ctx.save()
   ctx.lineCap='round'
   for(const [lines,preview] of [[plan.roads||[],false],[plan.previews||[],true]]){
@@ -207,11 +216,15 @@ function lesson(plan,target,send,stopDriving){
   }
   ctx.restore()
   for(const [k,x,z,w,d] of plan.blocks)rect(x,z,w,d,k==='tree'?'#2d7a58':k==='step'?'#9b6936':'#fff1d4')
+  if(plan.lab&&plan.training)rect(ramp.x,ramp.z,2*ramp.run,2*ramp.width,"#ffa546")
+  if(!plan.lab){
   rect(ramp.x,ramp.z,2*ramp.run,2*ramp.width,'#ffa546')
   rect(...plan.pad,4,4,'#117e75')
   rect(...plan.finish,2,7,'white')
   ctx.font='bold 2.6px system-ui';ctx.textAlign='center';ctx.fillStyle='#132f39'
   for(const [x,z,t] of [[0,-34,'NORTH STREET'],[25,0,'CARS'],[0,16,'JUMP'],[-5,-4,'CLIMB'],[10,7,'START'],[-10,-20,'FINISH']])ctx.fillText(t,x,z)
+  }
+  if(plan.lab)for(let i=0;i<5;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
   for(const person of people){
    if(person.ride>=0||person.resident?.phase==="home")continue
@@ -233,6 +246,7 @@ function lesson(plan,target,send,stopDriving){
   map.querySelectorAll('li').forEach((li,i)=>{li.className=i===stage?'now':'';li.textContent=(i<stage?'✓ ':'')+stages[i][0]})
  }
  function show(economy=false){market.box.open=economy===true;stopDriving();document.exitPointerLock?.();draw();map.showModal();map.scrollTop=0}
+ if(plan.lab)map.querySelector('footer button').hidden=true
  tip.onclick=show
  map.querySelector('button:last-child').autofocus=true
  map.querySelector('button').onclick=()=>{send('courseReset');map.close()}
@@ -253,7 +267,7 @@ function lesson(plan,target,send,stopDriving){
   const key=stage+'-'+d+'-'+(s.place||'')+'-'+count
   if(last!==key){
    last=key
-   tip.children[0].textContent='LITTLE QUAY   /   '+(stage<6?(stage+1)+' OF 6':'DONE')+'   ·   MAP [O]'+(count?' · '+count+' residents':'')
+   tip.children[0].textContent='LITTLE QUAY   /   '+(plan.lab?'LAB':stage<6?(stage+1)+' OF 6':'DONE')+'   ·   MAP [O]'+(count?' · '+count+' residents':'')
    tip.children[1].textContent=(s.place||stages[stage][0])+(point?' · '+d+' m':'')
    tip.children[2].textContent=s.place?'Say “Clear marker” to resume the course.':stages[stage][1]
   }
