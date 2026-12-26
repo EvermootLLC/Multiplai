@@ -1,9 +1,9 @@
-import {marketPanel} from './market-panel.js?v=estate1'
-import {plots,address} from './plots.js?v=estate1'
+import {marketPanel} from './market-panel.js?v=bake1'
+import {plots,address} from './plots.js?v=bake1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=estate1'
+import {ramp} from './chassis.js?v=bake1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -122,7 +122,7 @@ function lesson(plan,target,send,stopDriving){
   ['Cross the finish stripe','Push forward or hold W. Follow North Street west.'],
   ['Free play','Try the CLIMB steps west of the square or the orange vehicle jump on South Street.']
  ]
- if(plan.lab)stages[6]=['Command sandbox','L · Stations   /   C · Commands   /   O · Map']
+ if(plan.lab)stages[6]=['Command sandbox',matchMedia('(pointer:coarse)').matches?'Tap Stations or Commands':'L · Stations   /   C · Commands   /   O · Map']
  const style=document.createElement('style')
  style.textContent=`
  #quayTip,#quayMap{font:14px system-ui;color:#f4faf9;background:#102b39f2;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 6px 18px #14233324;text-align:left}
@@ -267,7 +267,7 @@ function lesson(plan,target,send,stopDriving){
   const key=stage+'-'+d+'-'+(s.place||'')+'-'+count
   if(last!==key){
    last=key
-   tip.children[0].textContent='LITTLE QUAY   /   '+(plan.lab?'LAB':stage<6?(stage+1)+' OF 6':'DONE')+'   ·   MAP [O]'+(count?' · '+count+' residents':'')
+   tip.children[0].textContent='LITTLE QUAY   /   '+(plan.lab?'LAB':stage<6?(stage+1)+' OF 6':'DONE')+(matchMedia('(pointer:coarse)').matches?'   ·   MAP':'   ·   MAP [O]')+(count?' · '+count+' residents':'')
    tip.children[1].textContent=(s.place||stages[stage][0])+(point?' · '+d+' m':'')
    tip.children[2].textContent=s.place?'Say “Clear marker” to resume the course.':stages[stage][1]
   }

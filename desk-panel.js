@@ -1,8 +1,8 @@
-import {evermootView} from './evermoot-view.js?v=estate1'
+import {evermootView} from './evermoot-view.js?v=bake1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=estate1'
-import {ramp} from './chassis.js?v=estate1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=estate1'
+import {jump} from './harbor-course.js?v=bake1'
+import {ramp} from './chassis.js?v=bake1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=bake1'
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
  const pads=new T.Group();scene.add(pads)

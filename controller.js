@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=estate1'
+import {ground} from './chassis.js?v=bake1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const ease=(from,to,rate,h)=>from+(to-from)*(1-Math.exp(-rate*h))
@@ -110,6 +110,17 @@ export function controller(canvas,cam,plan,tap,notify){
    yaw=ready?wrap(yaw+wrap(car.a-yaw)*(1-Math.exp(-13*h))):car.a
    aim=false
   }
+  if(plan.interior){
+   const tilt=clamp(.97+(pitch-.32)*.45,.78,1.28)
+   const radius=clamp(zoom*1.62,5.6,13)+(portrait?2.65:0)
+   anchor.copy(focus);anchor.y+=.8
+   if(!ready||target.distanceToSquared(anchor)>16)target.copy(anchor)
+   else target.lerp(anchor,1-Math.exp(-19*h))
+   ready=true;range=radius;fraction=1
+   cam.position.copy(target).add(delta.set(-Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).multiplyScalar(radius))
+   cam.rotation.set(-tilt,-yaw,0,'YXZ')
+   return yaw
+  }
   mix=ready?ease(mix,vehicle?1:0,10,h):Number(vehicle)
   const distance=(aim?zoom*.72:zoom)+(portrait?3.85:0)
   const ideal=distance+( (portrait?12:10.4)-distance)*mix
@@ -131,5 +142,5 @@ export function controller(canvas,cam,plan,tap,notify){
   cam.rotation.set(-tilt,-yaw,0,'YXZ')
   return yaw
  }
- return {update,cancel,lock,locked,swap,reset,center(a){reset();yaw=a},get close(){return range*fraction<.88}}
+ return {update,cancel,lock,locked,swap,reset,center(a){reset();yaw=a;ready=false},get close(){return range*fraction<.88}}
 }

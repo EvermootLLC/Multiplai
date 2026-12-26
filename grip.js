@@ -1,6 +1,6 @@
-import {ground} from './chassis.js?v=estate1'
-import {loadItem,station} from './shift-tasks.js?v=estate1'
-import {front} from './plots.js?v=estate1'
+import {ground} from './chassis.js?v=bake1'
+import {loadItem,station} from './shift-tasks.js?v=bake1'
+import {front} from './plots.js?v=bake1'
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const base=p=>p.y??ground(p.x,p.z)

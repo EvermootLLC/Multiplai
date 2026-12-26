@@ -1,9 +1,10 @@
-import {library} from './evermoot-data.js?v=estate1'
-import {navigate,forget} from './navigation.js?v=estate1'
-import {clear,resetMotion} from './traversal.js?v=estate1'
-import {walkers} from './people.js?v=estate1'
-import {openMarket} from './village-economy.js?v=estate1'
-import {endIndoorShift} from './village-life.js?v=estate1'
+import {bakery,bakerStep} from './bakehouse.js?v=bake1'
+import {library} from './evermoot-data.js?v=bake1'
+import {navigate,forget} from './navigation.js?v=bake1'
+import {clear,resetMotion} from './traversal.js?v=bake1'
+import {walkers} from './people.js?v=bake1'
+import {openMarket} from './village-economy.js?v=bake1'
+import {endIndoorShift} from './village-life.js?v=bake1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -111,6 +112,7 @@ export function station(s,plan,p,m){
   const {t,index,u}=hit
   const f=s.work.economy.firms[p.room.plot]
   if(f?.closed)return 'Business closed.'
+  if(f?.relief?.task?.batch)return "Complete your batch first."
   if(f?.relief?.task?.remaining)return 'Finish your work first.'
   if(f&&u.worker!=null&&!t.staff.some(q=>q.posted))return 'Waiting for an employee to arrive.'
   p.visit={lot:t.lot,index,ticks:0}
@@ -169,6 +171,7 @@ function enroll(s,t){
  if(!house){
   e.firms[plot].posts=team.map(j=>({...j.path.at(-1),action:j.action}))
   e.firms[plot].door=layout(t).door
+  e.firms[plot].recipe=bakery(layout(t))
  }
  // Workers who live outside the map can later move into a local home.
  const roster=walkers()
@@ -188,6 +191,8 @@ export function restoreSites(s,plan){
  for(const t of s.sites||[])if(t.ready){
   enroll(s,t)
   const p=s.players[0],l=layout(t)
+  const firm=s.work.economy.firms[t.lot+6]
+  if(firm&&!firm.recipe)firm.recipe=bakery(l)
   if(!p)continue
   // Upgrade older walk-through saves without trapping players in the shell.
   const o=l.bounds
@@ -214,6 +219,13 @@ function runPosts(s,t,team,door){
  t.staff.forEach((q,i)=>{
   if(q.employee==null)return
   const o=s.people[q.employee],job=team[i],dest=job.path[q.next]
+  if(f.recipe){
+   if(!q.batch)Object.assign(q,{x:door.x,z:door.z+.32,delay:0})
+   if(!f.closed&&!bakerStep(layout(t).interior,q,t,f))return
+   endIndoorShift(s,o,!f.closed)
+   delete q.employee;delete q.batch;delete q.route;q.posted=q.atWork=false
+   return
+  }
   if(dest&&!f.closed){
    const d=dist(q,dest),k=Math.min(1,.042/(d||1))
    q.a=Math.atan2(dest.x-q.x,q.z-dest.z)

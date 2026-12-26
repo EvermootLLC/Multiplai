@@ -1,8 +1,10 @@
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=estate1'
-import {hireWorker} from './village-life.js?v=estate1'
-import {ticket,perform,station} from './shift-tasks.js?v=estate1'
-import {front} from './plots.js?v=estate1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=estate1'
+import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=bake1'
+import {layout} from './evermoot.js?v=bake1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=bake1'
+import {hireWorker} from './village-life.js?v=bake1'
+import {ticket,perform,station} from './shift-tasks.js?v=bake1'
+import {front} from './plots.js?v=bake1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=bake1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -87,6 +89,23 @@ function employment(s,t,actor,op,value){
   cancelShift(f,j);delete f.relief
   return done(j.salary?'Job ended.':'Application withdrawn.')
  }
+ if((op==='walkPost'||op==='task')&&t.estate&&j.task?.batch){
+  const p=s.players.find(o=>o?.account===actor)
+  const site=s.sites.find(o=>o.lot+6===t.plot)
+  const g=f.recipe[j.task.stage]
+  if(!g||value!==j.task.stage||j.shiftPay==null||!present(s,actor,t.plot)||p.visit||f.closed)return 'Check your shift.'
+  if(op==='walkPost'){
+   p.room.route=walkPath(layout(site).interior,p.room,g)
+   return p.room.route?'Walking to '+g.key+'. Move to cancel.':'Route blocked.'
+  }
+  if(!inReach(p.room,g))return 'Stand at the gold post.'
+  if(j.task.wait>0)return 'Wait for the batch.'
+  delete p.room.route
+  p.room.a=Math.atan2(g.surface.x-p.room.x,p.room.z-g.surface.z)
+  completeStep(f,j.task,site)
+  t.rev++;reg.version++
+  return j.task.finished?'Shift paid · '+j.shiftPay+' cr':f.recipe[j.task.stage].action
+ }
  if(op==='task'){
   if(j.shiftPay==null||!present(s,actor,t.plot)||!j.task||j.task.stage>=4)return 'Start a shift at the entrance.'
   if(t.estate){
@@ -144,10 +163,11 @@ function employment(s,t,actor,op,value){
  if(op==='clockIn'){
   if(s.players.some(p=>p?.account===actor&&p.grip))return 'Put down your object first.'
   if(!j.salary||j.shiftPay!=null)return 'Check your contract.'
+  if(f.recipe&&s.players.some(p=>p?.account===actor&&p.visit))return 'Finish your current interaction first.'
   if(!present(s,actor,t.plot))return t.estate?'Enter the building to start your shift.':'Stand on foot at the workshop entrance.'
   if(!startShift(f,j))return 'Payroll is short. Wait for sales.'
-  j.task=t.estate?{indoor:true,stage:0,wait:0}:ticket(f)
-  return done(t.estate?'Shift started. Use the three gold posts.':'Shift started. Complete the order below.')
+  j.task=f.recipe?batchTask():t.estate?{indoor:true,stage:0,wait:0}:ticket(f)
+  return done(f.recipe?'Shift started. Collect flour from the bin.':t.estate?'Shift started. Use the three gold posts.':'Shift started. Complete the order below.')
  }
  return 'Unknown action.'
 }
@@ -177,7 +197,7 @@ function updateShift(s,t,f,dt){
  if(!present(s,j.id,t.plot)||t.estate&&f.closed){
   cancelShift(f,j);delete j.task;t.rev++
   note(reg,t,'Shift interrupted',j.id,0)
- }else if(j.task.stage===4){
+ }else if(j.task.batch?j.task.finished:j.task.stage===4){
   const pay=settleShift(s.work.economy,f,j,reg.accounts[j.id])
   delete j.task;j.completed=(j.completed||0)+1;t.rev++
   note(reg,t,'Shift paid',j.id,pay)
@@ -189,9 +209,17 @@ export function transact(s,actor,request){
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
+ if(op==='toCounter'){
+  const f=s.work.economy?.firms[plot],p=s.players.find(o=>o?.account===actor)
+  if(!f?.recipe||!present(s,actor,plot)||f.closed)return 'Enter the bakery first.'
+  const site=s.sites.find(o=>o.lot+6===plot)
+  p.room.route=walkPath(layout(site).interior,p.room,f.recipe.at(-1))
+  return p.room.route?'Walking to the counter.':'Route blocked.'
+ }
  if(op==='purchase'){
   const e=s.work.economy,f=e?.firms[plot],wallet=holder(s,actor)
   if(!t.estate||!f||!present(s,actor,plot)||value!==(f.price??f.product.price))return 'Enter this business and check the price.'
+  if(f.recipe&&!inReach(s.players.find(o=>o?.account===actor).room,f.recipe.at(-1)))return 'Walk to the sales counter first.'
   if(!sell(e,f,wallet))return 'Closed, out of stock or insufficient credits.'
   wallet.items??={}
   const item=f.product.item
@@ -199,7 +227,7 @@ export function transact(s,actor,request){
   note(reg,t,'Purchased '+item,actor,value)
   return 'Purchased '+item+' · '+wallet.items[item]+' held.'
  }
- if(['task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
+ if(['walkPost','task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
   const result=employment(s,t,actor,op,value)
   syncSupplies(s)
   return result

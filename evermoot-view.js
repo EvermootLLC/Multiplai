@@ -1,19 +1,23 @@
-import {figures} from './figures.js?v=estate1'
+import {bakehouseView} from './bakehouse-view.js?v=bake1'
+import {inReach} from './bakehouse.js?v=bake1'
+import {figures} from './figures.js?v=bake1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=estate1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=bake1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
  sun.position.set(-8,12,4)
  room.add(sun,new T.HemisphereLight(0xfff7ed,0xc0d4ea,2.1))
  room.background=new T.Color(0x263841)
+ const bakery=bakehouseView(room,box,batch)
+ const touch=matchMedia('(pointer:coarse)').matches
  const draw=figures(room),panel=document.createElement('aside')
  panel.id='interior';panel.hidden=true
  panel.style.cssText='position:fixed;top:72px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;background:#102938ed;padding:8px;color:white;border-radius:12px;font:13px system-ui;text-align:center;z-index:3'
- panel.innerHTML='<strong></strong><div></div><button>Registry</button><button>Buy</button><button>Exit building</button>'
+ panel.innerHTML='<strong></strong><div></div><button>Registry</button><button>Buy</button><button>Exit building</button><button>Start shift</button><button>Walk</button>'
  document.body.append(panel)
- const [manage,buy,exit]=panel.querySelectorAll('button')
- for(const btn of [manage,buy,exit])btn.style.cssText='position:static;margin:3px;padding:8px;font-size:13px'
+ const [manage,buy,exit,start,walk]=panel.querySelectorAll('button')
+ for(const btn of [manage,buy,exit,start,walk])btn.style.cssText='position:static;margin:3px;padding:8px;font-size:13px'
  manage.onclick=()=>registry.show()
  exit.onclick=()=>send({type:'lab',op:'exitSite'})
  const map=document.createElement('canvas')
@@ -42,7 +46,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const beacon=box(room,0xffac26,0,2.3,0,.2,.35,.2)
  let active,inside
  function render(p,time,hidden){
-  draw({players:[p],people:inside.staff.filter(q=>q.employee!=null)},time,hidden)
+  draw(bakery.draw(p,inside.staff.filter(q=>q.employee!=null),time),time,-1)
   return room
  }
  const hint=document.createElement('output')
@@ -52,9 +56,10 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  let spot,records,last='',choice=library.find(b=>b.name==='Compact Bakery'),sites=[],groups=[]
  function model(t,stage){
   const {rooms,segments,props,uses,door}=layout(t)
-  const base=new T.Group(),roof=new T.Group()
+  const base=new T.Group(),roof=new T.Group(),walls=new T.Group()
+  let layerGroup=base
   const wood=0x774932,trim=0x364b50,mint=0x4effc1,cream=0xffebbf
-  const put=(c,x,y,z,w,h,d)=>box(base,c,x,y,z,w,h,d)
+  const put=(c,x,y,z,w,h,d)=>box(layerGroup,c,x,y,z,w,h,d)
   rooms.forEach(({x,z,w,d},i)=>{
    put(i%2?0xe6c59a:0xd8ad82,x,.018,z,w,.036,d)
    if(w>2&&d>2){
@@ -65,6 +70,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    box(roof,0x296466,x,3.41,z,w,.17,d)
    box(roof,0x39817b,x,3.58,z,w*.88,.17,d*.88)
   })
+  layerGroup=walls
   if(stage>=1)for(const {x,z,w,d} of segments){
    put(cream,x,1.55,z,w,3.1,d)
    for(const y of [.2,2.92])put(wood,x,y,z,w+.09,.2,d+.09)
@@ -80,6 +86,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    for(const i of [-1,1])put(0xffc452,door.x+i*.89,1.94,door.z-.18,.18,.42,.2)
    put(mint,door.x,.052,door.z-.48,1.36,.02,.86)
   }
+  layerGroup=base
   if(stage>=2)for(const {x,z,w,d,type} of props){
    const layer=(c,y,h,f=1)=>put(c,x,y,z,w*f,h,d*f)
    if(/oven|forge|hearth|range|kiln/.test(type)){
@@ -110,14 +117,15 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    put(mint,u.x,.07,u.z,.48,.014,.48)
    put(trim,u.x,.08,u.z,.28,.01,.28)
   }
+  layerGroup=walls
   if(t.ready)for(const g of layout(t).gates){
    put(wood,g.x,1.55,g.z,g.w,3.1,g.d)
    put(trim,g.x,1.55,g.z,g.w+.04,2.85,g.d+.04)
    put(0xb87846,g.x,1.49,g.z,g.w+.06,2.69,g.d+.06)
    put(0xffce68,g.x+.22,1.21,g.z,.15,.15,.26)
   }
-  batch(base);batch(roof);scene.add(base,roof)
-  return {base,roof,t}
+  batch(base);batch(roof);batch(walls);scene.add(base,roof,walls)
+  return {base,roof,walls,t}
  }
  function page(area,button,info){
   const family=document.createElement('select'),list=document.createElement('select')
@@ -177,16 +185,17 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   const key=sites.map(t=>t.id+t.lot+stage(t)).join('|')
   if(key!==signature){
    signature=key;syncSites(plan,sites)
-   for(const pair of groups)for(const g of [pair.base,pair.roof]){
+   for(const pair of groups)for(const g of [pair.base,pair.roof,pair.walls]){
     g.removeFromParent();g.children.forEach(m=>m.dispose())
    }
    groups=sites.map(t=>model(t,stage(t)))
   }
 
   inside=sites.find(t=>t.ready&&p.room?.plot===t.lot+6)
-  for(const {base,t} of groups){
+  for(const {base,walls,t} of groups){
    const target=inside?.lot===t.lot?room:scene
-   if(base.parent!==target)target.add(base)
+   if(base.parent!==target)target.add(base,walls)
+   walls.scale.y=target===room?.2:1
   }
   map.hidden=panel.hidden=!inside
   map.style.top=innerWidth<650?'180px':'74px'
@@ -199,7 +208,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     const {door,b}=layout(t)
     if(Math.hypot(p.x-door.x,p.z-door.z)>1.8)continue
     spot={verb:'Enter',lot:t.lot}
-    hint.hidden=false;hint.textContent=b.name+' · Enter [E]'
+    hint.hidden=false;hint.textContent=b.name+(touch?' · Tap Enter':' · Enter [E]')
    }
    return
   }
@@ -208,7 +217,10 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   const title=s.property.titles.find(t=>t.plot===plot),firm=s.work.economy.firms[plot]
   panel.firstChild.textContent=l.b.name+' · '+s.property.wallet.cash+' cr'
   const info=panel.children[1]
-  buy.hidden=!firm||firm.closed
+  bakery.update(firm)
+  walk.hidden=start.hidden=true
+  const counter=firm?.recipe?.at(-1)
+  buy.hidden=!firm||firm.closed||!!counter&&!inReach(p.room,counter)
   info.textContent=firm?(firm.closed?'Closed':firm.stock+' in stock · '+firm.payroll+' cr paid'):'Residence'
   if(firm){
    const price=firm.price??firm.product.price
@@ -217,7 +229,35 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    buy.onclick=()=>send({type:'property',op:'purchase',plot,rev:title.rev,value:price})
   }
   const j=firm?.relief
-  floorPlan(l,p.room,j?.task&&j.id===p.account?firm.posts[j.task.stage]:null)
+  const shift=j?.id===p.account&&j.task
+  const goal=shift?(shift.batch?firm.recipe:firm.posts)[shift.stage]:null
+  floorPlan(l,p.room,goal)
+  if(j?.id===p.account&&j.salary&&!shift&&!firm.closed){
+   start.hidden=false
+   start.onclick=()=>send({type:'property',op:'clockIn',plot,rev:title.rev,value:0})
+  }
+  if(counter&&!shift&&!firm.closed&&buy.hidden){
+   info.textContent+=' · Buy at counter'
+   walk.hidden=false;walk.textContent=p.room.route?.length?'Walking…':'To counter'
+   walk.disabled=!!p.room.route?.length
+   walk.onclick=()=>send({type:'property',plot,op:'toCounter',rev:title.rev,value:0})
+  }
+  if(shift?.batch&&goal){
+   buy.hidden=true
+   const k=shift.stage,near=inReach(p.room,goal),walking=!!p.room.route?.length
+   const packet={type:'property',plot,rev:title.rev,value:k}
+   marker.visible=true;beacon.visible=!near
+   marker.position.set(goal.x,.106,goal.z);beacon.position.set(goal.x,2.27,goal.z)
+   const wait=shift.wait>0
+   info.textContent=(k+1)+'/'+firm.recipe.length+' · '+(wait?(k===5?'Baking':'Cooling')+' · '+Math.ceil(shift.wait)+'s':goal.action)
+   walk.hidden=wait
+   walk.disabled=walking
+   walk.textContent=walking?'Walking…':near?goal.verb+(touch?'':' [E]'):'Walk to '+goal.key
+   active={...packet,op:near?'task':'walkPost'}
+   walk.onclick=()=>{if(active&&!wait&&!walking)send(active)}
+   if(!walking&&!wait)spot={verb:near?goal.verb:'Walk'}
+   return
+  }
   if(j?.task&&j.id===p.account){
    const k=j.task.stage,g=firm.posts[k]
    if(!g)return
@@ -229,14 +269,14 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     spot={verb:'Work'}
     active={type:'property',op:'task',plot,rev:title.rev,value:k}
    }
-   info.textContent=(k+1)+'/3 · '+g.action+' · '+(j.task.remaining?Math.ceil(j.task.remaining)+'s':near?'Work [E]':Math.round(Math.abs(dx))+'m '+(dx>0?'E':'W')+' / '+Math.round(Math.abs(dz))+'m '+(dz>0?'S':'N'))
+   info.textContent=(k+1)+'/3 · '+g.action+' · '+(j.task.remaining?Math.ceil(j.task.remaining)+'s':near?(touch?'Tap Work':'Work [E]'):Math.round(Math.abs(dx))+'m '+(dx>0?'E':'W')+' / '+Math.round(Math.abs(dz))+'m '+(dz>0?'S':'N'))
    return
   }
   spot=nearest(s,p)
   if(spot){
    const {u,t}=spot
    hint.hidden=false
-   hint.textContent=p.visit?u.action+' · '+Math.ceil((240-p.visit.ticks)/60)+'s':u.action+'  [E]'+(u.worker==null?'':' · '+layout(t).team[u.worker].action)
+   hint.textContent=p.visit?u.action+' · '+Math.ceil((240-p.visit.ticks)/60)+'s':u.action+(touch?' · Tap Use':'  [E]')+(u.worker==null?'':' · '+layout(t).team[u.worker].action)
   }
  }
  return {page,render,update,refresh,spot:()=>spot,use(){

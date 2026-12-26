@@ -1,20 +1,20 @@
-import {gripView} from './grip-view.js?v=estate1'
-import {workstations} from './workstations.js?v=estate1'
-import {registryPanel} from './registry-panel.js?v=estate1'
+import {gripView} from './grip-view.js?v=bake1'
+import {workstations} from './workstations.js?v=bake1'
+import {registryPanel} from './registry-panel.js?v=bake1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=estate1'
-import {initial,distance} from './sim.js?v=estate1'
-import {deskPanel} from './desk-panel.js?v=estate1'
-import {ground,ramp} from './chassis.js?v=estate1'
-import {models} from './fleet.js?v=estate1'
-import {session} from './session.js?v=estate1'
-import {target,rows} from './commands.js?v=estate1'
+import {harborCourse} from './harbor-course.js?v=bake1'
+import {initial,distance} from './sim.js?v=bake1'
+import {deskPanel} from './desk-panel.js?v=bake1'
+import {ground,ramp} from './chassis.js?v=bake1'
+import {models} from './fleet.js?v=bake1'
+import {session} from './session.js?v=bake1'
+import {target,rows} from './commands.js?v=bake1'
 
-import {figures,robotFall} from './figures.js?v=estate1'
-import {controller} from './controller.js?v=estate1'
-import {ledge,floorAt} from './traversal.js?v=estate1'
-import {capacity,members} from './squad.js?v=estate1'
-import {buildSite} from './build-site.js?v=estate1'
+import {figures,robotFall} from './figures.js?v=bake1'
+import {controller} from './controller.js?v=bake1'
+import {ledge,floorAt} from './traversal.js?v=bake1'
+import {capacity,members} from './squad.js?v=bake1'
+import {buildSite} from './build-site.js?v=bake1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -294,7 +294,7 @@ const link=session(plan,(world,i)=>{
  s=world;local=i;p=s.players[i];desks?.update(s,p);lastSnapshot=performance.now()
  if(first){
   $('notice').hidden=true
-  view.center(p.room?.a??p.a)
+  view.center(p.room?p.room.a+.63:p.a)
  }
 },reply,stop)
 function frame(now){
@@ -403,6 +403,7 @@ function frame(now){
   (aboard<Math.min(seats,team.length)?Math.abs(car.v)>.55?' · Stop to board':' · Boarding':aboard<team.length?' · Full':' · All aboard'):''
  text('hud',prompt?prompt:p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+squadInfo+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
   (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?'Walker following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
+ if(p.room)text('hud',touch?'Stick to move · Drag to rotate · Pinch to zoom':'WASD · Drag to rotate · Scroll to zoom · E interact')
  const lines=$('wire').checked
  scene.background=lines?night:sky
  const original=renderer.renderBufferDirect

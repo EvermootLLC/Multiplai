@@ -1,6 +1,6 @@
-import {products} from './village-economy.js?v=estate1'
-import {front,address} from './plots.js?v=estate1'
-import {label,term,startingCash} from './property-registry.js?v=estate1'
+import {products} from './village-economy.js?v=bake1'
+import {front,address} from './plots.js?v=bake1'
+import {label,term,startingCash} from './property-registry.js?v=bake1'
 
 const name=t=>t.estate?t.estate+' · '+address(t.plot):(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+address(t.plot)+' '+t.kind
 export function registryPanel(send,stop){
@@ -71,7 +71,7 @@ export function registryPanel(send,stop){
    if(!card){
     card=document.createElement('article');card.id='work'+t.plot;jobs.append(card)
    }
-   const state=[t.rev,me,firm.closed,j?.id,j?.offer,j?.ask,j?.salary,j?.task?.stage,!!j?.task?.wait].join()
+   const state=[t.rev,me,player.room?.plot,firm.closed,j?.id,j?.offer,j?.ask,j?.salary,j?.task?.stage,!!j?.task?.wait].join()
    if(card.state!==state){
     card.state=state
     card.innerHTML='<strong></strong><p></p>'
@@ -101,7 +101,7 @@ export function registryPanel(send,stop){
      }
      if(!firm.closed){
       if(j.shiftPay==null&&j.offer&&j.offer!==j.salary)action('sign','Accept '+j.offer+' cr',j.offer)
-      if(j.salary&&j.shiftPay==null)action('clockIn','Start shift')
+      if(j.salary&&j.shiftPay==null&&(!t.estate||player.room?.plot===t.plot))action('clockIn','Start shift')
       if(j.shiftPay==null)wage('askPay','Request pay',Math.min(20,(j.salary||j.offer||firm.wage||12)+1))
      }
      action('leave',j.salary?'Quit job':'Withdraw')
@@ -115,7 +115,7 @@ export function registryPanel(send,stop){
    card.querySelector('p').textContent=(firm.closed?'Closed · ':'')+(!j?'Starting pay '+money(firm.wage??12):((mine?'You':label(j.id))+' · '+(j.salary?money(j.salary)+'/shift':'Applied')+(j.ask?' · Requested '+money(j.ask):'')+(j.offer?' · Offer '+money(j.offer):'')+(j.expires?' · '+Math.ceil(j.expires-d.now)+'s':'')+(mine&&j.salary?' · '+where+' · '+(j.completed||0)+((j.completed||0)===1?' shift paid':' shifts paid'):'')))
    const staff=people.filter(p=>p.resident.shop===t.plot)
    const applicants=people.filter(p=>p.resident.application?.plot===t.plot)
-   lines.push((t.estate||'W'+(t.plot+1)+' · '+products[firm.type].name)+' · '+(firm.closed?'Closed':(firm.wage??12)+' cr/shift · '+(2-staff.length)+' vacancies · '+applicants.length+' applying'))
+   lines.push((t.estate||'W'+(t.plot+1)+' · '+products[firm.type].name)+' · '+(firm.closed?'Closed':(firm.wage??12)+' cr/shift · '+(2-staff.length)+' NPC vacancies · '+(!j&&!firm.closed?'Player shift open · ':'')+applicants.length+' applying'))
    for(const p of staff)if(p.resident.raise)lines.push('Walker '+(p.id+1)+' requests '+p.resident.raise+' cr')
   }
   board.replaceChildren(...[...lines,...(world.work.economy?.jobs||[])].map(text=>{
