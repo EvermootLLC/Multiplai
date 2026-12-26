@@ -1,14 +1,14 @@
-import {restoreSites,siteStep} from './evermoot.js?v=bake1'
-import {blank,labAction,prepare,obstacles} from './sandbox.js?v=bake1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=bake1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=bake1'
-import {initial,player,advance,release} from './sim.js?v=bake1'
-import {planner} from './amp-plan.js?v=bake1'
-import {target} from './commands.js?v=bake1'
-import {populate} from './traffic.js?v=bake1'
-import {walkers,pose} from './people.js?v=bake1'
-import {syncBuildings} from './plots.js?v=bake1'
-import {answerAccess} from './work-access.js?v=bake1'
+import {restoreSites,siteStep} from './evermoot.js?v=loaf1'
+import {blank,labAction,prepare,obstacles} from './sandbox.js?v=loaf1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=loaf1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=loaf1'
+import {initial,player,advance,release} from './sim.js?v=loaf1'
+import {planner} from './amp-plan.js?v=loaf1'
+import {target} from './commands.js?v=loaf1'
+import {populate} from './traffic.js?v=loaf1'
+import {walkers,pose} from './people.js?v=loaf1'
+import {syncBuildings} from './plots.js?v=loaf1'
+import {answerAccess} from './work-access.js?v=loaf1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -68,7 +68,7 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
-   if(s.players[i].room&&!m?.property&&!['exitSite','utility'].includes(m?.lab?.op)){
+   if(s.players[i].room&&!m?.property&&!['exitSite','utility','point'].includes(m?.lab?.op)){
     if(m)send(i,{reply:'Exit the building first.'})
     return
    }
@@ -83,7 +83,7 @@ export function runtime(plan,send,saved=null){
    }
    if(m?.property){
     const message=transact(s,s.players[i].account,m.property)
-    send(i,{reply:{property:message}})
+    if(message)send(i,{reply:{property:message}})
     return
    }
    if(m?.access){answerAccess(s,i,m.access);return}

@@ -1,15 +1,15 @@
-import {station,buildOrder} from './evermoot.js?v=bake1'
-import {veto} from './amp-language.js?v=bake1'
-import {ramp} from './chassis.js?v=bake1'
-import {car} from './physics.js?v=bake1'
-import {walkers} from './people.js?v=bake1'
-import {populate} from './traffic.js?v=bake1'
-import {enlist,unassign} from './squad.js?v=bake1'
-import {available,obstruction,syncBuildings} from './plots.js?v=bake1'
-import {openMarket} from './village-economy.js?v=bake1'
-import {villageLayout} from './village-layout.js?v=bake1'
-import {seedProps} from './grip.js?v=bake1'
-import {clear,resetMotion} from './traversal.js?v=bake1'
+import {station,buildOrder} from './evermoot.js?v=loaf1'
+import {veto} from './amp-language.js?v=loaf1'
+import {ramp} from './chassis.js?v=loaf1'
+import {car} from './physics.js?v=loaf1'
+import {walkers} from './people.js?v=loaf1'
+import {populate} from './traffic.js?v=loaf1'
+import {enlist,unassign} from './squad.js?v=loaf1'
+import {available,obstruction,syncBuildings} from './plots.js?v=loaf1'
+import {openMarket} from './village-economy.js?v=loaf1'
+import {villageLayout} from './village-layout.js?v=loaf1'
+import {seedProps} from './grip.js?v=loaf1'
+import {clear,resetMotion} from './traversal.js?v=loaf1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
@@ -65,7 +65,7 @@ export function labAction(s,plan,i,m){
  const p=s.players[i],v=m.value
  if(!p||!s.lab)return
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
- if(['blueprint','utility','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
+ if(['blueprint','utility','point','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
  case 'training':
   if(!s.training){

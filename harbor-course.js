@@ -1,9 +1,9 @@
-import {marketPanel} from './market-panel.js?v=bake1'
-import {plots,address} from './plots.js?v=bake1'
+import {marketPanel} from './market-panel.js?v=loaf1'
+import {plots,address} from './plots.js?v=loaf1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=bake1'
+import {ramp} from './chassis.js?v=loaf1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -39,10 +39,12 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
   m.position.set(x,y,z);scene.add(m)
  }
  if(plan.lab){
-  b(0x9ebbb1,0,-.51,0,88,1,80)
+  b(0x91bd82,0,-.51,0,88,1,80)
+  b(0xe3c591,10,-.003,-5,29,.006,13)
+  for(const side of [-1,1])b(0xdda877,10+side*14.5,0,-5,.18,.01,13)
   for(let n=-40;n<=40;n+=4){
-   b(0xb1cac0,n,-.006,0,.023,.01,80)
-   b(0xb1cac0,0,-.006,n,88,.01,.023)
+   b(0x9ac286,n,-.006,0,.023,.01,80)
+   b(0x9ac286,0,-.006,n,88,.01,.023)
   }
  }else{
  b(0xc49e77,0,-.51,0,88,1,80)
@@ -268,7 +270,7 @@ function lesson(plan,target,send,stopDriving){
   if(last!==key){
    last=key
    tip.children[0].textContent='LITTLE QUAY   /   '+(plan.lab?'LAB':stage<6?(stage+1)+' OF 6':'DONE')+(matchMedia('(pointer:coarse)').matches?'   ·   MAP':'   ·   MAP [O]')+(count?' · '+count+' residents':'')
-   tip.children[1].textContent=(s.place||stages[stage][0])+(point?' · '+d+' m':'')
+   tip.children[1].textContent=(s.place||(plan.lab?'Little Quay':stages[stage][0]))+(point?' · '+d+' m':'')
    tip.children[2].textContent=s.place?'Say “Clear marker” to resume the course.':stages[stage][1]
   }
   if(map.open)draw()

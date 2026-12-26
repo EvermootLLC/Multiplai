@@ -1,8 +1,8 @@
-import {bakehouseView} from './bakehouse-view.js?v=bake1'
-import {inReach} from './bakehouse.js?v=bake1'
-import {figures} from './figures.js?v=bake1'
+import {bakehouseView} from './bakehouse-view.js?v=loaf1'
+import {inReach} from './bakehouse.js?v=loaf1'
+import {figures} from './figures.js?v=loaf1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=bake1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=loaf1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -19,7 +19,10 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const [manage,buy,exit,start,walk]=panel.querySelectorAll('button')
  for(const btn of [manage,buy,exit,start,walk])btn.style.cssText='position:static;margin:3px;padding:8px;font-size:13px'
  manage.onclick=()=>registry.show()
- exit.onclick=()=>send({type:'lab',op:'exitSite'})
+ exit.onclick=()=>{
+  if(panel.classList.contains('working')&&!confirm('Leave before finishing? This batch and its pay will be lost.'))return
+  send({type:'lab',op:'exitSite'})
+ }
  const map=document.createElement('canvas')
  map.width=map.height=260
  map.style.cssText='position:fixed;left:10px;top:74px;width:min(138px,26vw);border-radius:10px;pointer-events:none'
@@ -44,8 +47,77 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  }
  const marker=box(room,0xffac26,0,.1,0,.66,.06,.66)
  const beacon=box(room,0xffac26,0,2.3,0,.2,.35,.2)
- let active,inside
- function render(p,time,hidden){
+ let active,inside,goalNow,previous,roomPlayer
+ const ticket=document.createElement('section')
+ ticket.id='ticket';ticket.hidden=true
+ ticket.innerHTML='<div><b></b><span></span></div><strong></strong><p></p><div class="steps"></div><progress max="1"></progress>'
+ const [caption,count]=ticket.firstChild.children
+ const objective=ticket.querySelector('strong'),explain=ticket.querySelector('p'),steps=ticket.querySelector('.steps'),meter=ticket.querySelector('progress')
+ for(let i=0;i<9;i++)steps.append(document.createElement('i'))
+ const pin=document.createElement('button')
+ pin.id='workPin';pin.hidden=true;pin.onclick=()=>use()
+ const result=document.createElement('section')
+ result.id='batchResult';result.hidden=true
+ result.innerHTML='<b></b><strong></strong><span></span><button>Continue</button>'
+ result.lastChild.onclick=()=>{result.hidden=true}
+ document.body.append(ticket,pin,result)
+ let audio
+ function sound(high=false){
+  if(!audio||audio.state!=='running')return
+  const wave=audio.createOscillator(),gain=audio.createGain(),time=audio.currentTime
+  wave.frequency.setValueAtTime(high?890:510,time)
+  wave.frequency.exponentialRampToValueAtTime(high?1320:280,time+.1)
+  gain.gain.setValueAtTime(.035,time);gain.gain.exponentialRampToValueAtTime(.0001,time+.21)
+  wave.connect(gain).connect(audio.destination);wave.start();wave.stop(time+.22)
+ }
+ function enable(){
+  if(!audio&&window.AudioContext)audio=new AudioContext()
+  if(audio?.state==='suspended')audio.resume().catch(()=>{})
+ }
+ document.addEventListener('pointerdown',enable,{once:true})
+ document.addEventListener('keydown',enable,{once:true})
+ const label=(node,t)=>{if(node.textContent!==t)node.textContent=t}
+ const aim=new T.Vector3(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+ const dots=new T.InstancedMesh(new T.CircleGeometry(.085,8),new T.MeshBasicMaterial({color:0xffdd73}),110)
+ dots.frustumCulled=false;dots.count=0;room.add(dots)
+ function trail(q){
+  const path=q.route||[]
+  let a=q,n=0
+  const mat=new T.Matrix4().makeRotationX(-Math.PI/2)
+  for(const b of path){
+   const d=Math.hypot(b.x-a.x,b.z-a.z)
+   for(let i=.32;i<d&&n<110;i+=.46)dots.setMatrixAt(n++,mat.setPosition(a.x+(b.x-a.x)*i/d,.12,a.z+(b.z-a.z)*i/d))
+   a=b
+  }
+  dots.count=n;dots.instanceMatrix.needsUpdate=true
+ }
+ function use(){
+  if(!result.hidden){result.hidden=true;return true}
+  if(!spot)return false
+  send(active||{type:'lab',op:spot.verb==='Enter'?'enterSite':'utility',lot:spot.lot})
+  return true
+ }
+ function tap(ray){
+  if(!inside||!result.hidden)return false
+  const hit=ray.ray.intersectPlane(floor,aim)
+  if(!hit)return false
+  if(goalNow){
+   const g=goalNow,o=g.surface
+   if(Math.hypot(hit.x-g.x,hit.z-g.z)<1.3||o&&Math.hypot(hit.x-o.x,hit.z-o.z)<1.7)return use()
+  }
+  send({type:'lab',op:'point',x:hit.x,z:hit.z})
+  return true
+ }
+ function render(p,time,hidden,cam){
+  if(goalNow&&!pin.hidden){
+   cam.updateMatrixWorld()
+   aim.set(goalNow.x,1.65,goalNow.z).project(cam)
+   const x=aim.z>1?innerWidth/2:(aim.x+1)*innerWidth/2,y=aim.z>1?innerHeight:(1-aim.y)*innerHeight/2
+   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+   pin.style.left=clamp(x,65,innerWidth-65)+'px'
+   pin.style.top=clamp(y,innerHeight<=540?145:(touch||innerWidth<=720)?(goalNow.key==="oven"?290:248):x<350?205:125,innerHeight-(touch?166:90))+'px'
+   pin.classList.toggle('far',x<0||x>innerWidth||y<0||y>innerHeight||aim.z>1)
+  }
   draw(bakery.draw(p,inside.staff.filter(q=>q.employee!=null),time),time,-1)
   return room
  }
@@ -124,7 +196,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    put(0xb87846,g.x,1.49,g.z,g.w+.06,2.69,g.d+.06)
    put(0xffce68,g.x+.22,1.21,g.z,.15,.15,.26)
   }
-  batch(base);batch(roof);batch(walls);scene.add(base,roof,walls)
+  batch(base);batch(roof);batch(walls);roof.visible=!!t.ready;scene.add(base,roof,walls)
   return {base,roof,walls,t}
  }
  function page(area,button,info){
@@ -197,8 +269,11 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    if(base.parent!==target)target.add(base,walls)
    walls.scale.y=target===room?.2:1
   }
+  goalNow=null;pin.hidden=ticket.hidden=true
+  panel.classList.remove('working')
+  if(!inside){previous=null;result.hidden=true}
   map.hidden=panel.hidden=!inside
-  map.style.top=innerWidth<650?'180px':'74px'
+  map.id='roomMap';map.style.top=innerWidth<650?'180px':'74px'
   marker.visible=beacon.visible=false
   spot=null;active=null;hint.hidden=true
   document.getElementById('quayTip').style.visibility=inside?'hidden':''
@@ -217,7 +292,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   const title=s.property.titles.find(t=>t.plot===plot),firm=s.work.economy.firms[plot]
   panel.firstChild.textContent=l.b.name+' · '+s.property.wallet.cash+' cr'
   const info=panel.children[1]
-  bakery.update(firm)
+  bakery.update(firm);trail(p.room)
   walk.hidden=start.hidden=true
   const counter=firm?.recipe?.at(-1)
   buy.hidden=!firm||firm.closed||!!counter&&!inReach(p.room,counter)
@@ -232,8 +307,22 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   const shift=j?.id===p.account&&j.task
   const goal=shift?(shift.batch?firm.recipe:firm.posts)[shift.stage]:null
   floorPlan(l,p.room,goal)
+  if(!shift&&previous!=null&&j?.completed>previous&&j.lastBatch){
+   result.hidden=false
+   result.children[0].textContent=j.lastBatch.golden?'★ GOLDEN CRUST':'ORDER COMPLETE'
+   result.children[1].textContent='+'+j.lastBatch.pay+' credits'
+   result.children[2].textContent='Batch '+j.completed+' delivered · Wallet '+s.property.wallet.cash+' cr'
+   sound(true)
+  }
+  previous=shift?.batch?(j.completed||0):null
+  if(firm?.recipe&&!firm.closed&&!j&&!Object.values(s.work.economy.firms).some(o=>o.relief?.id===p.account)&&(!firm.manualHire||!(title.lease?.tenant||title.owner).startsWith('p')||(title.lease?.tenant||title.owner)===p.account)){
+   const wage=firm.wage??12
+   start.hidden=false;label(start,'Take shift · '+wage+' cr')
+   start.onclick=()=>send({type:'property',op:'takeShift',plot,rev:title.rev,value:wage})
+  }
+
   if(j?.id===p.account&&j.salary&&!shift&&!firm.closed){
-   start.hidden=false
+   start.hidden=false;label(start,'Start shift')
    start.onclick=()=>send({type:'property',op:'clockIn',plot,rev:title.rev,value:0})
   }
   if(counter&&!shift&&!firm.closed&&buy.hidden){
@@ -243,19 +332,35 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    walk.onclick=()=>send({type:'property',plot,op:'toCounter',rev:title.rev,value:0})
   }
   if(shift?.batch&&goal){
-   buy.hidden=true
-   const k=shift.stage,near=inReach(p.room,goal),walking=!!p.room.route?.length
-   const packet={type:'property',plot,rev:title.rev,value:k}
+   result.hidden=true
+   panel.classList.add('working')
+   ticket.hidden=false;buy.hidden=true;goalNow=goal
+   const k=shift.stage,near=inReach(p.room,goal),busy=shift.pending!=null,waiting=shift.wait>0
+   const verbs=['Scoop flour','Mix','Knead','Lift dough','Bake','Take out','Cool','Collect','Serve']
+   const tips=['Use the gold prompt to scoop flour.','Add water at the worktable.','Turn the mixture into dough.','Carry the dough to the oven.','Put both loaves in the oven.','Lift within 2.5s for a golden crust.','Set the hot bread on the rack.','Pick up the cooled loaves.','Deliver the order at the counter.']
+   const verb=verbs[k],moving=busy&&p.room.route?.length
+   label(caption,'BAKERY  /  '+j.shiftPay+' CR');label(count,(k+1)+' / 9')
+   label(objective,waiting?(k===5?'Baking…':'Cooling…'):goal.action)
+   label(explain,moving?'Walking to '+goal.key+'. Move to take over.':busy?'Working…':tips[k])
+   if(ticket.dataset.stage!==String(k)){
+    if(k)sound()
+    ticket.dataset.stage=k
+    Array.from(steps.children).forEach((el,i)=>el.className=i<k?'done':i===k?'current':'')
+   }
+   const bonus=k===5&&!waiting&&(shift.ovenTime||0)<2.5
+   meter.hidden=!waiting&&!bonus
+   meter.value=waiting?1-shift.wait/(k===5?4:2):1-(shift.ovenTime||0)/2.5
+   if(bonus)label(objective,'Golden crust! Take out now')
+   if(k===5&&!bonus&&!waiting)label(explain,'The bread is ready. Your pay is safe.')
    marker.visible=true;beacon.visible=!near
    marker.position.set(goal.x,.106,goal.z);beacon.position.set(goal.x,2.27,goal.z)
-   const wait=shift.wait>0
-   info.textContent=(k+1)+'/'+firm.recipe.length+' · '+(wait?(k===5?'Baking':'Cooling')+' · '+Math.ceil(shift.wait)+'s':goal.action)
-   walk.hidden=wait
-   walk.disabled=walking
-   walk.textContent=walking?'Walking…':near?goal.verb+(touch?'':' [E]'):'Walk to '+goal.key
-   active={...packet,op:near?'task':'walkPost'}
-   walk.onclick=()=>{if(active&&!wait&&!walking)send(active)}
-   if(!walking&&!wait)spot={verb:near?goal.verb:'Walk'}
+   walk.hidden=false;walk.disabled=busy||waiting
+   label(walk,waiting?Math.ceil(shift.wait)+'s':busy?(moving?'Walking…':'Working…'):verb+(touch?'':'  [E]'))
+   active={type:'property',op:'workHere',plot,rev:title.rev,value:k}
+   walk.onclick=()=>use()
+   pin.hidden=busy||waiting
+   label(pin,verb)
+   if(!busy&&!waiting)spot={verb}
    return
   }
   if(j?.task&&j.id===p.account){
@@ -273,15 +378,12 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    return
   }
   spot=nearest(s,p)
-  if(spot){
+  if(!spot&&!start.hidden){spot={verb:'Shift'};active={type:'property',plot,rev:title.rev,op:j?'clockIn':'takeShift',value:j?0:firm.wage??12}}
+  if(spot?.u){
    const {u,t}=spot
    hint.hidden=false
    hint.textContent=p.visit?u.action+' · '+Math.ceil((240-p.visit.ticks)/60)+'s':u.action+(touch?' · Tap Use':'  [E]')+(u.worker==null?'':' · '+layout(t).team[u.worker].action)
   }
  }
- return {page,render,update,refresh,spot:()=>spot,use(){
-  if(!spot)return false
-  send(active||{type:'lab',op:spot.verb==='Enter'?'enterSite':'utility',lot:spot.lot})
-  return true
- }}
+ return {page,render,update,refresh,spot:()=>spot,use,tap}
 }

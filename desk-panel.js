@@ -1,8 +1,8 @@
-import {evermootView} from './evermoot-view.js?v=bake1'
+import {evermootView} from './evermoot-view.js?v=loaf1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=bake1'
-import {ramp} from './chassis.js?v=bake1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=bake1'
+import {jump} from './harbor-course.js?v=loaf1'
+import {ramp} from './chassis.js?v=loaf1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=loaf1'
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
  const pads=new T.Group();scene.add(pads)
@@ -123,7 +123,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  dialog.querySelector('footer button').onclick=()=>{
   if(confirm('Clear only this sandbox, including its projects, properties and wages? Your original course save is separate.'))send({type:'lab',op:'resetLab'})
  }
- return {render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
+ return {tap:buildings.tap,render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
   world=s;player=p;buildings.update(s,p)
   if(s.training&&!plan.training){
    plan.training=true;ramp.height=.9

@@ -1,0 +1,75 @@
+body.quay{--ink:#102934;--mint:#86efd0;--gold:#ffd276;--deep:#102934f5;--line:1px solid #ffffff23;--shade:0 6px 0 #10293426,0 12px 25px #10293418}
+.quay button,.quay a{touch-action:manipulation;transition:background .14s,transform .14s}
+.quay button:active{transform:translateY(2px)}
+.quay nav{padding:4px;gap:2px;background:var(--deep);border-radius:17px;box-shadow:var(--shade);border:var(--line)}
+.quay nav>*{background:none;border:none;padding:10px 13px}
+.quay #stations{background:#27505d;color:var(--mint)}
+.quay #mode,.quay #quayTip span,.quay #quayTip small{display:none}
+.quay #quayTip{top:15px;left:16px;border-radius:16px;box-shadow:var(--shade);padding:11px 16px}
+.quay #quayTip strong:before{content:'◆';margin-right:9px;color:var(--mint)}
+.quay #quayTip strong:after{content:'  /  MAP';font-size:10px;color:var(--mint);letter-spacing:1px}
+.quay #hud{font-size:12px;background:#102934c9;border:none;border-radius:30px;padding:8px 16px;pointer-events:none}
+.quay #notice{z-index:8;pointer-events:none}
+#firstOrder,#ticket,#batchResult,.quay #interior{position:fixed;background:var(--deep);box-shadow:var(--shade);border:var(--line);border-radius:19px;padding:16px 18px;box-sizing:border-box}
+#firstOrder,#ticket{left:16px;width:276px;top:82px}
+#firstOrder header,#ticket>div{display:flex;align-items:center;justify-content:space-between}
+#firstOrder header,#ticket>div:first-child,#batchResult b{font-size:11px;font-weight:850;letter-spacing:1.6px;color:var(--gold)}
+#firstOrder header button{font-size:20px;line-height:20px;padding:4px 8px;margin:-6px -6px -6px 0;background:#ffffff12;border:0}
+#firstOrder strong,#ticket strong,#batchResult strong{display:block;line-height:1.14;font-size:22px;letter-spacing:-.6px;margin-top:10px;font-weight:800}
+#firstOrder p,#ticket p{font-size:13px;color:#c6e1e7;line-height:1.45;margin:7px 0 12px}
+#firstOrder .primary,#batchResult button,.quay #interior button:nth-of-type(4),.quay #interior.working button:last-child{color:var(--ink)!important;background:var(--mint)!important;box-shadow:0 3px 0 #45aa94;font-weight:850;border:none}
+#firstOrder .primary,#batchResult button{width:100%;min-height:43px}
+#firstOrder.small{width:172px}
+#firstOrder.small>:not(header){display:none}
+#ticket{top:16px;pointer-events:none}
+#ticket .steps{gap:4px}
+#ticket i{height:6px;border-radius:6px;background:#ffffff22;flex:1}
+#ticket i.done{background:var(--mint)}
+#ticket i.current{background:var(--gold)}
+#ticket progress,#firstOrder progress{width:100%;height:11px;accent-color:var(--gold);margin:9px 0}
+#workPin{position:fixed;white-space:nowrap;min-height:44px;z-index:4;translate:-50% -100%;background:var(--gold);border:none;color:var(--ink);font-weight:850;padding:9px 14px;box-shadow:0 3px 0 #d38c37;animation:glint 1.6s ease-in-out infinite}
+#workPin:after{content:'';position:absolute;top:100%;left:calc(50% - 7px);border:7px solid transparent;border-top-color:var(--gold)}
+@keyframes glint{50%{box-shadow:0 3px 0 #d38c37,0 0 0 6px #ffcc5538}}
+#batchResult{top:48%;left:50%;translate:-50% -50%;width:min(315px,87vw);text-align:center;z-index:12;border-color:var(--gold);padding:24px}
+#batchResult strong{font-size:35px;color:var(--mint)}
+#batchResult span{display:block;font-size:14px;margin:10px 0 18px}
+.indoors nav,.indoors #shoulder,.indoors #crews,.indoors #arrow{display:none!important}
+.quay #interior{top:16px!important;left:auto!important;right:16px!important;transform:none!important;padding:10px!important;max-width:calc(100vw - 32px)!important}
+#interior strong{display:block;color:var(--mint);padding:2px 6px}
+#interior button{min-height:37px}
+#interior.working>div,#interior.working>strong{display:none}
+.quay #roomMap{left:auto!important;right:16px;top:auto!important;bottom:18px;border:var(--line)}
+.quay #stats{top:72px;right:12px;left:auto;bottom:auto}
+.quay #touch #use{font-weight:800;border-radius:17px;max-width:120px}
+.quay #stick{background:#1029348f;border:2px solid #fff9;box-shadow:inset 0 0 0 12px #ffffff13}
+@media(max-width:720px),(pointer:coarse){
+ .quay nav{top:9px;right:9px;left:auto}
+ .quay nav>*{padding:9px 7px!important;font-size:12px!important}
+ .quay #quayTip{top:9px;left:9px;padding:10px}
+ .quay #quayTip strong{font-size:0}
+ .quay #quayTip strong:after{content:'MAP';font-size:12px}
+ #firstOrder{top:66px;left:10px;width:238px;padding:13px}
+ #firstOrder p,#ticket p{font-size:12px}
+ #firstOrder strong,#ticket strong{font-size:18px}
+ .quay #hud{display:none}
+ .quay #notice{bottom:198px;font-size:12px;padding:8px 12px}
+ .quay #interior{top:8px!important;left:50%!important;right:auto!important;translate:-50% 0;max-width:96vw!important;padding:6px!important}
+ .quay #interior button{min-height:40px;font-size:12px!important}
+ #ticket{top:72px;left:10px;width:min(246px,66vw);padding:12px}
+ .quay #roomMap{top:72px!important;right:8px;width:min(24vw,112px)!important}
+ .quay:not(:has(#ticket:not([hidden]))) #roomMap{top:160px!important}
+ .quay.indoors #notice{bottom:152px}
+ .quay #interior.working button:last-child{display:none}
+ .quay #touch section{gap:6px}
+ .quay #touch #jump{bottom:113px}
+}
+@media(max-height:540px){
+ #ticket,#firstOrder{top:60px;width:200px;padding:10px}
+ #ticket{top:8px}
+ #ticket strong,#firstOrder strong{font-size:15px}
+ #ticket p,#firstOrder p{margin:4px 0 8px;line-height:1.15}
+ .quay #interior{left:auto!important;right:6px!important;translate:0 0;top:5px!important;max-width:54vw!important}
+ .quay #roomMap{display:none}
+ .quay #notice{bottom:10px!important;max-width:38vw}
+}
+@media(prefers-reduced-motion:reduce){#workPin{animation:none}}

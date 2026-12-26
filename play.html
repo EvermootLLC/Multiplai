@@ -94,8 +94,9 @@ body.captured::after{content:"";position:fixed;top:50%;left:50%;transform:transl
  #hud{bottom:7px;max-width:44vw}#notice{bottom:68px;max-width:43vw}
 }
 </style>
+<link rel="stylesheet" href="./quay-game.css?v=loaf1">
 <script type="module">
-import('./quay.js?v=bake1').catch(error=>{
+import('./quay.js?v=loaf1').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })

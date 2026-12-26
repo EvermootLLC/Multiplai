@@ -1,10 +1,10 @@
-import {bakery,bakerStep} from './bakehouse.js?v=bake1'
-import {library} from './evermoot-data.js?v=bake1'
-import {navigate,forget} from './navigation.js?v=bake1'
-import {clear,resetMotion} from './traversal.js?v=bake1'
-import {walkers} from './people.js?v=bake1'
-import {openMarket} from './village-economy.js?v=bake1'
-import {endIndoorShift} from './village-life.js?v=bake1'
+import {bakery,bakerStep,walkPath} from './bakehouse.js?v=loaf1'
+import {library} from './evermoot-data.js?v=loaf1'
+import {navigate,forget} from './navigation.js?v=loaf1'
+import {clear,resetMotion} from './traversal.js?v=loaf1'
+import {walkers} from './people.js?v=loaf1'
+import {openMarket} from './village-economy.js?v=loaf1'
+import {endIndoorShift} from './village-life.js?v=loaf1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -90,6 +90,18 @@ export function station(s,plan,p,m){
    return 'Back in Little Quay.'
   }
   return 'The entrance is blocked.'
+ }
+ if(m.op==='point'&&p.room){
+  const {x,z}=m
+  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>43||Math.abs(z)>39)return 'Choose a floor tile.'
+  const l=layout(sites.find(o=>o.lot+6===p.room.plot))
+  if(!l.rooms.some(o=>Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2))return 'Choose a floor tile.'
+  const path=walkPath(l.interior,p.room,{x,z})
+  if(!path)return 'Choose open floor.'
+  const job=s.work.economy?.firms[p.room.plot]?.relief
+  if(job?.id===p.account&&job?.task?.batch)delete job.task.pending
+  p.room.route=path
+  return ''
  }
  if(m.op==='blueprint'){
   const b=library.find(o=>o.id===m.value)

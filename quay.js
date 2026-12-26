@@ -1,20 +1,21 @@
-import {gripView} from './grip-view.js?v=bake1'
-import {workstations} from './workstations.js?v=bake1'
-import {registryPanel} from './registry-panel.js?v=bake1'
+import {firstOrder,coastline} from './quay-life.js?v=loaf1'
+import {gripView} from './grip-view.js?v=loaf1'
+import {workstations} from './workstations.js?v=loaf1'
+import {registryPanel} from './registry-panel.js?v=loaf1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=bake1'
-import {initial,distance} from './sim.js?v=bake1'
-import {deskPanel} from './desk-panel.js?v=bake1'
-import {ground,ramp} from './chassis.js?v=bake1'
-import {models} from './fleet.js?v=bake1'
-import {session} from './session.js?v=bake1'
-import {target,rows} from './commands.js?v=bake1'
+import {harborCourse} from './harbor-course.js?v=loaf1'
+import {initial,distance} from './sim.js?v=loaf1'
+import {deskPanel} from './desk-panel.js?v=loaf1'
+import {ground,ramp} from './chassis.js?v=loaf1'
+import {models} from './fleet.js?v=loaf1'
+import {session} from './session.js?v=loaf1'
+import {target,rows} from './commands.js?v=loaf1'
 
-import {figures,robotFall} from './figures.js?v=bake1'
-import {controller} from './controller.js?v=bake1'
-import {ledge,floorAt} from './traversal.js?v=bake1'
-import {capacity,members} from './squad.js?v=bake1'
-import {buildSite} from './build-site.js?v=bake1'
+import {figures,robotFall} from './figures.js?v=loaf1'
+import {controller} from './controller.js?v=loaf1'
+import {ledge,floorAt} from './traversal.js?v=loaf1'
+import {capacity,members} from './squad.js?v=loaf1'
+import {buildSite} from './build-site.js?v=loaf1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -61,6 +62,7 @@ let jumpPointer=null,sx=0,sy=0,boost=false,brake=false,stick,sprint=false
 const view=controller(canvas,cam,plan,(x,y)=>{
  const ray=new T.Raycaster()
  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
+ if(p.room)return desks.tap(ray)
  const hit=ray.intersectObjects(bots.filter(g=>g.visible),true)[0]
  if(!hit)return false
  input.bot=bots.indexOf(hit.object.parent);input.action='guide';return true
@@ -139,6 +141,8 @@ box(crate,0x9b512d,0,.44,0,.85,.84,.85)
 for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
 const makeCar=await models([],group,shadow,true),cars=[]
 const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,lesson):null
+if(lab)coastline(scene,box,batch)
+const guide=lab?firstOrder(m=>link.send(m),view,canvas):null
 function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
  if(p.room){desks.use();return}
@@ -241,7 +245,8 @@ $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(desks?.dialog.open||registry.dialog.open||orders.open||$('quayMap').open||e.repeat)return
- if(p.room&&e.code==='KeyE'){desks.use();return}
+ if(p.room&&['KeyE','Space'].includes(e.code)){e.preventDefault();desks.use();return}
+ if(p.room&&e.code==='KeyR'){registry.show();return}
  if(desks&&e.code==='KeyL'){desks.show();return}
  if(desks&&e.code==='KeyE'&&desks.near()){desks.show();return}
  if(hands.key(e.code)){e.preventDefault();return}
@@ -267,8 +272,8 @@ function move(e){
  if(e.pointerId!==stick)return
  const rect=pad.getBoundingClientRect()
  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
- const size=Math.max(38,Math.hypot(x,y))
- sx=x/size;sy=-y/size
+ const d=Math.hypot(x,y),gain=Math.max(0,Math.min(1,(d-7)/34))/Math.max(1,d)
+ sx=x*gain;sy=-y*gain
  pad.firstElementChild.style.transform='translate('+sx*36+'px,'+(-sy*36)+'px)'
 }
 pad.onpointerdown=e=>{stick=e.pointerId;pad.setPointerCapture(stick);move(e)}
@@ -291,7 +296,7 @@ const link=session(plan,(world,i)=>{
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];desks?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];desks?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
   $('notice').hidden=true
   view.center(p.room?p.room.a+.63:p.a)
@@ -302,8 +307,8 @@ function frame(now){
  const dt=Math.min(.1,(now-prev)/1000);prev=now
  const paused=desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
- input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')))
- input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')))
+ input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
+ input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
  input.hold=!paused&&(jumpPointer!==null||keys.has('Space'))
  input.brake=paused||brake||keys.has('Space')
  input.boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||(p.car>=0?boost:sprint)
@@ -363,6 +368,7 @@ function frame(now){
  crate.position.set(s.crate.x,ground(s.crate.x,s.crate.z)+(s.crate.holder>=0?2.15:0),s.crate.z)
  const focus=p.room|| (driving?cars[seat].position:hero.position)
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
+ guide?.preview(cam,input)
  link.controls(input,now)
  drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
@@ -403,14 +409,14 @@ function frame(now){
   (aboard<Math.min(seats,team.length)?Math.abs(car.v)>.55?' · Stop to board':' · Boarding':aboard<team.length?' · Full':' · All aboard'):''
  text('hud',prompt?prompt:p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+squadInfo+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
   (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?'Walker following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
- if(p.room)text('hud',touch?'Stick to move · Drag to rotate · Pinch to zoom':'WASD · Drag to rotate · Scroll to zoom · E interact')
+ if(p.room)text('hud',touch?'Tap to move · Drag to rotate':'Click to move   /   WASD   /   E or Space to act   /   R registry')
  const lines=$('wire').checked
  scene.background=lines?night:sky
  const original=renderer.renderBufferDirect
  if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
  }
- renderer.render(p.room?desks.render(p.room,now,view.close?local:-1):scene,cam)
+ renderer.render(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene,cam)
  renderer.renderBufferDirect=original
  frames++
  if(now-sample>500){
