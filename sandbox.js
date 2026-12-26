@@ -1,15 +1,17 @@
-import {station,buildOrder} from './evermoot.js?v=loaf1'
-import {veto} from './amp-language.js?v=loaf1'
-import {ramp} from './chassis.js?v=loaf1'
-import {car} from './physics.js?v=loaf1'
-import {walkers} from './people.js?v=loaf1'
-import {populate} from './traffic.js?v=loaf1'
-import {enlist,unassign} from './squad.js?v=loaf1'
-import {available,obstruction,syncBuildings} from './plots.js?v=loaf1'
-import {openMarket} from './village-economy.js?v=loaf1'
-import {villageLayout} from './village-layout.js?v=loaf1'
-import {seedProps} from './grip.js?v=loaf1'
-import {clear,resetMotion} from './traversal.js?v=loaf1'
+import {station,buildOrder,syncSites} from './evermoot.js?v=trades1'
+import {veto} from './amp-language.js?v=trades1'
+import {ramp} from './chassis.js?v=trades1'
+import {car} from './physics.js?v=trades1'
+import {walkers} from './people.js?v=trades1'
+import {populate} from './traffic.js?v=trades1'
+import {enlist,unassign} from './squad.js?v=trades1'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=trades1'
+import {forget} from './navigation.js?v=trades1'
+import {route} from './village-life.js?v=trades1'
+import {openMarket,cancelShift} from './village-economy.js?v=trades1'
+import {villageLayout} from './village-layout.js?v=trades1'
+import {seedProps,syncSupplies} from './grip.js?v=trades1'
+import {clear,resetMotion} from './traversal.js?v=trades1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
@@ -61,12 +63,73 @@ function market(s,plan,p,n){
  p.marker='workshop'
  return 'Town shop W'+(shop+1)+' listed. Open the registry to buy, lease or apply.'
 }
+// Deliberately limited to local test worlds. Normal registry removal retains
+// its ownership, occupancy and lease checks.
+function demolish(s,plan,m){
+ const w=s.work,plot=m.plot
+ if(!Number.isInteger(plot)||plot<0||plot>7||!w)return 'Select a building.'
+ const site=s.sites?.find(t=>t.lot+6===plot&&t.ready)
+ const list=site?w.estates:w.buildings,b=list?.find(o=>o.plot===plot)
+ const title=s.registry?.titles[plot]
+ if(!b||m.value!==(site?.id||b.kind)||m.rev!==(title?.rev??0))return 'Selection changed. Select the building again.'
+ if(s.players.some(p=>p?.room?.plot===plot))return 'Exit the building first.'
+ if(!site&&(active(w)||active(w.parallel)))return 'Finish construction before clearing village plots.'
+ const e=w.economy,f=e?.firms[plot]
+ if(f?.relief)cancelShift(f,f.relief)
+ for(const o of s.people){
+  const r=o.resident
+  if(!r)continue
+  if(r.application?.plot===plot)delete r.application
+  if(r.home===plot){
+   r.home=8;r.moved=true;r.due=0
+   if(r.shop!=null)r.path=route(w.roads,8,r.shop).path
+   if(r.phase==='to market')r.fromStore=route(w.roads,r.store,8).path
+   if(['moving in','heading home','home'].includes(r.phase)){r.phase='away';forget(o)}
+  }
+  if(r.shop===plot||r.store===plot){
+   if(r.shop===plot){
+    if(f)cancelShift(f,r)
+    for(const key of ['shop','slot','path','salary','task','raise','counterPay','inside','application'])delete r[key]
+   }
+   delete r.store;delete r.fromStore
+   r.phase='away';r.steps=[];forget(o)
+  }
+ }
+ if(site){s.sites.splice(s.sites.indexOf(site),1);syncSites(plan,s.sites)}
+ list.splice(list.indexOf(b),1)
+ if(title){delete s.registry.titles[plot];s.registry.version++}
+ if(e){delete e.houses[plot];delete e.firms[plot]}
+ syncSupplies(s);syncBuildings(plan,w)
+ return 'Demolished. Plot available for rebuilding.'
+}
 export function labAction(s,plan,i,m){
  const p=s.players[i],v=m.value
  if(!p||!s.lab)return
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
  if(['blueprint','utility','point','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
+ case 'demolish':return demolish(s,plan,m)
+ case 'scrap':{
+  const o=s.props.find(a=>a.id===v&&!a.kind)
+  if(!o||o.owner)return 'Set the loose object down before destroying it.'
+  s.props.splice(s.props.indexOf(o),1)
+  return o.name+' destroyed.'
+ }
+ case 'visitShop':{
+  if(!Number.isInteger(v)||v<0||v>=6||!s.work?.economy?.firms[v])return 'Shop unavailable.'
+  if(p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0)return 'Visit on foot with empty hands.'
+  const [x,z]=front(v)
+  for(const dx of [0,.8,-.8,1.5,-1.5]){
+   if(!clear(s,plan,x+dx,z+.65,0))continue
+   Object.assign(p,{x:x+dx,z:z+.65,visitSeq:(p.visitSeq||0)+1,vx:0,vz:0,a:0});resetMotion(p)
+   const firm=s.work.economy.firms[v]
+   if(firm.closed)return 'Closed. Check the Job board for another shop.'
+   if(Object.values(s.work.economy.firms).some(o=>o!==firm&&o.relief?.id===p.account))return 'Quit your current job in Stations → Job board → Apply for jobs first.'
+   if(firm.relief&&!firm.relief.salary||firm.manualHire&&!firm.relief)return 'Check the offer in Stations → Job board → Apply for jobs.'
+   return 'At the workshop. Take a shift at the posted rate.'
+  }
+  return 'Clear the workshop entrance.'
+ }
  case 'training':
   if(!s.training){
    if(obstacles.some(([,x,z])=>!safe(s,plan,x,z,2.2)))return 'Clear the area west of the stations.'

@@ -1,21 +1,21 @@
-import {firstOrder,coastline} from './quay-life.js?v=loaf1'
-import {gripView} from './grip-view.js?v=loaf1'
-import {workstations} from './workstations.js?v=loaf1'
-import {registryPanel} from './registry-panel.js?v=loaf1'
+import {firstOrder,coastline} from './quay-life.js?v=trades1'
+import {gripView} from './grip-view.js?v=trades1'
+import {workstations} from './workstations.js?v=trades1'
+import {registryPanel} from './registry-panel.js?v=trades1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=loaf1'
-import {initial,distance} from './sim.js?v=loaf1'
-import {deskPanel} from './desk-panel.js?v=loaf1'
-import {ground,ramp} from './chassis.js?v=loaf1'
-import {models} from './fleet.js?v=loaf1'
-import {session} from './session.js?v=loaf1'
-import {target,rows} from './commands.js?v=loaf1'
+import {harborCourse} from './harbor-course.js?v=trades1'
+import {initial,distance} from './sim.js?v=trades1'
+import {deskPanel} from './desk-panel.js?v=trades1'
+import {ground,ramp} from './chassis.js?v=trades1'
+import {models} from './fleet.js?v=trades1'
+import {session} from './session.js?v=trades1'
+import {target,rows} from './commands.js?v=trades1'
 
-import {figures,robotFall} from './figures.js?v=loaf1'
-import {controller} from './controller.js?v=loaf1'
-import {ledge,floorAt} from './traversal.js?v=loaf1'
-import {capacity,members} from './squad.js?v=loaf1'
-import {buildSite} from './build-site.js?v=loaf1'
+import {figures,robotFall} from './figures.js?v=trades1'
+import {controller} from './controller.js?v=trades1'
+import {ledge,floorAt} from './traversal.js?v=trades1'
+import {capacity,members} from './squad.js?v=trades1'
+import {buildSite} from './build-site.js?v=trades1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -177,7 +177,7 @@ function reply(result){
  if(lab&&result?.resetLab){location.reload();return}
  if(desks?.dialog.open&&typeof result==="string")desks.status(result)
  if(result==='registry'){registry.show();return}
- if(result?.property){jobs.feedback(result.property);registry.message(result.property);if(p.room&&!registry.dialog.open)reply(result.property);return}
+ if(result?.property){jobs.feedback(result.property);registry.message(result.property);if((p.room||!jobs.active())&&!registry.dialog.open)reply(result.property);return}
  if(result?.question){
   stop()
   const review=$('review')
@@ -245,6 +245,7 @@ $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(desks?.dialog.open||registry.dialog.open||orders.open||$('quayMap').open||e.repeat)return
+ if(!p.room&&['KeyE','Space'].includes(e.code)&&(jobs.use()||e.code==='KeyE'&&jobs.request())){e.preventDefault();return}
  if(p.room&&['KeyE','Space'].includes(e.code)){e.preventDefault();desks.use();return}
  if(p.room&&e.code==='KeyR'){registry.show();return}
  if(desks&&e.code==='KeyL'){desks.show();return}
@@ -309,7 +310,7 @@ function frame(now){
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
- input.hold=!paused&&(jumpPointer!==null||keys.has('Space'))
+ input.hold=!paused&&!jobs.active()&&(jumpPointer!==null||keys.has('Space'))
  input.brake=paused||brake||keys.has('Space')
  input.boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||(p.car>=0?boost:sprint)
  input.drift=keys.has('KeyX')
@@ -370,6 +371,7 @@ function frame(now){
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
  guide?.preview(cam,input)
  link.controls(input,now)
+ jobs.animate(rendered[local],now)
  drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
@@ -409,6 +411,7 @@ function frame(now){
   (aboard<Math.min(seats,team.length)?Math.abs(car.v)>.55?' · Stop to board':' · Boarding':aboard<team.length?' · Full':' · All aboard'):''
  text('hud',prompt?prompt:p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+squadInfo+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
   (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?'Walker following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
+ if(jobs.active())text('hud','E or Space to work · Move to cancel walking · G to release')
  if(p.room)text('hud',touch?'Tap to move · Drag to rotate':'Click to move   /   WASD   /   E or Space to act   /   R registry')
  const lines=$('wire').checked
  scene.background=lines?night:sky

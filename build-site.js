@@ -1,9 +1,9 @@
-import {products} from './village-economy.js?v=loaf1'
-import {villageModel} from './village-models.js?v=loaf1'
-import {roadView} from './village-roads.js?v=loaf1'
-import {plots,completed,level,structures,syncBuildings} from './plots.js?v=loaf1'
-import {workerName} from './work-access.js?v=loaf1'
-import {sites,recipes,requirements} from './workshop.js?v=loaf1'
+import {products} from './village-economy.js?v=trades1'
+import {villageModel} from './village-models.js?v=trades1'
+import {roadView} from './village-roads.js?v=trades1'
+import {plots,completed,level,structures,syncBuildings} from './plots.js?v=trades1'
+import {workerName} from './work-access.js?v=trades1'
+import {sites,recipes,requirements} from './workshop.js?v=trades1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -100,7 +100,7 @@ export function buildSite(plan,group,box,batch){
    plan.roads=roads
   }
   plan.previews=[work,other].flatMap(w=>w&&['working','paused'].includes(w.state)?w.paving||[]:[])
-  const signature=[index,phase,other?.plot,level(other),...list.map(b=>b.plot+b.kind+(b.style||''))].join()
+  const signature=[index,phase,other?.plot,level(other),...list.map(b=>b.plot+b.kind+(b.style||'')+(work?.economy?.firms[b.plot]?.type??''))].join()
   if(layout!==signature){
    layout=signature
    syncBuildings(plan,work)
@@ -110,7 +110,8 @@ export function buildSite(plan,group,box,batch){
    for(const g of built.values())g.visible=false
    let shopIndex=0
    for(const b of list){
-    const product=b.kind==='workshop'&&b.style?products[shopIndex++%products.length]:null
+    const product=b.kind==='workshop'&&b.style?products[work?.economy?.firms[b.plot]?.type??shopIndex%products.length]:null
+    if(product)shopIndex++
     const key=b.plot+b.kind+(b.style||'')+(product?.name||'')
     if(!built.has(key)){
      const g=group(),[x,z]=plots[b.plot]

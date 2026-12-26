@@ -1,8 +1,10 @@
-import {evermootView} from './evermoot-view.js?v=loaf1'
+import {address} from './plots.js?v=trades1'
+import {products} from './village-economy.js?v=trades1'
+import {evermootView} from './evermoot-view.js?v=trades1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=loaf1'
-import {ramp} from './chassis.js?v=loaf1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=loaf1'
+import {jump} from './harbor-course.js?v=trades1'
+import {ramp} from './chassis.js?v=trades1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=trades1'
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
  const pads=new T.Group();scene.add(pads)
@@ -63,14 +65,53 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
    ctx.beginPath();ctx.arc(q.x,q.z,chosen?1.6:1,0,Math.PI*2);ctx.fill()
   }
  }
+ let inventory,key
+ function tools(){
+  if(!inventory||!world)return
+  const w=world.work,props=world.props.filter(o=>!o.kind)
+  const lots=[...(w?.buildings||[]),...(w?.estates||[])].map(b=>{
+   const firm=w.economy?.firms[b.plot]
+   const name=b.estate||(firm?products[firm.type].name:b.kind)
+   const site=world.sites?.find(t=>t.lot+6===b.plot)
+   const rev=world.property?.titles.find(t=>t.plot===b.plot)?.rev??0
+   return {name,plot:b.plot,value:site?.id||b.kind,rev}
+  })
+  const signature=JSON.stringify([lots,props.map(o=>[o.id,o.name,!!o.owner])])
+  if(signature===key)return
+  key=signature;inventory.replaceChildren()
+  if(active===1){
+   for(const b of lots.filter(o=>o.plot<6&&w.economy?.firms[o.plot])){
+    button(inventory,'Visit '+b.name+' · '+address(b.plot),()=>{
+     dialog.close();send({type:'lab',op:'visitShop',value:b.plot})
+    })
+   }
+   return
+  }
+  if(!lots.length&&!props.length)inventory.textContent='Nothing to remove. Cancel unfinished builds in Evermoot.'
+  for(const b of lots){
+   const label=b.name+' · '+address(b.plot)
+   button(inventory,'Demolish '+label,()=>{
+    if(confirm('Demolish '+label+'? This deletes the property, stock and business funds, ends leases and jobs here, and relocates residents. No refund. Roads and earned wages stay.'))send({type:'lab',op:'demolish',...b})
+   })
+  }
+  for(const o of props){
+   button(inventory,'Destroy '+o.name+' #'+(o.id+1),()=>{
+    if(confirm('Destroy this loose '+o.name+'?'))send({type:'lab',op:'scrap',value:o.id})
+   }).disabled=!!o.owner
+  }
+ }
  function page(index){
+  inventory=null;key=null
   active=index;area.replaceChildren();canvas=select=null;status('')
   Array.from(tab.children).forEach((b,i)=>{b.style.background=i===index?colors[i]:'';b.style.color=i===index?'#102938':''})
   const info=text=>{const p=document.createElement('p');p.textContent=text;area.append(p)}
   const act=(label,op,value)=>button(area,label,()=>send({type:'lab',op,value}))
   const order=text=>button(area,text,()=>{dialog.close();send({type:'order',text})})
   const records=label=>button(area,label,()=>{dialog.close();registry.show()})
-  if(index===0){
+  if(index===6){
+   info('Sandbox demolition · Select a finished building or loose prop. Put down held items first. This cannot be undone.')
+   inventory=document.createElement('section');inventory.className='scrap';area.append(inventory);tools()
+  }else if(index===0){
    info('Create a vehicle on clear ground near you. Walk up and press E to drive.')
    for(const model of fleet)act(model,'car',model)
    act('Start traffic','traffic')
@@ -79,6 +120,10 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   }else if(index===1||index===2){
    info(index===1?'Apply at an existing workshop or create one below. Start shifts at its entrance.':'Create a town listing with road access. The first shop also adds housing. Buy or lease through the registry.')
    for(const [i,name] of ['Bakery','Grocery','Café'].entries())act('+ '+name,'shop',i)
+   if(index===1){
+    info('Visit a shop to take a shift at the posted wage. Use Apply for jobs to negotiate instead.')
+    inventory=document.createElement('section');area.append(inventory);tools()
+   }
    info('Add workers when you need applicants, tenants and customers.')
    act('+ 2 workers','workers')
    records(index===1?'Apply for jobs':'Buy or lease')
@@ -105,6 +150,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   }
  }
  function refresh(){
+  tools()
   if(active===5)buildings.refresh()
   if(!select||!world)return
   const list=world.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0))
@@ -118,6 +164,8 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   stop();document.exitPointerLock?.();page(index);dialog.showModal();dialog.scrollTop=0
  }
  desks.forEach((name,i)=>button(tab,name,()=>page(i)))
+ const remove=button(tab,'Demolish',()=>page(6))
+ remove.dataset.demolition='';colors.push('#ffb695')
  launch.onclick=()=>show()
  dialog.querySelector('header button').onclick=()=>dialog.close()
  dialog.querySelector('footer button').onclick=()=>{

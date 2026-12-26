@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=loaf1'
-import {bones,anchor,spine} from './people.js?v=loaf1'
+import {ground} from './chassis.js?v=trades1'
+import {bones,anchor,spine} from './people.js?v=trades1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -12,6 +12,10 @@ function pose(p){
  if(f){
   hip.lerp(vec(...f.points[0]),w)
   up.lerp(vec(...f.points[1]).sub(vec(...f.points[0])).normalize(),w).normalize()
+ }
+ if(p.jobLean&&!f){
+  const a=p.a,l=p.jobLean
+  up.set(Math.sin(a)*Math.sin(l),Math.cos(l),-Math.cos(a)*Math.sin(l))
  }
  if(p.traverse){
   const lean=Math.sin(Math.PI*p.traverse.t)*(p.traverse.kind==='vault'?.66:.27)
@@ -40,6 +44,10 @@ export function figures(scene){
  }
  const tracks=new Map()
  function person(p,id,time,key){
+  if(p.resident?.phase==='working'&&!p.walking&&!p.fall&&!p.grip&&!p.atWork){
+   const lean=.12+.08*Math.sin(time*.009+id)
+   p={...p,atWork:true,jobLean:lean}
+  }
   const {hip,up,right,back,w}=pose(p)
   const f=p.fall,shirt=shirts[id%shirts.length],face=faces[id%4]
   const rotation=new T.Quaternion().setFromRotationMatrix(matrix.makeBasis(right,up,back))
@@ -51,7 +59,7 @@ export function figures(scene){
    box(at(.48,.04,-.19),rotation,0xeab772,.3,.34,.26)
    box(at(.48,.23,-.19),rotation,0x75ad65,.21,.09,.17)
   }
-  if(p.resident?.phase==='working'){
+  if(p.onDuty||p.resident?.phase==='working'){
    box(at(0,.26,-.22),rotation,0xb76a36,.51,.53,.07)
    box(at(0,1.24,0),rotation,0x168d89,.64,.18,.61)
    box(at(0,1.18,-.18),rotation,0x12605e,.67,.07,.55)
@@ -72,7 +80,7 @@ export function figures(scene){
   }
   const dt=Math.max(.001,(time-track.time)*.001)
   const dx=p.x-track.x,dz=p.z-track.z,d=Math.hypot(dx,dz)
-  const speed=id?Math.min(3,d/dt):Math.hypot(p.vx||0,p.vz||0)
+  const speed=id||p.walking&&!p.vx&&!p.vz?Math.min(3,d/dt):Math.hypot(p.vx||0,p.vz||0)
   const blend=1-Math.exp(-dt*18)
   track.speed+=((p.walking?speed:0)-track.speed)*blend
   if(d>.0001&&d<1.5&&!f){

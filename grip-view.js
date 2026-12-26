@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {nearby} from './grip.js?v=loaf1'
+import {nearby} from './grip.js?v=trades1'
 
 export function gripView(scene,box,batch,send,canvas,cam){
  const models=new Map()
@@ -90,7 +90,7 @@ export function gripView(scene,box,batch,send,canvas,cam){
   const following=!working&&s.people.some(q=>q.leader===id)
   const visible=!paused&&p.car<0&&p.ride<0&&!p.fall&&!p.traverse&&s.crate.holder!==id&&(recall||held||choices.length||helper||following)
   panel.hidden=!visible
-  const sig=[recall,supply?.id,held?.id,choices.map(o=>o.id),following,helper?.id].join('|')
+  const sig=[working,recall,supply?.id,held?.id,choices.map(o=>o.id),following,helper?.id].join('|')
   if(sig===signature)return
   signature=sig;actions={};panel.replaceChildren()
   function button(op,title,o=held,parent=panel){
@@ -99,6 +99,16 @@ export function gripView(scene,box,batch,send,canvas,cam){
    b.onclick=()=>send({type:'grip',op,id:o?.id})
    actions[op]??=b.onclick
    parent.append(b)
+  }
+  if(held&&working){
+   const toggle=document.createElement('button')
+   toggle.textContent='Hand controls +'
+   toggle.onclick=()=>{
+    const open=panel.classList.toggle('expanded')
+    toggle.textContent=open?'Hand controls −':'Hand controls +'
+   }
+   panel.classList.remove('expanded')
+   panel.append(toggle)
   }
   if(held){
    button('place','Place · G');button('rotate','Rotate · R');button('throw','Throw · T')

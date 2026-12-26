@@ -1,10 +1,10 @@
-import {bakery,bakerStep,walkPath} from './bakehouse.js?v=loaf1'
-import {library} from './evermoot-data.js?v=loaf1'
-import {navigate,forget} from './navigation.js?v=loaf1'
-import {clear,resetMotion} from './traversal.js?v=loaf1'
-import {walkers} from './people.js?v=loaf1'
-import {openMarket} from './village-economy.js?v=loaf1'
-import {endIndoorShift} from './village-life.js?v=loaf1'
+import {bakery,bakerStep,walkPath} from './bakehouse.js?v=trades1'
+import {library} from './evermoot-data.js?v=trades1'
+import {navigate,forget} from './navigation.js?v=trades1'
+import {clear,resetMotion} from './traversal.js?v=trades1'
+import {walkers} from './people.js?v=trades1'
+import {openMarket} from './village-economy.js?v=trades1'
+import {endIndoorShift} from './village-life.js?v=trades1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -99,7 +99,7 @@ export function station(s,plan,p,m){
   const path=walkPath(l.interior,p.room,{x,z})
   if(!path)return 'Choose open floor.'
   const job=s.work.economy?.firms[p.room.plot]?.relief
-  if(job?.id===p.account&&job?.task?.batch)delete job.task.pending
+  if(job?.id===p.account&&job?.task?.indoor)delete job.task.pending
   p.room.route=path
   return ''
  }
@@ -124,7 +124,7 @@ export function station(s,plan,p,m){
   const {t,index,u}=hit
   const f=s.work.economy.firms[p.room.plot]
   if(f?.closed)return 'Business closed.'
-  if(f?.relief?.task?.batch)return "Complete your batch first."
+  if(f?.relief?.task?.indoor)return 'Complete your shift first.'
   if(f?.relief?.task?.remaining)return 'Finish your work first.'
   if(f&&u.worker!=null&&!t.staff.some(q=>q.posted))return 'Waiting for an employee to arrive.'
   p.visit={lot:t.lot,index,ticks:0}
@@ -241,11 +241,11 @@ function runPosts(s,t,team,door){
   if(dest&&!f.closed){
    const d=dist(q,dest),k=Math.min(1,.042/(d||1))
    q.a=Math.atan2(dest.x-q.x,q.z-dest.z)
-   q.x+=(dest.x-q.x)*k;q.z+=(dest.z-q.z)*k
+   q.walking=d>.01;q.x+=(dest.x-q.x)*k;q.z+=(dest.z-q.z)*k
    if(d<=.042)q.next++
    return
   }
-  q.a=job.a;q.posted=true;q.atWork=true
+  q.walking=false;q.a=job.a;q.posted=true;q.atWork=true
   if(!f.closed&&++q.delay<360)return
   if(!f.closed)q.done++
   endIndoorShift(s,o,!f.closed)

@@ -1,10 +1,10 @@
-import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=loaf1'
-import {layout} from './evermoot.js?v=loaf1'
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=loaf1'
-import {hireWorker} from './village-life.js?v=loaf1'
-import {ticket,perform,station} from './shift-tasks.js?v=loaf1'
-import {front} from './plots.js?v=loaf1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=loaf1'
+import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=trades1'
+import {layout} from './evermoot.js?v=trades1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=trades1'
+import {hireWorker} from './village-life.js?v=trades1'
+import {ticket,perform,station} from './shift-tasks.js?v=trades1'
+import {front} from './plots.js?v=trades1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=trades1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -67,13 +67,13 @@ function employment(s,t,actor,op,value){
  const j=f.relief,auto=!f.manualHire||operator===actor||!operator.startsWith('p')
  const done=msg=>{t.rev++;note(reg,t,msg,actor,0);return msg}
  if(op==='takeShift'){
-  if(!f.recipe||!present(s,actor,t.plot)||f.closed||j||!auto||value!==(f.wage??12))return 'Check the offer in the registry.'
+  if(!present(s,actor,t.plot)||f.closed||j||!auto||value!==(f.wage??12))return 'Check the offer in the registry.'
   if(Object.values(s.work.economy.firms).some(o=>o.relief?.id===actor))return 'You already have a contract. Check the registry.'
-  if(s.players.some(p=>p?.account===actor&&p.visit))return 'Finish your current interaction first.'
+  if(s.players.some(p=>p?.account===actor&&(p.visit||p.grip)))return 'Finish your current interaction first.'
   const contract={id:actor,salary:value}
   if(!startShift(f,contract))return 'Insufficient payroll. Check the registry.'
-  f.relief=contract;contract.task=batchTask()
-  delete s.players.find(o=>o?.account===actor).room.route
+  f.relief=contract;contract.task=f.recipe?batchTask():t.estate?{indoor:true,stage:0,wait:0}:ticket(f)
+  if(t.estate)delete s.players.find(o=>o?.account===actor).room.route
   return done('Shift started. Follow the gold marker.')
  }
  if(op==='apply'){
@@ -99,18 +99,27 @@ function employment(s,t,actor,op,value){
   cancelShift(f,j);delete f.relief
   return done(j.salary?'Job ended.':'Application withdrawn.')
  }
- if((op==='workHere'||op==='walkPost'||op==='task')&&t.estate&&j.task?.batch){
+ if(op==='finishPost'){
+  const task=j.task,room=s.players.find(o=>o?.account===actor)?.room
+  if(!t.estate||f.closed||!task?.indoor||task.batch||task.stage!==value||task.pending!==value||
+    room?.plot!==t.plot||room.route?.length!==0||!inReach(room,f.posts[value])||
+    task.motion>.85||task.motion<=0)return 'Wait for the gold star.'
+  task.stars=(task.stars||0)+1
+  task.motion=0
+  return ''
+ }
+ if((op==='workHere'||op==='walkPost'||op==='task')&&t.estate&&(j.task?.batch||op==='workHere'&&j.task?.indoor)){
   const p=s.players.find(o=>o?.account===actor)
   const site=s.sites.find(o=>o.lot+6===t.plot)
-  const g=f.recipe[j.task.stage]
+  const g=(j.task.batch?f.recipe:f.posts)[j.task.stage]
   if(!g||value!==j.task.stage||j.shiftPay==null||!present(s,actor,t.plot)||p.visit||f.closed)return 'Check your shift.'
-  if(j.task.pending!=null)return 'Already working.'
+  if(j.task.pending!=null||j.task.remaining)return 'Already working.'
   if(op==='workHere'){
    if(j.task.wait>0)return 'Wait for the batch.'
    const path=inReach(p.room,g)?[]:walkPath(layout(site).interior,p.room,g)
    if(!path)return 'Route blocked. Move closer and try again.'
    p.room.route=path
-   j.task.pending=value;j.task.motion=.45
+   j.task.pending=value;j.task.motion=j.task.batch?.45:1.45
    return ''
   }
   if(op==='walkPost'){
@@ -131,7 +140,7 @@ function employment(s,t,actor,op,value){
   if(t.estate){
    const p=s.players.find(o=>o?.account===actor)
    const goal=f.posts[j.task.stage]
-   if(!goal||value!==j.task.stage||j.task.remaining||p.visit||Math.hypot(p.room.x-goal.x,p.room.z-goal.z)>.82)return 'Stand at the marked work post.'
+   if(!goal||value!==j.task.stage||j.task.remaining||j.task.pending!=null||p.visit||Math.hypot(p.room.x-goal.x,p.room.z-goal.z)>.82)return 'Stand at the marked work post.'
    j.task.remaining=4
    return goal.action+' · stay here for 4 seconds'
   }
@@ -183,10 +192,10 @@ function employment(s,t,actor,op,value){
  if(op==='clockIn'){
   if(s.players.some(p=>p?.account===actor&&p.grip))return 'Put down your object first.'
   if(!j.salary||j.shiftPay!=null)return 'Check your contract.'
-  if(f.recipe&&s.players.some(p=>p?.account===actor&&p.visit))return 'Finish your current interaction first.'
+  if(t.estate&&s.players.some(p=>p?.account===actor&&(p.visit||p.grip)))return 'Finish your current interaction first.'
   if(!present(s,actor,t.plot))return t.estate?'Enter the building to start your shift.':'Stand on foot at the workshop entrance.'
   if(!startShift(f,j))return 'Payroll is short. Wait for sales.'
-  if(f.recipe)delete s.players.find(o=>o?.account===actor).room.route
+  if(t.estate)delete s.players.find(o=>o?.account===actor).room.route
   j.task=f.recipe?batchTask():t.estate?{indoor:true,stage:0,wait:0}:ticket(f)
   return done(f.recipe?'Shift started. Collect flour from the bin.':t.estate?'Shift started. Use the three gold posts.':'Shift started. Complete the order below.')
  }
@@ -202,18 +211,19 @@ function updateShift(s,t,f,dt){
  if(j.shiftPay==null)return
  j.task??=ticket(f)
  delete j.remaining
- if(j.task.batch&&j.task.pending!=null){
+ if(j.task.indoor&&j.task.pending!=null){
   const p=s.players.find(o=>o?.account===j.id),room=p?.room
-  const k=j.task.pending,g=f.recipe[k]
+  const k=j.task.pending,g=(j.task.batch?f.recipe:f.posts)[k]
   if(!room?.route||room.plot!==t.plot||j.task.stage!==k||f.closed){
    delete j.task.pending
   }else if(!room.route.length){
    if(!inReach(room,g)){delete j.task.pending;p.notice='Move closer and try again.'}
    else{
-    room.a=Math.atan2(g.surface.x-room.x,room.z-g.surface.z)
+    room.a=g.surface?Math.atan2(g.surface.x-room.x,room.z-g.surface.z):layout(s.sites.find(o=>o.lot+6===t.plot)).team[k].a
     if((j.task.motion-=dt)<=0){
      delete j.task.pending
-     employment(s,t,j.id,'task',k)
+     if(j.task.batch)employment(s,t,j.id,'task',k)
+     else j.task.remaining=dt
     }
    }
   }
@@ -237,6 +247,9 @@ function updateShift(s,t,f,dt){
   note(reg,t,'Shift interrupted',j.id,0)
  }else if(j.task.batch?j.task.finished:j.task.stage===4){
   const pay=settleShift(s.work.economy,f,j,reg.accounts[j.id])
+  j.lastPay=pay
+  j.lastStars=j.task.stars||0
+  j.bestStars=Math.max(j.bestStars||0,j.lastStars)
   if(j.task.batch){
    j.lastBatch={pay,golden:!!j.task.golden}
    if(j.task.golden)j.golden=(j.golden||0)+1
@@ -270,7 +283,7 @@ export function transact(s,actor,request){
   note(reg,t,'Purchased '+item,actor,value)
   return 'Purchased '+item+' · '+wallet.items[item]+' held.'
  }
- if(['takeShift','workHere','walkPost','task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
+ if(['finishPost','takeShift','workHere','walkPost','task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
   const result=employment(s,t,actor,op,value)
   syncSupplies(s)
   return result

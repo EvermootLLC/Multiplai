@@ -1,8 +1,8 @@
-import {supplyFor,dock} from './grip.js?v=loaf1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=loaf1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=loaf1'
-import {front} from './plots.js?v=loaf1'
-import {forget,navigate,rest} from './navigation.js?v=loaf1'
+import {supplyFor,dock} from './grip.js?v=trades1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=trades1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=trades1'
+import {front} from './plots.js?v=trades1'
+import {forget,navigate,rest} from './navigation.js?v=trades1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
