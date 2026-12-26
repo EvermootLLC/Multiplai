@@ -1,4 +1,4 @@
-import {products,wage,rent} from './village-economy.js?v=workpay1'
+import {products,wage,rent} from './village-economy.js?v=tasks1'
 
 export function marketPanel(map){
  const box=document.createElement('details')
@@ -16,7 +16,7 @@ export function marketPanel(map){
    return
   }
   const residents=people.filter(p=>p.resident)
-  const key=[e.wages,e.rent,e.sales,JSON.stringify(e.firms),Object.keys(e.houses),...residents.map(p=>p.id+p.resident.phase)].join()
+  const key=[e.wages,e.rent,e.sales,JSON.stringify(e.firms),Object.keys(e.houses),...residents.map(p=>p.id+p.resident.phase+p.resident.activity)].join()
   if(key===previous)return
   previous=key
   article.innerHTML=`
@@ -24,12 +24,13 @@ export function marketPanel(map){
    <p>Credits · ${wage} export revenue per shift · ${rent} rent on return home</p>
    <h3>Residents</h3>
    <section><b>Wallet</b><b>Activity</b><b>Rent due</b></section>
-   ${residents.map(({id,resident:r})=>`<section><span>Walker ${id+1} · ${r.cash}</span><span>${r.phase} ${r.shop!=null?r.salary+' cr/shift':''}</span><span>H${r.home+1} · ${r.due}</span></section>`).join('')}
+   ${residents.map(({id,resident:r})=>`<section><span>Walker ${id+1} · ${r.cash}</span><span>${r.activity||r.phase} ${r.shop!=null?r.salary+' cr/shift':''}</span><span>H${r.home+1} · ${r.due}</span></section>`).join('')}
    <h3>Local businesses</h3>
    ${Object.entries(e.firms).map(([plot,f])=>{
     const product=products[f.type]
     return `<section><b>W${Number(plot)+1} ${product.name}</b><span>${product.item} · ${f.closed?'Closed':f.price??product.price}</span><span>${f.stock} in stock</span></section>
-    <section><span>${f.sold} sold</span><span>${f.till} in till</span><span>${f.payroll} wages</span></section>`
+    <section><span>${f.sold} sold</span><span>${f.till} in till</span><span>${f.payroll} wages</span></section>
+    <section><span>${f.output?.loaves||0} loaves</span><span>${f.output?.crates||0} crates stocked</span><span>${f.output?.meals||0} served</span></section>`
    }).join('')}
    <p>Exports ${e.exports} · Restocking ${e.imports}</p>
    <h3>Recent payments</h3>

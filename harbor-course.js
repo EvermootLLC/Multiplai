@@ -1,9 +1,9 @@
-import {marketPanel} from './market-panel.js?v=workpay1'
-import {plots} from './plots.js?v=workpay1'
+import {marketPanel} from './market-panel.js?v=tasks1'
+import {plots} from './plots.js?v=tasks1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=workpay1'
+import {ramp} from './chassis.js?v=tasks1'
 function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()

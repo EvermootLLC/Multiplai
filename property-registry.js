@@ -1,6 +1,7 @@
-import {hireWorker} from './village-life.js?v=workpay1'
-import {front} from './plots.js?v=workpay1'
-import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=workpay1'
+import {hireWorker} from './village-life.js?v=tasks1'
+import {ticket,perform} from './shift-tasks.js?v=tasks1'
+import {front} from './plots.js?v=tasks1'
+import {startShift,cancelShift,settleShift,products} from './village-economy.js?v=tasks1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -84,6 +85,13 @@ function employment(s,t,actor,op,value){
   cancelShift(f,j);delete f.relief
   return done(j.salary?'Job ended.':'Application withdrawn.')
  }
+ if(op==='task'){
+  if(j.shiftPay==null||!present(s,actor,t.plot)||!j.task||j.task.stage>=4)return 'Start a shift at the entrance.'
+  if(j.task.wait>0)return 'The loaf is still baking.'
+  if(!perform(f,j.task,value))return 'Check the order and try again.'
+  t.rev++;reg.version++
+  return j.task.stage===4?'Order complete. Earned '+j.shiftPay+' cr.':'Step complete.'
+ }
  if(f.closed)return 'Workshop closed.'
  if(op==='askPay'){
   if(j.shiftPay!=null)return 'Finish your current shift first.'
@@ -105,8 +113,8 @@ function employment(s,t,actor,op,value){
   if(!j.salary||j.shiftPay!=null)return 'Check your contract.'
   if(!present(s,actor,t.plot))return 'Stand on foot at the workshop entrance.'
   if(!startShift(f,j))return 'Payroll is short. Wait for sales.'
-  j.remaining=10
-  return done('Shift started. Stay at the entrance for 10 seconds.')
+  j.task=ticket(f)
+  return done('Shift started. Complete the order below.')
  }
  return 'Unknown action.'
 }
@@ -118,12 +126,15 @@ function updateShift(s,t,f,dt){
   delete j.offer;delete j.ask;delete j.expires;t.rev++;reg.version++
  }
  if(j.shiftPay==null)return
+ j.task??=ticket(f)
+ delete j.remaining
+ j.task.wait=Math.max(0,j.task.wait-dt)
  if(!present(s,j.id,t.plot)){
-  cancelShift(f,j);delete j.remaining;t.rev++
+  cancelShift(f,j);delete j.task;t.rev++
   note(reg,t,'Shift interrupted',j.id,0)
- }else if((j.remaining-=dt)<=0){
+ }else if(j.task.stage===4){
   const pay=settleShift(s.work.economy,f,j,reg.accounts[j.id])
-  delete j.remaining;j.completed=(j.completed||0)+1;t.rev++
+  delete j.task;j.completed=(j.completed||0)+1;t.rev++
   note(reg,t,'Shift paid',j.id,pay)
  }
 }
@@ -133,7 +144,7 @@ export function transact(s,actor,request){
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
- if(['apply','leave','respond','reject','askPay','sign','clockIn'].includes(op))return employment(s,t,actor,op,value)
+ if(['task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op))return employment(s,t,actor,op,value)
  if(['salary','wage','open','close','price','order','stockMode','hireMode','hire','release'].includes(op)){
   if(actor!==(t.lease?.tenant||t.owner))return 'Only the operator can manage this business.'
   const e=s.work.economy,f=e?.firms[plot]

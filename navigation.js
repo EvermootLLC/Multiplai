@@ -1,4 +1,4 @@
-import {onFoot,ledge,clear} from './traversal.js?v=workpay1'
+import {onFoot,ledge,clear} from './traversal.js?v=tasks1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const heading=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)

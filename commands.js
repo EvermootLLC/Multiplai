@@ -1,12 +1,12 @@
-import {villageOrder,villageRequest} from './village.js?v=workpay1'
-import {projects,active,construction,front,completed} from './plots.js?v=workpay1'
-import {address,resolve,words} from './amp-language.js?v=workpay1'
-import {distance} from './sim.js?v=workpay1'
+import {villageOrder,villageRequest} from './village.js?v=tasks1'
+import {projects,active,construction,front,completed} from './plots.js?v=tasks1'
+import {address,resolve,words} from './amp-language.js?v=tasks1'
+import {distance} from './sim.js?v=tasks1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=workpay1'
-import {forget} from './navigation.js?v=workpay1'
-import {members,unassign,enlist,capacity} from './squad.js?v=workpay1'
-import {goals,projectOrder} from './workshop.js?v=workpay1'
+import {requestCar} from './guides.js?v=tasks1'
+import {forget} from './navigation.js?v=tasks1'
+import {members,unassign,enlist,capacity} from './squad.js?v=tasks1'
+import {goals,projectOrder} from './workshop.js?v=tasks1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
