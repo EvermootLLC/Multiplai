@@ -1,6 +1,6 @@
 import {taxiView} from './taxi-view.js?v=squadflight1'
 import {flightDeck} from './flight-deck.js?v=squadflight1'
-import {shell,prefs} from './quay-shell.js?v=squadflight1'
+import {shell,prefs} from './quay-shell.js?v=minimap1'
 import {guides} from './quay-art.js?v=squadflight1'
 import {counters} from './sandbox.js?v=squadflight1'
 import {rails,width,depth} from './land.js?v=squadflight1'
@@ -11,14 +11,14 @@ import {registryPanel} from './registry-panel.js?v=squadflight1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=squadflight1'
 import {initial,distance} from './sim.js?v=squadflight1'
-import {deskPanel} from './desk-panel.js?v=squadflight1'
+import {deskPanel} from './desk-panel.js?v=minimap1'
 import {ground,ramp} from './chassis.js?v=squadflight1'
 import {models} from './fleet.js?v=squadflight1'
 import {session} from './session.js?v=squadflight1'
 import {target,rows} from './commands.js?v=squadflight1'
 
 import {figures,robotFall} from './figures.js?v=squadflight1'
-import {controller} from './controller.js?v=squadflight1'
+import {controller} from './controller.js?v=minimap1'
 import {ledge,floorAt} from './traversal.js?v=squadflight1'
 import {capacity,members} from './squad.js?v=squadflight1'
 import {buildSite} from './build-site.js?v=squadflight1'
@@ -49,9 +49,11 @@ function resize(){
   renderer.shadowMap.enabled=sun.castShadow=shadows
   scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
  }
- renderer.setSize(innerWidth,innerHeight,false)
- canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'
- cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
+ // Size the drawing buffer from the CSS viewport. Its high-DPI intrinsic
+ // width must never enlarge the mobile layout or push the HUD off screen.
+ const w=canvas.clientWidth,h=canvas.clientHeight
+ renderer.setSize(w,h,false)
+ cam.aspect=w/h;cam.updateProjectionMatrix()
 }
 resize();addEventListener('resize',resize)
 const cube=new T.BoxGeometry(),materials=new Map()
@@ -138,7 +140,7 @@ const makeCar=await models([],group,shadow,true),cars=[]
 const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,lesson):null
 if(lab)coastline(scene,box,batch)
 const guide=lab?firstOrder(m=>link.send(m),view,canvas):null
-const ui=lab?shell({stop,resize,send:m=>link.send(m),registry,view}):null
+const ui=lab?shell({plan,stop,resize,send:m=>link.send(m),registry,view}):null
 function textJump(label){
  const elem=$('jump')
  if(elem.ariaLabel!==label){elem.ariaLabel=label;elem.querySelector('span').textContent=label}
@@ -500,7 +502,7 @@ function frame(now){
  if(jobs.active())text('hud','E or Space to work · Move to cancel walking · G to release')
  if(p.room)text('hud',touch?'Tap to move · Drag to rotate':'Click to move   /   WASD   /   E or Space to act   /   R registry')
  if(ui){
-  ui.update(s,p,car,passenger)
+  ui.update(s,p,car,passenger,angle,marker,now,paused)
   const ready=!p.room&&!jobs.active()&&!canDrop()&&!$('use').disabled&&!desks.spot()
   const verb=ready?(desks.near()?'Open station':$('use').textContent):''
   const teamStatus=driving?squadInfo.slice(3):team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':''

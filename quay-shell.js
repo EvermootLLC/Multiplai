@@ -1,10 +1,11 @@
+import {minimap} from './minimap.js?v=minimap1'
 import {icon,loaf} from './quay-icons.js?v=squadflight1'
 import {parcels} from './land.js?v=squadflight1'
 
 const $=id=>document.getElementById(id)
 const key='quay:player-settings:1'
 const touch=globalThis.matchMedia?.('(pointer:coarse)').matches
-const defaults={zoom:100,look:100,quality:touch?'balanced':'high',quiet:false,hints:true,invert:false}
+const defaults={zoom:100,look:100,quality:touch?'balanced':'high',quiet:false,minimap:true,hints:true,invert:false}
 export const prefs={...defaults}
 try{
  const saved=JSON.parse(localStorage.getItem(key)||'{}')
@@ -15,7 +16,7 @@ function button(node,k,label,shortcut){
  node.innerHTML=icon(k)+'<span>'+label+'</span>'+(shortcut?'<kbd>'+shortcut+'</kbd>':'')
 }
 const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
-export function shell({stop,resize,send,registry,view}){
+export function shell({plan,stop,resize,send,registry,view}){
  const nav=document.querySelector('nav')
  button($('stations'),'stations','Stations','L')
  button($('commands'),'talk','Commands','C')
@@ -27,6 +28,7 @@ export function shell({stop,resize,send,registry,view}){
  const map=$('quayTip')
  map.insertAdjacentHTML('beforeend',icon('map')+'<em>Map <kbd>O</kbd></em>')
  map.ariaLabel='Open map'
+ const radar=minimap(plan,()=>map.click())
  const funds=document.createElement('button')
  funds.id='funds';funds.ariaLabel='Wallet and property registry'
  funds.title='Wallet and property registry'
@@ -51,13 +53,15 @@ export function shell({stop,resize,send,registry,view}){
  '<label>Look speed <output></output><input name="look" type="range" min="40" max="180" step="10"></label>'+
  '<label>View distance <output></output><input name="zoom" type="range" min="65" max="150" step="5"></label>'+
  '<label>Invert vertical look<input name="invert" type="checkbox"></label>'+
+ '<label>Show minimap<input name="minimap" type="checkbox"></label>'+
  '<label>Show control hints<input name="hints" type="checkbox"></label>'+
  '<label>Mute work sounds<input name="quiet" type="checkbox"></label>'+
  '<section class="actions"><button id="centerCam">Recenter view</button><button id="restorePrefs">Restore defaults</button></section>'+
  '<details><summary>Controls and shortcuts</summary><p>Drag to look. Scroll or pinch to zoom. Use the joystick or WASD to walk. Hold Shift to sprint. Tab locks the mouse. K swaps shoulders. Home resets the view.</p>'+
  '<p>Tap a guide or press Q to give orders. E interacts. Space jumps outdoors and works during shifts. G grabs or places, R rotates and T throws.</p>'+
  '<p>Drive with WASD. Shift boosts, Space brakes and X drifts. On touch, use the stick and pedal buttons. Drag while riding to look around. Release to follow the road. Stop before exiting.</p>'+
- '<p>O opens the map. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
+ '<p>North stays up on the minimap. Your blue arrow shows your heading. The cone shows where you look. A gold diamond points to your destination. Teal marks Pip and orange marks Bolt.</p>'+
+ '<p>Tap the minimap or press O for the town map. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
  '<footer></footer>'
  document.body.append(menu)
  const home=nav.querySelector('a')
@@ -102,7 +106,8 @@ export function shell({stop,resize,send,registry,view}){
  document.body.append(info)
  let lastMode='',lastAction='',sector=''
  const title=map.querySelector('strong')
- return {menu,action,update(s,p,car,passenger){
+ return {menu,action,update(s,p,car,passenger,angle,marker,now,paused){
+  radar(s,p,car,angle,marker,now,prefs.minimap,paused)
   facing=p.a
   put(funds.querySelector('b'),String(s.property?.wallet.cash??60))
   const plot=parcels.find(q=>Math.abs(q.x-p.x)<=22&&p.z>=q.z-7&&p.z<q.z+33)

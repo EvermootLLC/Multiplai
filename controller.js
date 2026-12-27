@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=squadflight1'
+import {prefs} from './quay-shell.js?v=minimap1'
 import {ground} from './chassis.js?v=squadflight1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))

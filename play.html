@@ -5,7 +5,7 @@
 <link rel="icon" href="data:,"><title>Tiny Town · Browser edition</title>
 <style>
 body{margin:0;overflow:hidden;background:#0b2131;color:white;font:15px system-ui}
-#world{display:block;touch-action:none}
+#world{display:block;touch-action:none;width:100%;height:100vh;height:100dvh}
 nav,#hud,#notice{position:fixed;display:flex;gap:8px;align-items:center}
 nav{top:14px;right:14px}a,button,#hud,#notice,dialog{background:#102b39f2;color:white;border:1px solid #ffffff28;border-radius:12px;padding:11px 15px;text-decoration:none;font:600 14px system-ui}
 a,button{cursor:pointer}button:hover,a:hover{color:#8cecd1}
@@ -97,8 +97,9 @@ body.captured::after{content:"";position:fixed;top:50%;left:50%;transform:transl
 <link rel="stylesheet" href="./quay-game.css?v=squadflight1">
 <link rel="stylesheet" href="./quay-shell.css?v=squadflight1">
 <link rel="stylesheet" href="./flight-deck.css?v=squadflight1">
+<link rel="stylesheet" href="./minimap.css?v=minimap1">
 <script type="module">
-import('./quay.js?v=squadflight1').catch(error=>{
+import('./quay.js?v=minimap1').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })

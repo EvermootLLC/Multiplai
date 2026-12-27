@@ -1,10 +1,10 @@
 import {capacity} from './squad.js?v=squadflight1'
-import {stalls} from './quay-stalls.js?v=squadflight1'
+import {stalls,stallColors} from './quay-stalls.js?v=minimap1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {width,depth} from './land.js?v=squadflight1'
 import {address} from './plots.js?v=squadflight1'
 import {products} from './village-economy.js?v=squadflight1'
-import {evermootView} from './evermoot-view.js?v=squadflight1'
+import {evermootView} from './evermoot-view.js?v=minimap1'
 import * as T from './three.module.min.js'
 import {jump} from './harbor-course.js?v=squadflight1'
 import {ramp} from './chassis.js?v=squadflight1'
@@ -23,7 +23,7 @@ function profile(model){
  return '<svg class="vehicleIcon" aria-hidden="true" viewBox="0 0 100 40"><path fill="'+paint+'" d="'+outline+'"/><path fill="#17364d" d="'+window+'"/><path fill="#fff9cc" d="M88 23h6v3h-6z"/>'+wheel(21)+wheel(76)+'</svg>'
 }
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
- const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
+ const colors=[...stallColors]
  const pickStall=stalls(scene,colors)
  const launch=document.createElement('button')
  launch.id='stations';launch.textContent='Stations'

@@ -1,6 +1,8 @@
 import * as T from './three.module.min.js'
 import {deskX,desks} from './sandbox.js?v=squadflight1'
 
+export const stallColors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
+
 // Open counters face the square. Pigments vary per instance in one shared batch.
 export function stalls(scene,colors){
  const parts=[],signs=[]
