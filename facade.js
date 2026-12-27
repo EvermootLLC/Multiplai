@@ -1,4 +1,4 @@
-import {exterior} from './skyline.js?v=skyline1'
+import {exterior} from './skyline.js?v=levels1'
 import * as T from './three.module.min.js'
 
 // Roof profile, plaster, roof, trim. A bakery can belong to two families.
@@ -56,7 +56,65 @@ function layer(){
 function fitting(add,{x,z,w,d,type},accent,clinic){
  const layer=(c,y,h,f=1)=>add(c,x,y,z,w*f,h,d*f)
  const item=(c,dx,y,dz,sx,h,sz)=>add(c,x+w*dx,y,z+d*dz,w*sx,h,d*sz)
- if(/oven|forge|hearth|range|kiln|furnace|boiler/.test(type)){
+ if(type==='monitor'){
+  layer(0x244c60,.14,.28,.76);layer(0x608794,.61,.88,.38)
+  item(0x1d394b,0,1.37,.08,.96,.87,.23)
+  item(0x13505c,0,1.38,-.044,.83,.68,.04)
+  for(let i=0;i<9;i++){
+   const h=[0,0,.06,-.07,.21,-.12,.05,0,0][i]
+   item(mint,(i-4)*.085,1.38+h/2,-.07,.082,.04+Math.abs(h),.03)
+  }
+  item(gold,.29,1.07,-.07,.14,.055,.03)
+ }else if(type==='imaging'){
+  layer(0x537688,.32,.64);layer(0xf0ffff,.68,.13)
+  item(0x244558,0,1.36,.19,.85,1.19,.13)
+  for(const i of [-1,1]){
+   item(0x33708d,.201*i,1.36,.11,.376,1.01,.028)
+   item(0xb9f4ff,.201*i,1.39,.076,.027,.73,.036)
+   for(let j=0;j<5;j++)item(0xa4e4f0,.201*i,1.18+j*.106,.07,.17+.03*Math.min(j,4-j),.04,.04)
+  }
+  item(0x284664,0,.78,-.27,.48,.074,.29)
+  for(let i=0;i<3;i++)item(0xc2dfed,0,.82,-.36+i*.079,.41,.014,.036)
+ }else if(type==='rescue'){
+  layer(0x38627a,.39,.78);layer(ivory,.84,.15)
+  for(const i of [-1,1]){
+   item(0xe14232,i*.235,1.18,0,.37,.56,.67)
+   item(ivory,i*.235,1.18,-.345,.16,.11,.03)
+   item(ivory,i*.235,1.18,-.346,.046,.36,.03)
+   item(ink,i*.235,1.5,0,.13,.1,.14)
+  }
+ }else if(type==='stairs'){
+  // A pair of opposed flights share the half landing at the front wall.
+  const start=z+1.96
+  for(const s of [-1,1])for(let i=0;i<10;i++){
+   const top=.17*(s>0?i+1:20-i),at=start-.49-.253*i
+   add(0x456679,x+s*.52,top-.086,at,.995,.18,.265)
+   add(0xffc957,x+s*.52,top+.009,at+.10,.99,.03,.047)
+   if(i%3===0)add(ink,x+s*.986,top+.32,at,.053,.72,.053)
+  }
+  add(0x557f8c,x,1.61,z-1.05,2.05,.19,.58)
+  for(const s of [-1,1])add(0x17877e,x+s*.986,2.44-s*.85,z+.32,.084,.085,3.05,s*.59)
+ }else if(type==='elevator'){
+  layer(ink,.045,.09)
+  layer(0x70d6c8,.11,.06,.91)
+  item(0x254457,0,1.29,-.47,1,2.59,.07)
+  for(const i of [-1,1]){
+   item(0x315364,i*.46,1.23,0,.085,2.46,1)
+   item(0x8fd2d4,i*.46,1.23,.5,.085,2.46,.05)
+   item(0x216470,i*.207,1.22,-.413,.396,2.32,.045)
+   item(0x87ffdf,i*.207,1.42,-.376,.33,.17,.024)
+  }
+  item(ink,0,2.53,-.36,1,.34,.33)
+  for(const s of [-1,1]){
+   item(0x387c89,s*.218,1.26,-.514,.41,2.28,.04)
+   item(mint,s*.19,1.4,-.54,.055,.65,.024)
+   for(const v of [-1,1])add(ivory,x+w*s*.19+v*.085,1.4+s*.25,z-.55*d,.072,.27,.053,0,v*s*.76)
+  }
+  item(mint,0,2.58,-.17,.45,.091,.045)
+  item(gold,.46,1.15,.54,.071,.31,.044)
+ }else if(type==='aircraft'){
+  // The animated aircraft is rendered separately.
+ }else if(/oven|forge|hearth|range|kiln|furnace|boiler/.test(type)){
   layer(ink,.75,1.5)
   layer(0xf47a39,.68,.48,1.014)
   layer(gold,.61,.23,1.022)
@@ -167,9 +225,32 @@ export function facade(l,t,stage,scene){
  // Distinguish related shops while retaining a consistent district palette.
  const accent=family==='Workshop'?(/Tailor|Cloth|Dyer|Weaver|Embroiderer/.test(b.name)?0x5776bd:
   /Carpenter|Cabinet|Cooper|Bowyer|Fletcher/.test(b.name)?0x3e977b:trim):trim
- const beam=profile==='keep'?ink:wood
- exterior(l,stage,add,[profile,plaster,color,accent])
+ const beam=family==='Medical'?0x346878:profile==='keep'?ink:wood
+ if(!l.n)exterior(l,stage,add,[profile,plaster,color,accent])
  if(t.ready)rooms.forEach(({x,z,w,d},i)=>{
+  if(l.pad&&i===2){
+   const pad=l.pad
+   floor(0x536b74,x,.02,z,w,.04,d)
+   floor(ink,pad.x,.055,pad.z,8.45,.06,8.45)
+   for(let j=0;j<24;j++)floor(ivory,pad.x+3.51*Math.sin(j*Math.PI/12),.095,pad.z+3.51*Math.cos(j*Math.PI/12),.89,.03,.215,0,0,j*Math.PI/12)
+   for(const s of [-1,1]){
+    floor(ivory,pad.x+s*1.1,.096,pad.z,.55,.03,3.8)
+    for(const v of [-1,1])floor(gold,pad.x+s*3.96,.21,pad.z+v*3.96,.26,.39,.26)
+   }
+   floor(ivory,pad.x,.095,pad.z,2,.03,.5)
+   return
+  }
+  if(family==='Medical'){
+   floor(0xd5e6e3,x,.018,z,w,.036,d)
+   for(let j=1;j<d;j++)floor(0xaac7ca,x,.038,z-d/2+j,w,.005,.016)
+   for(let j=1;j<w;j++)floor(0xaac7ca,x-w/2+j,.038,z,.016,.005,d)
+   const stripe=[0x12877c,0x2374ac,0x8055a0,0xdb4d35,0x628338][l.n]
+   for(const s of [-1,1]){
+    floor(stripe,x+s*(w/2-.32),.043,z,.14,.007,d-.5)
+    floor(stripe,x,.044,z+s*(d/2-.32),w-.5,.007,.14)
+   }
+   return
+  }
   floor(i%2?0xf1d3a8:0xddbc8f,x,.018,z,w,.036,d)
   for(let j=1;j<d;j++)floor(0xcdab83,x,.037,z-d/2+j,w,.003,.017)
   floor(ink,x,.041,z,w*.62,.007,d*.54)
@@ -194,6 +275,15 @@ export function facade(l,t,stage,scene){
    for(const y of [.58,1.62])wall(wood,g.x,y,g.z,wide?g.w*.66:g.w+.05,.79,wide?g.d+.05:g.d*.66)
    wall(gold,g.x+(wide?.22:0),1.11,g.z+(wide?0:.22),.24,.15,.24)
   }
+  if(l.stairs){
+   for(const [o,c] of [[l.stairs,0xffae35],[l.elevator,0x13a495]]){
+    floor(ink,o.x,.056,o.z,1.39,.018,.94)
+    floor(c,o.x,.07,o.z,1.29,.016,.84)
+    if(o===l.stairs)for(let i=0;i<3;i++)floor(ink,o.x-.3+i*.25,.088,o.z+.16-i*.15,.29,.02,.13)
+    else for(const s of [-1,1])for(const v of [-1,1])floor(ivory,o.x+.21*s+.077*v,.088,o.z,.12,.017,.27,0,0,.71*s*v)
+   }
+  }
+  if(!l.n){
   const front=(c,a,h,d,w,b,s,rx=0)=>add(c,door.x+a,h,door.z+d,w,b,s,rx)
   const modern=['hospital','clinic','office','lab'].includes(l.exterior.kind)
   const frame=modern?0x056974:beam
@@ -213,8 +303,9 @@ export function facade(l,t,stage,scene){
   for(const [y,c,w,d] of [[.05,ink,2.5,1.62],[.07,mint,2.39,1.52],[.09,0x278a79,2.18,1.31]])
    front(c,0,y,-1.33,w,.018,d)
  }
+ }
  const base=baseLayer.bake(),walls=wallLayer.bake(),roof=roofLayer.bake()
- if(t.ready){
+ if(t.ready&&!l.n){
   nameplate(roof,door,b.name)
   if(l.exterior.kind==='hospital')nameplate(roof,{x:l.exterior.x,z:door.z},'HOSPITAL',true)
   if(l.exterior.kind==='theater')nameplate(roof,{x:l.exterior.x,z:door.z},b.name.toUpperCase(),true,true)

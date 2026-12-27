@@ -1,5 +1,10 @@
 // Outside dimensions in metres. Each parcel is 44 × 40, with roads at the edges.
 // Keep the street wall and door fixed while the elevation grows into the lot.
+// The upper ward starts beyond the rotors and the outer pad lights.
+export function hospitalWing(w,d){
+ const front=9.65,back=d-.95
+ return {w:Math.min(w*.72,w-7),d:back-front,center:(back+front)/2}
+}
 export function architecture(b,compact=false){
  const [width,depth]=b.size
  const w=compact?width:Math.min(36,Math.round(width*1.38+2))

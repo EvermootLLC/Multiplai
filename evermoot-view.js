@@ -1,14 +1,17 @@
-import {blueprintPreview} from './blueprint-preview.js?v=skyline1'
-import {prefs} from './quay-shell.js?v=skyline1'
-import {architecture} from './architecture.js?v=skyline1'
-import {facade} from './facade.js?v=skyline1'
-import {byMap,parcel} from './land.js?v=skyline1'
-import {kitFor,jobKit} from './job-kit.js?v=skyline1'
-import {bakehouseView} from './bakehouse-view.js?v=skyline1'
-import {inReach} from './bakehouse.js?v=skyline1'
-import {figures} from './figures.js?v=skyline1'
+import {floorView} from './floor-view.js?v=levels1'
+import {floorNames,number} from './floors.js?v=levels1'
+import {plazaPad,nearestHospital} from './air-shuttle.js?v=levels1'
+import {blueprintPreview} from './blueprint-preview.js?v=levels1'
+import {prefs} from './quay-shell.js?v=levels1'
+import {architecture} from './architecture.js?v=levels1'
+import {facade} from './facade.js?v=levels1'
+import {byMap,parcel} from './land.js?v=levels1'
+import {kitFor,jobKit} from './job-kit.js?v=levels1'
+import {bakehouseView} from './bakehouse-view.js?v=levels1'
+import {inReach} from './bakehouse.js?v=levels1'
+import {figures} from './figures.js?v=levels1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=skyline1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=levels1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -16,7 +19,8 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  room.add(sun,new T.HemisphereLight(0xfff7ed,0xc0d4ea,2.1))
  room.background=new T.Color(0x263841)
  const bakery=bakehouseView(room,box,batch),kit=jobKit(room,box,batch)
- let business
+ const levels=floorView(room,scene,box,batch,send)
+ let business,here
  const touch=matchMedia('(pointer:coarse)').matches
  const draw=figures(room),panel=document.createElement('aside')
  panel.id='interior';panel.hidden=true
@@ -30,12 +34,21 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   if(panel.classList.contains('working')&&!confirm('Leave before finishing? This shift and its pay will be lost.'))return
   send({type:'lab',op:'exitSite'})
  }
+ const floors=document.createElement('button'),pad=document.createElement('button')
+ floors.id='floors';floors.textContent='Floors';pad.textContent='Helipad'
+ panel.insertBefore(floors,exit);panel.insertBefore(pad,exit)
+ floors.onclick=()=>levels.directory(roomPlayer,sites)
+ pad.onclick=()=>levels.directory(roomPlayer,sites,true)
  const map=document.createElement('canvas')
  map.width=map.height=260
  map.style.cssText='position:fixed;left:10px;top:74px;width:min(138px,26vw);border-radius:10px;pointer-events:none'
  map.hidden=true;document.body.append(map)
+ let mapLevel,mapPoint=''
  function floorPlan(l,p,goal){
-  const ctx=map.getContext('2d'),o=l.bounds,k=232/Math.max(o.w,o.d)
+  const key=[p.x.toFixed(1),p.z.toFixed(1),p.a.toFixed(1),goal?.x,goal?.z].join()
+  if(mapLevel===l&&mapPoint===key)return
+  mapLevel=l;mapPoint=key
+  const ctx=map.getContext('2d',{willReadFrequently:true}),o=l.bounds,k=232/Math.max(o.w,o.d)
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#102938ef';ctx.fillRect(0,0,260,260)
   ctx.setTransform(k,0,0,k,130-o.x*k,130-o.z*k)
   function fill(items,color){
@@ -48,6 +61,11 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   }
   if(goal)dot(goal,'#ffbb37',11)
   else for(const u of l.uses)dot(u,'#57ffbe',5)
+  for(const [o,c,text] of [[l.stairs,'#ffcd6b','S'],[l.elevator,'#8fffe5','E'],[l.pad,'#ffac94','H']]){
+   if(!o)continue
+   dot(o,c,12);ctx.fillStyle='#102934';ctx.font='900 '+(18/k)+'px system-ui';ctx.textAlign='center'
+   ctx.fillText(text,o.x,o.z+6/k)
+  }
   dot(p,'white',8)
   ctx.beginPath();ctx.moveTo(p.x,p.z);ctx.lineTo(p.x+Math.sin(p.a)*20/k,p.z-Math.cos(p.a)*20/k)
   ctx.lineWidth=4/k;ctx.strokeStyle='white';ctx.stroke()
@@ -104,6 +122,8 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  function use(){
   if(!result.hidden){result.hidden=true;return true}
   if(!spot)return false
+  if(spot.verb==='Floors'){floors.click();return true}
+  if(spot.verb==='Helipad'){pad.click();return true}
   send(active||{type:'lab',op:spot.verb==='Enter'?'enterSite':'utility',lot:spot.lot})
   return true
  }
@@ -111,6 +131,10 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   if(!inside||!result.hidden)return false
   const hit=ray.ray.intersectPlane(floor,aim)
   if(!hit)return false
+  if(!goalNow&&here){
+   if(here.pad&&Math.hypot(hit.x-here.pad.x,hit.z-here.pad.z)<3.6){pad.click();return true}
+   if(!floors.hidden&&here.props.some(o=>['stairs','elevator'].includes(o.type)&&Math.abs(hit.x-o.x)<o.w/2+.22&&Math.abs(hit.z-o.z)<o.d/2+.46)){floors.click();return true}
+  }
   if(goalNow){
    const g=goalNow,o=g.surface
    if(Math.hypot(hit.x-g.x,hit.z-g.z)<1.3||o&&Math.hypot(hit.x-o.x,hit.z-o.z)<1.7)return use()
@@ -128,8 +152,9 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    pin.style.top=clamp(y,innerHeight<=540?145:(touch||innerWidth<=720)?(goalNow.key==="oven"?290:248):x<350?205:125,innerHeight-(touch?166:90))+'px'
    pin.classList.toggle('far',x<0||x>innerWidth||y<0||y>innerHeight||aim.z>1)
   }
-  draw(kit(bakery.draw(p,inside.staff.filter(q=>q.employee!=null),time),business,layout(inside).b.family,time),time,-1)
-  return room
+  const crew=inside.staff.filter(q=>q.employee!=null&&(q.floor||0)===(p.floor||0))
+  draw(kit(bakery.draw(p,crew,time),business,here.b.family,time),time,-1)
+  return levels.draw(p,crew,cam,time)
  }
  const hint=document.createElement('button')
  hint.onclick=use
@@ -182,7 +207,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   function show(){
    choice=library.find(b=>b.id===list.value)
    const {w,d,h}=architecture(choice)
-   summary.textContent=w+' × '+d+' m · '+h+' m tall · '+choice.team.map(a=>a[0]).join(' · ')
+   summary.textContent=w+' × '+d+' m · '+h+' m tall · '+floorNames(choice,architecture(choice)).length+(choice.name==='Market stall'?' level · ':' levels · ')+choice.team.map(a=>a[0]).join(' · ')
   }
   function load(){
    list.replaceChildren(...library.filter(b=>b.family===family.value).map(b=>new Option(b.name,b.id,false,b===choice)))
@@ -248,13 +273,13 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  function update(s,p){
   sites=s.sites||[]
   const stage=t=>t.ready?3:Math.floor(t.ticks/120)
-  const key=sites.map(t=>t.id+t.lot+stage(t)).join('|')
+  const key=sites.map(t=>t.id+t.lot+stage(t)+!!t.docked).join('|')
   if(key!==signature){
    signature=key;syncSites(plan,sites)
    const old=new Map(groups.map(g=>[g.t.lot,g]))
    groups=sites.map(t=>{
     const pair=old.get(t.lot)
-    if(pair&&pair.t.id===t.id&&stage(pair.t)===stage(t)){old.delete(t.lot);return pair}
+    if(pair&&pair.t.id===t.id&&pair.t.compact===t.compact&&stage(pair.t)===stage(t)){old.delete(t.lot);return pair}
     return model(t,stage(t))
    })
    for(const pair of old.values())for(const g of [pair.base,pair.roof,pair.walls]){
@@ -264,13 +289,17 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   }
 
   inside=sites.find(t=>t.ready&&p.room?.plot===t.lot+6)
+  roomPlayer=p.room
+  here=levels.update(inside&&layout(inside),sites,roomPlayer)
+  const flying=p.room?.flight?.tick>0
+  document.body.classList.toggle('inTransit',flying||!!p.room?.trip?.tick)
   for(const {base,walls,roof,t} of groups){
    const target=inside?.lot===t.lot?room:scene
    if(base.parent!==target)target.add(base,walls)
    const bounds=layout(t).exterior,d=Math.hypot(p.x-bounds.x,p.z-bounds.z)
-   roof.visible=target!==room&&d<210
+   roof.visible=flying||target!==room&&d<210
    // Interiors are separate instances. Keep their fittings out of the outdoor pass.
-   base.visible=walls.visible=target===room
+   base.visible=walls.visible=target===room&&!here.n
    walls.scale.y=.2
   }
   goalNow=null;pin.hidden=ticket.hidden=true
@@ -283,6 +312,13 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   document.getElementById('quayTip').style.visibility=inside?'hidden':''
   if(!inside){
    delete plan.interior
+   if(p.car<0&&p.ride<0&&!p.fall&&!p.air&&Math.hypot(p.x-plazaPad.x,p.z-plazaPad.z)<=4.3){
+    const to=nearestHospital(sites,layout)
+    if(to){
+     active={type:'lab',op:'fly',to:to.lot};spot={verb:'Fly'}
+     hint.hidden=false;hint.textContent='Fly to Hospital · '+parcel(to.lot).code+(touch?'':' [E]')
+    }
+   }
    if(p.car<0&&p.ride<0&&!p.fall&&!p.air)for(const t of sites)if(t.ready){
     const {door,b}=layout(t)
     if(Math.hypot(p.x-door.x,p.z-door.z)>1.8)continue
@@ -292,11 +328,50 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    return
   }
   const l=layout(inside),plot=p.room.plot
-  plan.interior=l.interior
+  plan.interior=here.interior
   const title=s.property.titles.find(t=>t.plot===plot),firm=s.work.economy.firms[plot]
   panel.firstChild.textContent=l.b.name+' · '+s.property.wallet.cash+' cr'
   const info=panel.children[1]
-  business=firm;bakery.update(firm);trail(p.room)
+  const q=p.room,travel=q.trip||q.flight
+  const working=firm?.relief?.id===p.account&&firm.relief.task?.indoor
+  business=q.floor?null:firm;bakery.update(business);trail(q)
+  const multi=l.names.length>1
+  floors.hidden=!multi||!!working||!!travel
+  pad.hidden=!here.pad||!!travel
+  exit.hidden=!!q.floor||!!travel
+  manage.hidden=!!travel
+  if(multi)panel.firstChild.textContent=l.b.name+' · '+number(here.n)+' '+l.names[here.n]+(q.floor?'':' · '+s.property.wallet.cash+' cr')
+  if(travel||q.floor){
+   result.hidden=buy.hidden=start.hidden=walk.hidden=true
+   previous=null
+   floorPlan(here,q,null)
+   map.hidden=!!travel
+   if(travel){
+    const {tick,duration,to,via}=travel
+    const phase=q.flight?(!tick?'Walking to the helicopter':tick<176?'Taking off':tick>duration-176?'Landing':'In flight'):
+     (!tick?'Walking to the '+via:via==='stairs'?(to>here.n?'Climbing stairs':'Descending stairs'):'Riding elevator')
+    const dest=q.flight?(to===-1?'Central plaza':'Hospital '+parcel(to).code):number(to)+' '+l.names[to]
+    info.textContent=phase+' → '+dest+(tick?' · '+Math.round(100*tick/duration)+'%':'')
+    return
+   }
+   const u=here.uses[0]
+   info.textContent=q.route?.length?'Walking · move to cancel':p.visit?'Working…':here.pad?'West terrace · Fly to the plaza or another hospital':'Mint tiles are interactive · Exit on L1'
+   spot=nearest(s,p)
+   walk.hidden=false;walk.disabled=!!p.visit
+   if(spot){
+    walk.textContent=p.visit?Math.ceil((240-p.visit.ticks)/60)+'s':spot.u.action
+    walk.onclick=()=>use()
+   }else{
+    walk.textContent='Find · '+u.action.toLowerCase()
+    walk.onclick=()=>send({type:'lab',op:'findUse'})
+   }
+   if(here.pad&&Math.hypot(q.x-here.pad.x,q.z-here.pad.z)<3.6)spot={verb:'Helipad'}
+   else if([here.stairs,here.elevator].some(a=>Math.hypot(q.x-a.x,q.z-a.z)<.94))spot={verb:'Floors'}
+   if(spot&&!p.visit&&!q.route?.length&&!touch){
+    hint.hidden=false;hint.textContent=(spot.verb||spot.u.action)+(touch?'':' [E]')
+   }
+   return
+  }
   walk.hidden=start.hidden=true
   const counter=firm?.recipe?.at(-1)
   buy.hidden=!firm||firm.closed||!!counter&&!inReach(p.room,counter)
@@ -396,6 +471,9 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    return
   }
   spot=nearest(s,p)
+  if(!spot&&multi&&[here.stairs,here.elevator].some(a=>Math.hypot(q.x-a.x,q.z-a.z)<.94)){
+   spot={verb:'Floors'};hint.hidden=touch;hint.textContent='Floors [E]'
+  }
   if(!spot&&!start.hidden){spot={verb:'Shift'};active={type:'property',plot,rev:title.rev,op:j?'clockIn':'takeShift',value:j?0:firm.wage??12}}
   if(spot?.u&&result.hidden){
    const {u,t}=spot

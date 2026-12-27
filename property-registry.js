@@ -1,10 +1,10 @@
-import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=skyline1'
-import {layout} from './evermoot.js?v=skyline1'
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=skyline1'
-import {hireWorker} from './village-life.js?v=skyline1'
-import {ticket,perform,station} from './shift-tasks.js?v=skyline1'
-import {front} from './plots.js?v=skyline1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=skyline1'
+import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=levels1'
+import {layout} from './evermoot.js?v=levels1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=levels1'
+import {hireWorker} from './village-life.js?v=levels1'
+import {ticket,perform,station} from './shift-tasks.js?v=levels1'
+import {front} from './plots.js?v=levels1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=levels1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
@@ -57,7 +57,7 @@ export function register(s){
  return reg
 }
 function present(s,id,plot){
- if(plot>=6)return s.players.some(p=>p?.account===id&&p.room?.plot===plot)
+ if(plot>=6)return s.players.some(p=>p?.account===id&&p.room?.plot===plot&&!p.room.floor&&!p.room.trip&&!p.room.flight)
  const [x,z]=front(plot)
  return s.players.some(p=>p?.account===id&&p.car<0&&p.ride<0&&s.crate.holder!==s.players.indexOf(p)&&!p.fall&&!p.air&&!p.traverse&&Math.hypot(p.x-x,p.z-z)<=2.95)
 }

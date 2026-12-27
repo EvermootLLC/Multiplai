@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=skyline1'
-import {ground} from './chassis.js?v=skyline1'
+import {prefs} from './quay-shell.js?v=levels1'
+import {ground} from './chassis.js?v=levels1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const ease=(from,to,rate,h)=>from+(to-from)*(1-Math.exp(-rate*h))

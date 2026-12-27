@@ -1241,6 +1241,26 @@ function military(root,rig,name,kit){
  rig.animate({},0,0)
 }
 
+export function medicalFinch(root){
+ const design={width:1.62,cabin:1.39,deck:.43,top:2.04,rotor:3.45,cargo:8,
+  places:{driver:[-.4,.76,.63],passenger:[.4,.76,.63],rear:[0,.76,-.67]}}
+ const rig=rotorcraft(root,design,{paint:0xfff7e9,trim:0xd64236,nose:'Twin',rims:'Skids',roof:'Bands'},{part,joint,glazing,lit})
+ const crew=part(rig.shell,'Medical crew')
+ for(const s of [-1,1]){
+  crew.box(0xce302f,s*.84,1.07,-.8,.05,.52,.16)
+  crew.box(0xce302f,s*.84,1.07,-.8,.05,.16,.52)
+ }
+ crew.box(0x156875,-.4,1.12,.63,.46,.65,.35)
+ crew.box(0xf3b177,-.4,1.58,.63,.37,.36,.36)
+ crew.box(0x253840,-.4,1.64,.76,.425,.16,.17)
+ crew.build()
+ const rider=part(rig.shell,'Passenger')
+ rider.box(0x149981,.4,1.12,.63,.46,.65,.35)
+ rider.box(0xe9b086,.4,1.58,.63,.37,.36,.36)
+ rider.box(0x433325,.4,1.77,.63,.39,.12,.39)
+ rig.rider=rider.build()
+ return rig
+}
 export function assemble(root,name,kit=cars[name].kit){
  const design=cars[name]
  const rig=design.marine?watercraft(root,design,kit):design.berth?rescueBoat(root,kit):build(root,name,kit)

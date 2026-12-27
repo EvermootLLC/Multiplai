@@ -1,7 +1,7 @@
-import {version} from './runtime.js?v=skyline1'
+import {version} from './runtime.js?v=levels1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
- let ready=false,worker,socket,expired=false
+ let ready=false,worker,socket,expired=false,latest
  const mode=document.getElementById('mode')
  mode.textContent=shared?'Joining room…':'Solo · On this device'
  function lost(){
@@ -19,8 +19,18 @@ export function session(plan,receive,reply,stop){
   if(m.reply){reply(m.reply);return}
   if(m.version!==version||!m.world?.players[m.id]){lost();return}
   if(shared)mode.textContent='Room · '+m.world.players.filter(Boolean).length+' / 6'
+  const initial=!ready
   ready=true
-  receive(m.world,m.id)
+  // Indoor scenes can be slower to draw than the worker's 60 Hz stream.
+  // Coalesce render snapshots only. Replies and save acknowledgements above
+  // always arrive immediately and the simulation keeps its fixed time step.
+  if(!shared&&plan.lab&&!initial){
+   if(!latest)requestAnimationFrame(()=>{
+    const frame=latest;latest=null
+    if(!expired)receive(frame.world,frame.id)
+   })
+   latest=m
+  }else receive(m.world,m.id)
  }
  if(shared){
   const url=new URL('room',location.href)
@@ -29,7 +39,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=skyline1',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=levels1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})

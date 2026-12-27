@@ -1,15 +1,15 @@
-import {rails} from './land.js?v=skyline1'
-import {restoreSites,siteStep} from './evermoot.js?v=skyline1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=skyline1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=skyline1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=skyline1'
-import {initial,player,advance,release} from './sim.js?v=skyline1'
-import {planner} from './amp-plan.js?v=skyline1'
-import {target} from './commands.js?v=skyline1'
-import {populate} from './traffic.js?v=skyline1'
-import {walkers,pose} from './people.js?v=skyline1'
-import {syncBuildings} from './plots.js?v=skyline1'
-import {answerAccess} from './work-access.js?v=skyline1'
+import {rails} from './land.js?v=levels1'
+import {restoreSites,siteStep} from './evermoot.js?v=levels1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=levels1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=levels1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=levels1'
+import {initial,player,advance,release} from './sim.js?v=levels1'
+import {planner} from './amp-plan.js?v=levels1'
+import {target} from './commands.js?v=levels1'
+import {populate} from './traffic.js?v=levels1'
+import {walkers,pose} from './people.js?v=levels1'
+import {syncBuildings} from './plots.js?v=levels1'
+import {answerAccess} from './work-access.js?v=levels1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -76,7 +76,7 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
-   if(s.players[i].room&&!m?.property&&!['exitSite','utility','point'].includes(m?.lab?.op)){
+   if(s.players[i].room&&!m?.property&&!['exitSite','utility','point','floor','fly','findUse'].includes(m?.lab?.op)){
     if(m)send(i,{reply:'Exit the building first.'})
     return
    }

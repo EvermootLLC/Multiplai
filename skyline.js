@@ -1,3 +1,4 @@
+import {hospitalWing} from './architecture.js?v=levels1'
 // Dimensions are local to the street wall. Looking at the door, +X is left.
 // All solid parts share one instanced batch, including the landmark on the roof.
 const ink=0x213945,glass=0x266482,shine=0x64bed1,white=0xfff9e9,stone=0xd7d2bf,
@@ -132,7 +133,7 @@ export function exterior(l,stage,add,palette){
   main(snow,10.6)
   for(const y of [2.15,5.8,9.05])ribbon(0,d/2,w,d,y,1.94,navy,snow)
   for(const y of [3.94,10.64])ledge(sea,y)
-  const a=Math.min(w*.72,w-7),z=d*.62,t=d*.65
+  const {w:a,center:z,d:t}=hospitalWing(w,d)
   block(snow,0,z,a,t,10.44,17.35)
   for(const y of [12.46,15.67])ribbon(0,z,a,t,y,1.86,glass,snow)
   ledge(sea,17.34,a,t,0,z)
@@ -145,6 +146,7 @@ export function exterior(l,stage,add,palette){
    box(sea,s*(w/2+.12),5.53,d*.7,.42,10.25,2.55)
   }
   const tw=8.6,tz=tw/2+.1
+  block(navy,0,9.1,tw-.1,1.41,10.5,17.28)
   block(snow,0,tz,tw,tw,3.3,h-.35)
   block(navy,0,-.115,tw-1.03,.42,4,17.35)
   for(let i=-2;i<=2;i++)box(shine,i*1.4,10.7,-.35,.105,13.19,.14)

@@ -1,13 +1,14 @@
-import {limitX,limitZ} from './land.js?v=skyline1'
-import {walkStep} from './bakehouse.js?v=skyline1'
-import {car,drive,integrate,recover} from './physics.js?v=skyline1'
-import {guideStep} from './guides.js?v=skyline1'
-import {populate,trafficStep} from './traffic.js?v=skyline1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=skyline1'
-import {onFoot,resetMotion} from './traversal.js?v=skyline1'
-import {remember,forget} from './navigation.js?v=skyline1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=skyline1'
-import {workStep,leaveProject} from './workshop.js?v=skyline1'
+import {limitX,limitZ} from './land.js?v=levels1'
+import {moveInside} from './evermoot.js?v=levels1'
+import {walkStep} from './bakehouse.js?v=levels1'
+import {car,drive,integrate,recover} from './physics.js?v=levels1'
+import {guideStep} from './guides.js?v=levels1'
+import {populate,trafficStep} from './traffic.js?v=levels1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=levels1'
+import {onFoot,resetMotion} from './traversal.js?v=levels1'
+import {remember,forget} from './navigation.js?v=levels1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=levels1'
+import {workStep,leaveProject} from './workshop.js?v=levels1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -59,6 +60,7 @@ export function tick(s,plan,i,input,dt){advance(s,plan,{[i]:input},dt)}
 function move(s,plan,i,input,dt){
  const p=s.players[i],{cars,bots,crate}=s
  if(p.room){
+  if(moveInside(s,plan,p,input)){input.action='';return}
   if(Math.hypot(input.f,input.r)>.12)delete p.room.route
   if(!walkStep(plan.interior,p.room,dt))onFoot({cars:[]},plan.interior,p.room,input,'',false,dt)
   input.action=''

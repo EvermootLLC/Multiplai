@@ -17,7 +17,7 @@ body.quay{--ink:#102934;--mint:#86efd0;--gold:#ffd276;--deep:#102934f5;--line:1p
 #firstOrder header button{font-size:20px;line-height:20px;padding:4px 8px;margin:-6px -6px -6px 0;background:#ffffff12;border:0}
 #firstOrder strong,#ticket strong,:is(#batchResult,#orderReward) strong{display:block;line-height:1.14;font-size:22px;letter-spacing:-.6px;margin-top:10px;font-weight:800}
 #firstOrder p,#ticket p{font-size:13px;color:#c6e1e7;line-height:1.45;margin:7px 0 12px}
-#firstOrder .primary,:is(#batchResult,#orderReward) button,.quay #interior button:nth-of-type(4),.quay #interior.working button:last-child{color:var(--ink)!important;background:var(--mint)!important;box-shadow:0 3px 0 #45aa94;font-weight:850;border:none}
+#firstOrder .primary,:is(#batchResult,#orderReward) button,.quay #interior button:nth-last-of-type(2),.quay #interior.working button:last-child{color:var(--ink)!important;background:var(--mint)!important;box-shadow:0 3px 0 #45aa94;font-weight:850;border:none}
 #firstOrder .primary,:is(#batchResult,#orderReward) button{width:100%;min-height:43px}
 #firstOrder.small{width:172px}
 #firstOrder.small>:not(header){display:none}
@@ -103,3 +103,22 @@ body.quay{--ink:#102934;--mint:#86efd0;--gold:#ffd276;--deep:#102934f5;--line:1p
 #lab:has(#lots) output:not(:empty){position:sticky;bottom:0;background:#112d3e;padding:10px;border:1px solid #86efd060;border-radius:10px}
 #lab:has(#lots) section>div{border-top:1px solid #ffffff25;padding:12px 0}
 @media(max-width:500px){#lab:has(#lots) article>button{padding:9px 6px;font-size:12px}}
+
+#storeys{width:min(420px,88vw);box-sizing:border-box;background:#0f2b38;padding:16px;border-radius:18px;max-height:90dvh}
+#storeys header,#storeys section>div{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#storeys b{font-size:19px}
+#storeys p{color:#c0d7df;font-size:14px;line-height:1.4}
+#storeys section>div{min-height:46px;padding:7px 0;border-top:1px solid #ffffff26;font-size:14px}
+#storeys strong{text-align:left;flex:1}
+#storeys button,#interior #floors,#interior #floors+button{font-weight:750;font-size:13px;padding:9px 11px;min-height:41px}
+#storeys button{background:#264a57}
+#storeys section button:last-child,#interior #floors,#interior #floors+button{background:var(--mint);color:var(--ink)}
+#storeys .here{color:var(--mint)}
+#interior #floors+button{background:var(--gold)}
+@media(max-width:520px){
+ #storeys button{padding:8px}
+ .quay.indoors #spotHint{top:36%!important}
+ .quay #interior:has(#floors:not([hidden])) button{padding:7px!important;margin:2px!important}
+}
+
+.quay.inTransit :is(#touch,#hotkeys,#hud){display:none!important}

@@ -1,5 +1,5 @@
-import {icon,loaf} from './quay-icons.js?v=skyline1'
-import {parcels} from './land.js?v=skyline1'
+import {icon,loaf} from './quay-icons.js?v=levels1'
+import {parcels} from './land.js?v=levels1'
 
 const $=id=>document.getElementById(id)
 const key='quay:player-settings:1'
@@ -125,7 +125,7 @@ export function shell({stop,resize,send,registry,view}){
    const hints={walk:[['WASD','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['Q','Guide']],
     drive:[['WASD','Drive'],['Space','Brake'],['Shift','Boost'],['X','Drift']],
     job:[['E','Work'],['G','Release'],['WASD','Take over']],
-    inside:[['Click','Move'],['Drag','Rotate'],['E','Interact'],['R','Registry']]}
+    inside:[['Click','Move'],['Drag','Rotate'],['E','Interact'],['F','Floors'],['R','Registry']]}
    bar.innerHTML=hints[mode].map(([a,b])=>'<span><kbd>'+a+'</kbd>'+b+'</span>').join('')
   }
   action.hidden=!verb

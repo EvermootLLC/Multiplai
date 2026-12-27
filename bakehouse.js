@@ -61,10 +61,10 @@ export function walkPath(plan,start,goal){
  }
 }
 // No direct teleport on assisted walks. Validate each short movement again.
-export function walkStep(plan,q,dt){
+export function walkStep(plan,q,dt,speed=3.5){
  const next=q.route?.[0]
  if(!next)return false
- const dx=next.x-q.x,dz=next.z-q.z,d=Math.hypot(dx,dz),f=Math.min(1,dt*3.5/(d||1))
+ const dx=next.x-q.x,dz=next.z-q.z,d=Math.hypot(dx,dz),f=Math.min(1,dt*speed/Math.max(d,.000001))
  const x=q.x+dx*f,z=q.z+dz*f
  if(plan.blocks.some(([,a,b,w,h,,r])=>Math.abs(x-a)<w/2+.18*r&&Math.abs(z-b)<h/2+.18*r)){
   delete q.route;return false
@@ -76,7 +76,7 @@ export function walkStep(plan,q,dt){
 export function bakerStep(plan,q,site,f){
  const task=q.batch??=batchTask(),g=f.recipe[task.stage]
  if(!q.route)q.route=walkPath(plan,q,g)||[]
- if(walkStep(plan,q,1/60))return false
+ if(walkStep(plan,q,1/60,4.2))return false
  q.walking=false
  if(!inReach(q,g)){delete q.route;return false}
  q.a=Math.atan2(g.surface.x-q.x,q.z-g.surface.z)

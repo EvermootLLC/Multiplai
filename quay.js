@@ -1,25 +1,25 @@
-import {shell,prefs} from './quay-shell.js?v=skyline1'
-import {guides} from './quay-art.js?v=skyline1'
-import {counters} from './sandbox.js?v=skyline1'
-import {rails,width,depth} from './land.js?v=skyline1'
-import {firstOrder,coastline} from './quay-life.js?v=skyline1'
-import {gripView} from './grip-view.js?v=skyline1'
-import {workstations} from './workstations.js?v=skyline1'
-import {registryPanel} from './registry-panel.js?v=skyline1'
+import {shell,prefs} from './quay-shell.js?v=levels1'
+import {guides} from './quay-art.js?v=levels1'
+import {counters} from './sandbox.js?v=levels1'
+import {rails,width,depth} from './land.js?v=levels1'
+import {firstOrder,coastline} from './quay-life.js?v=levels1'
+import {gripView} from './grip-view.js?v=levels1'
+import {workstations} from './workstations.js?v=levels1'
+import {registryPanel} from './registry-panel.js?v=levels1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=skyline1'
-import {initial,distance} from './sim.js?v=skyline1'
-import {deskPanel} from './desk-panel.js?v=skyline1'
-import {ground,ramp} from './chassis.js?v=skyline1'
-import {models} from './fleet.js?v=skyline1'
-import {session} from './session.js?v=skyline1'
-import {target,rows} from './commands.js?v=skyline1'
+import {harborCourse} from './harbor-course.js?v=levels1'
+import {initial,distance} from './sim.js?v=levels1'
+import {deskPanel} from './desk-panel.js?v=levels1'
+import {ground,ramp} from './chassis.js?v=levels1'
+import {models} from './fleet.js?v=levels1'
+import {session} from './session.js?v=levels1'
+import {target,rows} from './commands.js?v=levels1'
 
-import {figures,robotFall} from './figures.js?v=skyline1'
-import {controller} from './controller.js?v=skyline1'
-import {ledge,floorAt} from './traversal.js?v=skyline1'
-import {capacity,members} from './squad.js?v=skyline1'
-import {buildSite} from './build-site.js?v=skyline1'
+import {figures,robotFall} from './figures.js?v=levels1'
+import {controller} from './controller.js?v=levels1'
+import {ledge,floorAt} from './traversal.js?v=levels1'
+import {capacity,members} from './squad.js?v=levels1'
+import {buildSite} from './build-site.js?v=levels1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -313,6 +313,7 @@ onkeydown=e=>{
  if(lab&&e.code==='Escape'&&!view.locked()){$('preferences').click();return}
  if(!p.room&&['KeyE','Space'].includes(e.code)&&(jobs.use()||e.code==='KeyE'&&jobs.request())){e.preventDefault();return}
  if(p.room&&['KeyE','Space'].includes(e.code)){e.preventDefault();desks.use();return}
+ if(p.room&&e.code==='KeyF'){document.querySelector('#floors:not([hidden])')?.click();return}
  if(p.room&&e.code==='KeyR'){registry.show();return}
  if(desks&&e.code==='KeyL'){desks.show();return}
  if(desks&&e.code==='KeyE'&&desks.near()){desks.show();return}
@@ -373,7 +374,7 @@ const link=session(plan,(world,i)=>{
 function frame(now){
  if(!link.ready){requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
- const paused=ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const paused=document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
@@ -444,7 +445,8 @@ function frame(now){
  }
  link.controls(input,now)
  jobs.animate(rendered[local],now)
- drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
+ if(p.room)hero.visible=false
+ drawPeople({players:p.room?[]:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
  lesson.update({sites:s.sites,course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
