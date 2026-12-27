@@ -1,8 +1,8 @@
-import {floorView} from './floor-view.js?v=squadflight1'
+import {floorView} from './floor-view.js?v=wait1'
 import {floorNames,number} from './floors.js?v=squadflight1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=squadflight1'
-import {blueprintPreview} from './blueprint-preview.js?v=squadflight1'
-import {prefs} from './quay-shell.js?v=stops1'
+import {blueprintPreview} from './blueprint-preview.js?v=wait1'
+import {prefs} from './quay-shell.js?v=wait1'
 import {architecture} from './architecture.js?v=squadflight1'
 import {facade} from './facade.js?v=squadflight1'
 import {byMap,parcel} from './land.js?v=squadflight1'
@@ -11,7 +11,7 @@ import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
 import {figures} from './figures.js?v=squadflight1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=squadflight1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=wait1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)

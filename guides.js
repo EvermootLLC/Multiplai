@@ -1,16 +1,13 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {aimCar,advanceStop,pauseSeconds,progress} from './itinerary.js?v=stops1'
+import {aimCar,advanceStop,holdStop} from './itinerary.js?v=wait1'
 import {steerToPin} from './gps-driver.js?v=gps1'
 import {groundRoute} from './gps-route.js?v=gps1'
 import {drive} from './physics.js?v=squadflight1'
 import {navigate,rest,forget} from './navigation.js?v=squadflight1'
-import {unassign,members,capacity} from './squad.js?v=stops1'
+import {unassign,members,capacity} from './squad.js?v=wait1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
-function finish(s,plan,b,message){
- const c=s.cars[b.job.car],p=s.players[b.owner]
- c.reserved=null
- b.goal=null
+export function exitRide(s,plan,b,c,p){
  if(b.job.onboard&&p){
   p.ride=-1;delete p.y
   const pin=b.job.gps&&b.job.bay
@@ -23,6 +20,13 @@ function finish(s,plan,b,message){
    p.x=x;p.z=z;break exit
   }
  }
+ b.job.onboard=false
+}
+function finish(s,plan,b,message){
+ const c=s.cars[b.job.car],p=s.players[b.owner]
+ c.reserved=null
+ b.goal=null
+ exitRide(s,plan,b,c,p)
  c.board=null
  if(b.job.driving){
   c.driver=-1;c.v=0
@@ -36,6 +40,7 @@ function finish(s,plan,b,message){
    }
   }
  }
+ if(p&&b.job.pause&&p.gps)delete p.gps.hold
  if(p)p.notice=message
  const rejoin=b.job.rejoin
  b.job=null;b.owner=null
@@ -55,6 +60,7 @@ export function requestCar(s,p,i,n,id,plan,model,pin){
    const message=paused?'Ride ended at '+working.job.bay.label:'Request cancelled.'
    finish(s,plan,working,message);return message
   }
+  if(working.job.pause)return 'Waiting at '+working.job.bay.label+' · Say “continue route”.'
   if(working.job.waiting)return 'Board with Ride or E within 30 seconds.'
   if(working.job.onboard)return working.job.gps?'Driving to '+working.job.bay.label:'Returning to the pickup car’s bay.'
   return (working.job.driving?'Delivering ':'Collecting ')+s.cars[working.job.car].model
@@ -64,7 +70,7 @@ export function requestCar(s,p,i,n,id,plan,model,pin){
  if(b.owner!=null&&b.owner!==i)return 'That guide is helping someone else.'
  const matches=c=>!model||(model==='truck'?['Rivet','Anvil'].includes(c.model):c.model==='Parcel')
  const source=pin?b:p
- const passengers=pin?members(s,i).filter(o=>o!==b).length:0
+ const passengers=pin?.next?.length?9:pin?members(s,i).filter(o=>o!==b).length:0
  const c=s.cars.filter(c=>matches(c)&&(pin?rideCar(c,passengers):c.driver===-1&&c.reserved==null&&!c.q))
   .sort((a,b)=>near(a,source)-near(b,source))[0]
  if(!c)return model?'No free '+model+' is available.':'All cars are in use.'
@@ -83,6 +89,11 @@ export function guideStep(s,plan,b,n,dt){
   const c=s.cars[j.car],p=s.players[b.owner]
   if(c.settled){finish(s,plan,b,'Car overturned. Take the wheel and use Right car or E.');return}
   if(c.q||c.spin)return
+  if(j.pause){
+   c.v=0
+   if(!p.gps?.hold)holdStop(p,n,false)
+   return
+  }
   j.elapsed+=dt
   if(j.waiting){
    if(j.elapsed>=30)finish(s,plan,b,'Pickup expired.')
@@ -111,26 +122,13 @@ export function guideStep(s,plan,b,n,dt){
     }
    }
    if(j.gps){
-    if(j.pause){
-     c.v=0
-     j.pause=Math.max(0,j.pause-dt)
-     if(!j.pause){
-      if(advanceStop(p)){
-       aimCar(j,p.gps)
-       p.notice=progress(p.gps)+' · '+j.bay.label
-      }else{
-       delete p.gps;finish(s,plan,b,'Arrived at '+j.bay.label+'.')
-      }
-     }
-     return
-    }
     const state=steerToPin(s,plan,b,c,p,j,dt)
     b.x=c.x;b.z=c.z
     if(state==='blocked')finish(s,plan,b,'Route blocked. Choose open ground or try a flight.')
     if(state==='arrived'){
      if(j.onboard&&p.gps?.next?.length){
-      j.pause=pauseSeconds;c.v=0
-      p.notice=progress(p.gps)+' · '+j.bay.label+' · Next '+p.gps.next[0].label
+      j.pause=true;c.v=0
+      holdStop(p,n,false)
      }else if(j.onboard){
       delete p.gps
       finish(s,plan,b,'Arrived at '+j.bay.label+'.')

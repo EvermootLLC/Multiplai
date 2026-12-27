@@ -1,5 +1,5 @@
-import {reserve,convoyStep} from './convoy.js?v=stops1'
-export {endConvoy} from './convoy.js?v=stops1'
+import {reserve,convoyStep} from './convoy.js?v=wait1'
+export {endConvoy} from './convoy.js?v=wait1'
 import {clear,resetMotion} from './traversal.js?v=squadflight1'
 import {follow,navigate,rest,forget} from './navigation.js?v=squadflight1'
 

@@ -68,7 +68,8 @@ export function syncSites(plan,sites=[]){
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function blocked(s,t){
  const o=layout(t).exterior
- if([s.airTaxi?.stage==='idle'&&s.airTaxi,s.airTaxi?.stage==='idle'&&s.airTaxi.wing,s.airTaxi?.standby].some(c=>c&&Math.abs(c.x-o.x)<o.w/2+4.5&&Math.abs(c.z-o.z)<o.d/2+4.5))return true
+ const parked=['idle','stop'].includes(s.airTaxi?.stage)&&s.airTaxi
+ if([parked,parked?.wing,s.airTaxi?.standby].some(c=>c&&Math.abs(c.x-o.x)<o.w/2+4.5&&Math.abs(c.z-o.z)<o.d/2+4.5))return true
  if(s.sites.some(a=>a.finch&&Math.abs(a.finch.x-o.x)<o.w/2+4.4&&Math.abs(a.finch.z-o.z)<o.d/2+4.4))return true
  return [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots].some(q=>{
   const r=q?.model?2.9:.45
@@ -198,7 +199,7 @@ export function station(s,plan,p,m){
  }
  if(m.op==='enterSite'&&t.ready&&!p.room){
   const {interior,door,b}=layout(t)
-  if(dist(p,door)>1.8||p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0||s.bots.some(o=>o.job))return 'Approach the door on foot with empty hands after rides finish.'
+  if(dist(p,door)>1.8||p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0||s.bots.some(o=>o.job&&!o.job.pause))return 'Approach the door on foot with empty hands after rides finish.'
   p.room={floor:0,plot:6+t.lot,x:door.x,z:door.z+.32,a:Math.PI,y:0,vx:0,vz:0,car:-1,ride:-1}
   plan.interior=interior;p.visitSeq=(p.visitSeq||0)+1;p.vx=p.vz=0
   return 'Entered '+b.name

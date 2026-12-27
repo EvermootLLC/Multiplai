@@ -1,13 +1,14 @@
-import {gpsRequest,gpsStep} from './gps.js?v=stops1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=stops1'
+import {stopRequest} from './stopover.js?v=wait1'
+import {gpsRequest,gpsStep} from './gps.js?v=wait1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=wait1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=squadflight1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=stops1'
+import {restoreSites,siteStep} from './evermoot.js?v=wait1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=wait1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=squadflight1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=squadflight1'
-import {initial,player,advance,release} from './sim.js?v=stops1'
-import {planner} from './amp-plan.js?v=stops1'
-import {target} from './commands.js?v=stops1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=wait1'
+import {initial,player,advance,release} from './sim.js?v=wait1'
+import {planner} from './amp-plan.js?v=wait1'
+import {target} from './commands.js?v=wait1'
 import {populate} from './traffic.js?v=squadflight1'
 import {walkers,pose} from './people.js?v=squadflight1'
 import {syncBuildings} from './plots.js?v=squadflight1'
@@ -78,11 +79,17 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
-   if(local&&plan.lab&&(!s.players[i].room||s.players[i].room.airCall||m?.lab?.op==='airCall')){
+   const held=local&&plan.lab&&s.players[i].gps?.hold
+   if(held&&m){
+    const result=stopRequest(s,plan,s.players[i],m)
+    if(result){orders.cancel(i);send(i,{reply:result});return}
+   }
+   if(local&&plan.lab&&(!s.players[i].room||s.players[i].room.airCall||m?.lab?.op==='airCall'||held)){
     const h=s.airTaxi,active=h&&!['idle','return'].includes(h.stage)
     const editing=['addStop','moveStop','removeStop','sortStop'].includes(m?.lab?.op)
-    const reply=m&&(((!active||editing)&&!s.players[i].room&&gpsRequest(s,plan,s.players[i],m))||taxiRequest(s,plan,s.players[i],m))
-    if(reply||active){
+    const reply=m&&(held?(editing||m.text&&/^open (?:the )?gps$/i.test(m.text))&&gpsRequest(s,plan,s.players[i],m):
+     ((!active||editing)&&!s.players[i].room&&gpsRequest(s,plan,s.players[i],m))||taxiRequest(s,plan,s.players[i],m))
+    if(reply||active&&!held){
      orders.cancel(i)
      if(m)send(i,{reply:reply||'Finish or cancel your helicopter trip first.'})
      return

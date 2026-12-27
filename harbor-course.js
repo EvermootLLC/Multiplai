@@ -1,6 +1,6 @@
 import {grounds} from './scenery.js?v=squadflight1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {groundsChart} from './chart.js?v=stops1'
+import {groundsChart} from './chart.js?v=wait1'
 import {marketPanel} from './market-panel.js?v=squadflight1'
 import {plots,address} from './plots.js?v=squadflight1'
 import * as T from './three.module.min.js'

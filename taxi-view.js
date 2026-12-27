@@ -1,7 +1,7 @@
-import {progress,pauseSeconds} from './itinerary.js?v=stops1'
+import {progress} from './itinerary.js?v=wait1'
 import * as T from './three.module.min.js'
 import {medicalFinch} from './modular.js?v=squadflight1'
-import {taxiHull} from './air-taxi.js?v=stops1'
+import {taxiHull} from './air-taxi.js?v=wait1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}
@@ -49,10 +49,10 @@ export function taxiView(plan,scene,send,lesson,stop,nameplate){
   const h=taxi=s.airTaxi
   taxiHull(plan,h)
   const busy=h&&!['return','idle'].includes(h.stage)
-  panel.hidden=!busy
+  panel.hidden=!busy||!!p.gps?.hold
   map.airTrip=busy?h:null
   if(aboard!==!!p.onFinch){aboard=!!p.onFinch;stop()}
-  document.body.classList.toggle('airCall',!!busy)
+  document.body.classList.toggle('airCall',!!busy&&(!p.gps?.hold||aboard))
   document.body.classList.toggle('airPassenger',aboard)
   for(const m of mounts)if(m)m.group.visible=false
   if(!h)return
@@ -63,7 +63,7 @@ export function taxiView(plan,scene,send,lesson,stop,nameplate){
   const n=h.bot,d=Math.round(dist(h,p.room||p)),leg=h.leg
   counts.hidden=!h.wing
   title.style.color=h.wing?'#fff':colors[n]
-  const label={dispatch:'Boarding helicopter',pickup:'On the way · '+d+' m',waiting:'Landed · '+d+' m',loading:'Boarding squad',seated:'Ready to fly',stop:'Landed · '+Math.ceil(pauseSeconds-h.t/60)+' s',ride:'Flying · '+Math.ceil((leg?.duration-h.t)/60)+' s'}
+  const label={dispatch:'Boarding helicopter',pickup:'On the way · '+d+' m',waiting:'Landed · '+d+' m',loading:'Boarding squad',seated:'Ready to fly',stop:'Waiting',ride:'Flying · '+Math.ceil((leg?.duration-h.t)/60)+' s'}
   const pairLabel={dispatch:'Preparing both helicopters',pickup:'Two helicopters · '+d+' m',waiting:'Board with '+names[n]+' · '+d+' m'}
   put(title,h.wing?pairLabel[h.stage]||label[h.stage]:names[n]+' · '+label[h.stage])
   put(detail,h.stage==='waiting'&&d>7?'Walk closer to board':h.stage==='loading'?'Waiting for every passenger':h.dest?(h.dest.gps&&progress(p.gps)?progress(p.gps)+' · ':'To ')+h.dest.label:'Pick a destination on the map')

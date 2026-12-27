@@ -1,10 +1,10 @@
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
-import {advanceStop,pauseSeconds,progress,routeOrder} from './itinerary.js?v=stops1'
+import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
 import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=squadflight1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
 import {byMap,limitX,limitZ} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=squadflight1'
+import {layout} from './evermoot.js?v=wait1'
 import {hospital,plazaPad} from './air-shuttle.js?v=squadflight1'
 import {hospitalPad,level} from './floors.js?v=squadflight1'
 import {danger,safeSpot,parkedHull} from './piloting.js?v=squadflight1'
@@ -170,7 +170,7 @@ function board(s,plan,h,p){
  h.stage='seated';h.t=0
  return h.dest?depart(s,plan,h,p):'Aboard · Choose a destination on the map or tell your pilot.'
 }
-function drop(s,plan,h,p){
+function drop(s,plan,h,p,park=false){
  const end=h.leg?.end,door=admissions(s,end)
  const spot=door||safeSpot(s,plan,h)
  if(!spot||!disembark(s,plan,h,spot,door))return false
@@ -182,8 +182,34 @@ function drop(s,plan,h,p){
  Object.assign(p,spot)
  delete p.onFinch;resetMotion(p);p.vx=p.vz=0;p.grace=1
  p.visitSeq=(p.visitSeq||0)+1
- home(s,plan,h,p)
+ if(!park)home(s,plan,h,p)
  return true
+}
+export function leaveFlight(s,plan,h,p){
+ return drop(s,plan,h,p,true)
+}
+export function resumeFlight(s,plan,h,p){
+ if(!p.onFinch){
+  const team=followers(s)
+  if(team.length>8||team.length&&!h.wing)return 'Not enough helicopter seats.'
+  const roof=h.leg.end.roof
+  if(p.room?roof==null||roofSite(s,p)?.lot!==roof||dist(p.room,h)>7:roof!=null||dist(h,p)>7)
+   return roof!=null?'Return to the L4 helipad.':'Return within 7 m of the lead helicopter.'
+  if(h.wing)assignSeats(h,team)
+  if(p.room){delete p.room;delete plan.interior;p.visitSeq=(p.visitSeq||0)+1}
+  p.onFinch=true;p.vx=p.vz=0
+ }
+ advanceStop(p)
+ h.dest=destination(s,plan,p,'my waypoint')
+ if(headcount(h)&&!h.loaded){startLoading(s,h);return 'Boarding squad · Both pilots will wait.'}
+ h.stage='seated';h.t=0
+ return depart(s,plan,h,p)
+}
+export function endFlight(s,plan,h,p){
+ if(p.onFinch&&!drop(s,plan,h,p))return 'Exit obstructed.'
+ if(h.stage==='stop')home(s,plan,h,p)
+ delete p.gps
+ return 'Flight ended.'
 }
 function cancel(s,plan,h,p){
  if(h.stage==='dispatch')release(s,plan,h)
@@ -264,7 +290,7 @@ export function taxiRequest(s,plan,p,m){
  // A second guide following the player can pilot the other helicopter
  // even if there are no pedestrian passengers in the group.
  const escort=dest?.gps&&s.bots.some((b,i)=>b.leader===0&&i!==bot)
- const paired=team.length>0||joint||squad||escort
+ const paired=dest?.gps&&p.gps.next?.length||team.length>0||joint||squad||escort
  if(!team.length&&!escort&&squad&&!joint&&/\b(squad|team|group)\b/.test(line))
   return {question:'No walkers following. Form a squad first, then call for a flight.',options:['Form a squad','Call a helicopter']}
  if(team.length>8||team.some(o=>o.fall||o.building||o.grip||o.ride>=0||o.resident?.inside||o.onFinch||o.boarding))return 'Wait for all squad members to be free on foot. No one left behind.'
@@ -364,7 +390,7 @@ function arrive(s,plan,h,p){
   p.notice=h.wing?'Both pilots landed · Board with '+names[h.bot]+'.':names[h.bot]+' has landed · Walk over and board.'
  }else if(h.dest.gps&&p.gps?.next?.length){
   h.stage='stop';h.t=0
-  p.notice=progress(p.gps)+' · '+h.dest.label+' · Next '+p.gps.next[0].label
+  holdStop(p,h.bot,true)
  }else if(drop(s,plan,h,p)){
   if(h.dest.gps)delete p.gps
   p.notice=(h.wing?'Pip & Bolt':names[h.bot])+' · Arrived at '+h.dest.label+(h.wing&&p.room?' · Squad at Admissions':'')
@@ -384,15 +410,8 @@ export function taxiStep(s,plan,p){
    p.notice=h.dest?depart(s,plan,h,p):'All aboard · Pick a destination.'
   }else if(h.t>3600&&drop(s,plan,h,p))p.notice='Boarding timed out. Squad regrouping at pickup.'
  }else if(h.stage==='stop'){
-  if(h.t>=pauseSeconds*60){
-   if(!advanceStop(p)){
-    if(drop(s,plan,h,p)){delete p.gps;p.notice='Arrived at '+h.dest.label}
-   }else{
-    h.dest=destination(s,plan,p,'my waypoint')
-    h.stage='seated';h.t=0
-    p.notice=depart(s,plan,h,p)
-   }
-  }
+  h.t=0
+  if(!p.gps?.hold)holdStop(p,h.bot,true)
  }else if(h.stage==='return'&&!h.leg){
   if(!(h.t%60))home(s,plan,h,p)
  }else if(h.stage!=='seated'){

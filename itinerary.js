@@ -1,7 +1,11 @@
 // The first stop keeps the original GPS save format. Remaining stops are
 // plain destinations, never references to drivers, passengers or aircraft.
 export const maxStops=8
-export const pauseSeconds=4
+export function holdStop(p,bot,air){
+ p.gps.hold={bot,air}
+ p.gps.path=[]
+ p.notice=progress(p.gps)+' · Waiting for you'
+}
 export const stopCount=pin=>pin?1+(pin.done||0)+(pin.next?.length||0):0
 export function progress(pin){
  const total=stopCount(pin)

@@ -1,4 +1,4 @@
-import {maxStops,stopCount,progress} from './itinerary.js?v=stops1'
+import {maxStops,stopCount,progress} from './itinerary.js?v=wait1'
 
 // The active leg uses the worker's current path or approved landing zone.
 // Preview the rest from the last pin, without replanning in the renderer.

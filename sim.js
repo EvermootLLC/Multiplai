@@ -1,13 +1,13 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {moveInside} from './evermoot.js?v=squadflight1'
+import {moveInside} from './evermoot.js?v=wait1'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=squadflight1'
-import {guideStep} from './guides.js?v=stops1'
+import {guideStep} from './guides.js?v=wait1'
 import {populate,trafficStep} from './traffic.js?v=squadflight1'
 import {walkers,walk,beforeCars,impacts} from './people.js?v=squadflight1'
 import {onFoot,resetMotion} from './traversal.js?v=squadflight1'
 import {remember,forget} from './navigation.js?v=squadflight1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=stops1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=wait1'
 import {workStep,leaveProject} from './workshop.js?v=squadflight1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){

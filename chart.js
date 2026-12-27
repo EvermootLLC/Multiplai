@@ -1,4 +1,4 @@
-import {drawRoute,navigationPanel} from './gps-view.js?v=stops1'
+import {drawRoute,navigationPanel} from './gps-view.js?v=wait1'
 import {byMap,width,depth} from './land.js?v=squadflight1'
 import {library} from './evermoot-data.js?v=squadflight1'
 
@@ -177,7 +177,7 @@ export function groundsChart(map,send){
   if(map.dataset.mode!==mode){
    map.dataset.mode=mode
    map.querySelector('h2').textContent=touring?(flight?'Flight route':'Plan your route'):flight?'Flight destination':'GPS navigation'
-   guide.querySelector('span').innerHTML=touring?'<b style="color:#ffcf52">● Next stop</b> · Guides pause for 4 s.':flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#86caff">● You</b> · Tap the map to set a waypoint.'
+   guide.querySelector('span').innerHTML=touring?'<b style="color:#ffcf52">● Next stop</b> · Guides wait at stops.':flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#86caff">● You</b> · Tap the map to set a waypoint.'
    guide.querySelector('button').textContent=flight?'Fly to plaza':'Return to plaza'
   }
   for(const i of list.querySelectorAll('i'))if(i.textContent!==(flight?'Fly ›':'Visit ›'))i.textContent=flight?'Fly ›':'Visit ›'

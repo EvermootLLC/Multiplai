@@ -1,10 +1,10 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {width,depth,byMap,parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=squadflight1'
-import {vehicle,labAction} from './sandbox.js?v=stops1'
-import {requestCar,rideCar} from './guides.js?v=stops1'
-import {members} from './squad.js?v=stops1'
-import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=stops1'
+import {layout} from './evermoot.js?v=wait1'
+import {vehicle,labAction} from './sandbox.js?v=wait1'
+import {requestCar,rideCar} from './guides.js?v=wait1'
+import {members} from './squad.js?v=wait1'
+import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=wait1'
 import {groundRoute,bends} from './gps-route.js?v=gps1'
 
 const names=['Pip','Bolt']
@@ -80,7 +80,7 @@ function ride(s,plan,p,bot){
   if(bot>=0&&s.bots[bot]!==current)return 'Cancel your current ride before switching drivers.'
   const j=current.job
   if(!j.ride)return 'Finish or cancel the car delivery first.'
-  if(j.pause)return 'Already at this stop. The driver will continue shortly.'
+  if(j.pause)return 'Say “continue route” when ready.'
   aimCar(j,pin)
   return names[s.bots.indexOf(current)]+' · Destination set to '+pin.label
  }
@@ -93,11 +93,12 @@ function ride(s,plan,p,bot){
  // to supply one near the guide, never move or commandeer an occupied car.
  const team=members(s,0).filter(o=>o!==s.bots[n])
  if(team.some(o=>o.fall||o.grip||o.building||o.onFinch||o.ride>=0||o.resident?.inside))return 'Wait for everyone to be free on foot.'
- if(!s.cars.some(c=>rideCar(c,team.length))){
+ const seats=pin.next?.length?9:team.length
+ if(!s.cars.some(c=>rideCar(c,seats))){
   const before=s.cars.length
-  const result=vehicle(s,plan,s.bots[n],team.length>2?'Parcel':'Comet',p)
+  const result=vehicle(s,plan,s.bots[n],seats>2?'Parcel':'Comet',p)
   if(before===s.cars.length)return result
-  if(team.length>4)s.cars.at(-1).shuttle=true
+  if(seats>4)s.cars.at(-1).shuttle=true
  }
  return requestCar(s,p,0,n,'pickupRide',plan,null,pin)
 }
@@ -138,7 +139,7 @@ export function gpsRequest(s,plan,p,m){
 
 export function gpsStep(s,plan,p){
  const pin=p.gps
- if(!pin||p.room||p.onFinch||s.airTaxi?.dest?.gps&&!['return','idle'].includes(s.airTaxi.stage))return
+ if(!pin||pin.hold||p.room||p.onFinch||s.airTaxi?.dest?.gps&&!['return','idle'].includes(s.airTaxi.stage))return
  const driver=active(s),j=driver?.job
  if(p.marker&&!driver){delete p.gps;return}
  if(j?.onboard){
