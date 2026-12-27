@@ -1,26 +1,27 @@
-import {flightDeck} from './flight-deck.js?v=finch1'
-import {shell,prefs} from './quay-shell.js?v=finch1'
-import {guides} from './quay-art.js?v=finch1'
-import {counters} from './sandbox.js?v=finch1'
-import {rails,width,depth} from './land.js?v=finch1'
-import {firstOrder,coastline} from './quay-life.js?v=finch1'
-import {gripView} from './grip-view.js?v=finch1'
-import {workstations} from './workstations.js?v=finch1'
-import {registryPanel} from './registry-panel.js?v=finch1'
+import {taxiView} from './taxi-view.js?v=airtaxi1'
+import {flightDeck} from './flight-deck.js?v=airtaxi1'
+import {shell,prefs} from './quay-shell.js?v=airtaxi1'
+import {guides} from './quay-art.js?v=airtaxi1'
+import {counters} from './sandbox.js?v=airtaxi1'
+import {rails,width,depth} from './land.js?v=airtaxi1'
+import {firstOrder,coastline} from './quay-life.js?v=airtaxi1'
+import {gripView} from './grip-view.js?v=airtaxi1'
+import {workstations} from './workstations.js?v=airtaxi1'
+import {registryPanel} from './registry-panel.js?v=airtaxi1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=finch1'
-import {initial,distance} from './sim.js?v=finch1'
-import {deskPanel} from './desk-panel.js?v=finch1'
-import {ground,ramp} from './chassis.js?v=finch1'
-import {models} from './fleet.js?v=finch1'
-import {session} from './session.js?v=finch1'
-import {target,rows} from './commands.js?v=finch1'
+import {harborCourse} from './harbor-course.js?v=airtaxi1'
+import {initial,distance} from './sim.js?v=airtaxi1'
+import {deskPanel} from './desk-panel.js?v=airtaxi1'
+import {ground,ramp} from './chassis.js?v=airtaxi1'
+import {models} from './fleet.js?v=airtaxi1'
+import {session} from './session.js?v=airtaxi1'
+import {target,rows} from './commands.js?v=airtaxi1'
 
-import {figures,robotFall} from './figures.js?v=finch1'
-import {controller} from './controller.js?v=finch1'
-import {ledge,floorAt} from './traversal.js?v=finch1'
-import {capacity,members} from './squad.js?v=finch1'
-import {buildSite} from './build-site.js?v=finch1'
+import {figures,robotFall} from './figures.js?v=airtaxi1'
+import {controller} from './controller.js?v=airtaxi1'
+import {ledge,floorAt} from './traversal.js?v=airtaxi1'
+import {capacity,members} from './squad.js?v=airtaxi1'
+import {buildSite} from './build-site.js?v=airtaxi1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -104,6 +105,7 @@ const lesson=harborCourse(plan,scene,box,batch,message=>{
  if(lab&&message?.type==='lab')return link.send(message)
  link.send({type:'action',action:'reset'});input.angle=0;view.center(0)
 },stop)
+const airRide=lab?taxiView(plan,scene,m=>link.send(m),lesson,stop,nameplate):null
 const registry=registryPanel(m=>link.send(m),stop)
 function group(){
  const g=new T.Group();scene.add(g);return g
@@ -143,6 +145,7 @@ function textJump(label){
 }
 function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
+ if(airRide?.board())return
  if(p.room){desks.use();return}
  if(desks?.near()){desks.show();return}
  if(desks?.use()||jobs.use()||jobs.request())return
@@ -224,7 +227,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
+ const tests=lab?[{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(lab&&['delivery','rescue','pad','finish','north','parking'].includes(row.id))continue
   if(lab&&['cafe','workshop'].includes(row.id)&&!target(s,plan,p,row.id))continue
@@ -286,10 +289,10 @@ function openCommands(i=-1){
   }
   const b=s.bots[i]
   const state=document.createElement('small')
-  state.textContent=b?Math.round(distance(p,b))+' m · '+(b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):'Choose a guide or let AMP decide'
+  state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):'Choose a guide or let AMP decide'
   line.append(state);quick.append(line)
   const options=document.createElement('div')
-  for(const [label,order] of [['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
+  for(const [label,order] of [['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Call helicopter','pick me up in a helicopter'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
    const btn=document.createElement('button')
    btn.textContent=label;btn.onclick=()=>execute(who+order);options.append(btn)
   }
@@ -312,7 +315,8 @@ $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(document.querySelector('dialog[open]')||e.repeat||!link.ready)return
  if(cockpit?.key(e,keys))return
- if(lab&&e.code==='KeyQ'&&!p.room){e.preventDefault();openCommands(nearestGuide());return}
+ if(e.code==='KeyE'&&airRide?.board()){e.preventDefault();return}
+ if(lab&&e.code==='KeyQ'&&!p.room){e.preventDefault();openCommands(s.airTaxi?.bot??nearestGuide());return}
  if(lab&&e.code==='Escape'&&!view.locked()){$('preferences').click();return}
  if(!p.room&&['KeyE','Space'].includes(e.code)&&(jobs.use()||e.code==='KeyE'&&jobs.request())){e.preventDefault();return}
  if(p.room&&['KeyE','Space'].includes(e.code)){e.preventDefault();desks.use();return}
@@ -369,7 +373,7 @@ const link=session(plan,(world,i)=>{
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];desks?.update(s,p);cockpit?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
   view.center(p.room?p.room.a+.63:p.a)
  }
@@ -423,7 +427,7 @@ function frame(now){
   const g=guests.get(i);g.visible=other.car<0&&other.ride<0;place(g,other)
  })
  bots.forEach((g,i)=>{
-  const b=s.bots[i];g.visible=!b.job?.driving&&!(b.ride>=0)
+  const b=s.bots[i];g.visible=!b.onFinch&&!b.job?.driving&&!(b.ride>=0)
   if(g.userData.label)g.userData.label.visible=distance(p,b)<19&&!b.fall
   const working=b.atWork&&!b.fall
   g.userData.animate(b,now,working)
@@ -452,7 +456,7 @@ function frame(now){
  }
  link.controls(input,now)
  jobs.animate(rendered[local],now)
- if(p.room)hero.visible=false
+ if(p.room||p.onFinch)hero.visible=false
  drawPeople({players:p.room?[]:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
@@ -508,6 +512,7 @@ function frame(now){
  if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
  }
+ airRide?.draw(cam,now)
  renderer.render(desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene),cam)
  renderer.renderBufferDirect=original
  frames++

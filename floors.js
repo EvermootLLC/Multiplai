@@ -1,7 +1,7 @@
 // Floor numbers on the wire are zero based. Coordinates stay local in Y in
 // each cutaway scene. The same landings drive jobs, collision and rendering.
-import {hospitalWing} from './architecture.js?v=finch1'
-import {walkPath,walkStep} from './bakehouse.js?v=finch1'
+import {hospitalWing} from './architecture.js?v=airtaxi1'
+import {walkPath,walkStep} from './bakehouse.js?v=airtaxi1'
 export const lobbyDepth=4.25
 export const number=n=>'L'+(n+1)
 export function floorNames(b,e){

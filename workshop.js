@@ -1,6 +1,6 @@
-import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=finch1'
-import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=finch1'
-import {navigate,rest,forget} from './navigation.js?v=finch1'
+import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=airtaxi1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=airtaxi1'
+import {navigate,rest,forget} from './navigation.js?v=airtaxi1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.
 export const sites={wood:[5,5],stone:[-5,5],scrap:[10,5],bench:[1,5],lot:[0,.8]}

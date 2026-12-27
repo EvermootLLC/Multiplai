@@ -1241,19 +1241,29 @@ function military(root,rig,name,kit){
  rig.animate({},0,0)
 }
 
-export function medicalFinch(root){
+export function medicalFinch(root,pilot){
  const design={width:1.62,cabin:1.39,deck:.43,top:2.04,rotor:3.45,cargo:8,
   places:{driver:[-.4,.76,.63],passenger:[.4,.76,.63],rear:[0,.76,-.67]}}
- const rig=rotorcraft(root,design,{paint:0xfff7e9,trim:0xd64236,nose:'Twin',rims:'Skids',roof:'Bands'},{part,joint,glazing,lit})
+ const trim=pilot==null?0xd64236:pilot?0xff8625:0x19bcb3
+ const rig=rotorcraft(root,design,{paint:pilot==null?0xfff7e9:0x193d53,trim,nose:'Twin',rims:'Skids',roof:'Bands'},{part,joint,glazing,lit})
  const crew=part(rig.shell,'Medical crew')
  for(const s of [-1,1]){
+  if(pilot!=null){
+   crew.box(trim,s*.845,1.13,-.8,.055,.22,.87)
+   continue
+  }
   crew.box(0xce302f,s*.84,1.07,-.8,.05,.52,.16)
+  if(pilot!=null){
+   crew.box(trim,s*.845,1.13,-.8,.055,.22,.87)
+   continue
+  }
   crew.box(0xce302f,s*.84,1.07,-.8,.05,.16,.52)
  }
- crew.box(0x156875,-.4,1.12,.63,.46,.65,.35)
- crew.box(0xf3b177,-.4,1.58,.63,.37,.36,.36)
+ crew.box(pilot==null?0x156875:trim,-.4,1.12,.63,.46,.65,.35)
+ crew.box(pilot==null?0xf3b177:trim,-.4,1.58,.63,.37,.36,.36)
  crew.box(0x253840,-.4,1.64,.76,.425,.16,.17)
- crew.build()
+ if(pilot!=null)for(const x of [-.49,-.31])crew.box(0x99fff1,x,1.64,.85,.047,.08,.038)
+ rig.crew=crew.build()
  const rider=part(rig.shell,'Passenger')
  rider.box(0x149981,.4,1.12,.63,.46,.65,.35)
  rider.box(0xe9b086,.4,1.58,.63,.37,.36,.36)

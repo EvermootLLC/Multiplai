@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=finch1'
-import {level,number} from './floors.js?v=finch1'
-import {facade} from './facade.js?v=finch1'
-import {layout} from './evermoot.js?v=finch1'
-import {parcel} from './land.js?v=finch1'
-import {medicalFinch} from './modular.js?v=finch1'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=finch1'
+import {figures} from './figures.js?v=airtaxi1'
+import {level,number} from './floors.js?v=airtaxi1'
+import {facade} from './facade.js?v=airtaxi1'
+import {layout} from './evermoot.js?v=airtaxi1'
+import {parcel} from './land.js?v=airtaxi1'
+import {medicalFinch} from './modular.js?v=airtaxi1'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=airtaxi1'
 
 // Only build the active cutaway. A full town can have over 100 storeys.
 export function floorView(room,scene,box,batch,send){
@@ -55,6 +55,7 @@ export function floorView(room,scene,box,batch,send){
  batch(frame)
  const aim=new T.Mesh(new T.RingGeometry(3.38,3.53,48),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false}))
  aim.rotation.x=-Math.PI/2;aim.visible=false;scene.add(aim)
+ const arrivals=[]
  let rig,last,model,active,previous=0,received=0
  const obstacles=[]
  let tilt=1
@@ -104,7 +105,19 @@ export function floorView(room,scene,box,batch,send){
    for(const t of sites)obstacles.push(layout(t).exterior)
   }
   const parked=!here&&sites.find(t=>t.docked||t.finch)
-  ship.visible=!!here?.pad||parked
+  ship.visible=!!here?.pad&&!q.airCall||!!parked
+  for(const entry of arrivals)if(entry)entry.group.visible=false
+  if(here?.pad&&q.airCall?.arrived){
+   const n=q.airCall.bot
+   if(!arrivals[n]){
+    const group=new T.Group()
+    room.add(group);arrivals[n]={group,finch:medicalFinch(group,n)}
+   }
+   const {group,finch}=arrivals[n]
+   group.visible=true;group.position.set(here.pad.x,.12,here.pad.z)
+   finch.rider.visible=false
+   finch.animate({doors:true},performance.now()*.001,1/60)
+  }
   if(parked){
    rig??=medicalFinch(ship)
    if(ship.parent!==scene)scene.add(ship)
@@ -186,6 +199,9 @@ export function floorView(room,scene,box,batch,send){
   if(flights){
    for(const site of sites.filter(hospital))if(site.lot+6!==q.plot)button(row('Hospital · '+parcel(site.lot).code),'Fly to '+parcel(site.lot).code,{op:'fly',to:site.lot})
    button(row('Central plaza'),'Fly to plaza',{op:'fly',to:-1})
+   const taxi=row('Air taxi')
+   button(taxi,'Call Pip',{op:'airCall',bot:0})
+   button(taxi,'Call Bolt',{op:'airCall',bot:1})
    button(row('Manual flight'),'Take controls',{op:'pilot'})
   }else active.names.forEach((name,i)=>{
    const r=row(number(i)+' · '+name+(name==='Air rescue'?' / Helipad':''))

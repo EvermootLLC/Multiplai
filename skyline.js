@@ -1,4 +1,4 @@
-import {hospitalWing} from './architecture.js?v=finch1'
+import {hospitalWing} from './architecture.js?v=airtaxi1'
 // Dimensions are local to the street wall. Looking at the door, +X is left.
 // All solid parts share one instanced batch, including the landmark on the roof.
 const ink=0x213945,glass=0x266482,shine=0x64bed1,white=0xfff9e9,stone=0xd7d2bf,

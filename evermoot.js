@@ -1,15 +1,15 @@
-import {limitX,limitZ,parcel,parcels} from './land.js?v=finch1'
-import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=finch1'
-import {library} from './evermoot-data.js?v=finch1'
-import {navigate,forget} from './navigation.js?v=finch1'
-import {clear,resetMotion} from './traversal.js?v=finch1'
-import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=finch1'
-import {walkers} from './people.js?v=finch1'
-import {openMarket} from './village-economy.js?v=finch1'
-import {endIndoorShift} from './village-life.js?v=finch1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=finch1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=finch1'
-import {architecture} from './architecture.js?v=finch1'
+import {limitX,limitZ,parcel,parcels} from './land.js?v=airtaxi1'
+import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=airtaxi1'
+import {library} from './evermoot-data.js?v=airtaxi1'
+import {navigate,forget} from './navigation.js?v=airtaxi1'
+import {clear,resetMotion} from './traversal.js?v=airtaxi1'
+import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=airtaxi1'
+import {walkers} from './people.js?v=airtaxi1'
+import {openMarket} from './village-economy.js?v=airtaxi1'
+import {endIndoorShift} from './village-life.js?v=airtaxi1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=airtaxi1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=airtaxi1'
+import {architecture} from './architecture.js?v=airtaxi1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -68,6 +68,7 @@ export function syncSites(plan,sites=[]){
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function blocked(s,t){
  const o=layout(t).exterior
+ if(s.airTaxi?.stage==='idle'&&Math.abs(s.airTaxi.x-o.x)<o.w/2+4.5&&Math.abs(s.airTaxi.z-o.z)<o.d/2+4.5)return true
  if(s.sites.some(a=>a.finch&&Math.abs(a.finch.x-o.x)<o.w/2+4.4&&Math.abs(a.finch.z-o.z)<o.d/2+4.4))return true
  return [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots].some(q=>{
   const r=q?.model?2.9:.45
@@ -291,7 +292,7 @@ export function restoreSites(s,plan){
   if(!p)continue
   // Upgrade older walk-through saves without trapping players in the shell.
   const o=l.bounds
-  if(!p.room&&p.car<0&&p.ride<0&&Math.abs(p.x-o.x)<o.w/2+.32&&Math.abs(p.z-o.z)<o.d/2+.32){
+  if(!p.room&&!p.onFinch&&p.car<0&&p.ride<0&&Math.abs(p.x-o.x)<o.w/2+.32&&Math.abs(p.z-o.z)<o.d/2+.32){
    const valid=l.rooms.some(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2)&&clear({cars:[]},l.interior,p.x,p.z,0)
    p.room={plot:t.lot+6,x:valid?p.x:l.door.x,z:valid?p.z:l.door.z+.32,a:p.a,vx:0,vz:0,car:-1,ride:-1,y:0}
    p.x=l.door.x;p.z=l.door.z-1.45

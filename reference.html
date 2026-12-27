@@ -14,6 +14,9 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <p>Open <b>Commands</b> in the game or press C. Type a phrase or tap an example. Combine up to four steps with “then” and review the plan before running it. Try “Squad follow me, then Pip drive the second car, then find the van”. Name Pip or Bolt first, or let your follower or the closest guide answer. Each step below is a separate request.</p>
 <h2>Blank sandbox</h2>
 <article><b>Start a test</b><p>Tap Stations or press L anywhere. You can also walk to a sign and press E. Use Motorworks to spawn cars and traffic, Job board for employment, Businesses to create and buy shops, NPC lab for placement and formations, and Workshop for building and obstacle tests.</p><p>Try “Bolt, spawn 4 walkers”, “Form a ring”, “Pip, spawn a van” or “Build a village”. Add workers separately to populate houses. There are eight pedestrian slots. Reset sandbox starts fresh. Your <a href="play.html?mode=classic">original course and save</a> stay separate.</p></article>
+<h2>Call an air taxi</h2>
+<article><b>Request a pickup outdoors</b><p>Open Commands with Q, select Pip or Bolt and choose Call helicopter. You can also type “Bolt, grab a helicopter, pick me up and fly me to the nearest hospital” or “Pip, fly me to lot F6”. You can call a helicopter even in a blank town.</p>
+<p>Wait for the pilot to land, then tap Board or press E within 7 m. Choose Destination to tap open ground, a building or the plaza. Change your destination during flight or use Land here for an early drop-off. Hospitals receive flights at L4 Air rescue. For a return flight, open Helipad and choose Call Pip or Call Bolt. The pilot returns to the launch area after your trip.</p></article>
 <h2>Fly the Finch</h2>
 <article><b>First flight</b><p>In Stations → Evermoot, place a Hospital on D4. Visit it, enter, take the elevator to L4 Air rescue and select Helipad → Take controls. Your nose points toward the plaza. Climb above 25 m and fly forward. Release the stick to slow down. On the radar, H marks a hospital, P marks the plaza and gold dots show available walkers.</p>
 <p><b>Desktop</b> Hold R to climb and C to descend. W and S fly forward and back. A and D turn, Q and E slide sideways, Shift boosts and Space brakes to a hover. H assists landing here or lines up with a pad within 10 m. Steer to cancel. On a phone, use the stick and the flight buttons.</p>
@@ -48,7 +51,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows} from './commands.js?v=finch1'
+import {rows} from './commands.js?v=airtaxi1'
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')
 field.oninput=()=>{

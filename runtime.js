@@ -1,15 +1,16 @@
-import {rails} from './land.js?v=finch1'
-import {restoreSites,siteStep} from './evermoot.js?v=finch1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=finch1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=finch1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=finch1'
-import {initial,player,advance,release} from './sim.js?v=finch1'
-import {planner} from './amp-plan.js?v=finch1'
-import {target} from './commands.js?v=finch1'
-import {populate} from './traffic.js?v=finch1'
-import {walkers,pose} from './people.js?v=finch1'
-import {syncBuildings} from './plots.js?v=finch1'
-import {answerAccess} from './work-access.js?v=finch1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=airtaxi1'
+import {rails} from './land.js?v=airtaxi1'
+import {restoreSites,siteStep} from './evermoot.js?v=airtaxi1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=airtaxi1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=airtaxi1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=airtaxi1'
+import {initial,player,advance,release} from './sim.js?v=airtaxi1'
+import {planner} from './amp-plan.js?v=airtaxi1'
+import {target} from './commands.js?v=airtaxi1'
+import {populate} from './traffic.js?v=airtaxi1'
+import {walkers,pose} from './people.js?v=airtaxi1'
+import {syncBuildings} from './plots.js?v=airtaxi1'
+import {answerAccess} from './work-access.js?v=airtaxi1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -19,10 +20,10 @@ export function runtime(plan,send,saved=null){
  plan={...plan,blocks:plan.lab?[...rails,...counters,...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
  if(plan.lab){
-  restoreSites(s,plan)
+  restoreSites(s,plan);taxiHull(plan,s.airTaxi)
   // Older saves allowed standing inside a kiosk. Resume on its front deck.
   if(saved)for(const p of [...s.players,...s.bots,...s.people||[]]){
-   if(!p||p.room||p.car>=0||p.ride>=0)continue
+   if(!p||p.room||p.onFinch||p.car>=0||p.ride>=0)continue
    if(counters.some(([,x,z,w,d])=>Math.abs(p.x-x)<w/2+.34&&Math.abs(p.z-z)<d/2+.34))p.z=-8.65
   }
  }
@@ -76,6 +77,15 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   if(local&&plan.lab&&(!s.players[i].room||s.players[i].room.airCall||m?.lab?.op==='airCall')){
+    const h=s.airTaxi,active=h&&!['idle','return'].includes(h.stage)
+    const reply=m&&taxiRequest(s,plan,s.players[i],m)
+    if(reply||active){
+     orders.cancel(i)
+     if(m)send(i,{reply:reply||'Finish or cancel your helicopter trip first.'})
+     return
+    }
+   }
    if(s.players[i].room&&!m?.property&&!['exitSite','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse'].includes(m?.lab?.op)){
     if(m)send(i,{reply:'Exit the building first.'})
     return
@@ -106,6 +116,7 @@ export function runtime(plan,send,saved=null){
     }else Object.assign(a,m)
    }
   })
+  if(local&&plan.lab)taxiStep(s,plan,s.players[0])
   if(plan.lab)siteStep(s,plan)
   handsStep(s,plan,inputs)
   registryStep(s,1/60)
@@ -129,7 +140,7 @@ export function runtime(plan,send,saved=null){
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{lab:!!s.lab,sites:s.sites,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
  }
  return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}

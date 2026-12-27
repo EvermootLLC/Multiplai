@@ -1,13 +1,13 @@
-import {parcel} from './land.js?v=finch1'
-import {villageOrder,villageRequest} from './village.js?v=finch1'
-import {projects,active,construction,front,completed} from './plots.js?v=finch1'
-import {address,resolve,words} from './amp-language.js?v=finch1'
-import {distance} from './sim.js?v=finch1'
+import {parcel} from './land.js?v=airtaxi1'
+import {villageOrder,villageRequest} from './village.js?v=airtaxi1'
+import {projects,active,construction,front,completed} from './plots.js?v=airtaxi1'
+import {address,resolve,words} from './amp-language.js?v=airtaxi1'
+import {distance} from './sim.js?v=airtaxi1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=finch1'
-import {forget} from './navigation.js?v=finch1'
-import {members,unassign,enlist,capacity} from './squad.js?v=finch1'
-import {goals,projectOrder} from './workshop.js?v=finch1'
+import {requestCar} from './guides.js?v=airtaxi1'
+import {forget} from './navigation.js?v=airtaxi1'
+import {members,unassign,enlist,capacity} from './squad.js?v=airtaxi1'
+import {goals,projectOrder} from './workshop.js?v=airtaxi1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],

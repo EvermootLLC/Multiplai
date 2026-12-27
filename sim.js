@@ -1,14 +1,14 @@
-import {limitX,limitZ} from './land.js?v=finch1'
-import {moveInside} from './evermoot.js?v=finch1'
-import {walkStep} from './bakehouse.js?v=finch1'
-import {car,drive,integrate,recover} from './physics.js?v=finch1'
-import {guideStep} from './guides.js?v=finch1'
-import {populate,trafficStep} from './traffic.js?v=finch1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=finch1'
-import {onFoot,resetMotion} from './traversal.js?v=finch1'
-import {remember,forget} from './navigation.js?v=finch1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=finch1'
-import {workStep,leaveProject} from './workshop.js?v=finch1'
+import {limitX,limitZ} from './land.js?v=airtaxi1'
+import {moveInside} from './evermoot.js?v=airtaxi1'
+import {walkStep} from './bakehouse.js?v=airtaxi1'
+import {car,drive,integrate,recover} from './physics.js?v=airtaxi1'
+import {guideStep} from './guides.js?v=airtaxi1'
+import {populate,trafficStep} from './traffic.js?v=airtaxi1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=airtaxi1'
+import {onFoot,resetMotion} from './traversal.js?v=airtaxi1'
+import {remember,forget} from './navigation.js?v=airtaxi1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=airtaxi1'
+import {workStep,leaveProject} from './workshop.js?v=airtaxi1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -40,7 +40,7 @@ export function advance(s,plan,inputs,dt,beforeMove){
  s.players.forEach((p,i)=>{if(p)squadStep(s,plan,i,dt)})
  workStep(s,plan,dt)
  walk(s,plan,dt)
- s.bots.forEach((b,n)=>{if(!b.building&&!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
+ s.bots.forEach((b,n)=>{if(!b.taxi&&!b.building&&!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
  for(const c of s.cars)if(c.npc)trafficStep(s,plan,c,dt)
  const before=beforeCars(s)
  integrate(s.cars,plan.blocks,dt)
@@ -59,6 +59,7 @@ export function advance(s,plan,inputs,dt,beforeMove){
 export function tick(s,plan,i,input,dt){advance(s,plan,{[i]:input},dt)}
 function move(s,plan,i,input,dt){
  const p=s.players[i],{cars,bots,crate}=s
+ if(p.onFinch){input.action='';return}
  if(p.room){
   if(moveInside(s,plan,p,input)){input.action='';return}
   if(Math.hypot(input.f,input.r)>.12)delete p.room.route

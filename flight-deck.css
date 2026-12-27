@@ -47,3 +47,20 @@
  #pilotPlaza{top:115px}
 }
 @media(max-width:360px){#airPanel button{padding:7px 10px}}
+
+#airTrip{position:fixed;display:flex;align-items:center;gap:16px;top:max(82px,calc(env(safe-area-inset-top) + 74px));left:50%;translate:-50% 0;padding:11px 13px;border-radius:16px;background:var(--deep);border:var(--line);box-shadow:var(--shade);font-weight:700;z-index:3;max-width:94vw;box-sizing:border-box;width:max-content}
+#airTrip strong,#airTrip small{display:block}
+#airTrip small{color:var(--muted);font-size:13px;font-weight:600;margin-top:3px}
+#airTrip div+div{display:flex;gap:6px}
+#airTrip button{padding:8px 12px;min-height:44px}
+#airTrip #boardAir,#airTrip #airMap{background:var(--mint);color:#153647}
+#airTrip #boardAir:disabled{opacity:.5}
+.quay.airCall :is(#interior,#roomMap,#firstOrder,#focusAction,#pilotPlaza,#spotHint,#stations,#arrow,#crewStatus),.quay.airPassenger :is(#touch,#hotkeys,#hud),.quay:has(dialog[open]) #airTrip{display:none!important}
+@media(max-width:700px){
+ #airTrip{top:max(68px,calc(env(safe-area-inset-top) + 62px));flex-direction:column;gap:8px;text-align:center;font-size:14px;padding:9px 12px}
+ #airTrip button{padding:8px 10px}
+}
+@media(max-height:500px){
+ #airTrip{top:63px;flex-direction:row;gap:10px;font-size:13px;padding:6px 10px}
+ .quay.airCall #notice{bottom:12px;font-size:12px}
+}

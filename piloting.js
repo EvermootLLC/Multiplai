@@ -1,13 +1,13 @@
 // Finch is simulated by the solo worker. Controls are axes and requests only.
 // The exterior model faces +Z. Altitudes are measured at the skids.
-import {limitX,limitZ,parcel} from './land.js?v=finch1'
-import {clear,resetMotion} from './traversal.js?v=finch1'
-import {walkPath,walkStep} from './bakehouse.js?v=finch1'
-import {hospitalPad,level} from './floors.js?v=finch1'
-import {hospitalWing} from './architecture.js?v=finch1'
-import {walkers} from './people.js?v=finch1'
-import {navigate,forget} from './navigation.js?v=finch1'
-import {plazaPad,hospital} from './air-shuttle.js?v=finch1'
+import {limitX,limitZ,parcel} from './land.js?v=airtaxi1'
+import {clear,resetMotion} from './traversal.js?v=airtaxi1'
+import {walkPath,walkStep} from './bakehouse.js?v=airtaxi1'
+import {hospitalPad,level} from './floors.js?v=airtaxi1'
+import {hospitalWing} from './architecture.js?v=airtaxi1'
+import {walkers} from './people.js?v=airtaxi1'
+import {navigate,forget} from './navigation.js?v=airtaxi1'
+import {plazaPad,hospital} from './air-shuttle.js?v=airtaxi1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -31,7 +31,7 @@ export function parkedHull(h){
  }
  return pieces
 }
-function danger(s,plan,h,layout){
+export function danger(s,plan,h,layout,taxi=false){
  let top=0,reason=''
  const roof=(x,z,w,d,y,why,r=3.61)=>{
   if(y>top&&Math.hypot(Math.max(0,Math.abs(h.x-x)-w/2),Math.max(0,Math.abs(h.z-z)-d/2))<r){
@@ -39,10 +39,10 @@ function danger(s,plan,h,layout){
   }
  }
  for(const [kind,x,z,w,d,y] of plan.blocks){
-  if(kind==='estate'||kind==='rail')continue
+  if(kind==='estate'||kind==='rail'||taxi&&kind==='airTaxi')continue
   roof(x,z,w,d,kind==='counter'?4.8:y||3,'Obstacle')
  }
- for(const site of s.sites){
+ for(const site of s.sites||[]){
   const {x,z,w,d,h:height,kind}=layout(site).exterior
   if(!site.ready||kind!=='hospital'){
    roof(x,z,w,d,height+.5,'Building',4.72)
@@ -61,7 +61,7 @@ function danger(s,plan,h,layout){
  }
  return {top,reason}
 }
-function safeSpot(s,plan,h,n=0){
+export function safeSpot(s,plan,h,n=0){
  for(const r of [2.6,3.6,5,6.4])for(let i=0;i<16;i++){
   const a=h.yaw+(i+n*8)*Math.PI/8
   const x=h.x+Math.cos(a)*r,z=h.z-Math.sin(a)*r

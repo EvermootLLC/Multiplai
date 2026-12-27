@@ -1,5 +1,5 @@
-import {byMap,width,depth} from './land.js?v=finch1'
-import {library} from './evermoot-data.js?v=finch1'
+import {byMap,width,depth} from './land.js?v=airtaxi1'
+import {library} from './evermoot-data.js?v=airtaxi1'
 
 const plans=new Map(library.map(b=>[b.id,b]))
 const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -77,9 +77,16 @@ export function groundsChart(map,send){
  panel.innerHTML='<header><strong>Site directory</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="Building, lot or job"><article></article><p role="status"></p>'
  canvas.after(guide,panel)
  const search=panel.querySelector('input'),list=panel.querySelector('article'),note=panel.querySelector('p')
- const travel=action=>{send({type:'lab',...action});map.close()}
+ const travel=action=>{
+  if(map.airTrip){
+   if(action.lot!=null)send({type:'lab',op:'airLot',lot:action.lot})
+   else if(action.plaza)send({type:'lab',op:'airPlaza'})
+   else send({type:'lab',op:'airPoint',x:action.x,z:action.z})
+  }else send({type:'lab',...action})
+  map.close()
+ }
  const visit=({q,ready})=>travel(ready?{op:'visitSite',lot:q.lot}:{op:'travel',x:q.x,z:q.z-6})
- guide.querySelector('button').onclick=()=>travel({op:'travel',x:10,z:1})
+ guide.querySelector('button').onclick=()=>travel({op:'travel',x:10,z:1,plaza:true})
  let key,entries=new Map(),matches=new Set()
  canvas.onclick=e=>{
   const rect=canvas.getBoundingClientRect()
@@ -131,6 +138,17 @@ export function groundsChart(map,send){
  }
  return {draw(ctx,sites=[],estates=[]){
   refresh(sites,estates)
+  const flight=!!map.airTrip
+  if(map.dataset.flying!==String(flight)){
+   map.dataset.flying=String(flight)
+   map.querySelector('h2').textContent=flight?'Flight destination':'Building grounds'
+   guide.querySelector('span').innerHTML=flight?'Select open ground or a building for your flight.':'<b style="color:#86caff">● You</b> · Tap a lot or open ground to travel on foot.'
+   guide.querySelector('button').textContent=flight?'Fly to plaza':'Return to plaza'
+  }
+  for(const i of list.querySelectorAll('i'))if(i.textContent!==(flight?'Fly ›':'Visit ›'))i.textContent=flight?'Fly ›':'Visit ›'
+  if(flight){
+   ctx.save();ctx.fillStyle='#ff9e38';ctx.beginPath();ctx.arc(map.airTrip.x,map.airTrip.z,3.4,0,Math.PI*2);ctx.fill();ctx.restore()
+  }
   ctx.save();ctx.textAlign='center'
   for(const {x,z,lot,code} of byMap){
    const item=entries.get(lot)

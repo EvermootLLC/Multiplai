@@ -1,17 +1,17 @@
-import {floorView} from './floor-view.js?v=finch1'
-import {floorNames,number} from './floors.js?v=finch1'
-import {plazaPad,nearestHospital} from './air-shuttle.js?v=finch1'
-import {blueprintPreview} from './blueprint-preview.js?v=finch1'
-import {prefs} from './quay-shell.js?v=finch1'
-import {architecture} from './architecture.js?v=finch1'
-import {facade} from './facade.js?v=finch1'
-import {byMap,parcel} from './land.js?v=finch1'
-import {kitFor,jobKit} from './job-kit.js?v=finch1'
-import {bakehouseView} from './bakehouse-view.js?v=finch1'
-import {inReach} from './bakehouse.js?v=finch1'
-import {figures} from './figures.js?v=finch1'
+import {floorView} from './floor-view.js?v=airtaxi1'
+import {floorNames,number} from './floors.js?v=airtaxi1'
+import {plazaPad,nearestHospital} from './air-shuttle.js?v=airtaxi1'
+import {blueprintPreview} from './blueprint-preview.js?v=airtaxi1'
+import {prefs} from './quay-shell.js?v=airtaxi1'
+import {architecture} from './architecture.js?v=airtaxi1'
+import {facade} from './facade.js?v=airtaxi1'
+import {byMap,parcel} from './land.js?v=airtaxi1'
+import {kitFor,jobKit} from './job-kit.js?v=airtaxi1'
+import {bakehouseView} from './bakehouse-view.js?v=airtaxi1'
+import {inReach} from './bakehouse.js?v=airtaxi1'
+import {figures} from './figures.js?v=airtaxi1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=finch1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=airtaxi1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -128,7 +128,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   return true
  }
  function tap(ray){
-  if(roomPlayer?.flight?.manual)return true
+  if(roomPlayer?.flight?.manual||roomPlayer?.airCall)return true
   if(!inside||!result.hidden)return false
   const hit=ray.ray.intersectPlane(floor,aim)
   if(!hit)return false
