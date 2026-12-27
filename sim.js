@@ -1,13 +1,13 @@
-import {limitX,limitZ} from './land.js?v=quayux1'
-import {walkStep} from './bakehouse.js?v=quayux1'
-import {car,drive,integrate,recover} from './physics.js?v=quayux1'
-import {guideStep} from './guides.js?v=quayux1'
-import {populate,trafficStep} from './traffic.js?v=quayux1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=quayux1'
-import {onFoot,resetMotion} from './traversal.js?v=quayux1'
-import {remember,forget} from './navigation.js?v=quayux1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=quayux1'
-import {workStep,leaveProject} from './workshop.js?v=quayux1'
+import {limitX,limitZ} from './land.js?v=skyline1'
+import {walkStep} from './bakehouse.js?v=skyline1'
+import {car,drive,integrate,recover} from './physics.js?v=skyline1'
+import {guideStep} from './guides.js?v=skyline1'
+import {populate,trafficStep} from './traffic.js?v=skyline1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=skyline1'
+import {onFoot,resetMotion} from './traversal.js?v=skyline1'
+import {remember,forget} from './navigation.js?v=skyline1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=skyline1'
+import {workStep,leaveProject} from './workshop.js?v=skyline1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],

@@ -1,15 +1,16 @@
-import {limitX,limitZ,parcel,parcels} from './land.js?v=quayux1'
-import {bakery,bakerStep,walkPath} from './bakehouse.js?v=quayux1'
-import {library} from './evermoot-data.js?v=quayux1'
-import {navigate,forget} from './navigation.js?v=quayux1'
-import {clear,resetMotion} from './traversal.js?v=quayux1'
-import {walkers} from './people.js?v=quayux1'
-import {openMarket} from './village-economy.js?v=quayux1'
-import {endIndoorShift} from './village-life.js?v=quayux1'
+import {limitX,limitZ,parcel,parcels} from './land.js?v=skyline1'
+import {bakery,bakerStep,walkPath} from './bakehouse.js?v=skyline1'
+import {library} from './evermoot-data.js?v=skyline1'
+import {navigate,forget} from './navigation.js?v=skyline1'
+import {clear,resetMotion} from './traversal.js?v=skyline1'
+import {walkers} from './people.js?v=skyline1'
+import {openMarket} from './village-economy.js?v=skyline1'
+import {endIndoorShift} from './village-life.js?v=skyline1'
+import {architecture} from './architecture.js?v=skyline1'
 export {library}
 const cache=new Map()
 export function layout(site){
- const key=site.lot+site.id
+ const key=site.lot+site.id+(site.compact?'@legacy':'')
  if(cache.has(key))return cache.get(key)
  const b=library.find(o=>o.id===site.id),[width,depth]=b.size
  const scale=Math.min(1,26/depth),{x:cx,z:cz}=parcel(site.lot)
@@ -37,25 +38,27 @@ export function layout(site){
  const door=point([b.entry,depth])
  const gates=b.exits.map(([a,x,z,w])=>rect(a==='x'?[x-w/2,z-.06,w,.12]:[x,z-w/2,.12,w]))
  const interior={lab:true,blocks:[...blocks,...gates.map(o=>['ebs',o.x,o.z,o.w,o.d,3,scale])]}
- const data={b,door,gates,interior,blocks,segments,props,rooms:b.rooms.map(rect),bounds:rect([0,0,width,depth]),
+ const shell=architecture(b,site.compact)
+ const exterior={...shell,x:cx,z:cz+shell.d/2}
+ const data={b,exterior,door,gates,interior,blocks,segments,props,rooms:b.rooms.map(rect),bounds:rect([0,0,width,depth]),
   uses:b.uses.map(([action,at,worker,result,effect])=>({action,...point(at),worker,result,effect})),
   team:b.team.map(([action,path,yaw])=>({action,path:[door,...path.map(point)],a:-yaw}))}
  cache.set(key,data)
  return data
 }
 export function syncSites(plan,sites=[]){
- const key=sites.filter(t=>t.ready).map(t=>t.lot+t.id).join('|')
+ const key=sites.filter(t=>t.ready).map(t=>t.lot+t.id+!!t.compact).join('|')
  if((plan.siteKey||'')===key)return
  plan.siteKey=key
  for(let i=plan.blocks.length-1;i>=0;i--)if(plan.blocks[i][0]==='estate')plan.blocks.splice(i,1)
  for(const t of sites)if(t.ready){
-  const {x,z,w,d}=layout(t).bounds
-  plan.blocks.push(['estate',x,z,w,d,3.6])
+  const {x,z,w,d,h}=layout(t).exterior
+  plan.blocks.push(['estate',x,z,w,d,h])
  }
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function blocked(s,t){
- const o=layout(t).bounds
+ const o=layout(t).exterior
  return [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots].some(q=>{
   const r=q?.model?2.9:.45
   return q&&!q.hidden&&Math.abs(q.x-o.x)<o.w/2+r&&Math.abs(q.z-o.z)<o.d/2+r
@@ -113,7 +116,7 @@ export function station(s,plan,p,m){
   if(!instant&&(bot.building||bot.job||bot.fall||bot.leader!=null||bot.ride>=0||bot.owner!=null))return 'Guide busy. Ask them to wait or choose the other guide.'
   const options=parcels.filter(o=>(m.lot==null||m.lot===o.lot)&&!sites.some(t=>t.lot===o.lot))
   if(!options.length)return 'Select an available plot.'
-  const site={id:b.id,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
+  const site={id:b.id,compact:false,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
   const chosen=options.find(o=>{site.lot=o.lot;return !blocked(s,site)})
   if(!chosen)return 'Clear people, vehicles and props from the building area.'
   if(instant){
@@ -160,8 +163,8 @@ export function station(s,plan,p,m){
  if(m.op==='visitSite'&&t.ready){
   if(p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0)return 'Visit on foot with empty hands.'
   const {x,z}=layout(t).door
-  if(!clear(s,plan,x,z-.85,0))return 'Entrance blocked.'
-  Object.assign(p,{visitSeq:(p.visitSeq||0)+1,x,z:z-.85,a:Math.PI,vx:0,vz:0});resetMotion(p)
+  if(!clear(s,plan,x,z-1.45,0))return 'Entrance blocked.'
+  Object.assign(p,{visitSeq:(p.visitSeq||0)+1,x,z:z-1.45,a:Math.PI,vx:0,vz:0});resetMotion(p)
   return 'Press E or tap Enter at the door.'
  }
 }
@@ -205,6 +208,17 @@ function enroll(s,t){
  for(const q of t.staff){q.posted=false;q.atWork=false}
 }
 export function restoreSites(s,plan){
+ // A legacy save may have a parked car, loose object or resident in the new
+ // wings. Keep that site's original ground area rather than moving anything.
+ for(const t of s.sites||[])if(t.compact==null){
+  const {bounds:a,exterior:b}=layout(t)
+  const overlaps=(q,r,o)=>Math.abs(q.x-o.x)<o.w/2+r&&Math.abs(q.z-o.z)<o.d/2+r
+  t.compact=[...s.cars,s.crate,...s.props||[],...s.players,...s.people||[],...s.bots].some(q=>{
+   if(!q||q.hidden||q.room)return false
+   const r=q.model?2.9:.45
+   return overlaps(q,r,b)&&!overlaps(q,r,a)
+  })
+ }
  syncSites(plan,s.sites)
  for(const t of s.sites||[])if(t.ready){
   enroll(s,t)
@@ -217,7 +231,7 @@ export function restoreSites(s,plan){
   if(!p.room&&p.car<0&&p.ride<0&&Math.abs(p.x-o.x)<o.w/2+.32&&Math.abs(p.z-o.z)<o.d/2+.32){
    const valid=l.rooms.some(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2)&&clear({cars:[]},l.interior,p.x,p.z,0)
    p.room={plot:t.lot+6,x:valid?p.x:l.door.x,z:valid?p.z:l.door.z+.32,a:p.a,vx:0,vz:0,car:-1,ride:-1,y:0}
-   p.x=l.door.x;p.z=l.door.z-.85
+   p.x=l.door.x;p.z=l.door.z-1.45
   }
   if(p.room?.plot===t.lot+6)plan.interior=l.interior
  }

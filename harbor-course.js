@@ -1,12 +1,12 @@
-import {grounds} from './scenery.js?v=quayux1'
-import {width,depth,parcels} from './land.js?v=quayux1'
-import {groundsChart} from './chart.js?v=quayux1'
-import {marketPanel} from './market-panel.js?v=quayux1'
-import {plots,address} from './plots.js?v=quayux1'
+import {grounds} from './scenery.js?v=skyline1'
+import {width,depth,parcels} from './land.js?v=skyline1'
+import {groundsChart} from './chart.js?v=skyline1'
+import {marketPanel} from './market-panel.js?v=skyline1'
+import {plots,address} from './plots.js?v=skyline1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=quayux1'
+import {ramp} from './chassis.js?v=skyline1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()

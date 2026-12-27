@@ -1,4 +1,4 @@
-import {parcel} from './land.js?v=quayux1'
+import {parcel} from './land.js?v=skyline1'
 // Surveyed level ground inside the road loop, with south-facing work aprons.
 export const plots=[
  [0,-2.5,'Commons'],[-6,-2.6,'Steps'],[15,2.5,'East green'],
@@ -47,9 +47,12 @@ export function selectPlot(s,plan,skip){
  const free=available(s.work,plan).filter(i=>i!==skip&&!s.peer?.parcels?.includes(i)&&(!reserved(s.peer)||s.peer.plot!==i))
  return free.find(i=>!obstruction(s,i))??(skip==null?free[0]:undefined)
 }
+// The original course keeps its low rooflines. Sandbox buildings use their
+// existing work aprons and grow upwards, away from the close village streets.
+export const upperStorey=(plan,kind)=>plan.lab?(kind==='shed'?1.32:2.6):0
 export function syncBuildings(plan,w){
  for(let i=plan.blocks.length-1;i>=0;i--)if(plan.blocks[i][0]==='house')plan.blocks.splice(i,1)
  const add=(i,h)=>{const [x,z]=plots[i??0];plan.blocks.push(['house',x,z,5,4,h])}
- for(const b of completed(w))add(b.plot,{house:4.75,workshop:3.9,shed:3.35}[b.kind])
+ for(const b of completed(w))add(b.plot,{house:4.75,workshop:3.9,shed:3.35}[b.kind]+upperStorey(plan,b.kind))
  for(const job of projects(w))if(level(job))add(job.plot,[0,.32,3][level(job)])
 }

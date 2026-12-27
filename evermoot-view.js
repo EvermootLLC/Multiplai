@@ -1,12 +1,14 @@
-import {prefs} from './quay-shell.js?v=quayux1'
-import {facade} from './facade.js?v=quayux1'
-import {byMap,parcel} from './land.js?v=quayux1'
-import {kitFor,jobKit} from './job-kit.js?v=quayux1'
-import {bakehouseView} from './bakehouse-view.js?v=quayux1'
-import {inReach} from './bakehouse.js?v=quayux1'
-import {figures} from './figures.js?v=quayux1'
+import {blueprintPreview} from './blueprint-preview.js?v=skyline1'
+import {prefs} from './quay-shell.js?v=skyline1'
+import {architecture} from './architecture.js?v=skyline1'
+import {facade} from './facade.js?v=skyline1'
+import {byMap,parcel} from './land.js?v=skyline1'
+import {kitFor,jobKit} from './job-kit.js?v=skyline1'
+import {bakehouseView} from './bakehouse-view.js?v=skyline1'
+import {inReach} from './bakehouse.js?v=skyline1'
+import {figures} from './figures.js?v=skyline1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=quayux1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=skyline1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -136,7 +138,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  document.body.append(hint)
  let spot,records,last='',choice=library.find(b=>b.name==='Compact Bakery'),sites=[],groups=[]
  function model(t,stage){return facade(layout(t),t,stage,scene)}
- let selected,grid,captionLot
+ let selected,grid,captionLot,preview
  function paintLots(){
   if(!grid)return
   if(sites.some(t=>t.lot===selected))selected=undefined
@@ -174,10 +176,13 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    if(!matches.length)suggestions.textContent='No match. Try school, bakery or repair.'
   }
   area.append(finder,suggestions,family,list)
-  const summary=document.createElement('p');area.append(summary)
+  const summary=document.createElement('p'),inspect=document.createElement('div')
+  inspect.className='inspectPlan';inspect.append(summary);area.append(inspect)
+  button(inspect,'3D preview',()=>{preview??=blueprintPreview();preview.show(choice)})
   function show(){
    choice=library.find(b=>b.id===list.value)
-   summary.textContent=choice.team.map(a=>a[0]).join(' · ')+'  ·  '+choice.size[0]+' × '+Math.min(26,choice.size[1])+' m'
+   const {w,d,h}=architecture(choice)
+   summary.textContent=w+' × '+d+' m · '+h+' m tall · '+choice.team.map(a=>a[0]).join(' · ')
   }
   function load(){
    list.replaceChildren(...library.filter(b=>b.family===family.value).map(b=>new Option(b.name,b.id,false,b===choice)))
@@ -262,11 +267,11 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   for(const {base,walls,roof,t} of groups){
    const target=inside?.lot===t.lot?room:scene
    if(base.parent!==target)target.add(base,walls)
-   const bounds=layout(t).bounds,d=Math.hypot(p.x-bounds.x,p.z-bounds.z)
-   const visible=target===room||d<165
-   roof.visible=!!t.ready&&target!==room&&visible
-   base.visible=walls.visible=visible
-   walls.scale.y=target===room?.2:1
+   const bounds=layout(t).exterior,d=Math.hypot(p.x-bounds.x,p.z-bounds.z)
+   roof.visible=target!==room&&d<210
+   // Interiors are separate instances. Keep their fittings out of the outdoor pass.
+   base.visible=walls.visible=target===room
+   walls.scale.y=.2
   }
   goalNow=null;pin.hidden=ticket.hidden=true
   panel.classList.remove('working')
@@ -398,5 +403,5 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    hint.textContent=p.visit?u.action+' · '+Math.ceil((240-p.visit.ticks)/60)+'s':u.action+(touch?' · Tap Use':'  [E]')+(u.worker==null?'':' · '+layout(t).team[u.worker].action)
   }
  }
- return {page,render,update,refresh,spot:()=>spot,use,tap}
+ return {page,render,update,refresh,preview:cam=>preview?.render(cam),spot:()=>spot,use,tap}
 }

@@ -1,5 +1,5 @@
-import {byMap,width,depth} from './land.js?v=quayux1'
-import {library} from './evermoot-data.js?v=quayux1'
+import {byMap,width,depth} from './land.js?v=skyline1'
+import {library} from './evermoot-data.js?v=skyline1'
 
 const plans=new Map(library.map(b=>[b.id,b]))
 const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')

@@ -192,3 +192,31 @@ body.quay{--deep:#112d3df7;--mint:#88efd3;--gold:#ffd27d;--chalk:#fffbef;--muted
  #driveDial{top:66px;bottom:auto}
 }
 @media(prefers-reduced-motion:reduce){.quay button,.quay a{transition:none}}
+
+/* Use the world canvas for an orbitable, true-scale building study. */
+.quay #lab .inspectPlan{display:flex;align-items:center;gap:10px;margin:8px 0}
+.quay #lab .inspectPlan p{margin:0;flex:1;min-width:0;color:#cce2e8;font-size:13px;line-height:1.5}
+.quay #lab .inspectPlan button{background:#2b5262;border:1px solid #88efd3;color:var(--mint);min-height:44px}
+body.quay:has(#elevation[open])>:not(#world,#elevation){visibility:hidden}
+body:has(#elevation[open]) #lab::backdrop,.quay #elevation::backdrop{background:transparent}
+.quay #elevation[open]{cursor:grab;touch-action:none;position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;width:100%;height:100%;max-width:none;max-height:none;background:transparent;margin:0;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));border:0;box-shadow:none;overflow:hidden}
+.quay #elevation:active{cursor:grabbing}
+#elevation header,#elevation footer{background:var(--deep);padding:13px 18px;box-shadow:var(--shade);border:var(--line);border-radius:15px;margin:0 auto;width:min(420px,100%);box-sizing:border-box}
+#elevation header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#elevation p,#elevation small{font:600 13px system-ui;color:var(--mint);margin:3px 0 0}
+#elevation footer{text-align:center;width:max-content;max-width:100%}
+#elevation footer div{display:flex;gap:6px;margin-top:9px}
+#elevation footer button{background:#224658;border:var(--line);min-height:40px;flex:1;padding:8px 13px}
+#elevation button[aria-pressed=true]{background:var(--mint);color:#113142}
+@media(max-width:400px),(max-height:520px){
+ #elevation footer button{padding:7px 10px;font-size:13px}
+ #elevation header,#elevation footer{padding:8px 10px}
+ #elevation header strong{font-size:16px}
+}
+@media(max-height:520px){
+ .quay #elevation[open]{padding:7px 12px}
+ #elevation small{display:none}
+ #elevation footer div{margin:0}
+ #elevation header{width:min(480px,100%)}
+ #elevation header div{display:flex;align-items:center;gap:9px}
+}

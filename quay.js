@@ -1,25 +1,25 @@
-import {shell,prefs} from './quay-shell.js?v=quayux1'
-import {guides} from './quay-art.js?v=quayux1'
-import {counters} from './sandbox.js?v=quayux1'
-import {rails,width,depth} from './land.js?v=quayux1'
-import {firstOrder,coastline} from './quay-life.js?v=quayux1'
-import {gripView} from './grip-view.js?v=quayux1'
-import {workstations} from './workstations.js?v=quayux1'
-import {registryPanel} from './registry-panel.js?v=quayux1'
+import {shell,prefs} from './quay-shell.js?v=skyline1'
+import {guides} from './quay-art.js?v=skyline1'
+import {counters} from './sandbox.js?v=skyline1'
+import {rails,width,depth} from './land.js?v=skyline1'
+import {firstOrder,coastline} from './quay-life.js?v=skyline1'
+import {gripView} from './grip-view.js?v=skyline1'
+import {workstations} from './workstations.js?v=skyline1'
+import {registryPanel} from './registry-panel.js?v=skyline1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=quayux1'
-import {initial,distance} from './sim.js?v=quayux1'
-import {deskPanel} from './desk-panel.js?v=quayux1'
-import {ground,ramp} from './chassis.js?v=quayux1'
-import {models} from './fleet.js?v=quayux1'
-import {session} from './session.js?v=quayux1'
-import {target,rows} from './commands.js?v=quayux1'
+import {harborCourse} from './harbor-course.js?v=skyline1'
+import {initial,distance} from './sim.js?v=skyline1'
+import {deskPanel} from './desk-panel.js?v=skyline1'
+import {ground,ramp} from './chassis.js?v=skyline1'
+import {models} from './fleet.js?v=skyline1'
+import {session} from './session.js?v=skyline1'
+import {target,rows} from './commands.js?v=skyline1'
 
-import {figures,robotFall} from './figures.js?v=quayux1'
-import {controller} from './controller.js?v=quayux1'
-import {ledge,floorAt} from './traversal.js?v=quayux1'
-import {capacity,members} from './squad.js?v=quayux1'
-import {buildSite} from './build-site.js?v=quayux1'
+import {figures,robotFall} from './figures.js?v=skyline1'
+import {controller} from './controller.js?v=skyline1'
+import {ledge,floorAt} from './traversal.js?v=skyline1'
+import {capacity,members} from './squad.js?v=skyline1'
+import {buildSite} from './build-site.js?v=skyline1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -28,7 +28,7 @@ let s=initial(),p=s.players[0],local=0
 const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:true})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,lab?260:170)
 scene.background=new T.Color(0x9cd4e9)
-scene.fog=new T.Fog(0xa7d6e7,lab?65:48,lab?187:116)
+scene.fog=new T.Fog(0xa7d6e7,lab?80:48,lab?193:116)
 const sun=new T.DirectionalLight(0xffe3be,2.05)
 sun.position.set(-26,42,18)
 if(lab){
@@ -499,7 +499,7 @@ function frame(now){
  if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
  }
- renderer.render(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene,cam)
+ renderer.render(desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene),cam)
  renderer.renderBufferDirect=original
  frames++
  if(now-sample>500){

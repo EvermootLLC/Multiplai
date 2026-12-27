@@ -1,6 +1,6 @@
-import {products} from './village-economy.js?v=quayux1'
-import {front,address} from './plots.js?v=quayux1'
-import {label,term,startingCash} from './property-registry.js?v=quayux1'
+import {products} from './village-economy.js?v=skyline1'
+import {front,address} from './plots.js?v=skyline1'
+import {label,term,startingCash} from './property-registry.js?v=skyline1'
 
 const name=t=>t.estate?t.estate+' · '+address(t.plot):(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+address(t.plot)+' '+t.kind
 export function registryPanel(send,stop){

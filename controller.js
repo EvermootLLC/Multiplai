@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=quayux1'
-import {ground} from './chassis.js?v=quayux1'
+import {prefs} from './quay-shell.js?v=skyline1'
+import {ground} from './chassis.js?v=skyline1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const ease=(from,to,rate,h)=>from+(to-from)*(1-Math.exp(-rate*h))
@@ -44,6 +44,7 @@ export function clearance(origin,delta,blocks,cars,seat){
 export function controller(canvas,cam,plan,tap,notify){
  const pointers=new Map(),target=new T.Vector3(),anchor=new T.Vector3(),delta=new T.Vector3()
  let yaw=0,pitch=.32,zoom=5.05,side=1,offset=0,range=0,fraction=1
+ let horizon=0
  let vehicle=false,mix=0,ready=false,aim=false,lastTap=null
  let orbit=0,lift=0,hold=0
  const locked=()=>document.pointerLockElement===canvas
@@ -70,7 +71,7 @@ export function controller(canvas,cam,plan,tap,notify){
    return
   }
   yaw=wrap(yaw+x*gain)
-  pitch=clamp(pitch+vertical,-.10,1.14)
+  pitch=clamp(pitch+vertical,plan.lab?-.92:-.10,1.14)
  }
  function scale(factor){if(!vehicle)zoom=clamp(zoom*factor,2.55,9)}
  function reset(){zoom=5.05*(plan.lab?prefs.zoom/100:1);pitch=.32;side=1;orbit=lift=hold=0}
@@ -170,11 +171,15 @@ export function controller(canvas,cam,plan,tap,notify){
   const heading=yaw+orbit
   const sin=Math.sin(heading),cos=Math.cos(heading),flat=range*Math.cos(tilt)
   delta.set(-flat*sin+offset*cos,range*Math.sin(tilt),flat*cos+offset*sin)
+  delta.y=Math.max(.28-target.y,delta.y)
   const safe=clearance(target,delta,plan.blocks,cars,seat)
   fraction=Math.min(safe,ease(fraction,safe,8,h))
   cam.position.copy(target).addScaledVector(delta,fraction)
   cam.position.y=Math.max(ground(cam.position.x,cam.position.z)+.28,cam.position.y)
-  cam.rotation.set(-tilt,-heading,0,'YXZ')
+  // Leave room for the skyline once players start building. Keep the default
+  // framing for an empty plaza, interiors, precision aim and the driving camera.
+  horizon=ease(horizon,plan.lab&&plan.siteKey&&!vehicle&&!aim&&!fall?.12:0,6,h)
+  cam.rotation.set(-tilt+horizon,-heading,0,'YXZ')
   return yaw
  }
  return {update,cancel,lock,locked,swap,reset,center(a){reset();yaw=a;ready=false},get close(){return range*fraction<.88}}

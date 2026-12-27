@@ -1,3 +1,4 @@
+import {exterior} from './skyline.js?v=skyline1'
 import * as T from './three.module.min.js'
 
 // Roof profile, plaster, roof, trim. A bakery can belong to two families.
@@ -34,7 +35,7 @@ const cube=new T.BoxGeometry(),paint=new T.MeshLambertMaterial()
 // layer has its own transform because interior walls collapse in cutaway.
 function layer(){
  const boxes=[]
- function box(c,x,y,z,w,h,d,rx=0,rz=0){boxes.push([c,x,y,z,w,h,d,rx,rz])}
+ function box(c,x,y,z,w,h,d,rx=0,rz=0,ry=0){boxes.push([c,x,y,z,w,h,d,rx,rz,ry])}
  function bake(){
   const group=new T.Group()
   if(!boxes.length)return group
@@ -42,41 +43,14 @@ function layer(){
   mesh.castShadow=true
   mesh.receiveShadow=true
   const scale=new T.Vector3(),spin=new T.Euler()
-  boxes.forEach(([c,x,y,z,w,h,d,rx,rz],i)=>{
-   mesh.setMatrixAt(i,m.makeRotationFromEuler(spin.set(rx,0,rz)).scale(scale.set(w,h,d)).setPosition(x,y,z))
+  boxes.forEach(([c,x,y,z,w,h,d,rx,rz,ry],i)=>{
+   mesh.setMatrixAt(i,m.makeRotationFromEuler(spin.set(rx,ry,rz)).scale(scale.set(w,h,d)).setPosition(x,y,z))
    mesh.setColorAt(i,color.set(c))
   })
   group.add(mesh)
   return group
  }
  return {box,bake}
-}
-
-function cover(add,{x,z,w,d},profile,color,accent){
- add(ink,x,2.54,z,w+.24,.17,d+.24)
- if(profile==='gable'){
-  // Box courses form solid gable ends and a narrow ridge.
-  for(let i=0;i<5;i++)add(color,x,2.71+i*.174,z,w*(1-i*.205)+.12,.178,d+.14)
-  add(ink,x,3.547,z,.24,.09,d+.18)
- }else if(profile==='keep'){
-  add(color,x,2.81,z,w,.46,d)
-  for(const k of [-1,1]){
-   for(let i=.46;i<w;i+=1.15)add(color,x-w/2+i,3.27,z+k*(d/2-.2),.6,.49,.44)
-   for(let i=.46;i<d;i+=1.15)add(color,x+k*(w/2-.2),3.27,z-d/2+i,.44,.49,.6)
-  }
- }else if(profile==='shed'){
-  const angle=Math.atan(.7/d)
-  add(color,x,3.03,z,w+.18,.11,d/Math.cos(angle)+.14,-angle)
-  for(let i=0;i<5;i++)add(color,x,2.64+.07*i,z+i*d*.1,w,.14*(i+1),d*(1-.2*i))
-  for(let i=1;i<w;i+=2)add(ink,x-w/2+i,3.11,z,.07,.07,d,-angle)
- }else{
-  add(color,x,2.78,z,w,.36,d)
-  add(accent,x,3,z,w-.26,.09,d-.26)
-  add(color,x,3.13,z,w-.57,.25,d-.57)
-  add(ink,x,3.27,z,w*.42,.12,d*.48)
-  add(0x82c1c7,x,3.36,z,w*.42-.14,.1,d*.48-.14)
-  add(ink,x,3.43,z,.085,.06,d*.48)
- }
 }
 
 function fitting(add,{x,z,w,d,type},accent,clinic){
@@ -165,21 +139,21 @@ function medallion(front,family){
  }
 }
 
-function nameplate(roof,door,name){
+function nameplate(roof,door,name,large=false,marquee=false){
  if(typeof document==='undefined')return
  const canvas=document.createElement('canvas')
- canvas.width=480;canvas.height=80
+ canvas.width=large?768:480;canvas.height=large?128:80
  const ctx=canvas.getContext('2d')
- ctx.scale(480/768,80/128)
- ctx.fillStyle='#162f3b';ctx.fillRect(0,0,768,128)
- ctx.strokeStyle='#ffc66a';ctx.lineWidth=6;ctx.strokeRect(6,6,756,116)
+ ctx.scale(canvas.width/768,canvas.height/128)
+ ctx.fillStyle=marquee?'#8b1831':large?'#00676d':'#162f3b';ctx.fillRect(0,0,768,128)
+ ctx.strokeStyle=marquee?'#e3a33d':large?'#48b6ae':'#ffc66a';ctx.lineWidth=6;ctx.strokeRect(6,6,756,116)
  ctx.font='800 82px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
- ctx.fillStyle='#fff5d8';ctx.fillText(name,384,60,712)
+ ctx.fillStyle=large?'#ffffff':'#fff5d8';ctx.fillText(name,384,60,712)
  const texture=new T.CanvasTexture(canvas)
  texture.colorSpace=T.SRGBColorSpace
- const sign=new T.Mesh(new T.PlaneGeometry(3.96,.66),new T.MeshBasicMaterial({map:texture}))
+ const sign=new T.Mesh(new T.PlaneGeometry(marquee?10.2:large?12.36:4.72,marquee?1.77:large?2.06:.79),new T.MeshBasicMaterial({map:texture}))
  sign.rotation.y=Math.PI
- sign.position.set(door.x,2.948,door.z-.255)
+ sign.position.set(door.x,marquee?6:large?13.59:3.06,door.z-(marquee?1.26:large?.83:1.84))
  sign.dispose=()=>{texture.dispose();sign.material.dispose();sign.geometry.dispose()}
  roof.add(sign)
 }
@@ -194,33 +168,19 @@ export function facade(l,t,stage,scene){
  const accent=family==='Workshop'?(/Tailor|Cloth|Dyer|Weaver|Embroiderer/.test(b.name)?0x5776bd:
   /Carpenter|Cabinet|Cooper|Bowyer|Fletcher/.test(b.name)?0x3e977b:trim):trim
  const beam=profile==='keep'?ink:wood
- rooms.forEach(({x,z,w,d},i)=>{
+ exterior(l,stage,add,[profile,plaster,color,accent])
+ if(t.ready)rooms.forEach(({x,z,w,d},i)=>{
   floor(i%2?0xf1d3a8:0xddbc8f,x,.018,z,w,.036,d)
   for(let j=1;j<d;j++)floor(0xcdab83,x,.037,z-d/2+j,w,.003,.017)
   floor(ink,x,.041,z,w*.62,.007,d*.54)
   floor(i%2?0x518f89:accent,x,.048,z,w*.62-.12,.008,d*.54-.12)
-  if(t.ready)cover(add,{x,z,w,d},profile,color,accent)
  })
- if(stage>=1)for(const {x,z,w,d} of segments){
+ if(t.ready)for(const {x,z,w,d} of segments){
   wall(plaster,x,1.26,z,w,2.52,d)
   for(const y of [.18,2.38])wall(beam,x,y,z,w+.07,.2,d+.07)
   for(const k of [-.5,.5])wall(beam,x+k*w,1.26,z+k*d,.18,2.52,.18)
-  if(!t.ready)continue
-  const wide=w>d,length=Math.max(w,d)
-  if(length<2.05)continue
-  const n=Math.ceil(length/5)
-  for(let i=0;i<n;i++){
-   const offset=length*((i+.5)/n-.5)
-   const pane=(c,a,h,r,y)=>add(c,x+(wide?offset:0),y,z+(wide?0:offset),wide?a:r,h,wide?r:a)
-   pane(ink,1.55,1.33,.16,1.42)
-   pane(0x8cc5cd,1.36,1.14,.17,1.42)
-   pane(ivory,.075,1.18,.18,1.42)
-   pane(ivory,1.4,.073,.19,1.55)
-   pane(beam,1.76,.12,.32,.74)
-   pane(accent,1.75,.16,.32,2.14)
-  }
  }
- if(stage>=2)for(const p of props)fitting(floor,p,accent,family==='Medical')
+ if(t.ready)for(const p of props)fitting(floor,p,accent,family==='Medical')
  if(t.ready){
   for(const u of uses){
    floor(ink,u.x,.059,u.z,.57,.012,.57)
@@ -235,24 +195,31 @@ export function facade(l,t,stage,scene){
    wall(gold,g.x+(wide?.22:0),1.11,g.z+(wide?0:.22),.24,.15,.24)
   }
   const front=(c,a,h,d,w,b,s,rx=0)=>add(c,door.x+a,h,door.z+d,w,b,s,rx)
-  medallion(front,family)
-  front(ink,0,2.94,-.08,4.05,.76,.32)
-  for(let j=-4;j<=4;j++){
-   const c=j%2?ivory:accent
-   front(c,j*.38,2.49,-.53,.38,.095,1,-.23)
-   front(c,j*.38,2.31,-1,.38,.19,.08)
+  const modern=['hospital','clinic','office','lab'].includes(l.exterior.kind)
+  const frame=modern?0x056974:beam
+  // Keep a person-sized door against the much larger street elevation.
+  front(frame,0,1.43,-.37,3.44,2.86,.51)
+  front(ink,0,1.38,-.65,2.78,2.76,.11)
+  for(const side of [-1,1]){
+   front(modern?0x31708d:oak,side*.66,1.33,-.74,1.26,2.64,.13)
+   front(modern?0x73c1d2:wood,side*.66,1.67,-.82,1.05,1.29,.08)
+   front(modern?ivory:gold,side*.18,1.17,-.91,.095,.56,.12)
+   front(ink,side*1.57,1.95,-.71,.33,.68,.35)
+   front(gold,side*1.57,1.95,-.78,.25,.46,.35)
   }
-  for(const s of [-1,1]){
-   front(ink,s*1.1,1.82,-.145,.29,.47,.22)
-   front(gold,s*1.1,1.82,-.176,.19,.33,.235)
-  }
-  floor(ink,door.x,.045,door.z-.52,1.6,.019,.91)
-  floor(mint,door.x,.058,door.z-.52,1.47,.012,.81)
-  floor(0x278a79,door.x,.07,door.z-.52,1.27,.013,.61)
+  front(ink,0,3.06,-.98,4.87,.91,1.66)
+  if(l.exterior.kind!=='hospital')front(frame,0,3.58,-.94,5.17,.18,2.03)
+  if(!modern)medallion((c,x,y,z,...args)=>front(c,x,y,z-.84,...args),family)
+  for(const [y,c,w,d] of [[.05,ink,2.5,1.62],[.07,mint,2.39,1.52],[.09,0x278a79,2.18,1.31]])
+   front(c,0,y,-1.33,w,.018,d)
  }
  const base=baseLayer.bake(),walls=wallLayer.bake(),roof=roofLayer.bake()
- if(t.ready)nameplate(roof,door,b.name)
- roof.visible=!!t.ready
+ if(t.ready){
+  nameplate(roof,door,b.name)
+  if(l.exterior.kind==='hospital')nameplate(roof,{x:l.exterior.x,z:door.z},'HOSPITAL',true)
+  if(l.exterior.kind==='theater')nameplate(roof,{x:l.exterior.x,z:door.z},b.name.toUpperCase(),true,true)
+ }
+ base.visible=walls.visible=false
  scene.add(base,roof,walls)
  return {base,roof,walls,t}
 }

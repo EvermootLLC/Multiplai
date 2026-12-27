@@ -1,13 +1,13 @@
-import {parcel} from './land.js?v=quayux1'
-import {villageOrder,villageRequest} from './village.js?v=quayux1'
-import {projects,active,construction,front,completed} from './plots.js?v=quayux1'
-import {address,resolve,words} from './amp-language.js?v=quayux1'
-import {distance} from './sim.js?v=quayux1'
+import {parcel} from './land.js?v=skyline1'
+import {villageOrder,villageRequest} from './village.js?v=skyline1'
+import {projects,active,construction,front,completed} from './plots.js?v=skyline1'
+import {address,resolve,words} from './amp-language.js?v=skyline1'
+import {distance} from './sim.js?v=skyline1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=quayux1'
-import {forget} from './navigation.js?v=quayux1'
-import {members,unassign,enlist,capacity} from './squad.js?v=quayux1'
-import {goals,projectOrder} from './workshop.js?v=quayux1'
+import {requestCar} from './guides.js?v=skyline1'
+import {forget} from './navigation.js?v=skyline1'
+import {members,unassign,enlist,capacity} from './squad.js?v=skyline1'
+import {goals,projectOrder} from './workshop.js?v=skyline1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],

@@ -1,9 +1,9 @@
-import {products} from './village-economy.js?v=quayux1'
-import {villageModel} from './village-models.js?v=quayux1'
-import {roadView} from './village-roads.js?v=quayux1'
-import {plots,completed,level,structures,syncBuildings} from './plots.js?v=quayux1'
-import {workerName} from './work-access.js?v=quayux1'
-import {sites,recipes,requirements} from './workshop.js?v=quayux1'
+import {products} from './village-economy.js?v=skyline1'
+import {villageModel} from './village-models.js?v=skyline1'
+import {roadView} from './village-roads.js?v=skyline1'
+import {plots,completed,level,structures,syncBuildings,upperStorey} from './plots.js?v=skyline1'
+import {workerName} from './work-access.js?v=skyline1'
+import {sites,recipes,requirements} from './workshop.js?v=skyline1'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())
@@ -21,6 +21,7 @@ export function buildSite(plan,group,box,batch){
   }
  }
 
+ const extra=upperStorey(plan,'house')
  const timber=0x925534,trim=0xffedc6,paint=0x269c94,roof=0xb14632
  for(const side of [-1,1]){
   box(plot,0xffcf5e,side*2.46,.025,0,.08,.045,4)
@@ -34,7 +35,7 @@ export function buildSite(plan,group,box,batch){
   box(frame,timber,0,2.85,side*1.88,5,.2,.2)
   box(frame,timber,side*2.39,2.85,0,.2,.2,3.8)
   box(cottage,paint,side*2.35,1.58,0,.16,2.45,3.72)
-  box(cottage,roof,side*1.32,3.54,0,3.08,.2,4.58).rotation.z=-side*.47
+  box(cottage,roof,side*1.32,3.54+extra,0,3.08,.2,4.58).rotation.z=-side*.47
   for(const face of [-1,1]){
    const dx=side*1.48
    box(cottage,trim,dx,1.67,face*1.98,1.32,1.34,.1)
@@ -44,20 +45,37 @@ export function buildSite(plan,group,box,batch){
    box(cottage,trim,dx,.98,face*2.04,1.49,.11,.21)
   }
   box(cottage,paint,0,1.58,side*1.82,4.8,2.45,.18)
-  for(let j=0;j<9;j++)box(cottage,trim,0,3+j*.14,side*1.88,4.88-j*.54,.145,.16)
-  box(cottage,trim,side*2.65,2.86,0,.18,.21,4.58)
+  for(let j=0;j<9;j++)box(cottage,trim,0,3+extra+j*.14,side*1.88,4.88-j*.54,.145,.16)
+  box(cottage,trim,side*2.65,2.86+extra,0,.18,.21,4.58)
  }
- box(cottage,0x833728,0,4.24,0,.23,.16,4.65)
- box(cottage,0xe0ae7d,1.42,4,-1,.55,1.48,.6)
- box(cottage,roof,1.42,4.75,-1,.7,.15,.76)
+ if(extra){
+  box(cottage,paint,0,2.92+extra/2,0,4.86,extra,3.92)
+  box(cottage,trim,0,2.92,0,5.12,.16,4.1)
+  for(const s of [-1,1])for(const k of [-1,1]){
+   box(cottage,trim,k*1.24,4.21,s*1.98,1.32,1.41,.13)
+   box(cottage,0x265068,k*1.24,4.21,s*2.04,1.12,1.22,.08)
+   box(cottage,trim,k*1.24,4.21,s*2.09,.1,1.2,.08)
+   box(cottage,0x265068,s*2.42,4.21,k*.96,.12,1.22,1.09)
+  }
+ }
+ box(cottage,0x833728,0,4.24+extra,0,.23,.16,4.65)
+ box(cottage,0xe0ae7d,1.42,4+extra,-1,.55,1.48,.6)
+ box(cottage,roof,1.42,4.75+extra,-1,.7,.15,.76)
  box(cottage,trim,0,1.49,1.95,1.18,2.37,.11)
  box(cottage,0xe4893d,0,1.45,2.02,.98,2.25,.09)
  box(cottage,0x203e49,.33,1.4,2.11,.09,.09,.1)
  box(cottage,0x93897e,0,.16,2.16,1.5,.29,.4)
  const workshop=group(),shed=group()
  for(const g of [workshop,shed]){
-  const shop=g===workshop,wall=shop?0x356181:0xae5b39,h=shop?3.35:2.9
+  const shop=g===workshop,wall=shop?0x356181:0xae5b39,h=(shop?3.35:2.9)+upperStorey(plan,shop?'workshop':'shed')
   box(g,wall,0,h/2+.16,0,4.94,h-.32,3.94)
+  if(extra){
+   box(g,0x263f4a,0,h-.95,0,5.06,1.02,4.05)
+   for(const s of [-1,1])for(let j=-1;j<=1;j++){
+    box(g,0x87c8cd,j*1.53,h-.95,s*2.04,1.32,.81,.055)
+    box(g,0x87c8cd,s*2.56,h-.95,j*1.25,.06,.81,1.04)
+   }
+  }
   box(g,0x263f4a,0,h+.12,0,5.33,.24,4.38)
   box(g,shop?0xf4b94e:trim,0,h-.14,2,5,.24,.21)
   for(const side of [-1,1]){
@@ -69,7 +87,7 @@ export function buildSite(plan,group,box,batch){
  for(let j=0;j<10;j++)box(workshop,0xb2c6ce,-.78,.48+j*.246,2.01,2.8,.218,.09)
  box(workshop,0xe9a33a,1.57,1.44,2.03,1.15,2.24,.11)
  box(workshop,0x214356,1.57,1.89,2.1,.86,.88,.05)
- for(let i=0;i<3;i++)box(workshop,0x597787,i-1,3.7,0,.86,.4,1.75)
+ for(let i=0;i<3;i++)box(workshop,0x597787,i-1,3.7+extra,0,.86,.4,1.75)
  for(const side of [-1,1]){
   box(shed,timber,.74*side,1.42,2.04,1.43,2.22,.11)
   box(shed,trim,.74*side,1.42,2.12,.11,2.51,.09).rotation.z=side*.55
@@ -118,7 +136,7 @@ export function buildSite(plan,group,box,batch){
      g.position.set(x,0,z)
      g.add(base.clone())
      if(b.style){
-      g.add(villageModel(group,box,batch,b.style,b.kind))
+      g.add(villageModel(group,box,batch,b.style,b.kind,extra,product))
       // Bridge the work apron to the inset Cottage and Toolsmith entrances.
       const steps=group(),axis=b.kind==='house'?-.565:-.706
       for(let i=0;i<4;i++){

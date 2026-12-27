@@ -22,22 +22,31 @@ const palette={
  pirate:[0xc67943,0x452f2d,0x2c5864,0xf3c974,0x7dbac9,0x8a432b]
 }
 
-export function villageModel(group,box,batch,style,kind){
+export function villageModel(group,box,batch,style,kind,extra=0,product){
  const g=group(),shop=kind==='workshop',plan=plans[kind]
  const [wall,trim,roof,gold,glass,wood]=palette[style]||palette.tudor
  const [w,d]=plan.size,x=u=>4.52*(u/w-.5),z=v=>3.5*(v/d-.5)
  const build=(color,...args)=>box(g,color,...args)
  const add=(color,a,y,b,width,h,depth)=>build(color,a,y+h/2,b,width,h,depth)
  const rect=([u,v,du,dv])=>[x(u+du/2),z(v+dv/2),4.52*du/w,3.5*dv/d]
- const top=shop?3.9:4.75
+ const top=(shop?3.9:4.75)+extra
  const flat=style==='orbital'||style==='contemporary'
- const eave=flat?(shop?2.98:3.32):(shop?2.62:2.94)
+ const eave=(flat?(shop?2.98:3.32):(shop?2.62:2.94))+extra
  const positions=plan.rooms.map(rect)
  for(const [i,[a,b,width,depth]] of positions.entries()){
   const h=eave-(i===3?.45:0)
   add(wall,a,.35,b,width,h-.35,depth)
   add(trim,a,.35,b,width+.035,.19,depth+.035)
   add(trim,a,h-.14,b,width+.08,.14,depth+.07)
+  if(extra){
+   add(trim,a,2.56,b,width+.12,.19,depth+.12)
+   for(const s of [-1,1]){
+    add(glass,a,3.21,b+s*depth/2,width*.65,1.06,.09)
+    add(trim,a,3.17,b+s*(depth/2+.06),.1,1.15,.08)
+    add(glass,a+s*width/2,3.21,b,.1,1.06,depth*.62)
+    add(trim,a+s*(width/2+.06),3.18,b,.07,1.15,.09)
+   }
+  }
   if(flat){
    add(roof,a,h,b,width+.24,.18,depth+.22)
    add(style==='orbital'?gold:wall,a,h+.18,b,width+.2,.07,depth+.18)
@@ -113,6 +122,26 @@ export function villageModel(group,box,batch,style,kind){
  }
  if(style==='pirate'){
   for(let j=0;j<7;j++)build(j%2?wall:roof,a+(j-3)*width/7,2.44,1.865,width/7,.12,.24).rotation.x=.28
+ }
+ if(extra&&product){
+  // Bright upper shop signs stay clear of work markers, shelves and the door.
+  add(wood,0,2.97,1.84,3.16,1.93,.22)
+  add(product.color,0,3.08,1.98,2.96,1.71,.1)
+  if(product.item==='bread'){
+   add(0xe18a32,0,3.49,2.08,2.19,.62,.17)
+   add(0xffc656,0,4,2.08,1.8,.31,.17)
+   for(const k of [-1,0,1])build(0xfff1d0,k*.52,4.12,2.18,.14,.44,.12).rotation.z=.39
+  }else if(product.item==='fruit'){
+   add(0xf65134,0,3.33,2.06,1.18,.98,.18)
+   add(0xcded63,.26,4.38,2.11,.66,.21,.18).rotation.z=.36
+   add(0xffbb6a,-.27,3.98,2.19,.22,.19,.11)
+  }else{
+   add(0xfff5d1,0,3.4,2.1,1.36,.8,.13)
+   add(0xfff5d1,0,3.28,2.1,1.96,.13,.16)
+   add(0xfff5d1,.89,3.6,2.1,.59,.52,.13)
+   add(product.color,.89,3.74,2.2,.31,.23,.1)
+   for(const k of [-1,0,1])add(0xfff5d1,k*.36,4.31,2.13,.11,.32,.11).rotation.z=-.21
+  }
  }
  // Hearth vent on the west wall or forge stack at the rear.
  const chimney=shop?x(4.5):-1.79,back=shop?z(1.5):.23

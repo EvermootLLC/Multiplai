@@ -1,6 +1,6 @@
-import {layout} from './evermoot.js?v=quayux1'
+import {layout} from './evermoot.js?v=skyline1'
 
-export {shoreline as coastline} from './scenery.js?v=quayux1'
+export {shoreline as coastline} from './scenery.js?v=skyline1'
 
 export function firstOrder(send,view,canvas){
  document.body.classList.add('quay')
@@ -61,9 +61,9 @@ export function firstOrder(send,view,canvas){
  },preview(camera,input){
   if(input.f||input.r||site?.ready)watch=false
   if(!watch||!site||card.hidden||site.blocked)return
-  const {door,bounds}=layout(site)
-  const d=camera.aspect<.8?24:15
+  const {door,exterior:bounds}=layout(site)
+  const d=Math.max(22,bounds.w*(camera.aspect<.8?2.55:1.14))
   camera.position.set(door.x-d*.42,d*.68,door.z-d*.68)
-  camera.lookAt(bounds.x,.75,door.z+2)
+  camera.lookAt(bounds.x,bounds.h*.28,door.z+bounds.d*.35)
  }}
 }
