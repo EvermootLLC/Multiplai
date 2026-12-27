@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=minimap1'
+import {minimap} from './minimap.js?v=gps1'
 import {icon,loaf} from './quay-icons.js?v=squadflight1'
 import {parcels} from './land.js?v=squadflight1'
 
@@ -61,7 +61,7 @@ export function shell({plan,stop,resize,send,registry,view}){
  '<p>Tap a guide or press Q to give orders. E interacts. Space jumps outdoors and works during shifts. G grabs or places, R rotates and T throws.</p>'+
  '<p>Drive with WASD. Shift boosts, Space brakes and X drifts. On touch, use the stick and pedal buttons. Drag while riding to look around. Release to follow the road. Stop before exiting.</p>'+
  '<p>North stays up on the minimap. Your blue arrow shows your heading. The cone shows where you look. A gold diamond points to your destination. Teal marks Pip and orange marks Bolt.</p>'+
- '<p>Tap the minimap or press O for the town map. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
+ '<p>Tap the minimap or press O for the town map. Tap to pin a waypoint, then select a guide and choose Drive here or Fly here. Fast travel is available on foot. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
  '<footer></footer>'
  document.body.append(menu)
  const home=nav.querySelector('a')

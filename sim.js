@@ -2,7 +2,7 @@ import {limitX,limitZ} from './land.js?v=squadflight1'
 import {moveInside} from './evermoot.js?v=squadflight1'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=squadflight1'
-import {guideStep} from './guides.js?v=squadflight1'
+import {guideStep} from './guides.js?v=gps1'
 import {populate,trafficStep} from './traffic.js?v=squadflight1'
 import {walkers,walk,beforeCars,impacts} from './people.js?v=squadflight1'
 import {onFoot,resetMotion} from './traversal.js?v=squadflight1'
@@ -84,6 +84,7 @@ function move(s,plan,i,input,dt){
  if(input.action==='use'&&boarding>=0&&crate.holder!==i&&p.car<0){
   const c=cars[boarding],j=bots[c.reserved].job
   Object.assign(j,{waiting:false,onboard:true,elapsed:0,path:null})
+  if(j.gps)p.notice='Driving to '+j.bay.label
   p.ride=boarding;c.board=null;input.action='';return
  }
  if(input.action==='guide'&&p.car<0){

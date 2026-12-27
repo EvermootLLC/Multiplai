@@ -31,7 +31,7 @@ export function firstOrder(send,view,canvas){
   site=s.sites?.find(t=>t.bot!=null&&/bakery/i.test(t.id))
   if(site&&s.work?.economy?.firms[site.lot+6]?.relief?.completed)done=true
   if(p.room){watch=false;done=true}
-  card.hidden=!!p.room||!!p.marker||s.people.some(o=>o.leader===0)||done||s.people.some(o=>o.tester)||s.props.some(o=>!o.kind)||s.training||p.car>=0||p.ride>=0||!!p.fall||(!site&&((s.sites?.length||0)>0||s.work?.state==='working'||s.work?.buildings?.length>0||s.cars.length>0))
+  card.hidden=!!p.room||!!p.gps||!!p.marker||s.people.some(o=>o.leader===0)||done||s.people.some(o=>o.tester)||s.props.some(o=>!o.kind)||s.training||p.car>=0||p.ride>=0||!!p.fall||(!site&&((s.sites?.length||0)>0||s.work?.state==='working'||s.work?.buildings?.length>0||s.cars.length>0))
   if(card.hidden){watch=false;return}
   if(!site){
    const n=s.bots.findIndex(b=>!b.job&&!b.building&&b.owner==null&&b.leader==null)

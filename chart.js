@@ -1,3 +1,4 @@
+import {drawRoute,navigationPanel} from './gps-view.js?v=gps1'
 import {byMap,width,depth} from './land.js?v=squadflight1'
 import {library} from './evermoot-data.js?v=squadflight1'
 
@@ -28,7 +29,7 @@ export function groundsChart(map,send){
  style.textContent=`
  #quayMap.grounds[open]:not(:has(#market[open])){
   display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:
-  "meta close" "title close" "map map" "guide guide" "directory directory"
+  "meta close" "title close" "map map" "gps gps" "guide guide" "directory directory"
   "economy economy" "registry registry" "legend legend" "roster roster";
   gap:8px;width:min(460px,96vw);padding:14px;max-height:93dvh
  }
@@ -55,27 +56,46 @@ export function groundsChart(map,send){
  #quayMap .mapDirectory b{color:#90f4d7;font-size:16px}
  #quayMap .mapDirectory em{display:block;font:13px system-ui;color:#ffd68c}
  #quayMap .mapDirectory i{font-style:normal;color:#a0f4de}
+ #gpsControls{grid-area:gps;align-self:start;display:grid;gap:8px;padding:10px;background:#0a2231;border-radius:12px}
+ #gpsControls :is(header,div,section){display:flex;align-items:center;justify-content:space-between;gap:6px}
+ #gpsControls strong{color:#ffda83;font-size:15px}
+ #gpsControls span{font-size:13px;color:#c3d9e0}
+ #quayMap #gpsControls button,#gpsControls select{font:700 14px system-ui;padding:6px 10px;min-height:41px;border-radius:9px}
+ #gpsControls select,#quayMap #gpsControls :is(#unpin,#travelPin){background:#204557;color:#fff;border:1px solid #ffffff26}
+ #gpsControls select{min-width:0}
+ #gpsControls div button{flex:1}
+ #quayMap #gpsControls #skyRide{background:#9ad7ff}
+ #quayMap #gpsControls #travelPin{white-space:nowrap}
+ #quayMap #gpsControls #unpin{min-height:34px}
+ #quayMap #gpsControls button:hover{filter:brightness(1.13)}
+ @media(max-width:390px){
+  #quayMap #gpsControls button,#gpsControls select{padding:6px;font-size:13px}
+  #gpsControls strong{font-size:14px}
+ }
  @media(min-width:800px){
   #quayMap.grounds[open]:not(:has(#market[open])){
    width:min(870px,94vw);grid-template-columns:1.22fr 1fr;gap:8px 16px;
-   grid-template-areas:"meta close" "title close" "map directory" "guide economy" "legend registry" "roster roster"
+   grid-template-areas:"meta close" "title close" "map gps" "map directory" "guide economy" "legend registry" "roster roster"
   }
   #quayMap .mapDirectory article{max-height:min(32vw,303px)}
+  #quayMap:has(#gpsControls:not([hidden])) .mapDirectory article{max-height:155px}
+  #quayMap.grounds[open]:has(#gpsControls:not([hidden])):not(:has(#market[open])){grid-template-rows:auto auto auto 1fr}
  }
  `
  document.head.append(style)
  map.classList.add('grounds')
  map.setAttribute('aria-label','Tiny Town map')
  map.querySelector('small').textContent='TINY TOWN · '+width+' × '+depth+' M'
- map.querySelector('h2').textContent='Building grounds'
+ map.querySelector('h2').textContent='GPS navigation'
  const canvas=map.querySelector('canvas')
- canvas.setAttribute('aria-label','Lots A1 to F6. Blue marks your position. Select a lot or use the directory to visit.')
+ canvas.setAttribute('aria-label','Blue marks your position. Tap to set a waypoint or use the directory to visit.')
  const guide=document.createElement('div'),panel=document.createElement('section')
  guide.className='mapGuide'
- guide.innerHTML='<span><b style="color:#86caff">● You</b> · Tap a lot or open ground to travel on foot.</span><button>Return to plaza</button>'
+ guide.innerHTML='<span><b style="color:#86caff">● You</b> · Tap the map to set a waypoint.</span><button>Return to plaza</button>'
  panel.className='mapDirectory'
  panel.innerHTML='<header><strong>Site directory</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="Building, lot or job"><article></article><p role="status"></p>'
  canvas.after(guide,panel)
+ const gpsPanel=navigationPanel(map,send)
  const search=panel.querySelector('input'),list=panel.querySelector('article'),note=panel.querySelector('p')
  const travel=action=>{
   if(map.airTrip){
@@ -91,6 +111,7 @@ export function groundsChart(map,send){
  canvas.onclick=e=>{
   const rect=canvas.getBoundingClientRect()
   const x=((e.clientX-rect.left)/rect.width-.5)*width,z=((e.clientY-rect.top)/rect.height-.5)*depth
+  if(!map.airTrip){send({type:'lab',op:'waypoint',x,z});return}
   const q=byMap.find(p=>Math.abs(p.x-x)<=20&&Math.abs(p.z+13-z)<=15)
   const item=entries.get(q?.lot)
   if(item)visit(item)
@@ -136,13 +157,14 @@ export function groundsChart(map,send){
   }
   filter()
  }
- return {draw(ctx,sites=[],estates=[]){
+ return {draw(ctx,sites=[],estates=[],player,pin,riding){
   refresh(sites,estates)
   const flight=!!map.airTrip
-  if(map.dataset.flying!==String(flight)){
-   map.dataset.flying=String(flight)
-   map.querySelector('h2').textContent=flight?'Flight destination':'Building grounds'
-   guide.querySelector('span').innerHTML=flight?'Select open ground or a building for your flight.':'<b style="color:#86caff">● You</b> · Tap a lot or open ground to travel on foot.'
+  const mode=flight?'flight':pin?'route':'town'
+  if(map.dataset.mode!==mode){
+   map.dataset.mode=mode
+   map.querySelector('h2').textContent=flight?'Flight destination':'GPS navigation'
+   guide.querySelector('span').innerHTML=flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#86caff">● You</b> · Tap the map to set a waypoint.'
    guide.querySelector('button').textContent=flight?'Fly to plaza':'Return to plaza'
   }
   for(const i of list.querySelectorAll('i'))if(i.textContent!==(flight?'Fly ›':'Visit ›'))i.textContent=flight?'Fly ›':'Visit ›'
@@ -182,5 +204,12 @@ export function groundsChart(map,send){
   ctx.fillText('CENTRAL PLAZA',10,-22)
   ctx.fillText('↑ N',-111,-22)
   ctx.restore()
+  const route=drawRoute(ctx,...player,pin,map.airTrip,2)
+  gpsPanel(pin,route,riding)
+  if(route){
+   ctx.save();ctx.translate(route.x,route.z);ctx.rotate(Math.PI/4)
+   ctx.fillStyle='#ffcf52';ctx.fillRect(-2.9,-2.9,5.8,5.8)
+   ctx.lineWidth=.95;ctx.strokeStyle='#162f43';ctx.strokeRect(-2.9,-2.9,5.8,5.8);ctx.restore()
+  }
  }}
 }

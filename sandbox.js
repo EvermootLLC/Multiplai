@@ -39,13 +39,13 @@ function spawn(s,plan,p,count,hold){
  }
  return added
 }
-function vehicle(s,plan,p,model){
+export function vehicle(s,plan,p,model,pickup){
  if(!fleet.includes(model)||s.cars.length>=15)return 'Choose another test or reset the sandbox.'
  for(const d of [5,9,14,20])for(const turn of [0,1.57,-1.57,3.14]){
   const a=p.a+turn,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
   if(Math.abs(x)>limitX(plan)-4||Math.abs(z)>limitZ(plan)-4||!safe(s,plan,x,z,3.4)||s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<5.5)||plan.blocks.some(([,u,v,w,h])=>Math.abs(x-u)<w/2+2.7&&Math.abs(z-v)<h/2+2.7))continue
-  if(!p.marker&&!s.cars.some(c=>c.driver===-1&&c.reserved==null)&&p.car<0&&p.ride<0)p.marker='car'
-  s.cars.push(car(model,x,z,a))
+  if(!pickup&&!p.gps&&!p.marker&&!s.cars.some(c=>c.driver===-1&&c.reserved==null)&&p.car<0&&p.ride<0)p.marker='car'
+  s.cars.push(car(model,x,z,pickup?Math.atan2(pickup.x-x,z-pickup.z):a))
   return model+' ready · '+d+' m'
  }
  return 'Move to open ground.'

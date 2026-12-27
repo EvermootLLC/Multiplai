@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {medicalFinch} from './modular.js?v=squadflight1'
-import {taxiHull} from './air-taxi.js?v=squadflight1'
+import {taxiHull} from './air-taxi.js?v=gps1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}

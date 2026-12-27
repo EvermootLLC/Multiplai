@@ -25,6 +25,12 @@ function siteTarget(t){
 }
 function destination(s,plan,p,raw,m){
  const sites=s.sites||[]
+ if(/^(?:(?:my|our|the|that|this) )?(?:(?:gps|map) )?(?:there|way ?point|marker|pin|destination|marked (?:spot|location))$/.test(raw)){
+  const pin=p.gps
+  if(!pin)return 'Open the map and tap a destination to set a waypoint first.'
+  const site=pin.lot!=null&&s.sites?.find(t=>t.ready&&t.lot===pin.lot&&t.id===pin.id)
+  return {...(site?siteTarget(site):{x:pin.x,z:pin.z,label:pin.label}),gps:true}
+ }
  if(m?.op==='airPoint'){
   if(!Number.isFinite(m.x)||!Number.isFinite(m.z)||Math.abs(m.x)>limitX(plan)+1||Math.abs(m.z)>limitZ(plan)+1)return 'Pick a point inside Tiny Town.'
   return {x:m.x,z:m.z,label:'Map pin'}
@@ -206,7 +212,7 @@ export function taxiRequest(s,plan,p,m){
   if(/^(?:open |show )?(?:the )?map$/.test(line))return 'map'
  }
  const call=joint&&/^(?:pick|take|bring|come get)/.test(line)||/\b(?:helicopters?|helis?|choppers?|copters?|air tax(?:i|is)|airlift|finch|flights?)\b/.test(line)||/\bfly (?:me|us|my|our|the|everyone|to|over|here)\b/.test(line)
- const target=line.match(/(?:^|\s)(?:fly|bring|take|drop)(?: me| us)?(?: off)? (?:to|at|in|towards) (.+)$/)?.[1]
+ const target=line.match(/(?:^| )(?:fly|bring|take|drop)(?: me| us)?(?: off)? (there)$/)?.[1]??line.match(/(?:^|\s)(?:fly|bring|take|drop)(?: me| us)?(?: off)? (?:to|at|in|towards) (.+)$/)?.[1]
   ??line.match(/(?:^|\s)(?:to|towards) (.+)$/)?.[1]??line.match(/(?:^|\s)(?:at|in) (.+)$/)?.[1]
  const airTarget=op==='airPoint'||op==='airLot'||op==='airPlaza'
  if(!call&&!airTarget&&!(busy&&/^(?:take|bring|drop|go|head|to|land)\b/.test(line)))return
@@ -226,6 +232,7 @@ export function taxiRequest(s,plan,p,m){
  }
  if(busy){
   if(!dest)return names[h.bot]+' is already your pilot.'
+  if(h.dest?.gps&&!dest.gps)delete p.gps
   h.dest=dest
   return p.onFinch&&h.stage!=='loading'?depart(s,plan,h,p):'Destination · '+dest.label
  }
@@ -341,6 +348,7 @@ function arrive(s,plan,h,p){
   if(p.room?.airCall)p.room.airCall.arrived=true
   p.notice=h.wing?'Both pilots landed · Board with '+names[h.bot]+'.':names[h.bot]+' has landed · Walk over and board.'
  }else if(drop(s,plan,h,p)){
+  if(h.dest.gps)delete p.gps
   p.notice=(h.wing?'Pip & Bolt':names[h.bot])+' · Arrived at '+h.dest.label+(h.wing&&p.room?' · Squad at Admissions':'')
  }
 }

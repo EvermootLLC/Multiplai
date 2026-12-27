@@ -1,24 +1,24 @@
-import {taxiView} from './taxi-view.js?v=squadflight1'
+import {taxiView} from './taxi-view.js?v=gps1'
 import {flightDeck} from './flight-deck.js?v=squadflight1'
-import {shell,prefs} from './quay-shell.js?v=minimap1'
+import {shell,prefs} from './quay-shell.js?v=gps1'
 import {guides} from './quay-art.js?v=squadflight1'
-import {counters} from './sandbox.js?v=squadflight1'
+import {counters} from './sandbox.js?v=gps1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=squadflight1'
+import {firstOrder,coastline} from './quay-life.js?v=gps1'
 import {gripView} from './grip-view.js?v=squadflight1'
 import {workstations} from './workstations.js?v=squadflight1'
 import {registryPanel} from './registry-panel.js?v=squadflight1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=squadflight1'
-import {initial,distance} from './sim.js?v=squadflight1'
-import {deskPanel} from './desk-panel.js?v=minimap1'
+import {harborCourse} from './harbor-course.js?v=gps1'
+import {initial,distance} from './sim.js?v=gps1'
+import {deskPanel} from './desk-panel.js?v=gps1'
 import {ground,ramp} from './chassis.js?v=squadflight1'
 import {models} from './fleet.js?v=squadflight1'
-import {session} from './session.js?v=squadflight1'
-import {target,rows} from './commands.js?v=squadflight1'
+import {session} from './session.js?v=gps1'
+import {target,rows} from './commands.js?v=gps1'
 
 import {figures,robotFall} from './figures.js?v=squadflight1'
-import {controller} from './controller.js?v=minimap1'
+import {controller} from './controller.js?v=gps1'
 import {ledge,floorAt} from './traversal.js?v=squadflight1'
 import {capacity,members} from './squad.js?v=squadflight1'
 import {buildSite} from './build-site.js?v=squadflight1'
@@ -104,7 +104,7 @@ function stop(){
  input.action=''
 }
 const lesson=harborCourse(plan,scene,box,batch,message=>{
- if(lab&&message?.type==='lab')return link.send(message)
+ if(lab&&(message?.type==='lab'||message?.type==='order'))return link.send(message)
  link.send({type:'action',action:'reset'});input.angle=0;view.center(0)
 },stop)
 const airRide=lab?taxiView(plan,scene,m=>link.send(m),lesson,stop,nameplate):null
@@ -149,6 +149,7 @@ function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
  if(airRide?.board())return
  if(p.room){desks.use();return}
+ if(p.ride<0&&s.cars.some(c=>c.board===local&&distance(p,c)<3.5)){input.action='use';return}
  if(desks?.near()){desks.show();return}
  if(desks?.use()||jobs.use()||jobs.request())return
  if(canDrop()){input.action='letGo';return}
@@ -229,7 +230,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to lot F6','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
+ const tests=lab?[{group:'Sandbox',title:'GPS navigation',detail:'Tap the town map to pin a destination. Press E or tap Ride when your car arrives. Board a helicopter after it lands.',lines:['Open GPS','Pip, drive me to my waypoint','Bolt, take me there','Bolt, fly me to my map pin','Pip, fly me there','Clear waypoint']},{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to lot F6','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(lab&&['delivery','rescue','pad','finish','north','parking'].includes(row.id))continue
   if(lab&&['cafe','workshop'].includes(row.id)&&!target(s,plan,p,row.id))continue
@@ -294,7 +295,8 @@ function openCommands(i=-1){
   state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):'Choose a guide or let AMP decide'
   line.append(state);quick.append(line)
   const options=document.createElement('div')
-  for(const [label,order] of [['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Call helicopter','pick me up in a helicopter'],['Form squad','form a squad'],['Squad flight','send two helicopters to pick up my squad'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
+  const directions=p.gps?[['Drive to pin','drive me to my waypoint'],['Fly to pin','fly me to my waypoint']]:[]
+  for(const [label,order] of [...directions,['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Call helicopter','pick me up in a helicopter'],['Form squad','form a squad'],['Squad flight','send two helicopters to pick up my squad'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
    const btn=document.createElement('button')
    btn.textContent=label;btn.onclick=()=>execute((label==='Form squad'?'':who)+order);options.append(btn)
   }
@@ -318,6 +320,7 @@ onkeydown=e=>{
  if(document.querySelector('dialog[open]')||e.repeat||!link.ready)return
  if(cockpit?.key(e,keys))return
  if(e.code==='KeyE'&&airRide?.board()){e.preventDefault();return}
+ if(lab&&!p.room&&e.code==='KeyE'&&s.cars.some(c=>c.board===local&&distance(p,c)<3.5)){e.preventDefault();input.action='use';return}
  if(lab&&e.code==='KeyQ'&&!p.room){e.preventDefault();openCommands(s.airTaxi?.bot??nearestGuide());return}
  if(lab&&e.code==='Escape'&&!view.locked()){$('preferences').click();return}
  if(!p.room&&['KeyE','Space'].includes(e.code)&&(jobs.use()||e.code==='KeyE'&&jobs.request())){e.preventDefault();return}
@@ -462,7 +465,9 @@ function frame(now){
  drawPeople({players:p.room?[]:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
- lesson.update({sites:s.sites,course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ const chauffeur=s.bots.findIndex(b=>b.job?.gps)
+ const driver=chauffeur>=0?(chauffeur?'Bolt':'Pip'):null
+ lesson.update({gps:p.gps,riding:driver||(driving?'manual':null),sites:s.sites,course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=matchMedia('(pointer:coarse)').matches
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
@@ -479,12 +484,13 @@ function frame(now){
  recruitGuide=lab&&label==='Follow'&&!$('use').disabled&&!desks.near()&&!desks.spot()&&!jobs.active()&&!p.room?followTarget():-1
  text('use',recruitGuide>=0?'Recruit '+(recruitGuide?'Bolt':'Pip'):label)
  if(p.room){$('use').disabled=true;text('use','Use');$('jump').hidden=true}
- if(desks?.spot()){$('use').disabled=false;text('use',desks.spot().verb||'Use')}
- if(desks?.near()){$('use').disabled=false;text('use','Station')}
+ if(!boarding&&desks?.spot()){$('use').disabled=false;text('use',desks.spot().verb||'Use')}
+ if(!boarding&&desks?.near()){$('use').disabled=false;text('use','Station')}
  if(jobs.active()){
   $('use').disabled=false;text('use',jobs.verb())
  }
- const goal=marker||[null,plan.pad,[s.crate.x,s.crate.z],null,s.cars.length?[s.cars[0].x,s.cars[0].z]:null,plan.finish][p.step]
+ const turn=p.gps?.path?.find(([x,z])=>Math.hypot(x-p.x,z-p.z)>3)
+ const goal=(p.gps&&(turn||[p.gps.x,p.gps.z]))||marker||[null,plan.pad,[s.crate.x,s.crate.z],null,s.cars.length?[s.cars[0].x,s.cars[0].z]:null,plan.finish][p.step]
  
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
@@ -503,9 +509,10 @@ function frame(now){
  if(p.room)text('hud',touch?'Tap to move · Drag to rotate':'Click to move   /   WASD   /   E or Space to act   /   R registry')
  if(ui){
   ui.update(s,p,car,passenger,angle,marker,now,paused)
-  const ready=!p.room&&!jobs.active()&&!canDrop()&&!$('use').disabled&&!desks.spot()
-  const verb=ready?(desks.near()?'Open station':$('use').textContent):''
-  const teamStatus=driving?squadInfo.slice(3):team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':''
+  const ready=!p.room&&!jobs.active()&&!canDrop()&&!$('use').disabled&&(boarding||!desks.spot())
+  const verb=ready?(!boarding&&desks.near()?'Open station':$('use').textContent):''
+  const trip=driver&&p.gps&&(passenger?driver+' · '+p.gps.label:s.bots[chauffeur].job.waiting?driver+' · '+(boarding?(touch?'Tap Ride':'Ride [E]'):'Walk to the car'):driver+' · Picking you up')
+  const teamStatus=trip||(driving?squadInfo.slice(3):team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':'')
   ui.prompt(p,driving,jobs.active(),verb,action,prompt||(p.fall?'Recovering…':teamStatus))
  }
  const lines=$('wire').checked

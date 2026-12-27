@@ -1,6 +1,8 @@
+import {drawRoute} from './gps-view.js?v=gps1'
+import {streets} from './gps-route.js?v=gps1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=minimap1'
-import {deskX} from './sandbox.js?v=squadflight1'
+import {stallColors} from './quay-stalls.js?v=gps1'
+import {deskX} from './sandbox.js?v=gps1'
 import {layout} from './evermoot.js?v=squadflight1'
 import {hospital,plazaPad} from './air-shuttle.js?v=squadflight1'
 
@@ -13,9 +15,8 @@ function survey(){
  const lots=new Path2D(),roads=new Path2D()
  for(const q of parcels){
   lots.rect(q.x-20,q.z-2,40,30)
-  if(!q.col)roads.rect(1-width/2,q.z-8.5,width-2,5)
  }
- for(let i=-2;i<=2;i++)for(const [z,d] of [[-78,82],[63,112]])roads.rect(i*44-2.5,z-d/2,5,d)
+ for(const [x,z,w,d] of streets)roads.rect(x-w/2,z-d/2,w,d)
  return {lots,roads}
 }
 
@@ -103,6 +104,10 @@ export function minimap(plan,open){
    const x=X(plazaPad.x),z=Z(plazaPad.z)
    dot(x,z,7,ink);label('H',x,z,ivory)
   }
+  const h=s.airTaxi
+  ctx.save();ctx.scale(scale,scale);ctx.translate(-p.x,-p.z)
+  const route=drawRoute(ctx,p.x,p.z,p.gps,h&&!['idle','return'].includes(h.stage)?h:null,scale)
+  ctx.restore()
   for(const c of s.cars)if(c!==car){
    ctx.save();ctx.translate(X(c.x),Z(c.z));ctx.rotate(c.a)
    box(0,0,Math.max(4,1.8*scale),Math.max(7,3.8*scale),c.tipped?'#ff604e':ivory,1.5)
@@ -120,7 +125,6 @@ export function minimap(plan,open){
   s.bots.forEach((b,i)=>{
    if(!b.onFinch&&!b.job?.driving&&!(b.ride>=0))dot(...symbol(b,12),3.6,guides[i],1.6)
   })
-  const h=s.airTaxi
   function helicopter(c){
    const [x,z]=symbol(c,17)
    dot(x,z,6.8,guides[c.bot]||ivory,1.5);label('H',x,z,ink)
@@ -131,12 +135,11 @@ export function minimap(plan,open){
    if(h.wing)helicopter(h.wing)
    if(h.standby)helicopter(h.standby)
   }
-  const dest=h&&!['idle','return'].includes(h.stage)&&h.dest
-  const point=dest?[dest.x,dest.z]:marker
+  const point=route?[route.x,route.z]:marker
   let metres=''
   if(point){
    const x=X(point[0]),z=Z(point[1]),d=Math.hypot(x,z)
-   metres=Math.round(d/scale)+' m'
+   metres=(route?.length??Math.round(d/scale))+' m'
    if(d<14)dot(0,0,12,gold,1.5)
    else{
     // Keep distant pins on the rim and clear of the compass and range badges.

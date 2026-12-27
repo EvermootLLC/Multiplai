@@ -1,6 +1,6 @@
 import {grounds} from './scenery.js?v=squadflight1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {groundsChart} from './chart.js?v=squadflight1'
+import {groundsChart} from './chart.js?v=gps1'
 import {marketPanel} from './market-panel.js?v=squadflight1'
 import {plots,address} from './plots.js?v=squadflight1'
 import * as T from './three.module.min.js'
@@ -196,7 +196,7 @@ function lesson(plan,target,send,stopDriving){
   }
   ctx.restore()
  }
- let player=plan.spawn,point,stage=0,last='',cars=[],people=[]
+ let player=plan.spawn,point,pin,riding,stage=0,last='',cars=[],people=[]
  const ctx=map.querySelector('canvas').getContext('2d')
  function draw(){
   if(market.box.open){market.update(work,people);return}
@@ -233,7 +233,7 @@ function lesson(plan,target,send,stopDriving){
   }
   if(plan.lab)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
-  chart?.draw(ctx,sites,work?.estates)
+  chart?.draw(ctx,sites,work?.estates,player,pin,riding)
   for(const person of people){
    if(person.ride>=0||person.resident?.phase==="home")continue
    ctx.beginPath();ctx.arc(person.x,person.z,.72,0,Math.PI*2)
@@ -265,7 +265,7 @@ function lesson(plan,target,send,stopDriving){
  },true)
  return {show,update(s,p){
   work=s.work
-  sites=s.sites
+  sites=s.sites;pin=s.gps;riding=s.riding
   stage=s.course??0;player=p.pos;cars=s.vehicles||[];people=s.people||[]
   const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
   point=s.marker||[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]
