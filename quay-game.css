@@ -91,3 +91,15 @@ body.quay{--ink:#102934;--mint:#86efd0;--gold:#ffd276;--deep:#102934f5;--line:1p
 .onShift #hands:not(.expanded) button:first-child{background:#102934dc;color:white}
 :is(#orderReward,#batchResult) button.leaveJob{background:transparent!important;box-shadow:none!important;color:#b5e6e3!important;margin-top:8px;font-size:13px}
 #ticket>div:first-child b{max-width:77%;line-height:1.2}
+
+#lab #lots{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0 12px}
+#lab #lots button{margin:0;padding:7px 0;min-height:34px;background:#2a515c;color:#d1eee9;font-weight:750}
+#lab #lots .plaza{grid-column:1/-1;background:#173b4c;color:#ffd687;letter-spacing:.6px}
+#lab #lots .chosen{background:#effbff;color:#143543}
+#lab #lots .building{background:#ffcd75;color:#322820}
+#lab #lots .built,#lab button.instant{background:#86efd0;color:#123740;font-weight:800}
+#lab:has(#lots) article>p{margin:7px 0 11px;font-size:13px}
+#lab:has(#lots) article select{max-width:96%;padding:8px}
+#lab:has(#lots) output:not(:empty){position:sticky;bottom:0;background:#112d3e;padding:10px;border:1px solid #86efd060;border-radius:10px}
+#lab:has(#lots) section>div{border-top:1px solid #ffffff25;padding:12px 0}
+@media(max-width:500px){#lab:has(#lots) article>button{padding:9px 6px;font-size:12px}}

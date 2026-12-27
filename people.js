@@ -1,8 +1,9 @@
-import {settle,residentStep,publicResident} from './village-life.js?v=trades1'
-import {ground} from './chassis.js?v=trades1'
+import {limitX,limitZ} from './land.js?v=land1'
+import {settle,residentStep,publicResident} from './village-life.js?v=land1'
+import {ground} from './chassis.js?v=land1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=trades1'
+import {navigate,rest,forget} from './navigation.js?v=land1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -18,7 +19,7 @@ export function walkers(){
  return routes.map((route,i)=>({x:route[0][0],z:route[0][1],a:0,id:i,next:1,pace:1.3+.12*(i%4),wait:0,walking:false}))
 }
 function free(plan,x,z,r){
- return Math.abs(x)<43-r&&Math.abs(z)<39-r&&!plan.blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+r&&Math.abs(z-bz)<d/2+r)
+ return Math.abs(x)<limitX(plan)-r&&Math.abs(z)<limitZ(plan)-r&&!plan.blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+r&&Math.abs(z-bz)<d/2+r)
 }
 const clearCar=(s,x,z,r)=>!s.cars.some(c=>Math.abs(c.x-x)<r&&Math.hypot(c.x-x,c.z-z)<r)
 export function walk(s,plan,h){

@@ -1,18 +1,19 @@
-import {bakery,bakerStep,walkPath} from './bakehouse.js?v=trades1'
-import {library} from './evermoot-data.js?v=trades1'
-import {navigate,forget} from './navigation.js?v=trades1'
-import {clear,resetMotion} from './traversal.js?v=trades1'
-import {walkers} from './people.js?v=trades1'
-import {openMarket} from './village-economy.js?v=trades1'
-import {endIndoorShift} from './village-life.js?v=trades1'
+import {limitX,limitZ,parcel,parcels} from './land.js?v=land1'
+import {bakery,bakerStep,walkPath} from './bakehouse.js?v=land1'
+import {library} from './evermoot-data.js?v=land1'
+import {navigate,forget} from './navigation.js?v=land1'
+import {clear,resetMotion} from './traversal.js?v=land1'
+import {walkers} from './people.js?v=land1'
+import {openMarket} from './village-economy.js?v=land1'
+import {endIndoorShift} from './village-life.js?v=land1'
 export {library}
 const cache=new Map()
 export function layout(site){
  const key=site.lot+site.id
  if(cache.has(key))return cache.get(key)
  const b=library.find(o=>o.id===site.id),[width,depth]=b.size
- const scale=Math.min(1,26/depth),cx=site.lot?-22:22
- const point=([x,z])=>({x:cx+width/2-x,z:11+(depth-z)*scale})
+ const scale=Math.min(1,26/depth),{x:cx,z:cz}=parcel(site.lot)
+ const point=([x,z])=>({x:cx+width/2-x,z:cz+(depth-z)*scale})
  const rect=([x,z,w,d])=>({...point([x+w/2,z+d/2]),w,d:d*scale})
  const walls=[],seen=new Set()
  function edge(axis,fixed,start,len){
@@ -35,7 +36,7 @@ export function layout(site){
  const blocks=[...segments,...props].map(o=>['ebs',o.x,o.z,o.w,o.d,o.type?1.3:3.2,scale])
  const door=point([b.entry,depth])
  const gates=b.exits.map(([a,x,z,w])=>rect(a==='x'?[x-w/2,z-.06,w,.12]:[x,z-w/2,.12,w]))
- const interior={blocks:[...blocks,...gates.map(o=>['ebs',o.x,o.z,o.w,o.d,3,scale])]}
+ const interior={lab:true,blocks:[...blocks,...gates.map(o=>['ebs',o.x,o.z,o.w,o.d,3,scale])]}
  const data={b,door,gates,interior,blocks,segments,props,rooms:b.rooms.map(rect),bounds:rect([0,0,width,depth]),
   uses:b.uses.map(([action,at,worker,result,effect])=>({action,...point(at),worker,result,effect})),
   team:b.team.map(([action,path,yaw])=>({action,path:[door,...path.map(point)],a:-yaw}))}
@@ -57,7 +58,7 @@ function blocked(s,t){
  const o=layout(t).bounds
  return [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots].some(q=>{
   const r=q?.model?2.9:.45
-  return q&&Math.abs(q.x-o.x)<o.w/2+r&&Math.abs(q.z-o.z)<o.d/2+r
+  return q&&!q.hidden&&Math.abs(q.x-o.x)<o.w/2+r&&Math.abs(q.z-o.z)<o.d/2+r
  })
 }
 function release(s,t){
@@ -93,7 +94,7 @@ export function station(s,plan,p,m){
  }
  if(m.op==='point'&&p.room){
   const {x,z}=m
-  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>43||Math.abs(z)>39)return 'Choose a floor tile.'
+  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>limitX(plan)||Math.abs(z)>limitZ(plan))return 'Choose a floor tile.'
   const l=layout(sites.find(o=>o.lot+6===p.room.plot))
   if(!l.rooms.some(o=>Math.abs(x-o.x)<o.w/2&&Math.abs(z-o.z)<o.d/2))return 'Choose a floor tile.'
   const path=walkPath(l.interior,p.room,{x,z})
@@ -105,18 +106,23 @@ export function station(s,plan,p,m){
  }
  if(m.op==='blueprint'){
   const b=library.find(o=>o.id===m.value)
-  if(!b||![0,1].includes(m.bot))return 'Choose a plan and guide.'
-  if(sites.length>=2)return 'Both sites are occupied. Clear a site first.'
+  const instant=m.instant===true&&s.lab
+  if(!b||!instant&&![0,1].includes(m.bot))return 'Choose a plan and guide.'
+  if(sites.length>=parcels.length)return 'All 30 sites are occupied. Demolish a building first.'
   const bot=s.bots[m.bot]
-  if(bot.building||bot.job||bot.fall||bot.leader!=null||bot.ride>=0||bot.owner!=null)return 'Guide busy. Ask them to wait or choose the other guide.'
-  const site={id:b.id,lot:sites.some(o=>!o.lot)?1:0,bot:m.bot,ticks:0,counts:{},staff:[]}
-  if(blocked(s,site)){
-   site.lot=1-site.lot
-   if(sites.some(o=>o.lot===site.lot)||blocked(s,site))return 'Clear the south building area first.'
+  if(!instant&&(bot.building||bot.job||bot.fall||bot.leader!=null||bot.ride>=0||bot.owner!=null))return 'Guide busy. Ask them to wait or choose the other guide.'
+  const options=parcels.filter(o=>(m.lot==null||m.lot===o.lot)&&!sites.some(t=>t.lot===o.lot))
+  if(!options.length)return 'Select an available plot.'
+  const site={id:b.id,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
+  const chosen=options.find(o=>{site.lot=o.lot;return !blocked(s,site)})
+  if(!chosen)return 'Clear people, vehicles and props from the building area.'
+  if(instant){
+   sites.push(site);site.ticks=360;completeSite(s,plan,site);enroll(s,site)
+   return b.name+' placed on '+chosen.code+'. Visit entrance to go there.'
   }
   forget(bot);Object.assign(bot,{building:true,goal:null,patrol:false})
   sites.push(site)
-  return ['Pip','Bolt'][m.bot]+' will build '+b.name+' on the '+(site.lot?'west':'east')+' site.'
+  return ['Pip','Bolt'][m.bot]+' will build '+b.name+' on '+chosen.code+'.'
  }
  if(m.op==='utility'){
   const hit=nearest(s,p)
@@ -252,6 +258,16 @@ function runPosts(s,t,team,door){
   delete q.employee;q.posted=q.atWork=false
  })
 }
+function completeSite(s,plan,t){
+ const {door,b,team}=layout(t)
+ t.ready=true;syncSites(plan,s.sites)
+ if(t.bot!=null){
+  release(s,t)
+  s.bots[t.bot].goal=[door.x+(door.x<0?3:-3),door.z-3]
+ }
+ t.staff=team.map((_,i)=>({id:8+t.lot*3+i,x:door.x,z:door.z-.7,a:Math.PI,next:0,delay:i*45,done:0}))
+ if(t.bot!=null)s.players[0].notice=b.name+' ready on '+parcel(t.lot).code+'. Visit via Stations → Evermoot.'
+}
 export function siteStep(s,plan){
  for(const t of s.sites||[]){
   const {b,team,door}=layout(t)
@@ -259,18 +275,22 @@ export function siteStep(s,plan){
    const bot=s.bots[t.bot],goal={x:door.x,z:door.z-1.9}
    if(bot.fall)continue
    if(dist(bot,goal)>.35){
-    navigate(s,plan,bot,goal,6,1/60)
-    if((t.travel=(t.travel||0)+1)>1800){release(s,t);s.sites.splice(s.sites.indexOf(t),1);s.players[0].notice='Route blocked. Clear the approach and retry.'}
+    // Cross between rows along the open centre avenue, then approach the door.
+    if(!t.via){
+     const lane=bot.z>7||bot.z< -37?Math.min(88,8+40*Math.round((bot.z-8)/40)):8
+     const end=door.z-3
+     t.via=lane===end?[]:[{x:bot.x,z:lane},{x:0,z:lane},{x:0,z:end}]
+    }
+    while(t.via.length&&dist(bot,t.via[0])<.65)t.via.shift()
+    navigate(s,plan,bot,t.via[0]||goal,6,1/60)
+    if((t.travel=(t.travel||0)+1)>6600){release(s,t);s.sites.splice(s.sites.indexOf(t),1);s.players[0].notice='Route blocked. Clear the approach and retry.'}
     continue
    }
    bot.vx=bot.vz=0;bot.a=Math.PI;bot.walking=false;bot.atWork=true
    if(++t.ticks<360)continue
    t.blocked=blocked(s,t)
    if(t.blocked){t.ticks=359;continue}
-   t.ready=true;release(s,t);syncSites(plan,s.sites)
-   bot.goal=[door.x+(t.lot?3:-3),door.z-3]
-   t.staff=team.map((_,i)=>({id:8+t.lot*3+i,x:door.x,z:door.z-.7,a:Math.PI,next:0,delay:i*45,done:0}))
-   s.players[0].notice=b.name+' ready. Visit via Stations → Evermoot.'
+   completeSite(s,plan,t)
   }
   enroll(s,t)
   runPosts(s,t,team,door)

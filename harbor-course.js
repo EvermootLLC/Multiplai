@@ -1,9 +1,10 @@
-import {marketPanel} from './market-panel.js?v=trades1'
-import {plots,address} from './plots.js?v=trades1'
+import {width,depth,parcels} from './land.js?v=land1'
+import {marketPanel} from './market-panel.js?v=land1'
+import {plots,address} from './plots.js?v=land1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=trades1'
+import {ramp} from './chassis.js?v=land1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -39,12 +40,27 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
   m.position.set(x,y,z);scene.add(m)
  }
  if(plan.lab){
-  b(0x91bd82,0,-.51,0,88,1,80)
+  b(0x91bd82,0,-.51,0,width,1,depth)
   b(0xe3c591,10,-.003,-5,29,.006,13)
   for(const side of [-1,1])b(0xdda877,10+side*14.5,0,-5,.18,.01,13)
-  for(let n=-40;n<=40;n+=4){
-   b(0x9ac286,n,-.006,0,.023,.01,80)
-   b(0x9ac286,0,-.006,n,88,.01,.023)
+  // Keep the middle band free for the village, stations and test props.
+  for(const {x,z,col,row} of parcels){
+   b((col+row)%2?0xa3c987:0x99c586,x,-.009,z+13,40,.008,30)
+   for(const side of [-1,1]){
+    b(cream,x+side*19,-.003,z-.85,2,.006,.14)
+    b(cream,x+side*20,-.003,z+.12,.14,.006,2)
+   }
+   if(!col){
+    b(0xc8b786,0,-.006,z-6,width-2,.009,5)
+    b(0xead49d,0,-.003,z-6,width-2,.004,4.45)
+   }
+  }
+  for(let i=-2;i<=2;i++){
+   const x=44*i
+   for(const [z,d] of [[-78,82],[63,112]]){
+    b(0xd7c491,x,-.004,z,5,.008,d)
+    b(0xead49d,x,0,z,4.45,.003,d)
+   }
   }
  }else{
  b(0xc49e77,0,-.51,0,88,1,80)
@@ -160,6 +176,25 @@ function lesson(plan,target,send,stopDriving){
  tip.id='quayTip';map.id='quayMap'
  tip.innerHTML='<small></small><strong></strong><span></span>'
  map.innerHTML='<small>LITTLE QUAY &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
+ if(plan.lab){
+  map.querySelector('small').textContent='LITTLE QUAY   /   '+width+' × '+depth+' M'
+  map.querySelector('h2').textContent='Building grounds'
+  const canvas=map.querySelector('canvas')
+  const hint=document.createElement('p')
+  hint.textContent='Tap a built lot to visit its door, or open ground to travel on foot.'
+  canvas.before(hint);canvas.style.cursor='crosshair'
+  canvas.onclick=e=>{
+   const rect=canvas.getBoundingClientRect()
+   const x=((e.clientX-rect.left)/rect.width-.5)*width,z=((e.clientY-rect.top)/rect.height-.5)*depth
+   const lot=parcels.find(q=>Math.abs(q.x-x)<21&&Math.abs(q.z+11-z)<19)
+   const built=lot&&work?.estates?.some(b=>b.plot===lot.lot+6)
+   send(built?{type:'lab',op:'visitSite',lot:lot.lot}:{type:'lab',op:'travel',x,z})
+   map.close()
+  }
+  const home=document.createElement('button')
+  home.textContent='Return to plaza';home.onclick=()=>{send({type:'lab',op:'travel',x:10,z:1});map.close()}
+  hint.append(' ',home)
+ }
  document.head.append(style);document.body.append(tip,map)
  const market=marketPanel(map)
  const panel=map.querySelector('#residents')
@@ -190,7 +225,8 @@ function lesson(plan,target,send,stopDriving){
   ctx.save()
   ctx.font='bold 2.15px system-ui';ctx.textAlign='center'
   for(const b of buildings){
-   const [x,z]=plots[b.plot]||[b.plot===6?22:-22,14]
+   if(b.estate)continue
+   const [x,z]=plots[b.plot]
    ctx.fillStyle=b.kind==='house'?'#174e5b':'#a54121'
    ctx.fillRect(x-2.5,z-2,5,4)
    ctx.fillStyle='#fff';ctx.fillText((b.kind==='house'?'H':'W')+(b.plot+1),x,z+.77)
@@ -201,9 +237,15 @@ function lesson(plan,target,send,stopDriving){
  const ctx=map.querySelector('canvas').getContext('2d')
  function draw(){
   if(market.box.open){market.update(work,people);return}
-  ctx.setTransform(8,0,0,8,352,320)
+  const scale=plan.lab?704/width:8
+  ctx.setTransform(scale,0,0,scale,352,320)
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
-  rect(0,0,88,80,'#9cbc89')
+  rect(0,0,plan.lab?width:88,plan.lab?depth:80,'#9cbc89')
+  if(plan.lab)for(let i=-2;i<=2;i++)for(const [z,d] of [[-78,82],[63,112]])rect(i*44,z,5,d,'#ead49d')
+  if(plan.lab)for(const q of parcels){
+   rect(q.x,q.z+13,40,30,'#afd29e')
+   rect(q.x,q.z-6,44,5,'#ead49d')
+  }
   if(!plan.lab)for(const s of [-1,1]){rect(0,15*s,80,10,'#526472');rect(36*s,0,8,36,'#526472')}
   ctx.save()
   ctx.lineCap='round'
@@ -228,6 +270,19 @@ function lesson(plan,target,send,stopDriving){
   }
   if(plan.lab)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
+  if(plan.lab){
+   ctx.save();ctx.textAlign='center'
+   for(const {x,z,lot,code} of parcels){
+    const b=work?.estates?.find(o=>o.plot===lot+6)
+    ctx.fillStyle=b?'#123545':'#446b52'
+    if(b)ctx.fillRect(x-19,z+4,38,17)
+    ctx.fillStyle=b?'#fff1c2':'#446b52'
+    ctx.font='bold 6px system-ui';ctx.fillText(code,x,z+12)
+    if(b){ctx.font='bold 5px system-ui';ctx.fillText(b.estate,x,z+18,36)}
+   }
+   ctx.fillStyle='#143744';ctx.font='bold 5px system-ui';ctx.fillText('CENTRAL PLAZA',10,-16)
+   ctx.restore()
+  }
   for(const person of people){
    if(person.ride>=0||person.resident?.phase==="home")continue
    ctx.beginPath();ctx.arc(person.x,person.z,.72,0,Math.PI*2)
@@ -243,16 +298,16 @@ function lesson(plan,target,send,stopDriving){
    ctx.strokeStyle='#142333';ctx.lineWidth=.23;ctx.stroke();ctx.restore()
   }
   for(const [q,c] of [[point,'#ffdb60'],[player,'#1780da']])if(q){
-   ctx.beginPath();ctx.arc(...q,1.65,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=.37;ctx.stroke()
+   ctx.beginPath();ctx.arc(...q,plan.lab?3:1.65,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=.37;ctx.stroke()
   }
   map.querySelectorAll('li').forEach((li,i)=>{li.className=i===stage?'now':'';li.textContent=(i<stage?'✓ ':'')+stages[i][0]})
  }
  function show(economy=false){market.box.open=economy===true;stopDriving();document.exitPointerLock?.();draw();map.showModal();map.scrollTop=0}
  if(plan.lab)map.querySelector('footer button').hidden=true
  tip.onclick=show
- map.querySelector('button:last-child').autofocus=true
- map.querySelector('button').onclick=()=>{send('courseReset');map.close()}
- map.querySelector('button:last-child').onclick=()=>map.close()
+ map.querySelector('footer button:last-child').autofocus=true
+ map.querySelector('footer button').onclick=()=>{send('courseReset');map.close()}
+ map.querySelector('footer button:last-child').onclick=()=>map.close()
  document.addEventListener('keydown',e=>{
   if(e.code!=='KeyO'||e.repeat||e.target.matches('input,textarea,select')||document.querySelector('dialog[open]:not(#quayMap)'))return
   e.preventDefault();e.stopImmediatePropagation();map.open?map.close():show()

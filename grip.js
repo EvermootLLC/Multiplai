@@ -1,6 +1,7 @@
-import {ground} from './chassis.js?v=trades1'
-import {loadItem,station} from './shift-tasks.js?v=trades1'
-import {front} from './plots.js?v=trades1'
+import {limitX,limitZ} from './land.js?v=land1'
+import {ground} from './chassis.js?v=land1'
+import {loadItem,station} from './shift-tasks.js?v=land1'
+import {front} from './plots.js?v=land1'
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const base=p=>p.y??ground(p.x,p.z)
@@ -139,7 +140,7 @@ function integrate(s,plan,o,p,h){
  for(const n of ['x','z']){
   const old=o[n],v='v'+n
   o[n]+=o[v]*h
-  if(!isFinite(surface(plan,o,o.x,o.z,o.y))||Math.abs(o[n])>(n==='x'?42.6:38.6)||
+  if(!isFinite(surface(plan,o,o.x,o.z,o.y))||Math.abs(o[n])>(n==='x'?limitX(plan)-.4:limitZ(plan)-.4)||
    s.cars.some(c=>o.y<c.y+1.4&&dist(c,o)<1.33&&Math.hypot(c.x-(n==='x'?old:o.x),c.z-(n==='z'?old:o.z))>dist(c,o))){
    o[n]=old;o[v]*=-.2
   }

@@ -1,8 +1,8 @@
-import {supplyFor,dock} from './grip.js?v=trades1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=trades1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=trades1'
-import {front} from './plots.js?v=trades1'
-import {forget,navigate,rest} from './navigation.js?v=trades1'
+import {supplyFor,dock} from './grip.js?v=land1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=land1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=land1'
+import {front} from './plots.js?v=land1'
+import {forget,navigate,rest} from './navigation.js?v=land1'
 
 const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -15,7 +15,10 @@ function entrance(plot){
 export function route(roads,from,to){
  if(from>=6||to>=6){
   const a=entrance(from),b=entrance(to)
-  return {path:[a,{x:a.x,z:8},{x:b.x,z:8},b],length:distance(a,b)}
+  const za=from<6?8:a.z,zb=to<6?8:b.z
+  const nodes=[a,{x:a.x,z:za},...(za===zb?[]:[{x:0,z:za},{x:0,z:zb}]),{x:b.x,z:zb},b]
+  const path=nodes.filter((o,i)=>!i||distance(o,nodes[i-1])>.01)
+  return {path,length:path.reduce((n,o,i)=>i?n+distance(path[i-1],o):0,0)}
  }
  const nodes=new Map()
  function node(x,z){
@@ -65,7 +68,7 @@ export function settle(s,dt){
   const p=s.people.filter(o=>!o.tester&&(!o.resident||o.resident.home===8&&o.resident.phase==='home')&&!busy(o)&&!o.air&&!o.traverse)
    .sort((a,b)=>distance(a,door)-distance(b,door))[0]
   if(!p)continue
-  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:[door,doorstep({home:plot})]}
+  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:plot>8?[...route(w.roads,8,plot).path,doorstep({home:plot})]:[door,doorstep({home:plot})]}
   if(p.resident.shop!=null)p.resident.path=route(w.roads,plot,p.resident.shop)?.path||p.resident.path
   p.wait=0;forget(p)
  }

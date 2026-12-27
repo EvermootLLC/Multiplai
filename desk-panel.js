@@ -1,10 +1,11 @@
-import {address} from './plots.js?v=trades1'
-import {products} from './village-economy.js?v=trades1'
-import {evermootView} from './evermoot-view.js?v=trades1'
+import {width,depth} from './land.js?v=land1'
+import {address} from './plots.js?v=land1'
+import {products} from './village-economy.js?v=land1'
+import {evermootView} from './evermoot-view.js?v=land1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=trades1'
-import {ramp} from './chassis.js?v=trades1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=trades1'
+import {jump} from './harbor-course.js?v=land1'
+import {ramp} from './chassis.js?v=land1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=land1'
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
  const pads=new T.Group();scene.add(pads)
@@ -55,14 +56,15 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  function draw(){
   if(!canvas||!world)return
   const ctx=canvas.getContext('2d')
-  ctx.setTransform(8,0,0,8,352,320)
-  ctx.fillStyle='#173b47';ctx.fillRect(-44,-40,88,80)
+  ctx.setTransform(704/width,0,0,640/depth,352,320)
+  ctx.fillStyle='#173b47';ctx.fillRect(-width/2,-depth/2,width,depth)
   ctx.fillStyle='#305263'
-  for(let k=-40;k<=40;k+=4){ctx.fillRect(k,-40,.13,80);ctx.fillRect(-44,k,88,.13)}
+  for(let k=-120;k<=120;k+=20){ctx.fillRect(k,-120,.4,240);ctx.fillRect(-132,k,264,.4)}
+  ctx.fillStyle='#526b6d';for(const [,x,z,w,d] of plan.blocks)ctx.fillRect(x-w/2,z-d/2,w,d)
   for(const q of [...world.people,...world.bots,...world.cars,player]){
    const chosen=q.id===+select.value&&world.people.includes(q)
    ctx.fillStyle=q===player?'white':chosen?'#ffb85d':q.model?'#8399bb':'#61e7c9'
-   ctx.beginPath();ctx.arc(q.x,q.z,chosen?1.6:1,0,Math.PI*2);ctx.fill()
+   ctx.beginPath();ctx.arc(q.x,q.z,chosen?3.6:2.4,0,Math.PI*2);ctx.fill()
   }
  }
  let inventory,key
@@ -139,7 +141,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
    canvas.onclick=e=>{
     if(!select.value)return status('Spawn a walker first.')
     const r=canvas.getBoundingClientRect()
-    send({type:'lab',op:'move',value:+select.value,x:88*((e.clientX-r.left)/r.width-.5),z:80*((e.clientY-r.top)/r.height-.5)})
+    send({type:'lab',op:'move',value:+select.value,x:width*((e.clientX-r.left)/r.width-.5),z:depth*((e.clientY-r.top)/r.height-.5)})
    }
    refresh()
   }else if(index===5){buildings.page(area,button,info)}else{

@@ -1,5 +1,6 @@
+import {width,depth} from './land.js?v=land1'
 import * as T from './three.module.min.js'
-import {layout} from './evermoot.js?v=trades1'
+import {layout} from './evermoot.js?v=land1'
 
 // Keep the playable field open. All scenery is beyond its rail.
 export function coastline(scene,box,batch){
@@ -7,18 +8,25 @@ export function coastline(scene,box,batch){
  const pine=0x26685e,foam=0xe9f8e9,teal=0x347682,red=0xe15a38,wood=0x9e6640
  const roofs=[red,teal,0x3e556b,0xb97843]
  for(const side of [-1,1]){
-  for(let i=-42;i<=42;i+=3){
-   put(wood,i,.23,side*39.6,.24,.54,.26)
-   put(foam,i,.52,side*39.6,.27,.09,.29)
-   if(i<42)put(wood,i+1.5,.32,side*39.6,3,.12,.12)
+  for(let i=-132;i<=132;i+=3){
+   put(wood,i,.23,side*119.6,.24,.54,.26)
+   put(foam,i,.52,side*119.6,.27,.09,.29)
+   if(i<132)put(wood,i+1.5,.32,side*119.6,3,.12,.12)
   }
-  for(let i=-39;i<=39;i+=3){
-   put(wood,side*43.5,.23,i,.24,.54,.26)
-   put(foam,side*43.5,.52,i,.27,.09,.29)
-   if(i<39)put(wood,side*43.5,.32,i+1.5,.12,.12,3)
+  for(let i=-120;i<=120;i+=3){
+   put(wood,side*131.5,.23,i,.24,.54,.26)
+   put(foam,side*131.5,.52,i,.27,.09,.29)
+   if(i<120)put(wood,side*131.5,.32,i+1.5,.12,.12,3)
   }
-  for(let i=0;i<7;i++){
-   const x=(i-3)*22,z=side*(66+7*Math.sin(i*73))
+  for(let i=0;i<42;i++){
+   const x=side*(width/2+8+Math.sin(i*3)*3),z=(i-21)*6,h=3+Math.abs(Math.sin(i*32))*6
+   put(0x558d71,x,0,z,14,3,7)
+   put(wood,x,2,z,.7,4,.7)
+   put(pine,x,h*.44+2,z,3,h*.8,3)
+   put(0x478968,x,h*.85+2,z,1.85,h*.5,1.85)
+  }
+  for(let i=0;i<13;i++){
+   const x=(i-6)*22,z=side*(depth/2+23+7*Math.sin(i*73))
    put(0x588a70,x,1,z,21,4,18)
    for(let j=0;j<4;j++){
     const a=x+j*5-8,h=4+Math.abs(Math.sin(a*6)*10)
@@ -33,7 +41,7 @@ export function coastline(scene,box,batch){
   }
  }
  for(const x of [-10,29]){
-  const z=-49
+  const z=-depth/2-8
   put(0x55717a,x,0,z,10,3.9,10)
   for(let n=0;n<6;n++)put(n%2?red:foam,x,3+n*2,z,4-n*.24,2,4-n*.24)
   put(0x183e50,x,14,z,4,.5,4);put(0xffdd75,x,15.2,z,2.5,2,2.5);put(red,x,16.6,z,3.5,.8,3.5)
@@ -65,7 +73,7 @@ export function firstOrder(send,view,canvas){
  }
  return {update(s,p){
   document.body.classList.toggle('indoors',!!p.room)
-  site=s.sites?.find(t=>/bakery/i.test(t.id))
+  site=s.sites?.find(t=>t.bot!=null&&/bakery/i.test(t.id))
   if(p.room){watch=false;done=true}
   card.hidden=!!p.room||done||p.car>=0||p.ride>=0||!!p.fall||(!site&&((s.sites?.length||0)>0||s.work?.state==='working'||s.work?.buildings?.length>0||s.cars.length>0))
   if(card.hidden){watch=false;return}

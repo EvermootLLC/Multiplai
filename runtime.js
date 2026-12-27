@@ -1,21 +1,22 @@
-import {restoreSites,siteStep} from './evermoot.js?v=trades1'
-import {blank,labAction,prepare,obstacles} from './sandbox.js?v=trades1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=trades1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=trades1'
-import {initial,player,advance,release} from './sim.js?v=trades1'
-import {planner} from './amp-plan.js?v=trades1'
-import {target} from './commands.js?v=trades1'
-import {populate} from './traffic.js?v=trades1'
-import {walkers,pose} from './people.js?v=trades1'
-import {syncBuildings} from './plots.js?v=trades1'
-import {answerAccess} from './work-access.js?v=trades1'
+import {rails} from './land.js?v=land1'
+import {restoreSites,siteStep} from './evermoot.js?v=land1'
+import {blank,labAction,prepare,obstacles} from './sandbox.js?v=land1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=land1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=land1'
+import {initial,player,advance,release} from './sim.js?v=land1'
+import {planner} from './amp-plan.js?v=land1'
+import {target} from './commands.js?v=land1'
+import {populate} from './traffic.js?v=land1'
+import {walkers,pose} from './people.js?v=land1'
+import {syncBuildings} from './plots.js?v=land1'
+import {answerAccess} from './work-access.js?v=land1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(plan.lab&&!saved)blank(s)
- plan={...plan,blocks:plan.lab?[...plan.blocks.filter(b=>b[0]==='rail'),...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
+ plan={...plan,blocks:plan.lab?[...rails,...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
  if(plan.lab)restoreSites(s,plan)
  const orders=planner(s,plan)

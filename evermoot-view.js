@@ -1,9 +1,10 @@
-import {kitFor,jobKit} from './job-kit.js?v=trades1'
-import {bakehouseView} from './bakehouse-view.js?v=trades1'
-import {inReach} from './bakehouse.js?v=trades1'
-import {figures} from './figures.js?v=trades1'
+import {byMap,parcel} from './land.js?v=land1'
+import {kitFor,jobKit} from './job-kit.js?v=land1'
+import {bakehouseView} from './bakehouse-view.js?v=land1'
+import {inReach} from './bakehouse.js?v=land1'
+import {figures} from './figures.js?v=land1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=trades1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=land1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -204,6 +205,22 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   batch(base);batch(roof);batch(walls);roof.visible=!!t.ready;scene.add(base,roof,walls)
   return {base,roof,walls,t}
  }
+ let selected,grid,captionLot
+ function paintLots(){
+  if(!grid)return
+  if(sites.some(t=>t.lot===selected))selected=undefined
+  const free=byMap.length-sites.length
+  captionLot.textContent=(selected==null?'Auto placement':'Lot '+parcel(selected).code)+'  ·  '+free+' of 30 open'
+  for(const el of grid.querySelectorAll('[data-lot]')){
+   const lot=Number(el.dataset.lot),site=sites.find(t=>t.lot===lot),code=parcel(lot).code
+   el.className=site?site.ready?'built':'building':lot===selected?'chosen':''
+   el.textContent=code
+   el.title=site?layout(site).b.name:code+' · Open'
+   el.setAttribute('aria-label',site?(site.ready?'Visit ':'Building ')+el.title+' on '+code:'Select '+code)
+   el.disabled=!!site&&!site.ready
+   el.setAttribute('aria-pressed',String(lot===selected))
+  }
+ }
  function page(area,button,info){
   const family=document.createElement('select'),list=document.createElement('select')
   family.ariaLabel='Building family';list.ariaLabel='Blueprint'
@@ -220,19 +237,37 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    show()
   }
   family.onchange=load;list.onchange=show;load()
-  for(const [bot,name] of ['Pip','Bolt'].entries())button(area,'Build with '+name,()=>send({type:'lab',op:'blueprint',bot,value:choice.id}))
-  info('Two south plots · supplies included. Visit the door and press E or tap Enter. Buy or lease the property in the registry.')
+  captionLot=document.createElement('strong')
+  grid=document.createElement('div');grid.id='lots'
+  area.append(captionLot,grid)
+  for(const {lot,code} of byMap){
+   if(code==='A4'){
+    const center=button(grid,'Central plaza  ·  Return here',()=>{dialog.close();send({type:'lab',op:'travel',x:10,z:1})})
+    center.className='plaza'
+   }
+   const cell=button(grid,code,()=>{
+    if(sites.some(t=>t.lot===lot&&t.ready)){dialog.close();send({type:'lab',op:'visitSite',lot});return}
+    selected=lot===selected?undefined:lot;paintLots()
+   })
+   cell.dataset.lot=lot
+  }
+  paintLots()
+  const build=(bot,instant=false)=>send({type:'lab',op:'blueprint',lot:selected,bot,instant,value:choice.id})
+  button(area,'Place now',()=>build(null,true)).className='instant'
+  for(const [bot,name] of ['Pip','Bolt'].entries())button(area,'Build with '+name,()=>build(bot))
+  info('Pick an open lot or place automatically. Tap a mint lot to visit. Gold means under construction.')
+
   button(area,'Property & jobs',()=>{dialog.close();registry.show()})
   records=document.createElement('section');area.append(records);last='';refresh()
  }
  function refresh(){
   if(!records?.isConnected||!dialog.open)return
-  const key=sites.map(t=>[t.id,t.ready,t.blocked,Math.floor(t.ticks/60)]).join()
+  const key=sites.map(t=>[t.id,t.lot,t.ready,t.blocked,Math.floor(t.ticks/60)]).join()
   if(last!==key){
-   last=key;records.replaceChildren()
+   last=key;paintLots();records.replaceChildren()
    for(const t of sites){
     const row=document.createElement('div'),title=document.createElement('strong')
-    title.textContent=layout(t).b.name+' · '+(t.lot?'West':'East')
+    title.textContent=parcel(t.lot).code+' · '+layout(t).b.name
     row.append(title,document.createElement('div'))
     function action(label,op){
      const btn=document.createElement('button');btn.textContent=label
@@ -264,16 +299,26 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   const key=sites.map(t=>t.id+t.lot+stage(t)).join('|')
   if(key!==signature){
    signature=key;syncSites(plan,sites)
-   for(const pair of groups)for(const g of [pair.base,pair.roof,pair.walls]){
+   const old=new Map(groups.map(g=>[g.t.lot,g]))
+   groups=sites.map(t=>{
+    const pair=old.get(t.lot)
+    if(pair&&pair.t.id===t.id&&stage(pair.t)===stage(t)){old.delete(t.lot);return pair}
+    return model(t,stage(t))
+   })
+   for(const pair of old.values())for(const g of [pair.base,pair.roof,pair.walls]){
     g.removeFromParent();g.children.forEach(m=>m.dispose())
    }
-   groups=sites.map(t=>model(t,stage(t)))
+
   }
 
   inside=sites.find(t=>t.ready&&p.room?.plot===t.lot+6)
-  for(const {base,walls,t} of groups){
+  for(const {base,walls,roof,t} of groups){
    const target=inside?.lot===t.lot?room:scene
    if(base.parent!==target)target.add(base,walls)
+   const bounds=layout(t).bounds,d=Math.hypot(p.x-bounds.x,p.z-bounds.z)
+   const visible=target===room||d<165
+   roof.visible=!!t.ready&&target!==room&&visible
+   base.visible=walls.visible=visible
    walls.scale.y=target===room?.2:1
   }
   goalNow=null;pin.hidden=ticket.hidden=true
@@ -290,7 +335,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     const {door,b}=layout(t)
     if(Math.hypot(p.x-door.x,p.z-door.z)>1.8)continue
     spot={verb:'Enter',lot:t.lot}
-    hint.hidden=false;hint.textContent=b.name+(touch?' · Tap Enter':' · Enter [E]')
+    hint.hidden=false;hint.textContent=parcel(t.lot).code+' · '+b.name+(touch?' · Tap Enter':' · Enter [E]')
    }
    return
   }

@@ -1,17 +1,18 @@
-import {station,buildOrder,syncSites} from './evermoot.js?v=trades1'
-import {veto} from './amp-language.js?v=trades1'
-import {ramp} from './chassis.js?v=trades1'
-import {car} from './physics.js?v=trades1'
-import {walkers} from './people.js?v=trades1'
-import {populate} from './traffic.js?v=trades1'
-import {enlist,unassign} from './squad.js?v=trades1'
-import {available,obstruction,syncBuildings,front,active} from './plots.js?v=trades1'
-import {forget} from './navigation.js?v=trades1'
-import {route} from './village-life.js?v=trades1'
-import {openMarket,cancelShift} from './village-economy.js?v=trades1'
-import {villageLayout} from './village-layout.js?v=trades1'
-import {seedProps,syncSupplies} from './grip.js?v=trades1'
-import {clear,resetMotion} from './traversal.js?v=trades1'
+import {limitX,limitZ,parcel} from './land.js?v=land1'
+import {station,buildOrder,syncSites} from './evermoot.js?v=land1'
+import {veto} from './amp-language.js?v=land1'
+import {ramp} from './chassis.js?v=land1'
+import {car} from './physics.js?v=land1'
+import {walkers} from './people.js?v=land1'
+import {populate} from './traffic.js?v=land1'
+import {enlist,unassign} from './squad.js?v=land1'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=land1'
+import {forget} from './navigation.js?v=land1'
+import {route} from './village-life.js?v=land1'
+import {openMarket,cancelShift} from './village-economy.js?v=land1'
+import {villageLayout} from './village-layout.js?v=land1'
+import {seedProps,syncSupplies} from './grip.js?v=land1'
+import {clear,resetMotion} from './traversal.js?v=land1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
@@ -40,7 +41,7 @@ function vehicle(s,plan,p,model){
  if(!fleet.includes(model)||s.cars.length>=15)return 'Choose another test or reset the sandbox.'
  for(const d of [5,9,14,20])for(const turn of [0,1.57,-1.57,3.14]){
   const a=p.a+turn,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
-  if(Math.abs(x)>39||Math.abs(z)>35||!safe(s,plan,x,z,3.4)||s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<5.5)||plan.blocks.some(([,u,v,w,h])=>Math.abs(x-u)<w/2+2.7&&Math.abs(z-v)<h/2+2.7))continue
+  if(Math.abs(x)>limitX(plan)-4||Math.abs(z)>limitZ(plan)-4||!safe(s,plan,x,z,3.4)||s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<5.5)||plan.blocks.some(([,u,v,w,h])=>Math.abs(x-u)<w/2+2.7&&Math.abs(z-v)<h/2+2.7))continue
   s.cars.push(car(model,x,z,a))
   return model+' ready · '+d+' m'
  }
@@ -67,7 +68,7 @@ function market(s,plan,p,n){
 // its ownership, occupancy and lease checks.
 function demolish(s,plan,m){
  const w=s.work,plot=m.plot
- if(!Number.isInteger(plot)||plot<0||plot>7||!w)return 'Select a building.'
+ if(!Number.isInteger(plot)||plot<0||plot>=6&&!parcel(plot-6)||!w)return 'Select a building.'
  const site=s.sites?.find(t=>t.lot+6===plot&&t.ready)
  const list=site?w.estates:w.buildings,b=list?.find(o=>o.plot===plot)
  const title=s.registry?.titles[plot]
@@ -108,6 +109,13 @@ export function labAction(s,plan,i,m){
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
  if(['blueprint','utility','point','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
+ case 'travel':{
+  if(p.room||p.car>=0||p.ride>=0||p.fall||p.air||p.traverse||p.grip||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Travel on foot with empty hands after rides finish.'
+  if(Object.values(s.work?.economy?.firms||{}).some(o=>o.relief?.id===p.account&&o.relief.task))return 'Finish your shift first.'
+  if(!Number.isFinite(m.x)||!Number.isFinite(m.z)||!clear(s,plan,m.x,m.z,0))return 'Select open ground.'
+  Object.assign(p,{x:m.x,z:m.z,vx:0,vz:0,a:0,marker:null,visitSeq:(p.visitSeq||0)+1})
+  resetMotion(p);return 'Arrived · Open Stations to build here.'
+ }
  case 'demolish':return demolish(s,plan,m)
  case 'scrap':{
   const o=s.props.find(a=>a.id===v&&!a.kind)
@@ -162,12 +170,12 @@ export function labAction(s,plan,i,m){
   }
   return group.length+' walkers · '+v
  case 'props':
-  if(Math.abs(p.x)>41||Math.abs(p.z)>37)return 'Move away from the field edge.'
+  if(Math.abs(p.x)>limitX(plan)-2||Math.abs(p.z)>limitZ(plan)-2)return 'Move away from the field edge.'
   if(s.props.some(o=>!o.kind))return 'Loose props already available.'
   s.props.push(...seedProps().slice(0,3).map((o,k)=>({...o,x:p.x+(k-1)*1.1,z:p.z-1.15,y:o.r})))
   return 'Three props ready · G to grab.'
  case 'crate':
-  if(p.z< -37)return 'Move away from the field edge.'
+  if(p.z<2-limitZ(plan))return 'Move away from the field edge.'
   if(s.crate.hidden)Object.assign(s.crate,{x:p.x,z:p.z-1.5,hidden:false})
   return 'Delivery crate ready.'
  }

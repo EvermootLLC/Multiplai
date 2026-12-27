@@ -1,6 +1,7 @@
-import {drive} from './physics.js?v=trades1'
-import {navigate,rest,forget} from './navigation.js?v=trades1'
-import {unassign,members,capacity} from './squad.js?v=trades1'
+import {limitX,limitZ} from './land.js?v=land1'
+import {drive} from './physics.js?v=land1'
+import {navigate,rest,forget} from './navigation.js?v=land1'
+import {unassign,members,capacity} from './squad.js?v=land1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 function finish(s,plan,b,message){
@@ -11,7 +12,7 @@ function finish(s,plan,b,message){
   p.ride=-1;delete p.y
   exit:for(const r of [2.2,3,4,6])for(let k=0;k<16;k++){
    const a=c.a+k*Math.PI/8,x=c.x-r*Math.cos(a),z=c.z-r*Math.sin(a)
-   if(Math.abs(x)>=42.68||Math.abs(z)>=38.68)continue
+   if(Math.abs(x)>=limitX(plan)-.32||Math.abs(z)>=limitZ(plan)-.32)continue
    if(plan.blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+.32&&Math.abs(z-bz)<d/2+.32))continue
    if(s.cars.some(other=>Math.hypot(other.x-x,other.z-z)<1.8))continue
    p.x=x;p.z=z;break exit
@@ -46,7 +47,7 @@ export function requestCar(s,p,i,n,id,plan,model){
  b.job={car:s.cars.indexOf(c),elapsed:0,driving:false,ride:id==='pickupRide',bay:{x:c.x,z:c.z}}
  return (n?'Bolt':'Pip')+' is collecting '+c.model+'.'
 }
-import {route} from './road.js?v=trades1'
+import {route} from './road.js?v=land1'
 export function guideStep(s,plan,b,n,dt){
  const j=b.job
  if(j){

@@ -1,30 +1,31 @@
-import {firstOrder,coastline} from './quay-life.js?v=trades1'
-import {gripView} from './grip-view.js?v=trades1'
-import {workstations} from './workstations.js?v=trades1'
-import {registryPanel} from './registry-panel.js?v=trades1'
+import {rails,width,depth} from './land.js?v=land1'
+import {firstOrder,coastline} from './quay-life.js?v=land1'
+import {gripView} from './grip-view.js?v=land1'
+import {workstations} from './workstations.js?v=land1'
+import {registryPanel} from './registry-panel.js?v=land1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=trades1'
-import {initial,distance} from './sim.js?v=trades1'
-import {deskPanel} from './desk-panel.js?v=trades1'
-import {ground,ramp} from './chassis.js?v=trades1'
-import {models} from './fleet.js?v=trades1'
-import {session} from './session.js?v=trades1'
-import {target,rows} from './commands.js?v=trades1'
+import {harborCourse} from './harbor-course.js?v=land1'
+import {initial,distance} from './sim.js?v=land1'
+import {deskPanel} from './desk-panel.js?v=land1'
+import {ground,ramp} from './chassis.js?v=land1'
+import {models} from './fleet.js?v=land1'
+import {session} from './session.js?v=land1'
+import {target,rows} from './commands.js?v=land1'
 
-import {figures,robotFall} from './figures.js?v=trades1'
-import {controller} from './controller.js?v=trades1'
-import {ledge,floorAt} from './traversal.js?v=trades1'
-import {capacity,members} from './squad.js?v=trades1'
-import {buildSite} from './build-site.js?v=trades1'
+import {figures,robotFall} from './figures.js?v=land1'
+import {controller} from './controller.js?v=land1'
+import {ledge,floorAt} from './traversal.js?v=land1'
+import {capacity,members} from './squad.js?v=land1'
+import {buildSite} from './build-site.js?v=land1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
-if(lab){plan.lab=true;plan.blocks=plan.blocks.filter(b=>b[0]==='rail');plan.cars=[];ramp.height=0}
+if(lab){plan.lab=true;plan.blocks=[...rails];plan.cars=[];ramp.height=0}
 let s=initial(),p=s.players[0],local=0
 const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:true})
-const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,170)
+const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,lab?260:170)
 scene.background=new T.Color(0x9cd4e9)
-scene.fog=new T.Fog(0xa7d6e7,48,116)
+scene.fog=new T.Fog(0xa7d6e7,lab?65:48,lab?187:116)
 const sun=new T.DirectionalLight(0xffe3be,2.05)
 sun.position.set(-26,42,18)
 scene.add(new T.HemisphereLight(0xfff7e1,0xc0e4f5,1.85),sun)
@@ -55,7 +56,7 @@ function batch(g){
   g.add(mesh)
  }
 }
-box(scene,0x3089ab,0,-1.14,0,200,.4,200)
+box(scene,0x3089ab,0,-1.14,0,lab?width+180:200,.4,lab?depth+180:200)
 const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
 const keys=new Set()
 let jumpPointer=null,sx=0,sy=0,boost=false,brake=false,stick,sprint=false
@@ -79,7 +80,8 @@ function stop(){
  $('stick').firstElementChild.style.transform=''
  input.action=''
 }
-const lesson=harborCourse(plan,scene,box,batch,()=>{
+const lesson=harborCourse(plan,scene,box,batch,message=>{
+ if(lab&&message?.type==='lab')return link.send(message)
  link.send({type:'action',action:'reset'});input.angle=0;view.center(0)
 },stop)
 const registry=registryPanel(m=>link.send(m),stop)
@@ -217,7 +219,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'Two furnished sites. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
+ const tests=lab?[{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(![row.title,row.group,row.detail,...row.lines].join(' ').toLowerCase().includes(query))continue
   if(previous!==row.group){
@@ -294,12 +296,12 @@ function place(model,data){
 const guests=new Map(),rendered=[]
 let lastSnapshot=0
 const link=session(plan,(world,i)=>{
+ if(!lastSnapshot)$('notice').hidden=true
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
  s=world;local=i;p=s.players[i];desks?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
-  $('notice').hidden=true
   view.center(p.room?p.room.a+.63:p.a)
  }
 },reply,stop)
