@@ -1,24 +1,31 @@
-import {rails} from './land.js?v=land1'
-import {restoreSites,siteStep} from './evermoot.js?v=land1'
-import {blank,labAction,prepare,obstacles} from './sandbox.js?v=land1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=land1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=land1'
-import {initial,player,advance,release} from './sim.js?v=land1'
-import {planner} from './amp-plan.js?v=land1'
-import {target} from './commands.js?v=land1'
-import {populate} from './traffic.js?v=land1'
-import {walkers,pose} from './people.js?v=land1'
-import {syncBuildings} from './plots.js?v=land1'
-import {answerAccess} from './work-access.js?v=land1'
+import {rails} from './land.js?v=quayux1'
+import {restoreSites,siteStep} from './evermoot.js?v=quayux1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=quayux1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=quayux1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=quayux1'
+import {initial,player,advance,release} from './sim.js?v=quayux1'
+import {planner} from './amp-plan.js?v=quayux1'
+import {target} from './commands.js?v=quayux1'
+import {populate} from './traffic.js?v=quayux1'
+import {walkers,pose} from './people.js?v=quayux1'
+import {syncBuildings} from './plots.js?v=quayux1'
+import {answerAccess} from './work-access.js?v=quayux1'
 export const version=1
 const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(plan.lab&&!saved)blank(s)
- plan={...plan,blocks:plan.lab?[...rails,...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
+ plan={...plan,blocks:plan.lab?[...rails,...counters,...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
- if(plan.lab)restoreSites(s,plan)
+ if(plan.lab){
+  restoreSites(s,plan)
+  // Older saves allowed standing inside a kiosk. Resume on its front deck.
+  if(saved)for(const p of [...s.players,...s.bots,...s.people||[]]){
+   if(!p||p.room||p.car>=0||p.ride>=0)continue
+   if(counters.some(([,x,z,w,d])=>Math.abs(p.x-x)<w/2+.34&&Math.abs(p.z-z)<d/2+.34))p.z=-8.65
+  }
+ }
  const orders=planner(s,plan)
  s.props??=seedProps()
  if(!saved)s.players=[]
@@ -122,7 +129,7 @@ export function runtime(plan,send,saved=null){
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{sites:s.sites,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{lab:!!s.lab,sites:s.sites,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
  }
  return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}

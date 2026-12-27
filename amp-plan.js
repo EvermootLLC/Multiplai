@@ -1,6 +1,6 @@
-import {address,clauses,veto,words} from './amp-language.js?v=land1'
-import {parse,order,rows} from './commands.js?v=land1'
-import {goals} from './workshop.js?v=land1'
+import {address,clauses,veto,words} from './amp-language.js?v=quayux1'
+import {parse,order,rows} from './commands.js?v=quayux1'
+import {goals} from './workshop.js?v=quayux1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title
 const guideActions=new Set(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status'])
@@ -31,7 +31,7 @@ function clarify(text,s,i){
  if(alternatives.length===2&&alternatives.every(t=>parse(t)))return choose('Which action did you mean?',alternatives.map(t=>who+t))
  if(/\b(?:build|construct|craft|make)\b/.test(line))return choose('What should the workshop produce?', ['Build a village','Build a house','Build a workshop','Build a shed','Craft a hammer'])
  if(/\b(?:job|work|shift|career|hire)\b/.test(line))
-  return choose('City shifts are unavailable here. Which local activity?', ['What do I do next','Find the crate','Find the van'])
+  return s.lab?choose(Object.keys(s.work?.economy?.firms||{}).length?'How would you like to find work?':'Build a workplace first, or check listings.', ['Show jobs','Pip, build a bakery','Bolt, build a workshop']):choose('City shifts are unavailable here. Which local activity?', ['What do I do next','Find the crate','Find the van'])
  if(/\b(?:car|ride|vehicle|truck|wheels|lift|drive|pickup)\b/.test(line))
   return choose('What should happen with the vehicle?', [who+'get me a car',who+'pick me up','Find a car','Enter the car'])
  if(/^(?:come|follow|help me|join me|stay|wait)$/.test(line))

@@ -1,9 +1,12 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=land1'
-import {bones,anchor,spine} from './people.js?v=land1'
+import {ground} from './chassis.js?v=quayux1'
+import {bones,anchor,spine} from './people.js?v=quayux1'
+import {blockShape} from './quay-art.js?v=quayux1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
+const haircuts=[0x59332a,0x302228,0x974627,0x33242a,0xd9b98a,0x252337,0x8d6042,0x382929,0x564039]
+const linings=[0xffc353,0xffda91,0xf7ece3,0x38657a,0xfba29a,0xf6b64c,0xe5daac,0x379686,0x76d6c8]
 const vec=(...args)=>new T.Vector3(...args)
 const axis=vec(0,1,0)
 function pose(p){
@@ -33,7 +36,8 @@ export function robotFall(g,b){
 }
 // Draw all walkers and players in a single batch, including articulated falls.
 export function figures(scene){
- const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),640)
+ const mesh=new T.InstancedMesh(blockShape(),new T.MeshLambertMaterial(),640)
+ mesh.castShadow=true
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
  const matrix=new T.Matrix4(),color=new T.Color(),scale=vec(),q=new T.Quaternion()
@@ -52,26 +56,68 @@ export function figures(scene){
   const f=p.fall,shirt=shirts[id%shirts.length],face=faces[id%4]
   const rotation=new T.Quaternion().setFromRotationMatrix(matrix.makeBasis(right,up,back))
   const at=(x,y,z)=>hip.clone().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(back,z)
-  box(at(0,.33,0),rotation,shirt,.65,.71,.42)
-  box(at(0,spine,0),rotation,face,.51,.52,.5)
-  box(at(0,1.15,.02),rotation,id%3===2?0x412e26:0x573629,.55,.16,.54)
+  const hair=haircuts[id%haircuts.length],trim=linings[id%linings.length]
+  const uniform=p.onDuty||p.resident?.phase==='working'
+  const part=(tint,x,y,z,w,h,d)=>box(at(x,y,z),rotation,tint,w,h,d)
+  part(shirt,0,.345,0,.63,.66,.416)
+  part(ink,0,.033,0,.594,.122,.417)
+  part(trim,0,.314,-.211,.039,.48,.019)
+  part(trim,0,.644,0,.607,.13,.476)
+  part(face,0,spine,0,.52,.5,.508)
+  part(hair,0,1.135,.017,.562,.172,.558)
+  part(hair,0,.986,.221,.534,.264,.106)
+  const blink=(time+id*709)%4770<116
+  for(const side of [-1,1]){
+   part(face,side*.262,.902,.013,.065,.111,.101)
+   part(ink,side*.109,.961,-.258,.052,blink?.018:.079,.03)
+   part(hair,side*.116,1.037,-.259,.096,.024,.023)
+  }
+  part(0x884d40,0,.824,-.257,.105,.022,.019)
   if(!p.grip&&p.resident?.food&&!p.building&&!p.fall){
    box(at(.48,.04,-.19),rotation,0xeab772,.3,.34,.26)
    box(at(.48,.23,-.19),rotation,0x75ad65,.21,.09,.17)
   }
-  if(p.onDuty||p.resident?.phase==='working'){
-   box(at(0,.26,-.22),rotation,0xb76a36,.51,.53,.07)
-   box(at(0,1.24,0),rotation,0x168d89,.64,.18,.61)
-   box(at(0,1.18,-.18),rotation,0x12605e,.67,.07,.55)
+  if(uniform){
+   part(0xac6038,0,.26,-.226,.51,.53,.07)
+   part(0xe39352,0,.174,-.265,.298,.165,.033)
+   part(0x693c29,0,.233,0,.642,.064,.444)
+   for(const side of [-1,1])part(0x69412c,side*.184,.56,0,.08,.249,.464)
+   part(0x148d8a,0,1.238,0,.635,.174,.605)
+   part(0x155466,0,1.175,-.145,.66,.077,.55)
+   part(0xfde3a7,0,1.252,-.298,.192,.103,.03)
   }else if(p.building){
-   box(at(0,1.26,0),rotation,0xffcd43,.63,.21,.61)
-   box(at(0,1.19,-.05),rotation,0xffcd43,.74,.07,.79)
+   part(0xffcd43,0,1.26,0,.63,.21,.61)
+   part(0xf4a126,0,1.19,-.05,.74,.07,.79)
+   part(0xffe99e,0,1.33,0,.12,.13,.622)
+   for(const side of [-1,1])part(0xffce55,side*.203,.37,0,.093,.565,.433)
   }else if(!id){
-   box(at(0,1.27,0),rotation,0xffb44a,.7,.21,.68)
-   box(at(0,1.19,0),rotation,0xffb44a,.94,.08,.96)
-   box(at(0,.33,.26),rotation,0x8f4a32,.47,.6,.19)
+   // A sun hat and a rolled bedroll give the player a clear rear silhouette.
+   part(0xffbc48,0,1.275,0,.668,.208,.645)
+   part(0x91422b,0,1.248,0,.709,.081,.688)
+   part(0xffce65,0,1.18,-.025,.927,.075,.902)
+   part(0xf1ad37,0,1.368,0,.539,.065,.511)
+   part(0x70412d,0,.331,.282,.489,.552,.223)
+   part(0xcd7643,0,.29,.37,.404,.25,.104)
+   part(0x9a4d31,0,.417,.404,.454,.141,.069)
+   part(0xffcc71,0,.345,.442,.078,.102,.037)
+   part(0xaee2c7,0,.611,.339,.62,.165,.17)
+   for(const side of [-1,1]){
+    part(0x693825,side*.184,.608,.344,.058,.181,.185)
+    part(0x743b2c,side*.217,.411,0,.072,.471,.46)
+   }
+  }else{
+   if(id%3===0){
+    part(hair,0,1.26,.123,.37,.223,.366)
+    part(trim,0,1.213,.131,.396,.062,.38)
+   }else if(id%3===1){
+    part(hair,-.085,1.22,-.016,.412,.135,.529)
+    part(hair,-.172,1.082,-.205,.185,.153,.138)
+   }else{
+    part(trim,0,1.219,0,.622,.175,.604)
+    part(shirt,0,1.15,0,.64,.095,.612)
+   }
+   part(trim,-.145,.438,-.216,.156,.115,.031)
   }
-  for(const side of [-1,1])box(at(side*.105,.97,-.26),rotation,ink,.045,.06,.03)
   // Advance the gait by distance travelled. A blocked character stops stepping.
   let track=tracks.get(key)
   if(!track||time-track.time>250||f){
@@ -131,7 +177,13 @@ export function figures(scene){
     box(from.clone().addScaledVector(dir,length/2),q.setFromUnitVectors(axis,dir),
      arm?(k?face:shirt):ink,diam,length+.018,diam+.04)
     from.addScaledVector(dir,length)
-    if(holding&&k)box(from,rotation,face,.185,.18,.18)
+    if(arm&&k)box(from,rotation,face,.174,.144,.18)
+    if(arm&&!k)box(from,rotation,trim,.187,.063,.223)
+    if(!arm&&k){
+     const boot=from.clone().addScaledVector(dir,-.082).addScaledVector(back,-.041)
+     box(boot,rotation,0x593c32,.258,.16,.36)
+     box(boot.addScaledVector(up,-.056),rotation,ink,.266,.054,.366)
+    }
    }
   })
  }

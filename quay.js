@@ -1,26 +1,29 @@
-import {rails,width,depth} from './land.js?v=land1'
-import {firstOrder,coastline} from './quay-life.js?v=land1'
-import {gripView} from './grip-view.js?v=land1'
-import {workstations} from './workstations.js?v=land1'
-import {registryPanel} from './registry-panel.js?v=land1'
+import {shell,prefs} from './quay-shell.js?v=quayux1'
+import {guides} from './quay-art.js?v=quayux1'
+import {counters} from './sandbox.js?v=quayux1'
+import {rails,width,depth} from './land.js?v=quayux1'
+import {firstOrder,coastline} from './quay-life.js?v=quayux1'
+import {gripView} from './grip-view.js?v=quayux1'
+import {workstations} from './workstations.js?v=quayux1'
+import {registryPanel} from './registry-panel.js?v=quayux1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=land1'
-import {initial,distance} from './sim.js?v=land1'
-import {deskPanel} from './desk-panel.js?v=land1'
-import {ground,ramp} from './chassis.js?v=land1'
-import {models} from './fleet.js?v=land1'
-import {session} from './session.js?v=land1'
-import {target,rows} from './commands.js?v=land1'
+import {harborCourse} from './harbor-course.js?v=quayux1'
+import {initial,distance} from './sim.js?v=quayux1'
+import {deskPanel} from './desk-panel.js?v=quayux1'
+import {ground,ramp} from './chassis.js?v=quayux1'
+import {models} from './fleet.js?v=quayux1'
+import {session} from './session.js?v=quayux1'
+import {target,rows} from './commands.js?v=quayux1'
 
-import {figures,robotFall} from './figures.js?v=land1'
-import {controller} from './controller.js?v=land1'
-import {ledge,floorAt} from './traversal.js?v=land1'
-import {capacity,members} from './squad.js?v=land1'
-import {buildSite} from './build-site.js?v=land1'
+import {figures,robotFall} from './figures.js?v=quayux1'
+import {controller} from './controller.js?v=quayux1'
+import {ledge,floorAt} from './traversal.js?v=quayux1'
+import {capacity,members} from './squad.js?v=quayux1'
+import {buildSite} from './build-site.js?v=quayux1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
-if(lab){plan.lab=true;plan.blocks=[...rails];plan.cars=[];ramp.height=0}
+if(lab){plan.lab=true;plan.blocks=[...rails,...counters];plan.cars=[];ramp.height=0}
 let s=initial(),p=s.players[0],local=0
 const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:true})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,lab?260:170)
@@ -28,9 +31,22 @@ scene.background=new T.Color(0x9cd4e9)
 scene.fog=new T.Fog(0xa7d6e7,lab?65:48,lab?187:116)
 const sun=new T.DirectionalLight(0xffe3be,2.05)
 sun.position.set(-26,42,18)
+if(lab){
+ scene.add(sun.target)
+ Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:100})
+ sun.shadow.camera.updateProjectionMatrix()
+ sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.045;sun.shadow.bias=-.00055
+ renderer.shadowMap.type=T.PCFShadowMap
+}
 scene.add(new T.HemisphereLight(0xfff7e1,0xc0e4f5,1.85),sun)
 function resize(){
- renderer.setPixelRatio(Math.min(1.55,devicePixelRatio))
+ const ratio=!lab?1.55:prefs.quality==='high'?1.7:prefs.quality==='low'?.78:1.18
+ renderer.setPixelRatio(Math.min(ratio,devicePixelRatio))
+ const shadows=lab&&prefs.quality==='high'
+ if(renderer.shadowMap.enabled!==shadows){
+  renderer.shadowMap.enabled=sun.castShadow=shadows
+  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
+ }
  renderer.setSize(innerWidth,innerHeight,false)
  canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px'
  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()
@@ -65,8 +81,10 @@ const view=controller(canvas,cam,plan,(x,y)=>{
  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
  if(p.room)return desks.tap(ray)
  const hit=ray.intersectObjects(bots.filter(g=>g.visible),true)[0]
- if(!hit)return false
- input.bot=bots.indexOf(hit.object.parent);input.action='guide';return true
+ if(!hit)return lab&&desks.pick(ray)
+ const index=bots.indexOf(hit.object.parent)
+ if(lab){openCommands(index);return true}
+ input.bot=index;input.action='guide';return true
 },reply)
 function setSprint(active){
  sprint=active;$('sprint').setAttribute('aria-pressed',String(active))
@@ -93,10 +111,10 @@ function nameplate(g,name,y){
  const c=document.createElement('canvas');c.width=256;c.height=80
  const ctx=c.getContext('2d')
  ctx.fillStyle='#102b39';ctx.beginPath();ctx.roundRect(0,0,256,80,40);ctx.fill()
- ctx.fillStyle='#8cecd1';ctx.font='bold 48px system-ui';ctx.textAlign='center';ctx.fillText(name,128,57)
+ ctx.fillStyle=name==='Bolt'?'#ffcc73':'#8cecd1';ctx.font='bold 51px system-ui';ctx.textAlign='center';ctx.fillText(name,128,57)
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
  const tag=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true}))
- tag.position.y=y;tag.scale.set(1.8,.56,1);g.add(tag)
+ tag.position.y=y;tag.scale.set(1.26,.395,1);g.userData.label=tag;g.add(tag)
 }
 function shadow(g,w,d){
  const o=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x102532,opacity:.22,transparent:true,depthWrite:false}))
@@ -108,36 +126,7 @@ const hands=gripView(scene,box,batch,m=>link.send(m),canvas,cam)
 const jobs=workstations(scene,box,batch,m=>link.send(m))
 shadow(hero,.52,.41)
 const updateSite=buildSite(plan,group,box,batch)
-const bots=[0x19bcb3,0xff9e2d].map((color,i)=>{
- const g=group()
- const limbs=[]
- box(g,color,0,.7,0,.68,.72,.5)
- box(g,cream,0,1.4,0,1,.64,.71)
- box(g,ink,0,1.4,-.36,.89,.47,.05)
- for(const k of [-1,1]){
-  box(g,0x70ffff,k*.2,1.4,-.4,.13,.2,.05)
-  const foot=box(g,ink,k*.24,.25,0,.22,.46,.46)
-  const arm=box(g,color,k*.47,.82,0,.21,.49,.34)
-  limbs.push({foot,arm,k})
- }
- nameplate(g,i?'Bolt':'Pip',2.18)
- const shade=shadow(g,.61,.4)
- g.userData.animate=(b,now,working)=>{
-  const lift=b.traverse?Math.sin(Math.PI*b.traverse.t):b.air?.72:0
-  const stride=b.walking&&!b.fall?Math.sin(now*.014)*.55:0
-  shade.visible=!b.fall
-  shade.position.y=.04+floorAt(plan,b.x,b.z,b.y||0)-(b.y||0)
-  for(const {foot,arm,k} of limbs){
-   arm.rotation.x=working?1.05+k*.64*Math.sin(now*.011):lift*(b.traverse?.kind==='climb'?2.55:1.28)+k*stride
-   arm.position.y=1.06-.24*Math.cos(arm.rotation.x)
-   arm.position.z=-.24*Math.sin(arm.rotation.x)
-   foot.rotation.x=-k*stride-.82*lift
-   foot.position.z=-.2*Math.sin(foot.rotation.x)
-   foot.position.y=.45-.2*Math.cos(foot.rotation.x)
-  }
- }
- return g
-})
+const bots=guides(group,shadow,nameplate,plan)
 const crate=group()
 box(crate,0x9b512d,0,.44,0,.85,.84,.85)
 for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
@@ -145,15 +134,22 @@ const makeCar=await models([],group,shadow,true),cars=[]
 const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,lesson):null
 if(lab)coastline(scene,box,batch)
 const guide=lab?firstOrder(m=>link.send(m),view,canvas):null
+const ui=lab?shell({stop,resize,send:m=>link.send(m),registry,view}):null
+function textJump(label){
+ const elem=$('jump')
+ if(elem.ariaLabel!==label){elem.ariaLabel=label;elem.querySelector('span').textContent=label}
+}
 function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
 function action(){
  if(p.room){desks.use();return}
  if(desks?.near()){desks.show();return}
- if(desks?.use()||jobs.use())return
+ if(desks?.use()||jobs.use()||jobs.request())return
  if(canDrop()){input.action='letGo';return}
  if(p.ride>=0){link.send({type:'order',text:'Cancel my ride'});return}
- input.action=$('use').textContent==='Follow'?'guide':$('use').textContent==='Drive'?'enter':'use'
- input.bot=-1
+ const recruit=$('use').textContent==='Follow'||recruitGuide>=0
+ if(lab&&recruit&&recruitGuide!==followTarget())return
+ input.action=recruit?'guide':$('use').textContent==='Drive'?'enter':'use'
+ input.bot=recruit?recruitGuide:-1
 }
 $('use').onpointerdown=e=>{
  // Secondary touches may never synthesize a click while Jump is held.
@@ -170,17 +166,24 @@ $('inspect').onclick=()=>{$('stats').hidden=!$('stats').hidden}
 const orders=$('orders'),field=$('ask').querySelector('input')
 let toastTimer
 function execute(line){
+ line=line.trim()
+ if(!line||/^(pip|bolt),?$/i.test(line)){field.focus();return}
+ if(!/^(confirm|cancel) plan/.test(line))recent[0]=line
  $('review').hidden=true
  orders.close()
  stop()
  link.send({type:'order',text:line})
 }
 function reply(result){
+ if(lab&&result==='Press E or tap Enter at the door.'){
+  clearTimeout(toastTimer);$('notice').hidden=true;return
+ }
  if(lab&&result?.resetLab){location.reload();return}
  if(desks?.dialog.open&&typeof result==="string")desks.status(result)
  if(result==='registry'){registry.show();return}
  if(result?.property){jobs.feedback(result.property);registry.message(result.property);if((p.room||!jobs.active())&&!registry.dialog.open)reply(result.property);return}
  if(result?.question){
+  quick.hidden=true
   stop()
   const review=$('review')
   review.replaceChildren();review.hidden=false
@@ -221,6 +224,8 @@ function examples(){
  let previous=''
  const tests=lab?[{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
+  if(lab&&['delivery','rescue','pad','finish','north','parking'].includes(row.id))continue
+  if(lab&&['cafe','workshop'].includes(row.id)&&!target(s,plan,p,row.id))continue
   if(![row.title,row.group,row.detail,...row.lines].join(' ').toLowerCase().includes(query))continue
   if(previous!==row.group){
    previous=row.group
@@ -228,11 +233,17 @@ function examples(){
   }
   const item=document.createElement('details')
   const title=document.createElement('summary'),desc=document.createElement('p')
-  title.textContent=row.title;desc.textContent=row.detail
+  const details=lab&&{cafe:'Mark a café entrance.',workshop:'Mark a workplace entrance.',map:'Open the map and building directory.'}
+  title.textContent=lab&&row.id==='clear'?'Clear directions':row.title;desc.textContent=details?.[row.id]||row.detail
   item.append(title,desc);item.open=!!query
   for(const phrase of row.lines){
    const button=document.createElement('button')
-   button.textContent=phrase;button.onclick=()=>execute(phrase)
+   button.textContent=phrase
+   button.onclick=()=>{
+    const addressed=field.value.match(/^(Pip|Bolt),\s*/i)
+    const direct=['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status','hello'].includes(row.id)
+    execute(direct&&addressed&&!/\b(pip|bolt)\b/i.test(phrase)?addressed[1]+', '+phrase:phrase)
+   }
    item.append(button)
   }
   list.append(item)
@@ -240,13 +251,66 @@ function examples(){
  if(!previous)list.textContent='Try “car”, “crate” or “follow”.'
  list.scrollTop=0
 }
-$('commands').onclick=()=>{stop();$('review').hidden=true;field.value='';$('search').value='';examples();orders.showModal()}
+function nearestGuide(){
+ return distance(p,s.bots[0])<=distance(p,s.bots[1])?0:1
+}
+let recruitGuide=-1
+function followTarget(){
+ const first=nearestGuide()
+ for(const i of [first,1-first]){
+  const b=s.bots[i]
+  if(b.leader==null&&!b.building&&!b.job&&!b.fall&&!(b.ride>=0)&&(b.owner==null||b.owner===local)&&distance(p,b)<8)return i
+ }
+ return -1
+}
+const recent=[]
+const quick=document.createElement('div')
+quick.id='quickOrders'
+$('review').after(quick)
+function openCommands(i=-1){
+ stop()
+ $('review').hidden=true;quick.hidden=false;quick.replaceChildren()
+ const name=['Pip','Bolt'][i],who=name?name+', ':''
+ orders.querySelector('strong').textContent=name?'Talk to '+name:'Guide commands'
+ field.value=who;$('search').value=''
+ if(lab){
+  const line=document.createElement('div')
+  line.className='chooseBot'
+  for(const [k,title] of ['Auto','Pip','Bolt'].entries()){
+   const btn=document.createElement('button')
+   btn.textContent=title;btn.setAttribute('aria-pressed',String(i===k-1))
+   btn.onclick=()=>{const old=field.value.replace(/^(pip|bolt),?\s*/i,'');openCommands(k-1);field.value+=old}
+   line.append(btn)
+  }
+  const b=s.bots[i]
+  const state=document.createElement('small')
+  state.textContent=b?Math.round(distance(p,b))+' m · '+(b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):'Choose a guide or let AMP decide'
+  line.append(state);quick.append(line)
+  const options=document.createElement('div')
+  for(const [label,order] of [['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
+   const btn=document.createElement('button')
+   btn.textContent=label;btn.onclick=()=>execute(who+order);options.append(btn)
+  }
+  quick.append(options)
+  if(recent.length){
+   const prev=document.createElement('button')
+   prev.textContent='Edit last · '+recent[0];prev.onclick=()=>{field.value=recent[0];field.focus()}
+   prev.className='recent';quick.append(prev)
+  }
+ }
+ examples()
+ if(!orders.open)orders.showModal()
+ if(!matchMedia('(pointer:coarse)').matches)field.focus()
+}
+$('commands').onclick=()=>openCommands()
 $('dismiss').onclick=()=>orders.close()
 field.oninput=()=>{$('review').hidden=true}
-$('search').oninput=examples
+$('search').oninput=()=>{quick.hidden=!!$('search').value;examples()}
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
- if(desks?.dialog.open||registry.dialog.open||orders.open||$('quayMap').open||e.repeat)return
+ if(document.querySelector('dialog[open]')||e.repeat||!link.ready)return
+ if(lab&&e.code==='KeyQ'&&!p.room){e.preventDefault();openCommands(nearestGuide());return}
+ if(lab&&e.code==='Escape'&&!view.locked()){$('preferences').click();return}
  if(!p.room&&['KeyE','Space'].includes(e.code)&&(jobs.use()||e.code==='KeyE'&&jobs.request())){e.preventDefault();return}
  if(p.room&&['KeyE','Space'].includes(e.code)){e.preventDefault();desks.use();return}
  if(p.room&&e.code==='KeyR'){registry.show();return}
@@ -265,6 +329,7 @@ onkeydown=e=>{
   if(p.car<0&&p.ride<0&&!p.fall&&!p.traverse)input.action='jump'
  }
  keys.add(e.code)
+ if(lab&&e.code==='KeyE'){e.preventDefault();if(!$('use').disabled)action();return}
  if(e.code==='KeyE'){if(!desks?.use()&&!jobs.use()){if(p.ride>=0)action();else input.action='use'}}
  if(e.code==='KeyQ'){input.action='guide';input.bot=-1}
 }
@@ -308,7 +373,7 @@ const link=session(plan,(world,i)=>{
 function frame(now){
  if(!link.ready){requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
- const paused=desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const paused=ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
@@ -351,6 +416,7 @@ function frame(now){
  })
  bots.forEach((g,i)=>{
   const b=s.bots[i];g.visible=!b.job?.driving&&!(b.ride>=0)
+  if(g.userData.label)g.userData.label.visible=distance(p,b)<19&&!b.fall
   const working=b.atWork&&!b.fall
   g.userData.animate(b,now,working)
   if(b.fall||b.traverse)robotFall(g,b)
@@ -372,12 +438,16 @@ function frame(now){
  const focus=p.room|| (driving?cars[seat].position:hero.position)
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
  guide?.preview(cam,input)
+ if(sun.castShadow){
+  const x=Math.round(focus.x),z=Math.round(focus.z)
+  sun.target.position.set(x,0,z);sun.position.set(x-26,42,z+18)
+ }
  link.controls(input,now)
  jobs.animate(rendered[local],now)
  drawPeople({players:rendered,people:s.people},now,view.close?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
- lesson.update({course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ lesson.update({sites:s.sites,course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=matchMedia('(pointer:coarse)').matches
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
@@ -388,10 +458,11 @@ function frame(now){
  const jumpLabel=move?.hang?'Release':move?(move.kind==='vault'?'Vaulting':'Climbing'):edge?.kind==='vault'?'Vault':edge?'Climb':'Jump'
  $('jump').hidden=driving
  $('jump').disabled=!!p.fall||s.crate.holder===local
- text('jump',jumpLabel)
- const label=canDrop()?'Let go':p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&s.crate.hidden)?'Follow':p.step===4?'Drive':'Pick up'
- $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?!s.bots.some(b=>distance(p,b)<8):label==='Pick up'&&distance(p,s.crate)>=2.2
- text('use',label)
+ if(lab)textJump(jumpLabel);else text('jump',jumpLabel)
+ const label=canDrop()?'Let go':p.fall?'Down':passenger?'End ride':boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&(s.crate.hidden||distance(p,s.crate)>=2.2))?'Follow':p.step===4?'Drive':'Pick up'
+ $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?(lab?followTarget()<0:!s.bots.some(b=>distance(p,b)<8)):label==='Pick up'&&distance(p,s.crate)>=2.2
+ recruitGuide=lab&&label==='Follow'&&!$('use').disabled&&!desks.near()&&!desks.spot()&&!jobs.active()&&!p.room?followTarget():-1
+ text('use',recruitGuide>=0?'Recruit '+(recruitGuide?'Bolt':'Pip'):label)
  if(p.room){$('use').disabled=true;text('use','Use');$('jump').hidden=true}
  if(desks?.spot()){$('use').disabled=false;text('use',desks.spot().verb||'Use')}
  if(desks?.near()){$('use').disabled=false;text('use','Station')}
@@ -415,6 +486,13 @@ function frame(now){
   (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?'Walker following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
  if(jobs.active())text('hud','E or Space to work · Move to cancel walking · G to release')
  if(p.room)text('hud',touch?'Tap to move · Drag to rotate':'Click to move   /   WASD   /   E or Space to act   /   R registry')
+ if(ui){
+  ui.update(s,p,car,passenger)
+  const ready=!p.room&&!jobs.active()&&!canDrop()&&!$('use').disabled&&!desks.spot()
+  const verb=ready?(desks.near()?'Open station':$('use').textContent):''
+  const teamStatus=driving?squadInfo.slice(3):team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':''
+  ui.prompt(p,driving,jobs.active(),verb,action,prompt||(p.fall?'Recovering…':teamStatus))
+ }
  const lines=$('wire').checked
  scene.background=lines?night:sky
  const original=renderer.renderBufferDirect

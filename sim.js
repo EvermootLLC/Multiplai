@@ -1,13 +1,13 @@
-import {limitX,limitZ} from './land.js?v=land1'
-import {walkStep} from './bakehouse.js?v=land1'
-import {car,drive,integrate,recover} from './physics.js?v=land1'
-import {guideStep} from './guides.js?v=land1'
-import {populate,trafficStep} from './traffic.js?v=land1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=land1'
-import {onFoot,resetMotion} from './traversal.js?v=land1'
-import {remember,forget} from './navigation.js?v=land1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=land1'
-import {workStep,leaveProject} from './workshop.js?v=land1'
+import {limitX,limitZ} from './land.js?v=quayux1'
+import {walkStep} from './bakehouse.js?v=quayux1'
+import {car,drive,integrate,recover} from './physics.js?v=quayux1'
+import {guideStep} from './guides.js?v=quayux1'
+import {populate,trafficStep} from './traffic.js?v=quayux1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=quayux1'
+import {onFoot,resetMotion} from './traversal.js?v=quayux1'
+import {remember,forget} from './navigation.js?v=quayux1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=quayux1'
+import {workStep,leaveProject} from './workshop.js?v=quayux1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -103,7 +103,7 @@ function move(s,plan,i,input,dt){
   }else if(crate.holder===i){
    crate.holder=-1
    if(p.step===3)p.step=4
-  }else if(input.action!=='enter'&&crate.holder<0&&distance(p,crate)<2.2&&p.step!==4){
+  }else if(input.action!=='enter'&&!crate.hidden&&crate.holder<0&&distance(p,crate)<2.2&&p.step!==4){
    crate.holder=i
   }else{
    const available=cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled))

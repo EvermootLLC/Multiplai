@@ -1,0 +1,164 @@
+import {byMap,width,depth} from './land.js?v=quayux1'
+import {library} from './evermoot-data.js?v=quayux1'
+
+const plans=new Map(library.map(b=>[b.id,b]))
+const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+
+// A site exists while a guide is still travelling. Only a finished site has a usable door.
+export function directory(sites=[],estates=[]){
+ const entries=new Map()
+ for(const q of byMap){
+  const site=sites.find(t=>t.lot===q.lot)
+  const estate=estates.find(b=>b.plot===6+q.lot)
+  if(!site&&!estate)continue
+  const b=plans.get(site?.id)
+  const name=b?.name||estate?.estate||'Building'
+  const ready=site?!!site.ready:true
+  const status=ready?'Ready':site.blocked?'Blocked':site.ticks?'Building':'On the way'
+  const lead=ready?'':['Pip','Bolt'][site.bot]||'Guide'
+  const jobs=b?.team.map(t=>t[0]).join(' ')||''
+  const terms=fold([q.code,name,b?.family,lead,status,jobs].join(' '))
+  entries.set(q.lot,{q,name,ready,status,lead,terms})
+ }
+ return entries
+}
+
+export function groundsChart(map,send){
+ const style=document.createElement('style')
+ style.textContent=`
+ #quayMap.grounds[open]:not(:has(#market[open])){
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:
+  "meta close" "title close" "map map" "guide guide" "directory directory"
+  "economy economy" "registry registry" "legend legend" "roster roster";
+  gap:8px;width:min(460px,96vw);padding:14px;max-height:93dvh
+ }
+ #quayMap.grounds>small{grid-area:meta;letter-spacing:.7px}
+ #quayMap.grounds h2{grid-area:title;margin:0;font-size:18px}
+ #quayMap.grounds footer{grid-area:close;justify-self:end}
+ #quayMap.grounds canvas{grid-area:map;cursor:crosshair;align-self:start}
+ #quayMap.grounds #registryOpen{grid-area:registry;margin:0}
+ #quayMap.grounds #market{grid-area:economy;margin:0}
+ #quayMap.grounds #residents{grid-area:roster}
+ #quayMap.grounds #residents+div{grid-area:legend;line-height:1.6}
+ #quayMap.grounds button{padding:10px 12px;min-height:42px}
+ #quayMap .mapGuide{grid-area:guide;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:#d6e5e9}
+ #quayMap .mapGuide button{flex:none}
+ #quayMap .mapDirectory{grid-area:directory;min-width:0;align-self:start;background:#091f2d;padding:12px;border-radius:12px}
+ #quayMap .mapDirectory header{display:flex;align-items:center;justify-content:space-between;gap:4px}
+ #quayMap .mapDirectory header span{color:#ace8d9;font-size:13px}
+ #quayMap .mapDirectory p{margin:8px 0 0;line-height:1.45;color:#c3d9e0}
+ #quayMap .mapDirectory input{width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border-radius:8px;background:#173746;border:1px solid #517482;color:white;font:16px system-ui}
+ #quayMap .mapDirectory input::placeholder{color:#bfd3da}
+ #quayMap .mapDirectory article{max-height:min(36dvh,260px);overflow:auto}
+ #quayMap .mapDirectory button{margin-top:6px;width:100%;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;color:white;background:#1b414e;overflow-wrap:anywhere}
+ #quayMap .mapDirectory button:is(:hover,:focus-visible){background:#295568}
+ #quayMap .mapDirectory b{color:#90f4d7;font-size:16px}
+ #quayMap .mapDirectory em{display:block;font:13px system-ui;color:#ffd68c}
+ #quayMap .mapDirectory i{font-style:normal;color:#a0f4de}
+ @media(min-width:800px){
+  #quayMap.grounds[open]:not(:has(#market[open])){
+   width:min(870px,94vw);grid-template-columns:1.22fr 1fr;gap:8px 16px;
+   grid-template-areas:"meta close" "title close" "map directory" "guide economy" "legend registry" "roster roster"
+  }
+  #quayMap .mapDirectory article{max-height:min(32vw,303px)}
+ }
+ `
+ document.head.append(style)
+ map.classList.add('grounds')
+ map.setAttribute('aria-label','Little Quay map')
+ map.querySelector('small').textContent='LITTLE QUAY · '+width+' × '+depth+' M'
+ map.querySelector('h2').textContent='Building grounds'
+ const canvas=map.querySelector('canvas')
+ canvas.setAttribute('aria-label','Lots A1 to F6. Blue marks your position. Select a lot or use the directory to visit.')
+ const guide=document.createElement('div'),panel=document.createElement('section')
+ guide.className='mapGuide'
+ guide.innerHTML='<span><b style="color:#86caff">● You</b> · Tap a lot or open ground to travel on foot.</span><button>Return to plaza</button>'
+ panel.className='mapDirectory'
+ panel.innerHTML='<header><strong>Site directory</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="Building, lot or job"><article></article><p role="status"></p>'
+ canvas.after(guide,panel)
+ const search=panel.querySelector('input'),list=panel.querySelector('article'),note=panel.querySelector('p')
+ const travel=action=>{send({type:'lab',...action});map.close()}
+ const visit=({q,ready})=>travel(ready?{op:'visitSite',lot:q.lot}:{op:'travel',x:q.x,z:q.z-6})
+ guide.querySelector('button').onclick=()=>travel({op:'travel',x:10,z:1})
+ let key,entries=new Map(),matches=new Set()
+ canvas.onclick=e=>{
+  const rect=canvas.getBoundingClientRect()
+  const x=((e.clientX-rect.left)/rect.width-.5)*width,z=((e.clientY-rect.top)/rect.height-.5)*depth
+  const q=byMap.find(p=>Math.abs(p.x-x)<=20&&Math.abs(p.z+13-z)<=15)
+  const item=entries.get(q?.lot)
+  if(item)visit(item)
+  else travel({op:'travel',x,z})
+ }
+ function filter(){
+  matches.clear()
+  const words=fold(search.value).split(/\s+/)
+  for(const row of list.children){
+   const lot=Number(row.dataset.lot)
+   row.hidden=!words.every(w=>entries.get(lot).terms.includes(w))
+   if(!row.hidden)matches.add(lot)
+  }
+  note.textContent=!entries.size?'Choose Stations → Evermoot to place your first building.':!matches.size?'No matches. Try a lot like D4 or a job.':''
+  note.hidden=!note.textContent
+ }
+ search.oninput=filter
+ map.addEventListener('close',()=>{search.value='';filter();list.scrollTop=0})
+ function refresh(sites,estates){
+  const next=JSON.stringify([sites.map(t=>[t.lot,t.id,t.bot,!!t.ready,!!t.ticks,!!t.blocked]),estates.map(b=>[b.plot,b.estate])])
+  if(key===next)return
+  key=next
+  entries=directory(sites,estates)
+  const ready=[...entries.values()].filter(o=>o.ready).length
+  panel.querySelector('header span').textContent=ready+' built · '+(byMap.length-entries.size)+' free'
+  search.hidden=!entries.size
+  list.replaceChildren()
+  for(const entry of entries.values()){
+   const {q,name,ready,status,lead}=entry
+   const row=document.createElement('button')
+   row.dataset.lot=q.lot
+   row.innerHTML='<b></b><span></span><i>Visit ›</i>'
+   row.querySelector('b').textContent=q.code
+   const label=row.querySelector('span')
+   label.textContent=name
+   if(!ready){
+    const tag=document.createElement('em')
+    tag.textContent=lead+' · '+status
+    label.append(tag)
+   }
+   row.onclick=()=>visit(entry)
+   list.append(row)
+  }
+  filter()
+ }
+ return {draw(ctx,sites=[],estates=[]){
+  refresh(sites,estates)
+  ctx.save();ctx.textAlign='center'
+  for(const {x,z,lot,code} of byMap){
+   const item=entries.get(lot)
+   if(item){
+    ctx.fillStyle=item.ready?'#113b4a':'#884019'
+    ctx.fillRect(x-20,z-2,40,30)
+    if(matches.size<entries.size&&matches.has(lot)){
+     ctx.strokeStyle='#fff079';ctx.lineWidth=1.8;ctx.strokeRect(x-19,z-1,38,28)
+    }
+   }
+   ctx.fillStyle=item?'#fff3c9':'#254f43'
+   ctx.font='bold 10px system-ui';ctx.fillText(code,x,z+(item?10:16))
+   if(item){
+    ctx.font='bold 7px system-ui';ctx.fillStyle='#ffffff'
+    if(!item.label){
+     let label=item.name
+     if(ctx.measureText(label).width>37){
+      while(label.length&&ctx.measureText(label+'…').width>37)label=label.slice(0,-1)
+      label=label.trimEnd()+'…'
+     }
+     item.label=label
+    }
+    ctx.fillText(item.label,x,z+21)
+   }
+  }
+  ctx.fillStyle='#173b40';ctx.font='bold 9px system-ui'
+  ctx.fillText('CENTRAL PLAZA',10,-22)
+  ctx.fillText('↑ N',-111,-22)
+  ctx.restore()
+ }}
+}

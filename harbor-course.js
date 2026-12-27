@@ -1,10 +1,12 @@
-import {width,depth,parcels} from './land.js?v=land1'
-import {marketPanel} from './market-panel.js?v=land1'
-import {plots,address} from './plots.js?v=land1'
+import {grounds} from './scenery.js?v=quayux1'
+import {width,depth,parcels} from './land.js?v=quayux1'
+import {groundsChart} from './chart.js?v=quayux1'
+import {marketPanel} from './market-panel.js?v=quayux1'
+import {plots,address} from './plots.js?v=quayux1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=land1'
+import {ramp} from './chassis.js?v=quayux1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -40,28 +42,7 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
   m.position.set(x,y,z);scene.add(m)
  }
  if(plan.lab){
-  b(0x91bd82,0,-.51,0,width,1,depth)
-  b(0xe3c591,10,-.003,-5,29,.006,13)
-  for(const side of [-1,1])b(0xdda877,10+side*14.5,0,-5,.18,.01,13)
-  // Keep the middle band free for the village, stations and test props.
-  for(const {x,z,col,row} of parcels){
-   b((col+row)%2?0xa3c987:0x99c586,x,-.009,z+13,40,.008,30)
-   for(const side of [-1,1]){
-    b(cream,x+side*19,-.003,z-.85,2,.006,.14)
-    b(cream,x+side*20,-.003,z+.12,.14,.006,2)
-   }
-   if(!col){
-    b(0xc8b786,0,-.006,z-6,width-2,.009,5)
-    b(0xead49d,0,-.003,z-6,width-2,.004,4.45)
-   }
-  }
-  for(let i=-2;i<=2;i++){
-   const x=44*i
-   for(const [z,d] of [[-78,82],[63,112]]){
-    b(0xd7c491,x,-.004,z,5,.008,d)
-    b(0xead49d,x,0,z,4.45,.003,d)
-   }
-  }
+  grounds(scene)
  }else{
  b(0xc49e77,0,-.51,0,88,1,80)
  b(0x95bc75,0,-.055,0,87,.1,79)
@@ -176,29 +157,11 @@ function lesson(plan,target,send,stopDriving){
  tip.id='quayTip';map.id='quayMap'
  tip.innerHTML='<small></small><strong></strong><span></span>'
  map.innerHTML='<small>LITTLE QUAY &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
- if(plan.lab){
-  map.querySelector('small').textContent='LITTLE QUAY   /   '+width+' × '+depth+' M'
-  map.querySelector('h2').textContent='Building grounds'
-  const canvas=map.querySelector('canvas')
-  const hint=document.createElement('p')
-  hint.textContent='Tap a built lot to visit its door, or open ground to travel on foot.'
-  canvas.before(hint);canvas.style.cursor='crosshair'
-  canvas.onclick=e=>{
-   const rect=canvas.getBoundingClientRect()
-   const x=((e.clientX-rect.left)/rect.width-.5)*width,z=((e.clientY-rect.top)/rect.height-.5)*depth
-   const lot=parcels.find(q=>Math.abs(q.x-x)<21&&Math.abs(q.z+11-z)<19)
-   const built=lot&&work?.estates?.some(b=>b.plot===lot.lot+6)
-   send(built?{type:'lab',op:'visitSite',lot:lot.lot}:{type:'lab',op:'travel',x,z})
-   map.close()
-  }
-  const home=document.createElement('button')
-  home.textContent='Return to plaza';home.onclick=()=>{send({type:'lab',op:'travel',x:10,z:1});map.close()}
-  hint.append(' ',home)
- }
+ const chart=plan.lab?groundsChart(map,send):null
  document.head.append(style);document.body.append(tip,map)
  const market=marketPanel(map)
  const panel=map.querySelector('#residents')
- let work,rosterKey
+ let work,sites,rosterKey
  function village(){
   const buildings=[...(work?.buildings||[]),...(work?.estates||[])].filter(b=>b.style)
   panel.hidden=!buildings.length
@@ -270,19 +233,7 @@ function lesson(plan,target,send,stopDriving){
   }
   if(plan.lab)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
-  if(plan.lab){
-   ctx.save();ctx.textAlign='center'
-   for(const {x,z,lot,code} of parcels){
-    const b=work?.estates?.find(o=>o.plot===lot+6)
-    ctx.fillStyle=b?'#123545':'#446b52'
-    if(b)ctx.fillRect(x-19,z+4,38,17)
-    ctx.fillStyle=b?'#fff1c2':'#446b52'
-    ctx.font='bold 6px system-ui';ctx.fillText(code,x,z+12)
-    if(b){ctx.font='bold 5px system-ui';ctx.fillText(b.estate,x,z+18,36)}
-   }
-   ctx.fillStyle='#143744';ctx.font='bold 5px system-ui';ctx.fillText('CENTRAL PLAZA',10,-16)
-   ctx.restore()
-  }
+  chart?.draw(ctx,sites,work?.estates)
   for(const person of people){
    if(person.ride>=0||person.resident?.phase==="home")continue
    ctx.beginPath();ctx.arc(person.x,person.z,.72,0,Math.PI*2)
@@ -314,6 +265,7 @@ function lesson(plan,target,send,stopDriving){
  },true)
  return {show,update(s,p){
   work=s.work
+  sites=s.sites
   stage=s.course??0;player=p.pos;cars=s.vehicles||[];people=s.people||[]
   const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
   point=s.marker||[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]

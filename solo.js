@@ -1,5 +1,5 @@
-import {runtime,run,version} from './runtime.js?v=land1'
-import {ramp} from './chassis.js?v=land1'
+import {runtime,run,version} from './runtime.js?v=quayux1'
+import {ramp} from './chassis.js?v=quayux1'
 let db,game,lab
 async function restore(){
  return new Promise((resolve,reject)=>{
@@ -19,10 +19,12 @@ function save(){
  try{
   const t=db.transaction('saves','readwrite')
   t.onabort=failed
+  t.oncomplete=()=>postMessage({saved:true})
   t.objectStore('saves').put(game.s,version)
  }catch{failed()}
 }
-function failed(){db=null;postMessage({reply:'Device storage unavailable. Playing without saves.'})}
+function failed(){db=null;postMessage({saved:false});postMessage({reply:'Device storage unavailable. Playing without saves.'})}
+let pendingSave
 onmessage=async e=>{
  if(!game){
   lab=e.data.plan.lab
@@ -48,6 +50,8 @@ onmessage=async e=>{
  }else if(e.data.type==='save')save()
  else{
   game.receive(0,e.data)
-  if(e.data.type==='lab'||e.data.action==='reset'||e.data.type==='property'||e.data.type==='grip')setTimeout(save,150)
+  if(e.data.type==='lab'||e.data.action==='reset'||e.data.type==='property'||e.data.type==='grip'){
+   clearTimeout(pendingSave);pendingSave=setTimeout(save,150)
+  }
  }
 }

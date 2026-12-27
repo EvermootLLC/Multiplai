@@ -1,36 +1,36 @@
-import {width,depth} from './land.js?v=land1'
-import {address} from './plots.js?v=land1'
-import {products} from './village-economy.js?v=land1'
-import {evermootView} from './evermoot-view.js?v=land1'
+import {capacity} from './squad.js?v=quayux1'
+import {stalls} from './quay-stalls.js?v=quayux1'
+import {icon} from './quay-icons.js?v=quayux1'
+import {width,depth} from './land.js?v=quayux1'
+import {address} from './plots.js?v=quayux1'
+import {products} from './village-economy.js?v=quayux1'
+import {evermootView} from './evermoot-view.js?v=quayux1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=land1'
-import {ramp} from './chassis.js?v=land1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=land1'
+import {jump} from './harbor-course.js?v=quayux1'
+import {ramp} from './chassis.js?v=quayux1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=quayux1'
+// Side profiles also distinguish models when colors look similar.
+function profile(model){
+ const [paint,outline,window]={
+  Comet:['#6ed8ef','M4 25L11 19L27 16L39 7H66L80 17L96 21V30H4Z','M32 16L41 10H64L74 16Z'],
+  Outpost:['#ffae65','M5 28V10L14 5H66L78 16L94 18V29H5Z','M12 15V8H64L73 15Z'],
+  Rivet:['#77e2be','M3 29V15H36V6H62L74 16L94 19V29Z','M40 15V9H60L68 15Z'],
+  Parcel:['#ffe5be','M4 30V6L9 2H67L78 5L91 19L96 22V30Z','M62 16V6H75L85 16Z'],
+  Anvil:['#f78d89','M3 29V18H42V5H68L75 15L94 16V29Z','M46 15V9H65L70 15Z'],
+  Howler:['#d3a6ff','M2 29V17H15L28 19L45 9H63L80 20L98 25V30Z','M35 18L46 12H62L72 18Z']
+ }[model]
+ const wheel=x=>'<circle cx="'+x+'" cy="29" r="9" fill="#081a26"/><circle cx="'+x+'" cy="29" r="4.5" fill="#b8cdd2"/>'
+ return '<svg class="vehicleIcon" aria-hidden="true" viewBox="0 0 100 40"><path fill="'+paint+'" d="'+outline+'"/><path fill="#17364d" d="'+window+'"/><path fill="#fff9cc" d="M88 23h6v3h-6z"/>'+wheel(21)+wheel(76)+'</svg>'
+}
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  const colors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
- const pads=new T.Group();scene.add(pads)
- for(const [i,name] of desks.entries()){
-  const x=deskX(i),z=-9,c=parseInt(colors[i].slice(1),16)
-  box(pads,0x213b47,x,.012,z,3.8,.024,2.3)
-  box(pads,c,x,.03,z+1,3.8,.025,.12)
-  for(const side of [-1,1])box(pads,0x1b3444,x+side*1.52,.87,z-.9,.12,1.74,.14)
-  const canvas=document.createElement('canvas');canvas.width=640;canvas.height=154
-  const ctx=canvas.getContext('2d')
-  ctx.fillStyle='#112d3e';ctx.fillRect(0,0,640,154)
-  ctx.fillStyle=colors[i];ctx.fillRect(0,0,12,154)
-  ctx.font='bold 40px system-ui';ctx.fillText('0'+(i+1),38,93)
-  ctx.fillStyle='white';ctx.font='bold 60px system-ui';ctx.fillText(name,119,98,490)
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
-  const sign=new T.Mesh(new T.PlaneGeometry(3.55,.86),new T.MeshBasicMaterial({map,side:T.DoubleSide}))
-  sign.position.set(x,1.77,z-.88);scene.add(sign)
- }
- batch(pads)
+ const pickStall=stalls(scene,colors)
  const launch=document.createElement('button')
  launch.id='stations';launch.textContent='Stations'
  document.querySelector('nav').prepend(launch)
  const dialog=document.createElement('dialog')
  dialog.id='lab'
- dialog.innerHTML='<header><b>Little Quay / Stations</b><button aria-label="Close">×</button></header><div class="tabs"></div><article></article><output role="status"></output><footer><a href="play.html?mode=classic">Original course</a><button>Reset sandbox</button></footer>'
+ dialog.innerHTML='<header><b>Plaza stations</b><button aria-label="Close">×</button></header><div class="tabs"></div><article></article><output role="status"></output><footer><a href="play.html?mode=classic">Original course</a><button>Reset sandbox</button></footer>'
  document.body.append(dialog)
  const style=document.createElement('style')
  style.textContent=`
@@ -104,8 +104,8 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  }
  function page(index){
   inventory=null;key=null
-  active=index;area.replaceChildren();canvas=select=null;status('')
-  Array.from(tab.children).forEach((b,i)=>{b.style.background=i===index?colors[i]:'';b.style.color=i===index?'#102938':''})
+  active=index;dialog.dataset.page=index;dialog.scrollTop=0;area.replaceChildren();canvas=select=null;status('')
+  Array.from(tab.children).forEach((b,i)=>{b.setAttribute('aria-pressed',String(i===index));b.style.background=i===index?colors[i]:'';b.style.color=i===index?'#102938':''})
   const info=text=>{const p=document.createElement('p');p.textContent=text;area.append(p)}
   const act=(label,op,value)=>button(area,label,()=>send({type:'lab',op,value}))
   const order=text=>button(area,text,()=>{dialog.close();send({type:'order',text})})
@@ -114,8 +114,14 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
    info('Sandbox demolition · Select a finished building or loose prop. Put down held items first. This cannot be undone.')
    inventory=document.createElement('section');inventory.className='scrap';area.append(inventory);tools()
   }else if(index===0){
-   info('Create a vehicle on clear ground near you. Walk up and press E to drive.')
-   for(const model of fleet)act(model,'car',model)
+   info('Choose a vehicle to place nearby. Walk up and press E or tap Drive.')
+   const line=document.createElement('div');line.className='fleet';area.append(line)
+   for(const model of fleet){
+    const create=button(line,model,()=>send({type:'lab',op:'car',value:model}))
+    create.ariaLabel=model
+    create.insertAdjacentHTML('afterbegin',profile(model))
+    const hint=document.createElement('small');hint.textContent=capacity(model)+' seats';create.append(hint)
+   }
    act('Start traffic','traffic')
    info('Give a guide a driving assignment.')
    order('Bolt, get me a car')
@@ -168,12 +174,21 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  desks.forEach((name,i)=>button(tab,name,()=>page(i)))
  const remove=button(tab,'Demolish',()=>page(6))
  remove.dataset.demolition='';colors.push('#ffb695')
+ const types=['car','jobs','shop','people','tools','house','bin']
+ Array.from(tab.children).forEach((b,i)=>{
+  b.insertAdjacentHTML('afterbegin',icon(types[i]))
+  b.style.setProperty('--accent',colors[i])
+ })
  launch.onclick=()=>show()
  dialog.querySelector('header button').onclick=()=>dialog.close()
  dialog.querySelector('footer button').onclick=()=>{
   if(confirm('Clear only this sandbox, including its projects, properties and wages? Your original course save is separate.'))send({type:'lab',op:'resetLab'})
  }
- return {tap:buildings.tap,render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
+ return {pick(ray){
+  const k=pickStall(ray)
+  if(k<0||player.room||player.car>=0||player.ride>=0)return false
+  show(k);return true
+ },tap:buildings.tap,render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
   world=s;player=p;buildings.update(s,p)
   if(s.training&&!plan.training){
    plan.training=true;ramp.height=.9

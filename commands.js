@@ -1,12 +1,13 @@
-import {villageOrder,villageRequest} from './village.js?v=land1'
-import {projects,active,construction,front,completed} from './plots.js?v=land1'
-import {address,resolve,words} from './amp-language.js?v=land1'
-import {distance} from './sim.js?v=land1'
+import {parcel} from './land.js?v=quayux1'
+import {villageOrder,villageRequest} from './village.js?v=quayux1'
+import {projects,active,construction,front,completed} from './plots.js?v=quayux1'
+import {address,resolve,words} from './amp-language.js?v=quayux1'
+import {distance} from './sim.js?v=quayux1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=land1'
-import {forget} from './navigation.js?v=land1'
-import {members,unassign,enlist,capacity} from './squad.js?v=land1'
-import {goals,projectOrder} from './workshop.js?v=land1'
+import {requestCar} from './guides.js?v=quayux1'
+import {forget} from './navigation.js?v=quayux1'
+import {members,unassign,enlist,capacity} from './squad.js?v=quayux1'
+import {goals,projectOrder} from './workshop.js?v=quayux1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -158,6 +159,15 @@ export function order(text,s,plan,input,i=0,outcome={}){
   const request=villageRequest(words(text))||villageRequest(address(text).line)
   return villageOrder(s,plan,i,request,outcome)
  }
+ const site=b.building&&s.sites?.find(t=>!t.ready&&t.bot===n)
+ if(site){
+  const lot=parcel(site.lot)?.code??site.lot
+  if(id==='status'||id==='projectStatus'&&(bot>=0||!projects(s.work).some(active))){
+   return name+' · Lot '+lot+' · '+(site.blocked?'Clear people, vehicles and props from the site':site.ticks?'Building '+Math.floor(site.ticks/3.6)+'%':'Walking to site')
+  }
+  if(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort'].includes(id))
+   return refuse(name+' is building on '+lot+'. To cancel the build, open Stations → Evermoot.')
+ }
  if(Object.hasOwn(goals,id)||['pauseProject','resumeProject','cancelProject','projectStatus','houseNeeds'].includes(id))return projectOrder(s,i,id,bot,outcome,plan,cmd.builds)
  if(b.building&&['follow','wait','home','come','patrol','fetchCar','pickupRide','escort'].includes(id))return refuse(name+' is working. Pause the project first.')
  if(b.building&&id==='status')return projectOrder(s,i,'projectStatus',bot,outcome)
@@ -247,7 +257,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
    b.goal=id==='come'?[p.x,p.z+1]:id==='home'?[n?12:8,-2]:null
    b.order=id
    return name+' · '+({come:'Coming over.',home:'Heading home.',wait:'Holding position.',patrol:'On patrol.'})[id]
-  case 'hello':return 'Hello! I’m '+name+'. Try “Follow me”.'
+  case 'hello':return s.lab?(n?'Bolt · Need wheels? Try “Bolt, get me a car”.':'Pip · Let’s bake! Try “Pip, build a bakery”.'):'Hello! I’m '+name+'. Try “Follow me”.'
   case 'help':return 'Ask me to follow, mark a place, check a task or control your view.'
   case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':p.convoy?.bot===n?'Convoy · '+p.convoy.phase:b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
   case 'clear':p.marker=null;return s.lab?'Marker cleared.':'Course directions restored.'
@@ -255,6 +265,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
   case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'
   case 'pickup':
    if(held)return refuse('Already carrying the crate.')
+   if(s.crate.hidden)return refuse('Use Stations → Workshop → Delivery crate first.')
    if(car||s.crate.holder!==-1||distance(p,s.crate)>=2.2||p.step===4)return refuse('On foot, stand beside the crate before the driving step.')
    input.action='use';return 'Picking up the crate.'
   case 'drop':

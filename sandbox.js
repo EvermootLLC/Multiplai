@@ -1,23 +1,25 @@
-import {limitX,limitZ,parcel} from './land.js?v=land1'
-import {station,buildOrder,syncSites} from './evermoot.js?v=land1'
-import {veto} from './amp-language.js?v=land1'
-import {ramp} from './chassis.js?v=land1'
-import {car} from './physics.js?v=land1'
-import {walkers} from './people.js?v=land1'
-import {populate} from './traffic.js?v=land1'
-import {enlist,unassign} from './squad.js?v=land1'
-import {available,obstruction,syncBuildings,front,active} from './plots.js?v=land1'
-import {forget} from './navigation.js?v=land1'
-import {route} from './village-life.js?v=land1'
-import {openMarket,cancelShift} from './village-economy.js?v=land1'
-import {villageLayout} from './village-layout.js?v=land1'
-import {seedProps,syncSupplies} from './grip.js?v=land1'
-import {clear,resetMotion} from './traversal.js?v=land1'
+import {limitX,limitZ,parcel} from './land.js?v=quayux1'
+import {station,buildOrder,syncSites} from './evermoot.js?v=quayux1'
+import {veto} from './amp-language.js?v=quayux1'
+import {ramp} from './chassis.js?v=quayux1'
+import {car} from './physics.js?v=quayux1'
+import {walkers} from './people.js?v=quayux1'
+import {populate} from './traffic.js?v=quayux1'
+import {enlist,unassign} from './squad.js?v=quayux1'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=quayux1'
+import {forget} from './navigation.js?v=quayux1'
+import {route} from './village-life.js?v=quayux1'
+import {openMarket,cancelShift} from './village-economy.js?v=quayux1'
+import {villageLayout} from './village-layout.js?v=quayux1'
+import {seedProps,syncSupplies} from './grip.js?v=quayux1'
+import {clear,resetMotion} from './traversal.js?v=quayux1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
 export const desks=['Motorworks','Job board','Businesses','NPC lab','Workshop','Evermoot']
 export const deskX=n=>10+(n-2)*4.6
+// Counter and canopy posts leave the front deck open for interaction.
+export const counters=desks.map((_,i)=>['counter',deskX(i),-9.79,3.4,.68,3.12])
 export function blank(s){
  s.lab=true;s.cars=[];s.people=[];s.props=[]
  s.crate={x:100,z:100,holder:-1,hidden:true}
@@ -42,6 +44,7 @@ function vehicle(s,plan,p,model){
  for(const d of [5,9,14,20])for(const turn of [0,1.57,-1.57,3.14]){
   const a=p.a+turn,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
   if(Math.abs(x)>limitX(plan)-4||Math.abs(z)>limitZ(plan)-4||!safe(s,plan,x,z,3.4)||s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<5.5)||plan.blocks.some(([,u,v,w,h])=>Math.abs(x-u)<w/2+2.7&&Math.abs(z-v)<h/2+2.7))continue
+  if(!p.marker&&!s.cars.some(c=>c.driver===-1&&c.reserved==null)&&p.car<0&&p.ride<0)p.marker='car'
   s.cars.push(car(model,x,z,a))
   return model+' ready · '+d+' m'
  }

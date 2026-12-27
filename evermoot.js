@@ -1,11 +1,11 @@
-import {limitX,limitZ,parcel,parcels} from './land.js?v=land1'
-import {bakery,bakerStep,walkPath} from './bakehouse.js?v=land1'
-import {library} from './evermoot-data.js?v=land1'
-import {navigate,forget} from './navigation.js?v=land1'
-import {clear,resetMotion} from './traversal.js?v=land1'
-import {walkers} from './people.js?v=land1'
-import {openMarket} from './village-economy.js?v=land1'
-import {endIndoorShift} from './village-life.js?v=land1'
+import {limitX,limitZ,parcel,parcels} from './land.js?v=quayux1'
+import {bakery,bakerStep,walkPath} from './bakehouse.js?v=quayux1'
+import {library} from './evermoot-data.js?v=quayux1'
+import {navigate,forget} from './navigation.js?v=quayux1'
+import {clear,resetMotion} from './traversal.js?v=quayux1'
+import {walkers} from './people.js?v=quayux1'
+import {openMarket} from './village-economy.js?v=quayux1'
+import {endIndoorShift} from './village-life.js?v=quayux1'
 export {library}
 const cache=new Map()
 export function layout(site){

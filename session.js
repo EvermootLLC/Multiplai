@@ -1,4 +1,4 @@
-import {version} from './runtime.js?v=land1'
+import {version} from './runtime.js?v=quayux1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
  let ready=false,worker,socket,expired=false
@@ -15,6 +15,7 @@ export function session(plan,receive,reply,stop){
  }
  function update(m){
   if(expired)return
+  if(!shared&&typeof m.saved==='boolean'){document.dispatchEvent(new CustomEvent('quaysave',{detail:m.saved}));return}
   if(m.reply){reply(m.reply);return}
   if(m.version!==version||!m.world?.players[m.id]){lost();return}
   if(shared)mode.textContent='Room · '+m.world.players.filter(Boolean).length+' / 6'
@@ -28,7 +29,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=land1',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=quayux1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})

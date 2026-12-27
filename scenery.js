@@ -1,0 +1,251 @@
+import * as T from './three.module.min.js'
+import {width,depth,parcels} from './land.js?v=quayux1'
+
+// Little Quay landscape v1. Local visual variation must never affect the simulation RNG.
+function sequence(seed){
+ let state=seed>>>0
+ return ()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
+}
+
+// Tileable luminance detail. World-space UVs keep the surface seamless across plots.
+function grain(random,paving=false){
+ const size=256,bytes=new Uint8Array(size*size*4)
+ const tiles=Array.from({length:16},()=>.92+random()*.08)
+ for(let y=0,i=0;y<size;y++)for(let x=0;x<size;x++){
+  let c=232+random()*19
+  if(paving){
+   c*=tiles[(x>>6)+4*(y>>6)]
+   if(x%64<2||y%64<2)c*=.77
+   else if(x%64===2||y%64===2)c=255
+  }else{
+   c+=6*Math.sin(x*Math.PI/32)*Math.cos(y*Math.PI/64)
+   if(random()<.015)c-=32
+  }
+  c=Math.min(255,c)
+  bytes[i++]=c;bytes[i++]=c;bytes[i++]=c
+  bytes[i++]=255
+ }
+ const texture=new T.DataTexture(bytes,size,size)
+ texture.wrapS=texture.wrapT=T.RepeatWrapping
+ texture.magFilter=T.LinearFilter
+ texture.minFilter=T.LinearMipmapLinearFilter
+ texture.generateMipmaps=true;texture.needsUpdate=true
+ return texture
+}
+
+// Partition the flat field into nonoverlapping faces. No almost-coplanar roads
+// fighting grass or showing through the ankles of a walking character.
+export function grounds(scene,seed=1729){
+ const random=sequence(seed),layers=[]
+ function rect(x,z,w,d,color,paved=false){
+  layers.push({left:x-w/2,right:x+w/2,top:z-d/2,bottom:z+d/2,color,paved})
+ }
+ rect(0,0,width,depth,0x8cb477)
+ const lane=0xdab98a,curb=0xc8a479
+ for(const {x,z,col,row} of parcels){
+  rect(x,z+13,40,30,(col+row)%2?0xa7c883:0x9ec581)
+  for(const side of [-1,1]){
+   rect(x+side*19,z-.85,2,.14,0xffebb7)
+   rect(x+side*19.93,z+.12,.14,2,0xffebb7)
+  }
+  if(!col){
+   rect(0,z-6,width-2,5,curb)
+   rect(0,z-6,width-2,4.48,lane)
+  }
+ }
+ for(let i=-2;i<=2;i++)for(const [z,d] of [[-78,82],[63,112]]){
+  rect(44*i,z,5,d,curb)
+  rect(44*i,z,4.48,d,lane)
+ }
+ rect(10,-5,29.4,13.4,0xb48b66)
+ rect(10,-5,29,13,0xe9c59a,true)
+ for(const s of [-1,1]){
+  rect(10+s*14,-5,.21,12.24,0x488980)
+  rect(10,-5+s*6,28,.21,0x488980)
+  rect(10,-5+s*5.75,27.7,.07,0xffedc2)
+ }
+ const cuts=(rects,k,v)=>[...new Set(rects.flatMap(o=>[o[k],o[v]]))].sort((a,b)=>a-b)
+ const zs=cuts(layers,'top','bottom')
+ layers.reverse()
+ const position=[],color=[],uv=[],indices=[[],[]],paint=new T.Color()
+ for(let j=1;j<zs.length;j++){
+  const z=zs[j-1],v=zs[j],mz=(z+v)/2
+  const strip=layers.filter(o=>mz>o.top&&mz<o.bottom)
+  const xs=cuts(strip,'left','right')
+  for(let i=1;i<xs.length;i++){
+   const x=xs[i-1],u=xs[i],mx=(x+u)/2
+   const layer=strip.find(o=>mx>o.left&&mx<o.right)
+   const n=position.length/3,k=layer.paved?4:10
+   indices[+layer.paved].push(n,n+1,n+2,n,n+2,n+3)
+   for(const [a,b] of [[x,z],[x,v],[u,v],[u,z]]){
+    position.push(a,-.003,b);uv.push(a/k,b/k)
+    paint.setHex(layer.color)
+    if(layer.color===lane)paint.multiplyScalar(.97+.04*Math.cos(a*.56+b*.32))
+    if(layer.color===0x8cb477||layer.color===0xa7c883||layer.color===0x9ec581){
+     paint.multiplyScalar(.95+.09*Math.sin(a*.37+b*.16)+.05*Math.cos(b*.43))
+    }
+    color.push(paint.r,paint.g,paint.b)
+   }
+  }
+ }
+ const geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(position,3))
+ geometry.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+ geometry.setIndex(indices.flat())
+ geometry.addGroup(0,indices[0].length,0)
+ geometry.addGroup(indices[0].length,indices[1].length,1)
+ geometry.computeVertexNormals()
+ const ground=new T.Mesh(geometry,[false,true].map(paving=>new T.MeshLambertMaterial({
+  vertexColors:true,map:grain(random,paving)
+ })))
+ ground.receiveShadow=true
+ scene.add(ground)
+ compass(scene)
+}
+
+function compass(scene){
+ const position=[],color=[],paint=new T.Color()
+ const circle=(a,r)=>[10+Math.sin(a)*r,.002,-2.25-Math.cos(a)*r]
+ function triangle(a,b,c,tint){
+  position.push(...a,...b,...c)
+  paint.setHex(tint)
+  for(let i=0;i<3;i++)color.push(paint.r,paint.g,paint.b)
+ }
+ const teal=0x448982,light=0xffedca,brass=0xc98750
+ for(let i=0;i<64;i++){
+  const a=i*Math.PI/32,b=(i+1)*Math.PI/32
+  for(const [inner,outer,tint] of [[2.86,2.94,teal],[2.72,2.86,light],[2.67,2.72,teal],[i%4?2.57:2.44,2.63,brass]]){
+   triangle(circle(a,outer),circle(b,outer),circle(a,inner),tint)
+   triangle(circle(b,inner),circle(b,outer),circle(a,inner),tint)
+  }
+ }
+ for(let i=0;i<8;i++){
+  const a=i*Math.PI/4,tip=circle(a,i%2?1.58:2.26)
+  triangle(tip,circle(a-Math.PI/8,.52),circle(0,0),i%2?brass:teal)
+  triangle(tip,circle(a+Math.PI/8,.52),circle(0,0),light)
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(position,3))
+ g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+ g.computeVertexNormals()
+ const rose=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+ rose.receiveShadow=true
+ scene.add(rose)
+}
+
+function atmosphere(scene){
+ // A screen-aligned gradient costs one background quad and works with the
+ // existing wireframe toggle. Keep fog close to the horizon colour.
+ const bytes=new Uint8Array(128*4)
+ const horizon=new T.Color(0xd6edea),sky=new T.Color(0x73c5ed),color=new T.Color()
+ for(let i=0;i<128;i++){
+  color.copy(horizon).lerp(sky,Math.pow(Math.max(0,(i-28)/99),.64)).convertLinearToSRGB()
+  bytes.set([color.r*255,color.g*255,color.b*255,255],i*4)
+ }
+ const image=new T.DataTexture(bytes,1,128)
+ image.magFilter=image.minFilter=T.LinearFilter
+ image.colorSpace=T.SRGBColorSpace;image.needsUpdate=true
+ scene.background=image
+ if(scene.fog)scene.fog.color.setHex(0xc1e2e5)
+}
+
+export function shoreline(scene,seed=1729){
+ atmosphere(scene)
+ const random=sequence(seed)
+ const pieces=[[],[],[],[],[]]
+ const box=(...args)=>pieces[0].push(args)
+ const fir=(...args)=>pieces[1].push(args)
+ const rock=(...args)=>pieces[2].push(args)
+ const tower=(...args)=>pieces[3].push(args)
+ const wave=(...args)=>pieces[4].push(args)
+ const foam=0xfff4d8,ink=0x294759,cedar=0x936447,red=0xe45238
+ const X=width/2,Z=depth/2
+ function tree(x,y,z,h){
+  box(cedar,x,y+h*.23,z,.16*h,.49*h,.16*h)
+  if(random()<.74){
+   const r=h*.31
+   fir(0x24675a,x,y+h*.52,z,r,h*.55,r,.33)
+   fir(random()<.45?0x499575:0x378769,x,y+h*.82,z,r*.75,h*.56,r*.75)
+  }else{
+   rock(0x659853,x,y+h*.63,z,h*.36,h*.32,h*.36,.54)
+   rock(0x91ad52,x+h*.08,y+h*.82,z,h*.29,h*.3,h*.3,.22)
+  }
+ }
+ for(const side of [-1,1]){
+  // Match land.js rails. The open channels between the headlands show water.
+  for(const axis of [0,1]){
+   const radius=axis?Z:X
+   for(let i=-radius;i<=radius;i+=4){
+    const x=axis?side*(X-.5):i,z=axis?i:side*(Z-.5)
+    box(cedar,x,.3,z,.25,.65,.25)
+    box(foam,x,.66,z,.27,.09,.27)
+   }
+   box(cedar,axis?side*(X-.5):0,.37,axis?0:side*(Z-.5),axis?.11:width,.13,axis?depth:.11)
+   for(let i=0;i<92;i++){
+    const along=(random()*2-1)*radius,out=3+random()*23
+    const x=axis?side*(X+out):along,z=axis?along:side*(Z+out)
+    wave(i%5?0x66c4cc:0xc8eee1,x,-.916,z,.7+random()*2.4,1,.15+random()*.22)
+   }
+  }
+  for(let i=0;i<15;i++){
+   const x=side*(X+19+random()*7),z=(i-7)*17,h=7+random()*17
+   rock(i%2?0x518974:0x6d9b78,x,-3,z,17,h,18,random()*.5)
+   for(let j=0;j<3;j++){
+    const a=side*(X+7+random()*4),b=z+8*j-8
+    box(0x678875,a,.28,b,8,3,8.1)
+    tree(a,1.78,b,4.5+random()*7)
+   }
+  }
+  for(let i=0;i<12;i++){
+   const x=(i-5.5)*22,z=side*(Z+23+random()*5)
+   const height=13+random()*24
+   rock(i%2?0x598f8b:0x557f87,x,-2,z+side*16,31,height,22,random()*.4)
+   if(i===4||i===6||i===9)continue
+   box(0x719377,x,.22,z,21,3.8,19)
+   box(0x92b26c,x,2.16,z,21,.12,19)
+   for(let j=0;j<3;j++){
+    const a=x+6*(j-1),c=z-side*5.8,h=3.3+random()*3.3
+    tree(a+1.5,2.22,z+2,5+random()*8)
+    box([foam,0xffca82,0xc5dad0,0xeb9264][(i+j)%4],a,2.22+h/2,c,4.5,h,5)
+    const roof=[0xb54532,0x337478,0x405775][(i+j)%3]
+    box(roof,a,2.26+h,c,5,.33,5.5)
+    box(roof,a,2.75+h,c,3.3,.66,5.5)
+    box(roof,a,3.35+h,c,1.65,.55,5.5)
+    box(0x744e41,a+1.1,3.4+h,c+.9,.59,1.56,.73)
+    for(const dx of [-1,1])box(ink,a+dx,2.15+h*.58,c-side*2.54,.85,1.47,.13)
+   }
+  }
+  // Small sailboats are outside the field, at the level of quay.js's sea.
+  for(const i of [4,6,9]){
+   const x=(i-5.5)*22,z=side*(Z+11)
+   box(cedar,x,-.59,z,5.2,.92,1.84)
+   box(foam,x,-.08,z,5.36,.18,1.95)
+   box(ink,x,2.96,z,.12,6,.12)
+   for(let j=0;j<5;j++){
+    const w=(5-j)*.41
+    box(foam,x-w*.5,1+j*.96,z,w,.96,.11)
+    box(i===6?red:0xe5ac3e,x+w*.41,1+j*.87,z,w*.8,.87,.09)
+   }
+  }
+ }
+ const x=17,z=-Z-11
+ box(0x526f72,x,.54,z,12,3.5,10)
+ for(let n=0;n<5;n++)tower(n%2?red:foam,x,4.04+n*3.5,z,3.75-n*.32,3.5,3.75-n*.32)
+ tower(ink,x,20,z,3.7,.53,3.7)
+ tower(0xffc350,x,21.63,z,1.92,2.8,1.92)
+ for(const dx of [-1,1])for(const dz of [-1,1])box(ink,x+dx*1.45,21.63,z+dz*1.45,.22,3,.22)
+ fir(red,x,24.08,z,3.18,2.35,3.18)
+ box(ink,x,25.56,z,.19,1.76,.19)
+ const shapes=[new T.BoxGeometry(),new T.ConeGeometry(1,1,7),new T.IcosahedronGeometry(1),new T.CylinderGeometry(1,1,1,10),new T.PlaneGeometry().rotateX(-Math.PI/2)]
+ const material=new T.MeshLambertMaterial()
+ const node=new T.Object3D(),color=new T.Color()
+ for(const [index,items] of pieces.entries()){
+  const mesh=new T.InstancedMesh(shapes[index],material,items.length)
+  items.forEach(([tint,x,y,z,w,h,d,yaw=0],i)=>{
+   node.position.set(x,y,z);node.scale.set(w,h,d);node.rotation.y=yaw;node.updateMatrix()
+   mesh.setMatrixAt(i,node.matrix);mesh.setColorAt(i,color.setHex(tint))
+  })
+  scene.add(mesh)
+ }
+}

@@ -1,0 +1,139 @@
+import {icon,loaf} from './quay-icons.js?v=quayux1'
+import {parcels} from './land.js?v=quayux1'
+
+const $=id=>document.getElementById(id)
+const key='quay:player-settings:1'
+const touch=globalThis.matchMedia?.('(pointer:coarse)').matches
+const defaults={zoom:100,look:100,quality:touch?'balanced':'high',quiet:false,hints:true,invert:false}
+export const prefs={...defaults}
+try{
+ const saved=JSON.parse(localStorage.getItem(key)||'{}')
+ for(const k in defaults)if(typeof saved[k]===typeof defaults[k])prefs[k]=saved[k]
+}catch{}
+function button(node,k,label,shortcut){
+ node.setAttribute('aria-label',label)
+ node.innerHTML=icon(k)+'<span>'+label+'</span>'+(shortcut?'<kbd>'+shortcut+'</kbd>':'')
+}
+const put=(node,text)=>{if(node.textContent!==text)node.textContent=text}
+export function shell({stop,resize,send,registry,view}){
+ const nav=document.querySelector('nav')
+ button($('stations'),'stations','Stations','L')
+ button($('commands'),'talk','Commands','C')
+ button($('inspect'),'stats','Stats','F2')
+ button($('shoulder'),'camera','Switch camera shoulder')
+ button($('jump'),'jump','Jump')
+ const more=document.createElement('button')
+ more.id='preferences';button(more,'gear','Settings');nav.append(more)
+ const map=$('quayTip')
+ map.insertAdjacentHTML('beforeend',icon('map')+'<em>Map <kbd>O</kbd></em>')
+ map.ariaLabel='Open map'
+ const funds=document.createElement('button')
+ funds.id='funds';funds.ariaLabel='Wallet and property registry'
+ funds.title='Wallet and property registry'
+ funds.innerHTML=icon('coin')+'<b>60</b><small>cr</small>'
+ funds.onclick=()=>registry.show()
+ nav.prepend(funds)
+ const card=$('firstOrder')
+ card.querySelector('header').insertAdjacentHTML('beforeend',loaf)
+ const bar=document.createElement('div')
+ bar.id='hotkeys'
+ const action=document.createElement('button')
+ action.id='focusAction';action.hidden=true
+ const status=document.createElement('div')
+ status.id='crewStatus';status.setAttribute('role','status')
+ document.body.append(bar,action,status)
+ const menu=document.createElement('dialog')
+ menu.id='settings'
+ menu.ariaLabel='Player settings'
+ menu.innerHTML='<header><strong>Player settings</strong><button aria-label="Close settings">×</button></header>'+
+ '<section class="saveRow"><span role="status">On this device</span><button id="saveNow">Save now</button></section>'+
+ '<label>Graphics<select name="quality"><option value="high">High · sun shadows</option><option value="balanced">Balanced</option><option value="low">Battery saver</option></select></label>'+
+ '<label>Look speed <output></output><input name="look" type="range" min="40" max="180" step="10"></label>'+
+ '<label>View distance <output></output><input name="zoom" type="range" min="65" max="150" step="5"></label>'+
+ '<label>Invert vertical look<input name="invert" type="checkbox"></label>'+
+ '<label>Show control hints<input name="hints" type="checkbox"></label>'+
+ '<label>Mute work sounds<input name="quiet" type="checkbox"></label>'+
+ '<section class="actions"><button id="centerCam">Recenter view</button><button id="restorePrefs">Restore defaults</button></section>'+
+ '<details><summary>Controls and shortcuts</summary><p>Drag to look. Scroll or pinch to zoom. Use the joystick or WASD to walk. Hold Shift to sprint. Tab locks the mouse. K swaps shoulders. Home resets the view.</p>'+
+ '<p>Tap a guide or press Q to give orders. E interacts. Space jumps outdoors and works during shifts. G grabs or places, R rotates and T throws.</p>'+
+ '<p>Drive with WASD. Shift boosts, Space brakes and X drifts. On touch, use the stick and pedal buttons. Drag while riding to look around. Release to follow the road. Stop before exiting.</p>'+
+ '<p>O opens the map. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
+ '<footer></footer>'
+ document.body.append(menu)
+ const home=nav.querySelector('a')
+ home.textContent='Game home'
+ menu.querySelector('footer').append($('inspect'),home)
+ const saved=menu.querySelector('[role=status]')
+ let last=0
+ document.addEventListener('quaysave',e=>{
+  if(!e.detail){put(saved,'Storage unavailable · unsaved');$('saveNow').textContent='Unavailable';$('saveNow').disabled=true;return}
+  last=Date.now()
+  put(saved,'Saved locally · '+new Date(last).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'}))
+  $('saveNow').textContent='Save now'
+ })
+ $('saveNow').onclick=()=>{send({type:'save'});$('saveNow').textContent='Saving…'}
+ more.onclick=()=>{stop();menu.showModal();menu.scrollTop=0}
+ menu.querySelector('header button').onclick=()=>menu.close()
+ let facing=0
+ $('centerCam').onclick=()=>{view.center(facing);menu.close()}
+ $('inspect').addEventListener('click',()=>menu.close())
+ const controls=menu.querySelectorAll('input,select')
+ function sync(changed){
+  for(const node of controls){
+   const value=prefs[node.name]
+   if(node.type==='checkbox')node.checked=value
+   else node.value=value
+   if(node.type==='range')node.parentElement.querySelector('output').textContent=value+'%'
+  }
+  document.body.classList.toggle('quietHUD',!prefs.hints)
+  if(!changed||changed==='quality')resize()
+  if(!changed||changed==='zoom')view.reset()
+  if(changed)try{localStorage.setItem(key,JSON.stringify(prefs))}catch{put(saved,'Preferences only last this session.')}
+ }
+ controls.forEach(node=>node.oninput=()=>{
+  prefs[node.name]=node.type==='checkbox'?node.checked:node.type==='range'?Number(node.value):node.value
+  sync(node.name)
+ })
+ $('restorePrefs').onclick=()=>{Object.assign(prefs,defaults);sync();sync('quality')}
+ sync()
+ const info=document.createElement('div')
+ info.id='driveDial';info.hidden=true
+ info.innerHTML='<strong></strong><small>km/h</small><b></b><span></span><meter min="0" max="100"></meter>'
+ document.body.append(info)
+ let lastMode='',lastAction='',sector=''
+ const title=map.querySelector('strong')
+ return {menu,action,update(s,p,car,passenger){
+  facing=p.a
+  put(funds.querySelector('b'),String(s.property?.wallet.cash??60))
+  const plot=parcels.find(q=>Math.abs(q.x-p.x)<=22&&p.z>=q.z-7&&p.z<q.z+33)
+  const district=plot?'Lot '+plot.code:Math.abs(p.x-10)<19&&Math.abs(p.z+4)<13?'Central plaza':'Little Quay'
+  if(district!==sector){sector=district;map.title=district+' · Open map'}
+  if(!p.marker&&title.textContent!==district)put(title,district)
+  info.hidden=!car
+  if(car){
+   put(info.firstChild,String(Math.round(Math.abs(car.v)*3.6)))
+   put(info.children[2],car.model+(passenger?' · Passenger':car.v<-.4?' · R':''))
+   put(info.children[3],car.settled?'Overturned':car.airborne?'Airborne':car.spin?'Spin':Math.round(car.damage)+'% damage')
+   info.lastChild.value=100-car.damage
+  }
+ },prompt(p,driving,working,verb,doAction,detail){
+  status.hidden=!detail||!!p.room||working
+  put(status,detail)
+  const mode=p.room?'inside':driving?'drive':working?'job':'walk'
+  if(mode!==lastMode){
+   lastMode=mode;document.body.dataset.activity=mode
+   const hints={walk:[['WASD','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['Q','Guide']],
+    drive:[['WASD','Drive'],['Space','Brake'],['Shift','Boost'],['X','Drift']],
+    job:[['E','Work'],['G','Release'],['WASD','Take over']],
+    inside:[['Click','Move'],['Drag','Rotate'],['E','Interact'],['R','Registry']]}
+   bar.innerHTML=hints[mode].map(([a,b])=>'<span><kbd>'+a+'</kbd>'+b+'</span>').join('')
+  }
+  action.hidden=!verb
+  if(verb!==lastAction){
+   lastAction=verb
+   action.innerHTML='<kbd>E</kbd><span></span>'
+   action.lastChild.textContent=verb
+  }
+  action.onclick=doAction
+ }}
+}

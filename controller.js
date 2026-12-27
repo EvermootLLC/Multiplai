@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=land1'
+import {prefs} from './quay-shell.js?v=quayux1'
+import {ground} from './chassis.js?v=quayux1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const ease=(from,to,rate,h)=>from+(to-from)*(1-Math.exp(-rate*h))
@@ -22,7 +23,14 @@ export function clearance(origin,delta,blocks,cars,seat){
      slab(rz*cos-rx*sin,delta.z*cos-delta.x*sin,d+.21)&&
      slab(origin.y-y,delta.y,h+.21)&&hi>0&&lo>0)limit=lo
  }
- for(const [kind,x,z,w,d,h] of blocks){
+ // Reject distant blocks before rotating the ray or running any slab tests.
+ // Query the current list each frame so newly placed buildings block the lens.
+ const minX=origin.x+Math.min(0,delta.x)-.21,maxX=origin.x+Math.max(0,delta.x)+.21
+ const minZ=origin.z+Math.min(0,delta.z)-.21,maxZ=origin.z+Math.max(0,delta.z)+.21
+ for(const block of blocks){
+  const kind=block[0],x=block[1],z=block[2],w=block[3],d=block[4],h=block[5]
+  const rx=kind==='tree'?Math.max(w/2,1.78):w/2,rz=kind==='tree'?Math.max(d/2,1.35):d/2
+  if(x+rx<minX||x-rx>maxX||z+rz<minZ||z-rz>maxZ)continue
   test(x,h/2,z,w/2,h/2,d/2)
   if(kind==='tree')test(x+.17,3.61,z,1.61,1.65,1.35)
  }
@@ -36,7 +44,8 @@ export function clearance(origin,delta,blocks,cars,seat){
 export function controller(canvas,cam,plan,tap,notify){
  const pointers=new Map(),target=new T.Vector3(),anchor=new T.Vector3(),delta=new T.Vector3()
  let yaw=0,pitch=.32,zoom=5.05,side=1,offset=0,range=0,fraction=1
- let vehicle=false,mix=0,ready=false,aim=false,lastTap=-Infinity
+ let vehicle=false,mix=0,ready=false,aim=false,lastTap=null
+ let orbit=0,lift=0,hold=0
  const locked=()=>document.pointerLockElement===canvas
  function lock(){
   if(locked()){document.exitPointerLock();return}
@@ -49,19 +58,25 @@ export function controller(canvas,cam,plan,tap,notify){
  document.addEventListener('pointerlockerror',()=>notify('Mouse lock unavailable. Drag to look around.'))
  document.addEventListener('pointerlockchange',()=>{
   document.body.classList.toggle('captured',locked())
-  pointers.clear();aim=false
+  pointers.clear();aim=false;lastTap=null
  })
  function turn(x,y,touch){
-  if(vehicle)return
-  const gain=(touch?.0065:locked()?.0026:.005)*(aim?.58:1)
+  const gain=(plan.lab?prefs.look/100:1)*(touch?.0065:locked()?.0026:.005)*(aim?.58:1)
+  const vertical=y*gain*(plan.lab&&prefs.invert?-1:1)
+  if(vehicle){
+   orbit=wrap(orbit+x*gain)
+   lift=clamp(lift+vertical,-.36,.74)
+   hold=locked()?.85:.35
+   return
+  }
   yaw=wrap(yaw+x*gain)
-  pitch=clamp(pitch+y*gain,-.10,1.14)
+  pitch=clamp(pitch+vertical,-.10,1.14)
  }
  function scale(factor){if(!vehicle)zoom=clamp(zoom*factor,2.55,9)}
- function reset(){zoom=5.05;pitch=.32;side=1}
+ function reset(){zoom=5.05*(plan.lab?prefs.zoom/100:1);pitch=.32;side=1;orbit=lift=hold=0}
  function swap(){side=-side}
  function cancel(){
-  pointers.clear();aim=false;lastTap=-Infinity
+  pointers.clear();aim=false;lastTap=null;hold=0
   if(locked())document.exitPointerLock()
  }
  function span(){
@@ -78,37 +93,56 @@ export function controller(canvas,cam,plan,tap,notify){
   if(locked()){if(e.button===0)tap(innerWidth/2,innerHeight/2);return}
   if(pointers.size>=2)return
   canvas.setPointerCapture(e.pointerId)
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,travel:0,click:e.button===0})
-  if(pointers.size>1)for(const p of pointers.values())p.click=false
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false,click:e.button===0})
+  if(pointers.size>1){
+   lastTap=null
+   for(const p of pointers.values())p.click=false
+  }
  }
+ const moved=(p,e)=>Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>(e.pointerType==='touch'?8:3)
  canvas.onpointermove=e=>{
   if(locked()){turn(e.movementX,e.movementY,false);return}
   const p=pointers.get(e.pointerId)
   if(!p)return
   const pinch=pointers.size===2?span():0
   const dx=e.clientX-p.x,dy=e.clientY-p.y
-  p.x=e.clientX;p.y=e.clientY;p.travel+=Math.hypot(dx,dy)
+  p.x=e.clientX;p.y=e.clientY
   if(pinch)scale(pinch/span())
-  else if(p.travel>3)turn(dx,dy,e.pointerType==='touch')
+  else if(p.drag||moved(p,e)){
+   p.drag=true;lastTap=null
+   turn(dx,dy,e.pointerType==='touch')
+  }
  }
  canvas.onpointerup=e=>{
   aim=false
   const p=pointers.get(e.pointerId)
   pointers.delete(e.pointerId)
-  if(!p?.click||p.travel>8)return
-  if(tap(p.x,p.y))return
+  if(pointers.size===1){
+   const other=pointers.values().next().value
+   other.startX=other.x;other.startY=other.y;other.drag=false
+  }
+  if(!p?.click||p.drag||moved(p,e)){lastTap=null;return}
+  if(tap(e.clientX,e.clientY)){lastTap=null;return}
   if(e.pointerType==='touch'){
-   if(e.timeStamp-lastTap<320){reset();lastTap=-Infinity}
-   else lastTap=e.timeStamp
+   if(lastTap&&e.timeStamp-lastTap.time<320&&Math.hypot(lastTap.x-e.clientX,lastTap.y-e.clientY)<42){reset();lastTap=null}
+   else lastTap={time:e.timeStamp,x:e.clientX,y:e.clientY}
   }
  }
- canvas.onpointercancel=canvas.onlostpointercapture=e=>{pointers.delete(e.pointerId);aim=false}
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+  if(!pointers.delete(e.pointerId))return
+  aim=false;lastTap=null
+ }
  function update(h,focus,seat,cars,fall){
   const car=cars[seat],portrait=cam.aspect<.8
   vehicle=!!car
   if(car){
    yaw=ready?wrap(yaw+wrap(car.a-yaw)*(1-Math.exp(-13*h))):car.a
    aim=false
+  }
+  if(!vehicle)hold=0
+  if(!vehicle||!pointers.size){
+   hold=Math.max(0,hold-h)
+   if(!hold){orbit=ease(orbit,0,6,h);lift=ease(lift,0,6,h)}
   }
   if(plan.interior){
    const tilt=clamp(.97+(pitch-.32)*.45,.78,1.28)
@@ -127,19 +161,20 @@ export function controller(canvas,cam,plan,tap,notify){
   const shoulder=(portrait?.12:.51)*side*(1-mix)
   offset=ready?ease(offset,shoulder,14,h):shoulder
   range=ready?ease(range,ideal,13,h):ideal
-  const tilt=pitch+(.42-pitch)*mix
+  const tilt=pitch+(.42-pitch)*mix+lift*mix
   anchor.copy(focus);anchor.y+=fall?1.08:1.65+.22*mix
   if(!ready||target.distanceToSquared(anchor)>25)target.copy(anchor)
   else target.lerp(anchor,1-Math.exp(-(vehicle?24:28)*h))
   ready=true
-  const sin=Math.sin(yaw),cos=Math.cos(yaw),flat=range*Math.cos(tilt)
+  // Looking around a vehicle rotates only the lens, never the simulation input.
+  const heading=yaw+orbit
+  const sin=Math.sin(heading),cos=Math.cos(heading),flat=range*Math.cos(tilt)
   delta.set(-flat*sin+offset*cos,range*Math.sin(tilt),flat*cos+offset*sin)
-  const safe=clearance(target,delta,plan.interior?.blocks??plan.blocks,plan.interior?[]:cars,seat)
+  const safe=clearance(target,delta,plan.blocks,cars,seat)
   fraction=Math.min(safe,ease(fraction,safe,8,h))
   cam.position.copy(target).addScaledVector(delta,fraction)
   cam.position.y=Math.max(ground(cam.position.x,cam.position.z)+.28,cam.position.y)
-  // This exact horizontal heading is also sent to the authoritative simulation.
-  cam.rotation.set(-tilt,-yaw,0,'YXZ')
+  cam.rotation.set(-tilt,-heading,0,'YXZ')
   return yaw
  }
  return {update,cancel,lock,locked,swap,reset,center(a){reset();yaw=a;ready=false},get close(){return range*fraction<.88}}

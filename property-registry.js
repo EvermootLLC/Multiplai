@@ -1,10 +1,10 @@
-import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=land1'
-import {layout} from './evermoot.js?v=land1'
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=land1'
-import {hireWorker} from './village-life.js?v=land1'
-import {ticket,perform,station} from './shift-tasks.js?v=land1'
-import {front} from './plots.js?v=land1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=land1'
+import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=quayux1'
+import {layout} from './evermoot.js?v=quayux1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=quayux1'
+import {hireWorker} from './village-life.js?v=quayux1'
+import {ticket,perform,station} from './shift-tasks.js?v=quayux1'
+import {front} from './plots.js?v=quayux1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=quayux1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Little Quay save.
