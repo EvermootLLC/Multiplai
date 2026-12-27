@@ -1,7 +1,7 @@
-import {limitX,limitZ} from './land.js?v=levels1'
-import {ground} from './chassis.js?v=levels1'
-import {loadItem,station} from './shift-tasks.js?v=levels1'
-import {front} from './plots.js?v=levels1'
+import {limitX,limitZ} from './land.js?v=finch1'
+import {ground} from './chassis.js?v=finch1'
+import {loadItem,station} from './shift-tasks.js?v=finch1'
+import {front} from './plots.js?v=finch1'
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const base=p=>p.y??ground(p.x,p.z)

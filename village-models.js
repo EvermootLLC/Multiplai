@@ -1,5 +1,5 @@
 // Evermoot width-5, unmirrored EBS 0.1. Preserve the room rectangles and
-// exterior door axes, compressing each plan into Little Quay's 5 × 4 m slab.
+// exterior door axes, compressing each plan into Tiny Town's 5 × 4 m slab.
 // These are solid exteriors. The interaction apron stays outside at z = 3.3.
 const plans={
  house:{

@@ -1,12 +1,12 @@
-import {grounds} from './scenery.js?v=levels1'
-import {width,depth,parcels} from './land.js?v=levels1'
-import {groundsChart} from './chart.js?v=levels1'
-import {marketPanel} from './market-panel.js?v=levels1'
-import {plots,address} from './plots.js?v=levels1'
+import {grounds} from './scenery.js?v=finch1'
+import {width,depth,parcels} from './land.js?v=finch1'
+import {groundsChart} from './chart.js?v=finch1'
+import {marketPanel} from './market-panel.js?v=finch1'
+import {plots,address} from './plots.js?v=finch1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=levels1'
+import {ramp} from './chassis.js?v=finch1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -156,7 +156,7 @@ function lesson(plan,target,send,stopDriving){
  const tip=document.createElement('button'),map=document.createElement('dialog')
  tip.id='quayTip';map.id='quayMap'
  tip.innerHTML='<small></small><strong></strong><span></span>'
- map.innerHTML='<small>LITTLE QUAY &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
+ map.innerHTML='<small>TINY TOWN &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
  const chart=plan.lab?groundsChart(map,send):null
  document.head.append(style);document.body.append(tip,map)
  const market=marketPanel(map)
@@ -276,8 +276,8 @@ function lesson(plan,target,send,stopDriving){
   const key=stage+'-'+d+'-'+(s.place||'')+'-'+count
   if(last!==key){
    last=key
-   tip.children[0].textContent='LITTLE QUAY   /   '+(plan.lab?'LAB':stage<6?(stage+1)+' OF 6':'DONE')+(matchMedia('(pointer:coarse)').matches?'   ·   MAP':'   ·   MAP [O]')+(count?' · '+count+' residents':'')
-   tip.children[1].textContent=(s.place||(plan.lab?'Little Quay':stages[stage][0]))+(point?' · '+d+' m':'')
+   tip.children[0].textContent='TINY TOWN   /   '+(plan.lab?'LAB':stage<6?(stage+1)+' OF 6':'DONE')+(matchMedia('(pointer:coarse)').matches?'   ·   MAP':'   ·   MAP [O]')+(count?' · '+count+' residents':'')
+   tip.children[1].textContent=(s.place||(plan.lab?'Tiny Town':stages[stage][0]))+(point?' · '+d+' m':'')
    tip.children[2].textContent=s.place?'Say “Clear marker” to resume the course.':stages[stage][1]
   }
   if(map.open)draw()

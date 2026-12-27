@@ -1,4 +1,4 @@
-import {front} from './plots.js?v=levels1'
+import {front} from './plots.js?v=finch1'
 
 export const wage=12,rent=4
 export const products=[

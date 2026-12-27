@@ -1,25 +1,26 @@
-import {shell,prefs} from './quay-shell.js?v=levels1'
-import {guides} from './quay-art.js?v=levels1'
-import {counters} from './sandbox.js?v=levels1'
-import {rails,width,depth} from './land.js?v=levels1'
-import {firstOrder,coastline} from './quay-life.js?v=levels1'
-import {gripView} from './grip-view.js?v=levels1'
-import {workstations} from './workstations.js?v=levels1'
-import {registryPanel} from './registry-panel.js?v=levels1'
+import {flightDeck} from './flight-deck.js?v=finch1'
+import {shell,prefs} from './quay-shell.js?v=finch1'
+import {guides} from './quay-art.js?v=finch1'
+import {counters} from './sandbox.js?v=finch1'
+import {rails,width,depth} from './land.js?v=finch1'
+import {firstOrder,coastline} from './quay-life.js?v=finch1'
+import {gripView} from './grip-view.js?v=finch1'
+import {workstations} from './workstations.js?v=finch1'
+import {registryPanel} from './registry-panel.js?v=finch1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=levels1'
-import {initial,distance} from './sim.js?v=levels1'
-import {deskPanel} from './desk-panel.js?v=levels1'
-import {ground,ramp} from './chassis.js?v=levels1'
-import {models} from './fleet.js?v=levels1'
-import {session} from './session.js?v=levels1'
-import {target,rows} from './commands.js?v=levels1'
+import {harborCourse} from './harbor-course.js?v=finch1'
+import {initial,distance} from './sim.js?v=finch1'
+import {deskPanel} from './desk-panel.js?v=finch1'
+import {ground,ramp} from './chassis.js?v=finch1'
+import {models} from './fleet.js?v=finch1'
+import {session} from './session.js?v=finch1'
+import {target,rows} from './commands.js?v=finch1'
 
-import {figures,robotFall} from './figures.js?v=levels1'
-import {controller} from './controller.js?v=levels1'
-import {ledge,floorAt} from './traversal.js?v=levels1'
-import {capacity,members} from './squad.js?v=levels1'
-import {buildSite} from './build-site.js?v=levels1'
+import {figures,robotFall} from './figures.js?v=finch1'
+import {controller} from './controller.js?v=finch1'
+import {ledge,floorAt} from './traversal.js?v=finch1'
+import {capacity,members} from './squad.js?v=finch1'
+import {buildSite} from './build-site.js?v=finch1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -75,6 +76,7 @@ function batch(g){
 box(scene,0x3089ab,0,-1.14,0,lab?width+180:200,.4,lab?depth+180:200)
 const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
 const keys=new Set()
+const cockpit=lab?flightDeck(m=>link.send(m),stop):null
 let jumpPointer=null,sx=0,sy=0,boost=false,brake=false,stick,sprint=false
 const view=controller(canvas,cam,plan,(x,y)=>{
  const ray=new T.Raycaster()
@@ -94,7 +96,7 @@ $('shoulder').onclick=view.swap
 
 function stop(){
  jumpPointer=null;view.cancel();setSprint(false)
- keys.clear();sx=sy=0;stick=null;brake=boost=false
+ cockpit?.clear();keys.clear();sx=sy=0;stick=null;brake=boost=false
  $('stick').firstElementChild.style.transform=''
  input.action=''
 }
@@ -309,6 +311,7 @@ $('search').oninput=()=>{quick.hidden=!!$('search').value;examples()}
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(document.querySelector('dialog[open]')||e.repeat||!link.ready)return
+ if(cockpit?.key(e,keys))return
  if(lab&&e.code==='KeyQ'&&!p.room){e.preventDefault();openCommands(nearestGuide());return}
  if(lab&&e.code==='Escape'&&!view.locked()){$('preferences').click();return}
  if(!p.room&&['KeyE','Space'].includes(e.code)&&(jobs.use()||e.code==='KeyE'&&jobs.request())){e.preventDefault();return}
@@ -366,7 +369,7 @@ const link=session(plan,(world,i)=>{
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];desks?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];desks?.update(s,p);cockpit?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
   view.center(p.room?p.room.a+.63:p.a)
  }
@@ -382,6 +385,10 @@ function frame(now){
  input.brake=paused||brake||keys.has('Space')
  input.boost=keys.has('ShiftLeft')||keys.has('ShiftRight')||(p.car>=0?boost:sprint)
  input.drift=keys.has('KeyX')
+ const pilot=!paused&&p.room?.flight?.manual&&p.room.flight.tick
+ input.lift=pilot?key('KeyR')-key('KeyC')+cockpit.held('up')-cockpit.held('down'):0
+ input.side=pilot?key('KeyE')-key('KeyQ'):0
+ if(pilot&&cockpit.held('hover'))input.brake=true
  if(paused)input.f=input.r=0
  jobs.update(s,p,input,paused,angle,view)
  hands.update(s,p,local,paused,jobs.active()||!!p.room)

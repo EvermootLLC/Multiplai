@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {front} from './plots.js?v=levels1'
-import {offset,station,instruction} from './shift-tasks.js?v=levels1'
+import {front} from './plots.js?v=finch1'
+import {offset,station,instruction} from './shift-tasks.js?v=finch1'
 
 export function workstations(scene,box,batch,send){
  const models=new Map()

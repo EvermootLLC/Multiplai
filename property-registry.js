@@ -1,13 +1,13 @@
-import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=levels1'
-import {layout} from './evermoot.js?v=levels1'
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=levels1'
-import {hireWorker} from './village-life.js?v=levels1'
-import {ticket,perform,station} from './shift-tasks.js?v=levels1'
-import {front} from './plots.js?v=levels1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=levels1'
+import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=finch1'
+import {layout} from './evermoot.js?v=finch1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=finch1'
+import {hireWorker} from './village-life.js?v=finch1'
+import {ticket,perform,station} from './shift-tasks.js?v=finch1'
+import {front} from './plots.js?v=finch1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=finch1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
-// prepaid rental terms. Plot numbers are stable within a Little Quay save.
+// prepaid rental terms. Plot numbers are stable within a Tiny Town save.
 export const term=60, startingCash=60
 const town='town'
 const npc=id=>'n'+id

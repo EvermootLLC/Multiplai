@@ -1,7 +1,7 @@
-import {front,plots} from './plots.js?v=levels1'
+import {front,plots} from './plots.js?v=finch1'
 
 // Evermoot Settlement, Village / Balanced / seed 614. Adapt the six
-// generated patterns to Little Quay's surveyed entrances and road reserve.
+// generated patterns to Tiny Town's surveyed entrances and road reserve.
 // Junction depths are in plot index order, followed by the south gateway.
 const patterns={
  tudor:        {name:'Croft fork',       order:[0,1,3,2,5,4], depths:[6.5,7.6,8,6.6,6.5,4.7,8.1]},

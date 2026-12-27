@@ -1,10 +1,10 @@
-import {reserve,convoyStep} from './convoy.js?v=levels1'
-export {endConvoy} from './convoy.js?v=levels1'
-import {clear,resetMotion} from './traversal.js?v=levels1'
-import {follow,navigate,rest,forget} from './navigation.js?v=levels1'
+import {reserve,convoyStep} from './convoy.js?v=finch1'
+export {endConvoy} from './convoy.js?v=finch1'
+import {clear,resetMotion} from './traversal.js?v=finch1'
+import {follow,navigate,rest,forget} from './navigation.js?v=finch1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-// Little Quay fits two extra two-person rows in the Parcel cargo bay.
+// Tiny Town fits two extra two-person rows in the Parcel cargo bay.
 export const capacity=model=>({Parcel:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
 export const members=(s,id)=>[...s.bots,...s.people].filter(o=>o.leader===id)
 export function enlist(o,id){
@@ -54,7 +54,7 @@ export function squadStep(s,plan,id,dt){
  const restOfTeam=team.filter(o=>o!==driver)
  const crew=driver?[driver,...restOfTeam.slice(slots)]:[]
  for(const [index,o] of team.entries()){
-  if(o.fall||o.ride>=0)continue
+  if(o.onFinch||o.boarding||o.fall||o.ride>=0)continue
   if(lead<0){follow(s,plan,o,id,dt,index,team.length);continue}
   const second=crew.indexOf(o)
   const car=second>=0?p.convoy.car:lead,c=s.cars[car]

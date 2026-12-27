@@ -1259,6 +1259,10 @@ export function medicalFinch(root){
  rider.box(0xe9b086,.4,1.58,.63,.37,.36,.36)
  rider.box(0x433325,.4,1.77,.63,.39,.12,.39)
  rig.rider=rider.build()
+ rig.rear=rig.rider.clone()
+ rig.rear.position.set(-.4,0,-1.3)
+ rig.rear.visible=false
+ rig.shell.add(rig.rear)
  return rig
 }
 export function assemble(root,name,kit=cars[name].kit){

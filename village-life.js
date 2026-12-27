@@ -1,10 +1,10 @@
-import {supplyFor,dock} from './grip.js?v=levels1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=levels1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=levels1'
-import {front} from './plots.js?v=levels1'
-import {forget,navigate,rest} from './navigation.js?v=levels1'
+import {supplyFor,dock} from './grip.js?v=finch1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=finch1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=finch1'
+import {front} from './plots.js?v=finch1'
+import {forget,navigate,rest} from './navigation.js?v=finch1'
 
-const busy=p=>p.building||p.leader!=null||p.ride>=0||p.fall
+const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot){
  const [x,z]=front(plot)

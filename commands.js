@@ -1,13 +1,13 @@
-import {parcel} from './land.js?v=levels1'
-import {villageOrder,villageRequest} from './village.js?v=levels1'
-import {projects,active,construction,front,completed} from './plots.js?v=levels1'
-import {address,resolve,words} from './amp-language.js?v=levels1'
-import {distance} from './sim.js?v=levels1'
+import {parcel} from './land.js?v=finch1'
+import {villageOrder,villageRequest} from './village.js?v=finch1'
+import {projects,active,construction,front,completed} from './plots.js?v=finch1'
+import {address,resolve,words} from './amp-language.js?v=finch1'
+import {distance} from './sim.js?v=finch1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=levels1'
-import {forget} from './navigation.js?v=levels1'
-import {members,unassign,enlist,capacity} from './squad.js?v=levels1'
-import {goals,projectOrder} from './workshop.js?v=levels1'
+import {requestCar} from './guides.js?v=finch1'
+import {forget} from './navigation.js?v=finch1'
+import {members,unassign,enlist,capacity} from './squad.js?v=finch1'
+import {goals,projectOrder} from './workshop.js?v=finch1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -54,7 +54,7 @@ export const groups=[
   ['help','Get help','Shows the available types of commands.','Help|List commands|What can you do|Show commands']
  ]],
  ['Find places',[
-  ['start','Return to the start','Points to where you entered Little Quay.','Mark the start|Where did I start|Show me spawn|Find the starting point'],
+  ['start','Return to the start','Points to where you entered Tiny Town.','Mark the start|Where did I start|Show me spawn|Find the starting point'],
   ['pad','Find the teal square','Use the gold arrow to reach the practice pad.','Where is the teal square|Find the pad|Mark the practice pad|Show me the teal square'],
   ['crate','Locate the crate','Tracks the crate wherever you dropped it.','Find the crate|Where is the box|Mark the crate|Show me the striped crate'],
   ['finish','Line up for the finish','Points to the checkered stripe on North Street.','Mark the finish line|Find the finish|Where is the finish stripe|Show me the checkered line'],
@@ -77,7 +77,7 @@ export const groups=[
   ['cancelCar','Cancel a delivery','The guide releases the car.','Cancel car request'],
   ['patrol','Patrol the square','Send a guide around the practice area.','Patrol the area'],
   ['pickupRide','Ride back to the bay','Wait for the guide. Board with Ride or E within 30 seconds.','Grab a vehicle and come get me|Pick me up'],
-  ['delivery','City transport','Little Quay has no hospital or NPC-owned cars.','Steal a car|Take me to the hospital']
+  ['delivery','City transport','Build a Hospital in Evermoot. Visit Air rescue on L4 for flights.','Steal a car|Take me to the hospital']
  ]],
  ['Course & controls',[
   ['next','Continue the lesson','Reports your next step, including after you finish.','What do I do next|Next step|What is my objective|What now|What is my mission'],
@@ -90,7 +90,7 @@ export const groups=[
   ['hide','Hide performance','Closes the performance readout.','Hide stats|Hide FPS|Hide performance'],
   ['wire','Inspect mesh edges','Enables wireframe mode and opens Stats.','Show wireframe|Wireframe on|Enable wireframe|Show mesh edges'],
   ['solid','Restore normal shading','Turns wireframe off.','Hide wireframe|Wireframe off|Normal view|Disable wireframe'],
-  ['rescue','Ask about emergency calls','No emergency vehicles are dispatched in Little Quay.','Call an ambulance|Send a medic|Call the police|Send a fire truck']
+  ['rescue','Ask about emergency calls','No emergency vehicles are dispatched in Tiny Town.','Call an ambulance|Send a medic|Call the police|Send a fire truck']
  ]]
 ]
 export const rows=groups.flatMap(([group,list])=>list.map(([id,title,detail,lines])=>({group,id,title,detail,lines:lines.split('|')})))
@@ -284,6 +284,6 @@ export function order(text,s,plan,input,i=0,outcome={}){
    input.action='use';return 'Trying to exit on a clear side.'
   case 'delivery':return 'That needs the full city. Try “Get me a car” or “Pick me up”.'
   case 'rescue':return 'Emergency dispatch is available only in the full game.'
-  default:return amp[id]?amp[id].title+' needs the full city. Try “Help” for Little Quay.':id
+  default:return amp[id]?amp[id].title+' needs the full city. Try “Help” for Tiny Town.':id
  }
 }

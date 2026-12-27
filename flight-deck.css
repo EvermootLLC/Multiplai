@@ -1,0 +1,49 @@
+.quay.piloting :is(#hud,#jump,#touch section,#quayTip,#hotkeys,#focusAction,#firstOrder,#roomMap,#interior,#arrow,#hands){display:none!important}
+.quay.piloting #notice{bottom:151px;pointer-events:none}
+#flightDeck{position:fixed;inset:0;pointer-events:none;font-size:14px;font-variant-numeric:tabular-nums}
+#flightDeck :is(button,section)[hidden],#flightDeck[hidden],.quay:has(dialog[open]) :is(#flightDeck,#pilotPlaza){display:none}
+#instruments,#airPanel,#pilotPlaza{position:absolute;border:var(--line);background:var(--deep);border-radius:18px;box-shadow:var(--shade)}
+#instruments{display:flex;align-items:center;gap:10px;left:var(--inset);top:max(14px,env(safe-area-inset-top));padding:8px 16px 8px 6px;font-weight:650;line-height:1.55;color:var(--muted)}
+#instruments canvas{width:148px;height:134px}
+#instruments strong{letter-spacing:.11em;font-size:12px;color:var(--mint)}
+#instruments strong span{color:var(--muted)}
+#instruments b{display:block;color:white;font-size:17px}
+#instruments b.caution,#airRoute{color:var(--gold)}
+#airPanel,#pilotPlaza{left:50%;translate:-50% 0;bottom:max(16px,env(safe-area-inset-bottom));padding:10px}
+#airPanel{display:grid;gap:8px;justify-items:center;width:max-content}
+#airPanel p{margin:0 4px 2px;font-weight:600;font-size:13px}
+#airPanel section{display:flex;gap:8px}
+#airPanel button,#pilotPlaza{pointer-events:auto;touch-action:none;user-select:none;min-height:44px;padding:8px 13px;font-weight:750;white-space:nowrap;background:#264657}
+#airPanel [data-op=pickup]:enabled,#airPanel [data-op=land],#airPanel [data-hold=up],#pilotPlaza{background:var(--mint);color:#0a3540}
+#airPanel kbd{background:#0a253948;color:white;margin-right:3px}
+#airPanel button:disabled{opacity:.55}
+#airPanel button:active{transform:translateY(2px);filter:brightness(1.2)}
+#pilotPlaza{top:max(149px,calc(18% + 54px));bottom:auto;z-index:3}
+@media(pointer:fine) and (min-width:770px){
+ #airPanel{grid-template-columns:auto auto}
+ #airPanel p{grid-column:1/-1}
+}
+@media(pointer:coarse),(max-width:769px){
+ #airPanel{position:static;translate:none;padding:0;border:0;box-shadow:none}
+ #airPanel section{position:absolute;bottom:max(16px,env(safe-area-inset-bottom))}
+ #airPanel #airAxes{right:max(14px,env(safe-area-inset-right));flex-direction:column}
+ #airPanel #airActions{bottom:max(193px,calc(env(safe-area-inset-bottom) + 179px));left:50%;translate:-50% 0;border-radius:16px;background:var(--deep);padding:5px}
+ #airPanel p,#airPanel kbd{display:none}
+ #airPanel #airAxes button{min-width:100px;min-height:48px}
+ .quay.piloting #touch{display:flex}
+ .quay.piloting #stick:after{content:"Steer";position:absolute;pointer-events:none;font-size:12px;font-weight:750;color:#0f3949}
+ .quay.piloting #stick{position:relative}
+ .quay.piloting #stick:active:after{display:none}
+ .quay.piloting #notice{bottom:256px}
+ #instruments{left:10px;top:max(9px,env(safe-area-inset-top));gap:6px;padding:6px 12px 6px 3px;font-size:12px;line-height:1.45}
+ #instruments canvas{width:117px;height:106px}
+ #instruments b{font-size:14px}
+}
+@media(max-height:520px){
+ #instruments{font-size:11px;line-height:1.35}
+ #instruments canvas{width:102px;height:92px}
+ #airPanel #airActions{bottom:max(10px,env(safe-area-inset-bottom))}
+ .quay.piloting #notice{bottom:72px;max-width:35vw}
+ #pilotPlaza{top:115px}
+}
+@media(max-width:360px){#airPanel button{padding:7px 10px}}

@@ -1,14 +1,15 @@
-import {limitX,limitZ,parcel,parcels} from './land.js?v=levels1'
-import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=levels1'
-import {library} from './evermoot-data.js?v=levels1'
-import {navigate,forget} from './navigation.js?v=levels1'
-import {clear,resetMotion} from './traversal.js?v=levels1'
-import {walkers} from './people.js?v=levels1'
-import {openMarket} from './village-economy.js?v=levels1'
-import {endIndoorShift} from './village-life.js?v=levels1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=levels1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=levels1'
-import {architecture} from './architecture.js?v=levels1'
+import {limitX,limitZ,parcel,parcels} from './land.js?v=finch1'
+import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=finch1'
+import {library} from './evermoot-data.js?v=finch1'
+import {navigate,forget} from './navigation.js?v=finch1'
+import {clear,resetMotion} from './traversal.js?v=finch1'
+import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=finch1'
+import {walkers} from './people.js?v=finch1'
+import {openMarket} from './village-economy.js?v=finch1'
+import {endIndoorShift} from './village-life.js?v=finch1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=finch1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=finch1'
+import {architecture} from './architecture.js?v=finch1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -53,19 +54,21 @@ export function layout(site){
  return data
 }
 export function syncSites(plan,sites=[]){
- const key=sites.filter(t=>t.ready).map(t=>t.lot+t.id+!!t.compact+!!t.docked).join('|')
+ const key=sites.filter(t=>t.ready).map(t=>t.lot+t.id+!!t.compact+!!t.docked+!!t.finch).join('|')
  if((plan.siteKey||'')===key)return
  plan.siteKey=key
  for(let i=plan.blocks.length-1;i>=0;i--)if(['estate','shuttle'].includes(plan.blocks[i][0]))plan.blocks.splice(i,1)
  for(const t of sites)if(t.ready){
   const {x,z,w,d,h}=layout(t).exterior
   plan.blocks.push(['estate',x,z,w,d,h])
-  if(t.docked)plan.blocks.push(['shuttle',plazaPad.x,plazaPad.z,1.88,4,2.9],['shuttle',plazaPad.x,plazaPad.z-3,.65,2.25,1.9])
+  if(t.finch)plan.blocks.push(...parkedHull(t.finch))
+  if(t.docked)plan.blocks.push(...parkedHull({...plazaPad,yaw:t.parkYaw||0}))
  }
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function blocked(s,t){
  const o=layout(t).exterior
+ if(s.sites.some(a=>a.finch&&Math.abs(a.finch.x-o.x)<o.w/2+4.4&&Math.abs(a.finch.z-o.z)<o.d/2+4.4))return true
  return [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots].some(q=>{
   const r=q?.model?2.9:.45
   return q&&!q.hidden&&Math.abs(q.x-o.x)<o.w/2+r&&Math.abs(q.z-o.z)<o.d/2+r
@@ -93,12 +96,17 @@ export function nearest(s,p){
 export function station(s,plan,p,m){
  const sites=s.sites??=[],t=sites.find(o=>o.lot===m.lot)
  const q=p.room
+ if(['pilot','pickup','unload','land','exitPilot'].includes(m.op)){
+  const reply=pilotRequest(s,plan,p,m,layout)
+  syncSites(plan,sites)
+  return reply
+ }
  if(q?.flight)return 'Wait for landing.'
  if(q?.trip&&m.op!=='point')return 'Finish travelling first.'
  if(m.op==='fly'){
   const msg=board(s,plan,p,m.to,layout)
   if(p.room?.flight){
-   for(const site of sites)delete site.docked
+   for(const site of sites){delete site.docked;delete site.finch;delete site.parkYaw}
    syncSites(plan,sites)
   }
   return msg
@@ -124,7 +132,7 @@ export function station(s,plan,p,m){
    if(!clear(s,plan,x,z,0))continue
    delete p.room;delete p.visit;delete plan.interior
    Object.assign(p,{x,z,a:0,vx:0,vz:0,visitSeq:(p.visitSeq||0)+1});resetMotion(p)
-   return 'Back in Little Quay.'
+   return 'Back in Tiny Town.'
   }
   return 'The entrance is blocked.'
  }
@@ -236,7 +244,7 @@ function enroll(s,t){
   o.x=0;o.z=8;s.people.push(o)
  }
  if(!house)for(const o of s.people){
-  if(o.resident||o.tester||o.building||o.leader!=null||o.ride>=0||o.fall)continue
+  if(o.onFinch||o.boarding||o.resident||o.tester||o.building||o.leader!=null||o.ride>=0||o.fall)continue
   o.resident={home:8,phase:'home',moved:true,timer:1,shifts:0,cash:0}
  }
  for(const q of t.staff){q.posted=false;q.atWork=false}
@@ -382,6 +390,11 @@ function completeSite(s,plan,t){
 }
 export function moveInside(s,plan,p,input){
  const q=p.room
+ if(q.flight?.manual){
+  pilotStep(s,plan,p,input,layout)
+  if(q.flight?.tick===1)syncSites(plan,s.sites)
+  return true
+ }
  if(q.flight){
   fly(s,plan,p,input,layout)
   if(!p.room){

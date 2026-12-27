@@ -1,17 +1,17 @@
-import {floorView} from './floor-view.js?v=levels1'
-import {floorNames,number} from './floors.js?v=levels1'
-import {plazaPad,nearestHospital} from './air-shuttle.js?v=levels1'
-import {blueprintPreview} from './blueprint-preview.js?v=levels1'
-import {prefs} from './quay-shell.js?v=levels1'
-import {architecture} from './architecture.js?v=levels1'
-import {facade} from './facade.js?v=levels1'
-import {byMap,parcel} from './land.js?v=levels1'
-import {kitFor,jobKit} from './job-kit.js?v=levels1'
-import {bakehouseView} from './bakehouse-view.js?v=levels1'
-import {inReach} from './bakehouse.js?v=levels1'
-import {figures} from './figures.js?v=levels1'
+import {floorView} from './floor-view.js?v=finch1'
+import {floorNames,number} from './floors.js?v=finch1'
+import {plazaPad,nearestHospital} from './air-shuttle.js?v=finch1'
+import {blueprintPreview} from './blueprint-preview.js?v=finch1'
+import {prefs} from './quay-shell.js?v=finch1'
+import {architecture} from './architecture.js?v=finch1'
+import {facade} from './facade.js?v=finch1'
+import {byMap,parcel} from './land.js?v=finch1'
+import {kitFor,jobKit} from './job-kit.js?v=finch1'
+import {bakehouseView} from './bakehouse-view.js?v=finch1'
+import {inReach} from './bakehouse.js?v=finch1'
+import {figures} from './figures.js?v=finch1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=levels1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=finch1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -128,6 +128,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   return true
  }
  function tap(ray){
+  if(roomPlayer?.flight?.manual)return true
   if(!inside||!result.hidden)return false
   const hit=ray.ray.intersectPlane(floor,aim)
   if(!hit)return false
@@ -273,7 +274,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  function update(s,p){
   sites=s.sites||[]
   const stage=t=>t.ready?3:Math.floor(t.ticks/120)
-  const key=sites.map(t=>t.id+t.lot+stage(t)+!!t.docked).join('|')
+  const key=sites.map(t=>t.id+t.lot+stage(t)+!!t.docked+!!t.finch).join('|')
   if(key!==signature){
    signature=key;syncSites(plan,sites)
    const old=new Map(groups.map(g=>[g.t.lot,g]))
@@ -292,7 +293,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   roomPlayer=p.room
   here=levels.update(inside&&layout(inside),sites,roomPlayer)
   const flying=p.room?.flight?.tick>0
-  document.body.classList.toggle('inTransit',flying||!!p.room?.trip?.tick)
+  document.body.classList.toggle('inTransit',flying&&!p.room.flight.manual||!!p.room?.trip?.tick)
   for(const {base,walls,roof,t} of groups){
    const target=inside?.lot===t.lot?room:scene
    if(base.parent!==target)target.add(base,walls)
@@ -312,6 +313,11 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   document.getElementById('quayTip').style.visibility=inside?'hidden':''
   if(!inside){
    delete plan.interior
+   if(p.car<0&&p.ride<0&&!p.fall&&!p.air&&sites.some(t=>t.finch&&Math.hypot(p.x-t.finch.x,p.z-t.finch.z)<4.8)){
+    active={type:'lab',op:'pilot'};spot={verb:'Pilot'}
+    hint.hidden=false;hint.textContent='Pilot Finch'+(touch?'':' [E]')
+    return
+   }
    if(p.car<0&&p.ride<0&&!p.fall&&!p.air&&Math.hypot(p.x-plazaPad.x,p.z-plazaPad.z)<=4.3){
     const to=nearestHospital(sites,layout)
     if(to){
@@ -347,6 +353,11 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    floorPlan(here,q,null)
    map.hidden=!!travel
    if(travel){
+    if(travel.manual){
+     panel.hidden=!!travel.tick
+     info.textContent='Walking to the helicopter'
+     return
+    }
     const {tick,duration,to,via}=travel
     const phase=q.flight?(!tick?'Walking to the helicopter':tick<176?'Taking off':tick>duration-176?'Landing':'In flight'):
      (!tick?'Walking to the '+via:via==='stairs'?(to>here.n?'Climbing stairs':'Descending stairs'):'Riding elevator')
@@ -355,7 +366,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     return
    }
    const u=here.uses[0]
-   info.textContent=q.route?.length?'Walking · move to cancel':p.visit?'Working…':here.pad?'West terrace · Fly to the plaza or another hospital':'Mint tiles are interactive · Exit on L1'
+   info.textContent=q.route?.length?'Walking · move to cancel':p.visit?'Working…':here.pad?'West terrace · Pilot the Finch or take a shuttle':'Mint tiles are interactive · Exit on L1'
    spot=nearest(s,p)
    walk.hidden=false;walk.disabled=!!p.visit
    if(spot){

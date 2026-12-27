@@ -1,17 +1,17 @@
-import {rails} from './land.js?v=levels1'
-import {restoreSites,siteStep} from './evermoot.js?v=levels1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=levels1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=levels1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=levels1'
-import {initial,player,advance,release} from './sim.js?v=levels1'
-import {planner} from './amp-plan.js?v=levels1'
-import {target} from './commands.js?v=levels1'
-import {populate} from './traffic.js?v=levels1'
-import {walkers,pose} from './people.js?v=levels1'
-import {syncBuildings} from './plots.js?v=levels1'
-import {answerAccess} from './work-access.js?v=levels1'
+import {rails} from './land.js?v=finch1'
+import {restoreSites,siteStep} from './evermoot.js?v=finch1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=finch1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=finch1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=finch1'
+import {initial,player,advance,release} from './sim.js?v=finch1'
+import {planner} from './amp-plan.js?v=finch1'
+import {target} from './commands.js?v=finch1'
+import {populate} from './traffic.js?v=finch1'
+import {walkers,pose} from './people.js?v=finch1'
+import {syncBuildings} from './plots.js?v=finch1'
+import {answerAccess} from './work-access.js?v=finch1'
 export const version=1
-const neutral=()=>({f:0,r:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
+const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
@@ -56,7 +56,7 @@ export function runtime(plan,send,saved=null){
   const a=inputs[i]
   if(!a||!m||typeof m!=='object')return
   if(m.type==='controls'){
-   a.f=axis(m.f);a.r=axis(m.r);a.angle=Number.isFinite(m.angle)?Math.atan2(Math.sin(m.angle),Math.cos(m.angle)):0
+   a.lift=axis(m.lift);a.side=axis(m.side);a.f=axis(m.f);a.r=axis(m.r);a.angle=Number.isFinite(m.angle)?Math.atan2(Math.sin(m.angle),Math.cos(m.angle)):0
    a.hold=m.hold===true;a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
    age[i]=0
   }else if(pending[i].length<6){
@@ -74,9 +74,9 @@ export function runtime(plan,send,saved=null){
  function step(){
   advance(s,plan,inputs,1/60,i=>{
    const a=inputs[i]
-   if(++age[i]>21){a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
+   if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
-   if(s.players[i].room&&!m?.property&&!['exitSite','utility','point','floor','fly','findUse'].includes(m?.lab?.op)){
+   if(s.players[i].room&&!m?.property&&!['exitSite','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse'].includes(m?.lab?.op)){
     if(m)send(i,{reply:'Exit the building first.'})
     return
    }

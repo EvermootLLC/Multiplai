@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import {width,depth,parcels} from './land.js?v=levels1'
+import {width,depth,parcels} from './land.js?v=finch1'
 
-// Little Quay landscape v1. Local visual variation must never affect the simulation RNG.
+// Tiny Town landscape v1. Local visual variation must never affect the simulation RNG.
 function sequence(seed){
  let state=seed>>>0
  return ()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)

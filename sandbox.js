@@ -1,18 +1,18 @@
-import {limitX,limitZ,parcel} from './land.js?v=levels1'
-import {station,buildOrder,syncSites} from './evermoot.js?v=levels1'
-import {veto} from './amp-language.js?v=levels1'
-import {ramp} from './chassis.js?v=levels1'
-import {car} from './physics.js?v=levels1'
-import {walkers} from './people.js?v=levels1'
-import {populate} from './traffic.js?v=levels1'
-import {enlist,unassign} from './squad.js?v=levels1'
-import {available,obstruction,syncBuildings,front,active} from './plots.js?v=levels1'
-import {forget} from './navigation.js?v=levels1'
-import {route} from './village-life.js?v=levels1'
-import {openMarket,cancelShift} from './village-economy.js?v=levels1'
-import {villageLayout} from './village-layout.js?v=levels1'
-import {seedProps,syncSupplies} from './grip.js?v=levels1'
-import {clear,resetMotion} from './traversal.js?v=levels1'
+import {limitX,limitZ,parcel} from './land.js?v=finch1'
+import {station,buildOrder,syncSites} from './evermoot.js?v=finch1'
+import {veto} from './amp-language.js?v=finch1'
+import {ramp} from './chassis.js?v=finch1'
+import {car} from './physics.js?v=finch1'
+import {walkers} from './people.js?v=finch1'
+import {populate} from './traffic.js?v=finch1'
+import {enlist,unassign} from './squad.js?v=finch1'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=finch1'
+import {forget} from './navigation.js?v=finch1'
+import {route} from './village-life.js?v=finch1'
+import {openMarket,cancelShift} from './village-economy.js?v=finch1'
+import {villageLayout} from './village-layout.js?v=finch1'
+import {seedProps,syncSupplies} from './grip.js?v=finch1'
+import {clear,resetMotion} from './traversal.js?v=finch1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
@@ -110,7 +110,7 @@ export function labAction(s,plan,i,m){
  const p=s.players[i],v=m.value
  if(!p||!s.lab)return
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
- if(['blueprint','utility','point','floor','fly','findUse','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
+ if(['blueprint','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
  case 'travel':{
   if(p.room||p.car>=0||p.ride>=0||p.fall||p.air||p.traverse||p.grip||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Travel on foot with empty hands after rides finish.'

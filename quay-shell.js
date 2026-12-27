@@ -1,5 +1,5 @@
-import {icon,loaf} from './quay-icons.js?v=levels1'
-import {parcels} from './land.js?v=levels1'
+import {icon,loaf} from './quay-icons.js?v=finch1'
+import {parcels} from './land.js?v=finch1'
 
 const $=id=>document.getElementById(id)
 const key='quay:player-settings:1'
@@ -106,7 +106,7 @@ export function shell({stop,resize,send,registry,view}){
   facing=p.a
   put(funds.querySelector('b'),String(s.property?.wallet.cash??60))
   const plot=parcels.find(q=>Math.abs(q.x-p.x)<=22&&p.z>=q.z-7&&p.z<q.z+33)
-  const district=plot?'Lot '+plot.code:Math.abs(p.x-10)<19&&Math.abs(p.z+4)<13?'Central plaza':'Little Quay'
+  const district=plot?'Lot '+plot.code:Math.abs(p.x-10)<19&&Math.abs(p.z+4)<13?'Central plaza':'Tiny Town'
   if(district!==sector){sector=district;map.title=district+' · Open map'}
   if(!p.marker&&title.textContent!==district)put(title,district)
   info.hidden=!car

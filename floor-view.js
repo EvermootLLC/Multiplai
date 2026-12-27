@@ -1,10 +1,11 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=levels1'
-import {level,number} from './floors.js?v=levels1'
-import {facade} from './facade.js?v=levels1'
-import {parcel} from './land.js?v=levels1'
-import {medicalFinch} from './modular.js?v=levels1'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=levels1'
+import {figures} from './figures.js?v=finch1'
+import {level,number} from './floors.js?v=finch1'
+import {facade} from './facade.js?v=finch1'
+import {layout} from './evermoot.js?v=finch1'
+import {parcel} from './land.js?v=finch1'
+import {medicalFinch} from './modular.js?v=finch1'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=finch1'
 
 // Only build the active cutaway. A full town can have over 100 storeys.
 export function floorView(room,scene,box,batch,send){
@@ -52,7 +53,35 @@ export function floorView(room,scene,box,batch,send){
   box(frame,0xb2fff0,0,y+2.94,-1.36,1.2,.1,.14)
  }
  batch(frame)
- let rig,last,model,active,previous=0
+ const aim=new T.Mesh(new T.RingGeometry(3.38,3.53,48),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false}))
+ aim.rotation.x=-Math.PI/2;aim.visible=false;scene.add(aim)
+ let rig,last,model,active,previous=0,received=0
+ const obstacles=[]
+ let tilt=1
+ function chase(p,cam,dt){
+  const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw)
+  // Raise the boom near buildings so the camera can see over the ward.
+  let rise=.53
+  for(const o of obstacles){
+   const gap=Math.hypot(Math.max(0,Math.abs(p.x-o.x)-o.w/2),Math.max(0,Math.abs(p.z-o.z)-o.d/2))
+   if(o.h>p.y-3){
+    const steep=Math.atan2(o.h+1-p.y,Math.max(2.6,gap-.6))
+    rise=Math.max(rise,Math.min(1.43,steep),1.18-Math.max(0,gap-5)*.044)
+   }
+  }
+  if(!p.landed){
+   const landing=Math.max(0,1-Math.hypot(p.vx,p.vz)/11)
+   rise=Math.max(rise,.53+.58*landing)
+  }
+  tilt+=(rise-tilt)*(1-Math.exp(-dt*(rise>tilt?10:4)))
+  const range=(cam.aspect<.82?18:12.8)+Math.min(5,p.y*.1),back=range*Math.cos(tilt)
+  cam.position.set(p.x-sin*back,p.y+1+range*Math.sin(tilt),p.z-cos*back)
+  const ahead=Math.max(-.4,3.2-tilt*3)
+  cam.lookAt(p.x+sin*ahead,p.y+.55,p.z+cos*ahead)
+  aim.visible=!p.landed
+  aim.position.set(p.x,p.y-(p.clearance||0)+.13,p.z)
+  aim.material.color.set(p.safe?0x58ffc6:0xffa34d)
+ }
  function update(l,sites,q){
   plaza.visible=sites.some(hospital)
   const here=l&&level(l,q.floor)
@@ -68,13 +97,20 @@ export function floorView(room,scene,box,batch,send){
    }
   }
   active=here
-  const parked=!here&&sites.some(t=>t.docked)
+  aim.visible=false
+  if(q?.flight?.manual){
+   received=performance.now()
+   obstacles.length=0
+   for(const t of sites)obstacles.push(layout(t).exterior)
+  }
+  const parked=!here&&sites.find(t=>t.docked||t.finch)
   ship.visible=!!here?.pad||parked
   if(parked){
    rig??=medicalFinch(ship)
    if(ship.parent!==scene)scene.add(ship)
-   ship.position.set(plazaPad.x,plazaPad.y,plazaPad.z);ship.rotation.y=0
-   rig.rider.visible=false
+   const pose=parked.finch||{...plazaPad,yaw:parked.parkYaw}
+   ship.position.set(pose.x,pose.y,pose.z);ship.rotation.y=pose.yaw||0
+   rig.rider.visible=rig.rear.visible=false
    rig.animate({doors:true},performance.now()*.001,1/60)
   }else if(!ship.visible)ship.removeFromParent()
   return here
@@ -101,12 +137,18 @@ export function floorView(room,scene,box,batch,send){
    rig??=medicalFinch(ship)
    const target=flying?scene:room
    if(ship.parent!==target)target.add(ship)
-   const pose=flying?aircraft(f):active.pad
+   const manual=flying&&f.manual
+   const lead=Math.max(0,Math.min(.04,(time-received)*.001))
+   const pose=manual?{...f,x:f.x+f.vx*lead,y:f.y+f.vy*lead,z:f.z+f.vz*lead,yaw:f.yaw+f.turn*lead}:flying?aircraft(f):active.pad
    ship.position.set(pose.x,flying?pose.y:.12,pose.z)
    ship.rotation.y=pose.yaw||0
-   rig.rider.visible=flying
-   rig.animate({doors:!flying,run:flying,lights:flying},time*.001,Math.min(.06,(time-previous)*.001))
+   rig.rider.visible=manual?f.passengers.length>0:flying
+   rig.rear.visible=manual&&f.passengers.length>1
+   const dt=Math.min(.06,(time-previous)*.001)
+   const motion=manual&&!f.landed?{height:f.y,speed:f.vx*Math.sin(f.yaw)+f.vz*Math.cos(f.yaw),steer:f.turn*.72}:{}
+   rig.animate({doors:!flying||manual&&f.landed,run:flying,lights:flying,...motion},time*.001,dt)
    previous=time
+   if(manual){chase(pose,cam,dt);return scene}
    if(flying){
     const distance=cam.aspect<.82?17:12
     const k=Math.min(1,f.tick/170,(f.duration-f.tick)/170)
@@ -130,7 +172,7 @@ export function floorView(room,scene,box,batch,send){
   menu.innerHTML='<header><b></b><button aria-label="Close directory">×</button></header><p></p><section></section>'
   menu.querySelector('header button').onclick=()=>menu.close()
   menu.querySelector('b').textContent=flights?'Hospital helipad':active.b.name
-  menu.querySelector('p').textContent=flights?'A pilot will fly you from the west terrace. Select a landing site.':'Choose a route. You’ll walk to the landing automatically.'
+  menu.querySelector('p').textContent=flights?'Fly the Finch or take a shuttle. For your first flight, climb to 25 m and fly straight toward the plaza to pick up walkers.':'Choose a route. You’ll walk to the landing automatically.'
   const rows=menu.querySelector('section')
   function row(title){
    const r=document.createElement('div'),name=document.createElement('strong')
@@ -144,6 +186,7 @@ export function floorView(room,scene,box,batch,send){
   if(flights){
    for(const site of sites.filter(hospital))if(site.lot+6!==q.plot)button(row('Hospital · '+parcel(site.lot).code),'Fly to '+parcel(site.lot).code,{op:'fly',to:site.lot})
    button(row('Central plaza'),'Fly to plaza',{op:'fly',to:-1})
+   button(row('Manual flight'),'Take controls',{op:'pilot'})
   }else active.names.forEach((name,i)=>{
    const r=row(number(i)+' · '+name+(name==='Air rescue'?' / Helipad':''))
    if(i===(q.floor||0)){

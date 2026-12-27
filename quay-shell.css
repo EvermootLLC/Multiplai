@@ -1,4 +1,4 @@
-/* Little Quay — chart blue, sea glass and golden bread. */
+/* Tiny Town — chart blue, sea glass and golden bread. */
 body.quay{--deep:#112d3df7;--mint:#88efd3;--gold:#ffd27d;--chalk:#fffbef;--muted:#bee0e7;--shade:0 3px 0 #08233133,0 9px 25px #14334425;--line:1px solid #ffffff29;--inset:max(16px,env(safe-area-inset-left));color:var(--chalk);font-family:"Segoe UI",system-ui,sans-serif}
 .quay #arrow{top:max(17%,84px);box-shadow:var(--shade);color:var(--gold)}
 .quay:not(.indoors) #spotHint{top:max(92px,18%)!important;box-shadow:var(--shade);border:1px solid #8de3d1;min-height:44px}

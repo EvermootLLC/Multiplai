@@ -1,5 +1,5 @@
-import {byMap,width,depth} from './land.js?v=levels1'
-import {library} from './evermoot-data.js?v=levels1'
+import {byMap,width,depth} from './land.js?v=finch1'
+import {library} from './evermoot-data.js?v=finch1'
 
 const plans=new Map(library.map(b=>[b.id,b]))
 const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -65,8 +65,8 @@ export function groundsChart(map,send){
  `
  document.head.append(style)
  map.classList.add('grounds')
- map.setAttribute('aria-label','Little Quay map')
- map.querySelector('small').textContent='LITTLE QUAY · '+width+' × '+depth+' M'
+ map.setAttribute('aria-label','Tiny Town map')
+ map.querySelector('small').textContent='TINY TOWN · '+width+' × '+depth+' M'
  map.querySelector('h2').textContent='Building grounds'
  const canvas=map.querySelector('canvas')
  canvas.setAttribute('aria-label','Lots A1 to F6. Blue marks your position. Select a lot or use the directory to visit.')
