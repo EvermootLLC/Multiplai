@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {nearby} from './grip.js?v=airtaxi1'
+import {nearby} from './grip.js?v=squadflight1'
 
 export function gripView(scene,box,batch,send,canvas,cam){
  const models=new Map()
@@ -88,7 +88,7 @@ export function gripView(scene,box,batch,send,canvas,cam){
   heldView=held;near=choices
   const helper=!working&&props.find(o=>o.leader===id&&o.owner?.startsWith('n'))
   const following=!working&&s.people.some(q=>q.leader===id)
-  const visible=!paused&&p.car<0&&p.ride<0&&!p.fall&&!p.traverse&&s.crate.holder!==id&&(recall||held||choices.length||helper||following)
+  const visible=!paused&&(!s.airTaxi||['idle','return'].includes(s.airTaxi.stage))&&p.car<0&&p.ride<0&&!p.fall&&!p.traverse&&s.crate.holder!==id&&(recall||held||choices.length||helper||following)
   panel.hidden=!visible
   const sig=[working,recall,supply?.id,held?.id,choices.map(o=>o.id),following,helper?.id].join('|')
   if(sig===signature)return

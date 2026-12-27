@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=airtaxi1'
-import {assemble,trafficDriver} from './modular.js?v=airtaxi1'
+import {ground} from './chassis.js?v=squadflight1'
+import {assemble,trafficDriver} from './modular.js?v=squadflight1'
 
 // The stock models use +Z as forward. The walking camera uses -Z.
 const finish=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})

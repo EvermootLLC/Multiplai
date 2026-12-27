@@ -1,5 +1,5 @@
-import {runtime,run,version} from './runtime.js?v=airtaxi1'
-import {ramp} from './chassis.js?v=airtaxi1'
+import {runtime,run,version} from './runtime.js?v=squadflight1'
+import {ramp} from './chassis.js?v=squadflight1'
 let db,game,lab
 async function restore(){
  return new Promise((resolve,reject)=>{

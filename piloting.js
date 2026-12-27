@@ -1,13 +1,13 @@
 // Finch is simulated by the solo worker. Controls are axes and requests only.
 // The exterior model faces +Z. Altitudes are measured at the skids.
-import {limitX,limitZ,parcel} from './land.js?v=airtaxi1'
-import {clear,resetMotion} from './traversal.js?v=airtaxi1'
-import {walkPath,walkStep} from './bakehouse.js?v=airtaxi1'
-import {hospitalPad,level} from './floors.js?v=airtaxi1'
-import {hospitalWing} from './architecture.js?v=airtaxi1'
-import {walkers} from './people.js?v=airtaxi1'
-import {navigate,forget} from './navigation.js?v=airtaxi1'
-import {plazaPad,hospital} from './air-shuttle.js?v=airtaxi1'
+import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
+import {clear,resetMotion} from './traversal.js?v=squadflight1'
+import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
+import {hospitalPad,level} from './floors.js?v=squadflight1'
+import {hospitalWing} from './architecture.js?v=squadflight1'
+import {walkers} from './people.js?v=squadflight1'
+import {navigate,forget} from './navigation.js?v=squadflight1'
+import {plazaPad,hospital} from './air-shuttle.js?v=squadflight1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -61,10 +61,11 @@ export function danger(s,plan,h,layout,taxi=false){
  }
  return {top,reason}
 }
-export function safeSpot(s,plan,h,n=0){
+export function safeSpot(s,plan,h,n=0,reserved=[]){
  for(const r of [2.6,3.6,5,6.4])for(let i=0;i<16;i++){
   const a=h.yaw+(i+n*8)*Math.PI/8
   const x=h.x+Math.cos(a)*r,z=h.z-Math.sin(a)*r
+  if(reserved.some(o=>Math.hypot(o.x-x,o.z-z)<1.05))continue
   if(!clear(s,plan,x,z,0)||parkedHull(h).some(([,u,v,w,d])=>Math.abs(u-x)<w/2+.4&&Math.abs(v-z)<d/2+.4))continue
   if([...s.people,...s.bots,...s.props,s.crate].some(o=>openPerson(o)&&Math.hypot(o.x-x,o.z-z)<1))continue
   return {x,z}

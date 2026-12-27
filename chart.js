@@ -1,5 +1,5 @@
-import {byMap,width,depth} from './land.js?v=airtaxi1'
-import {library} from './evermoot-data.js?v=airtaxi1'
+import {byMap,width,depth} from './land.js?v=squadflight1'
+import {library} from './evermoot-data.js?v=squadflight1'
 
 const plans=new Map(library.map(b=>[b.id,b]))
 const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -147,7 +147,11 @@ export function groundsChart(map,send){
   }
   for(const i of list.querySelectorAll('i'))if(i.textContent!==(flight?'Fly ›':'Visit ›'))i.textContent=flight?'Fly ›':'Visit ›'
   if(flight){
-   ctx.save();ctx.fillStyle='#ff9e38';ctx.beginPath();ctx.arc(map.airTrip.x,map.airTrip.z,3.4,0,Math.PI*2);ctx.fill();ctx.restore()
+   for(const c of [map.airTrip,map.airTrip.wing])if(c){
+    ctx.save();ctx.fillStyle=c.bot?'#ff9e38':'#14c5a8'
+    ctx.beginPath();ctx.arc(c.x,c.z,3.4,0,Math.PI*2);ctx.fill()
+    ctx.strokeStyle='#18374b';ctx.lineWidth=.7;ctx.stroke();ctx.restore()
+   }
   }
   ctx.save();ctx.textAlign='center'
   for(const {x,z,lot,code} of byMap){

@@ -1,8 +1,8 @@
-import {supplyFor,dock} from './grip.js?v=airtaxi1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=airtaxi1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=airtaxi1'
-import {front} from './plots.js?v=airtaxi1'
-import {forget,navigate,rest} from './navigation.js?v=airtaxi1'
+import {supplyFor,dock} from './grip.js?v=squadflight1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=squadflight1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=squadflight1'
+import {front} from './plots.js?v=squadflight1'
+import {forget,navigate,rest} from './navigation.js?v=squadflight1'
 
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

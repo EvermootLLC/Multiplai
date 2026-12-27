@@ -1,15 +1,16 @@
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
-import {address,veto,words} from './amp-language.js?v=airtaxi1'
-import {byMap,limitX,limitZ} from './land.js?v=airtaxi1'
-import {layout} from './evermoot.js?v=airtaxi1'
-import {hospital,plazaPad} from './air-shuttle.js?v=airtaxi1'
-import {hospitalPad,level} from './floors.js?v=airtaxi1'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=airtaxi1'
-import {walkPath} from './bakehouse.js?v=airtaxi1'
-import {navigate,forget} from './navigation.js?v=airtaxi1'
-import {resetMotion} from './traversal.js?v=airtaxi1'
-import {plots,front} from './plots.js?v=airtaxi1'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=squadflight1'
+import {address,veto,words} from './amp-language.js?v=squadflight1'
+import {byMap,limitX,limitZ} from './land.js?v=squadflight1'
+import {layout} from './evermoot.js?v=squadflight1'
+import {hospital,plazaPad} from './air-shuttle.js?v=squadflight1'
+import {hospitalPad,level} from './floors.js?v=squadflight1'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=squadflight1'
+import {walkPath} from './bakehouse.js?v=squadflight1'
+import {navigate,forget} from './navigation.js?v=squadflight1'
+import {resetMotion} from './traversal.js?v=squadflight1'
+import {plots,front} from './plots.js?v=squadflight1'
 
 const names=['Pip','Bolt']
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -61,6 +62,7 @@ function canRide(s,p){
   !Object.values(s.work?.economy?.firms||{}).some(f=>f.relief?.id===p.account&&f.relief.task)
 }
 function clearAt(s,plan,h,spot,p){
+ if(h?.standby&&dist(spot,h.standby)<9.5)return false
  if(spot.roof!=null)return s.sites.some(t=>hospital(t)&&t.lot===spot.roof)
  if(Math.abs(spot.x)>limitX(plan)-4.6||Math.abs(spot.z)>limitZ(plan)-4.6)return false
  if(p&&!p.onFinch&&dist(spot,p)<3.5)return false
@@ -78,62 +80,99 @@ function landing(s,plan,h,target,p){
   }
  }
 }
-// Parked collision is derived from the current leg, including after a reload.
+// Each landing reservation is made as a pair. The west terrace has only
+// one pad, so the other pilot uses an open spot beside Admissions.
+function admissions(s,end){
+ if(end?.roof==null)return
+ const l=layout(s.sites.find(t=>t.lot===end.roof))
+ return {x:l.door.x,z:l.door.z-1.45}
+}
+function partnerSpot(s,plan,h,lead,p,returning){
+ const door=admissions(s,lead)
+ const start=returning?h.wing.base:door||lead
+ const heading=Math.atan2(h.wing.z-h.z,h.wing.x-h.x)
+ for(const r of returning||door?[0,5,8,11,14,18,22,27,33,40]:[10,12,15,18,22,28,34,40]){
+  for(let j=0;j<(r?24:1);j++){
+   const a=heading+Math.ceil(j/2)*(j%2?1:-1)*Math.PI/12
+   const spot={x:start.x+Math.cos(a)*r,z:start.z+Math.sin(a)*r,y:0}
+   if(dist(lead,spot)<9.5||door&&dist(door,spot)<4.5)continue
+   if(clearAt(s,plan,h,spot,p))return spot
+  }
+ }
+}
 export function taxiHull(plan,h){
- const parked=h&&['idle','dispatch','waiting','seated'].includes(h.stage)&&h.leg?.end?.roof==null
- const key=parked?h.x+','+h.z:''
+ const parked=[]
+ if(h){
+  if(['idle','dispatch','waiting','loading','seated'].includes(h.stage)){
+   if(h.leg?.end?.roof==null)parked.push(h)
+   if(h.wing)parked.push(h.wing)
+  }
+  if(h.standby)parked.push(h.standby)
+ }
+ const key=parked.map(c=>c.x+','+c.z).join('|')
  if((plan.airKey||'')===key)return
  plan.airKey=key
  for(let n=plan.blocks.length-1;n>=0;n--)if(plan.blocks[n][0]==='airTaxi')plan.blocks.splice(n,1)
- if(parked)for(const piece of parkedHull(h)){piece[0]='airTaxi';plan.blocks.push(piece)}
+ for(const c of parked)for(const piece of parkedHull(c)){piece[0]='airTaxi';plan.blocks.push(piece)}
 }
 const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
-function fly(h,stage,end){
- const start=pose(h),n=Math.ceil(dist(start,end)*2.45)
+function fly(h,stage,end,wingEnd){
+ const length=Math.max(dist(h,end),wingEnd?dist(h.wing,wingEnd):0)
+ for(const c of fleet(h)){
+  const dest=c===h?end:wingEnd,start=pose(c)
+  c.leg={start,end:dest,heading:c.yaw,turn:angle(Math.atan2(dest.x-c.x,dest.z-c.z)-c.yaw),duration:300+Math.max(1,Math.ceil(length*2.45))}
+ }
  h.stage=stage;h.t=0
- h.leg={start,end,heading:h.yaw,turn:angle(Math.atan2(end.x-h.x,end.z-h.z)-h.yaw),duration:300+n}
 }
 function release(s,plan,h){
- const b=s.bots[h.bot]
- const q=s.players[0]?.room
- if(q?.airCall)delete q.airCall
- delete b.taxi;delete b.onFinch;b.owner=null
- forget(b);resetMotion(b)
- s.airTaxi={...pose(h),yaw:0,stage:'idle',lastPilot:h.bot}
+ const p=s.players[0]
+ if(p.room?.airCall)delete p.room.airCall
+ for(const c of fleet(h))releasePilot(s,p,c)
+ const idle=c=>({...pose(c),yaw:0,lastPilot:c.bot})
+ s.airTaxi={...idle(h),stage:'idle'}
+ if(h.wing)s.airTaxi.wing=idle(h.wing)
+ else if(h.standby)s.airTaxi.wing=h.standby
  taxiHull(plan,s.airTaxi)
 }
 function home(s,plan,h,p){
  if(p.room?.airCall)delete p.room.airCall
  const end=landing(s,plan,h,h.base,p)
- if(end)fly(h,'return',end)
+ const other=end&&h.wing&&partnerSpot(s,plan,h,end,p,true)
+ if(end&&(!h.wing||other))fly(h,'return',end,other)
  else {h.stage='return';delete h.leg;h.t=0}
 }
 function depart(s,plan,h,p){
  const end=landing(s,plan,h,h.dest)
- if(!end)return 'No safe landing nearby. Pick another destination.'
- fly(h,'ride',end)
- return names[h.bot]+' · Flying to '+h.dest.label
+ const other=end&&h.wing&&partnerSpot(s,plan,h,end)
+ if(!end||h.wing&&!other)return 'No safe landing nearby. Pick another destination.'
+ fly(h,'ride',end,other)
+ return (h.wing?'Pip & Bolt':names[h.bot])+' · Flying to '+h.dest.label
 }
 function board(s,plan,h,p){
- if(h.stage!=='waiting')return 'Wait until the helicopter lands.'
- if(!canRide(s,p)||dist(h,p.room||p)>7)return 'Approach the helicopter on foot within 7 m.'
+ if(h.stage!=='waiting')return 'Wait for landing.'
+ if(fleet(h).some(c=>c.riders?.some(id=>s.people[id].fall||s.people[id].grip||s.people[id].leader!==0)))return 'Wait for your squad to be ready on foot.'
+ if(!canRide(s,p)||dist(h,p.room||p)>7)return 'Approach the lead helicopter on foot within 7 m.'
  if(p.room){
   delete p.room;delete plan.interior;p.visitSeq=(p.visitSeq||0)+1
  }
- p.onFinch=true;p.vx=p.vz=0;h.stage='seated';h.t=0
+ p.onFinch=true;p.vx=p.vz=0
+ if(headcount(h)){
+  startLoading(s,h)
+  return 'Boarding squad · Both pilots will wait.'
+ }
+ h.stage='seated';h.t=0
  return h.dest?depart(s,plan,h,p):'Aboard · Choose a destination on the map or tell your pilot.'
 }
 function drop(s,plan,h,p){
- const end=h.leg?.end
- if(end?.roof!=null){
+ const end=h.leg?.end,door=admissions(s,end)
+ const spot=door||safeSpot(s,plan,h)
+ if(!spot||!disembark(s,plan,h,spot,door))return false
+ if(door){
   const l=layout(s.sites.find(t=>t.lot===end.roof)),deck=level(l,3)
   p.room={plot:end.roof+6,floor:3,...deck.board,a:Math.PI,vx:0,vz:0,car:-1,ride:-1,y:0}
-  p.x=l.door.x;p.z=l.door.z-1.45;plan.interior=deck.interior
- }else{
-  const spot=safeSpot(s,plan,h)
-  if(!spot)return false
-  Object.assign(p,spot)
+  plan.interior=deck.interior
  }
+ Object.assign(p,spot)
  delete p.onFinch;resetMotion(p);p.vx=p.vz=0;p.grace=1
  p.visitSeq=(p.visitSeq||0)+1
  home(s,plan,h,p)
@@ -141,52 +180,57 @@ function drop(s,plan,h,p){
 }
 function cancel(s,plan,h,p){
  if(h.stage==='dispatch')release(s,plan,h)
- else if(h.stage==='seated'){
+ else if(h.stage==='seated'||h.stage==='loading'){
   if(!drop(s,plan,h,p))return 'Exit obstructed. Choose a flight destination.'
  }else if(p.onFinch){
-  const dest={x:h.x,z:h.z,label:'Safe landing'}
-  h.dest=dest;return depart(s,plan,h,p)
+  h.dest={x:h.x,z:h.z,label:'Safe landing'}
+  return depart(s,plan,h,p)
  }else home(s,plan,h,p)
  return 'Helicopter pickup cancelled.'
 }
 export function taxiRequest(s,plan,p,m){
  const h=s.airTaxi,busy=active(h),op=m.lab?.op
  if(op==='airCall'&&(![0,1].includes(m.lab.bot)||!roofSite(s,p)))return 'Use the hospital helipad on L4.'
- const text=op==='airCall'?names[m.lab.bot]+', call a helicopter':m.text||'',{bot,line}=address(text)
+ const text=op==='airCall'?names[m.lab.bot]+', call a helicopter':m.text||''
+ const rawOrder=words(text)
+ const pair=rawOrder.match(/^(?:hey |hi |hello )?(?:(?:pip|bolt) )?(pip (?:and )?bolt|bolt (?:and )?pip|both guides|both pilots) (.+)$/)
+ const joint=!!pair
+ const {bot,line}=address(joint?(pair[1].startsWith('bolt')?'bolt ':'pip ')+pair[2]:text)
+ const squad=/\b(squad|team|everyone|whole group|entire group|both helicopters|two helicopters|2 helicopters)\b/.test(line)
  if(veto(text))return busy?'No change to your flight.':undefined
  if(busy){
-  if(bot>=0&&bot!==h.bot)return names[h.bot]+' is your pilot. Finish or cancel this trip first.'
+  if(bot>=0&&bot!==h.bot&&bot!==h.wing?.bot)return names[h.bot]+' is your pilot. Finish or cancel this trip first.'
   if(op==='airCancel'||/^(?:cancel|stop|never mind|cancel (?:my |the )?(?:(?:helicopter|heli|air) )?(?:ride|flight|pickup|taxi)|land here|let me out|land now)$/.test(line))return cancel(s,plan,h,p)
   if(op==='airBoard'||m.action==='use'||/^(?:board|board the helicopter|get in|hop in)$/.test(line))return board(s,plan,h,p)
-  if(/^(?:status|status report|flight status|where are you)$/.test(line))return names[h.bot]+' · '+h.stage+' · '+(h.dest?.label||'Choose destination')
+  if(/^(?:status|status report|flight status|where are you)$/.test(line))return (h.wing?'Pip & Bolt · '+(headcount(h)+1)+' passengers':names[h.bot])+' · '+h.stage+' · '+(h.dest?.label||'Choose destination')
   if(/^(?:open |show )?(?:the )?map$/.test(line))return 'map'
  }
- const call=/\b(?:helicopter|heli|chopper|copter|air taxi|airlift|finch|flight)\b/.test(line)||/\bfly (?:me|us|to|over|here)\b/.test(line)
+ const call=joint&&/^(?:pick|take|bring|come get)/.test(line)||/\b(?:helicopters?|helis?|choppers?|copters?|air tax(?:i|is)|airlift|finch|flights?)\b/.test(line)||/\bfly (?:me|us|my|our|the|everyone|to|over|here)\b/.test(line)
  const target=line.match(/(?:^|\s)(?:fly|bring|take|drop)(?: me| us)?(?: off)? (?:to|at|in|towards) (.+)$/)?.[1]
   ??line.match(/(?:^|\s)(?:to|towards) (.+)$/)?.[1]??line.match(/(?:^|\s)(?:at|in) (.+)$/)?.[1]
  const airTarget=op==='airPoint'||op==='airLot'||op==='airPlaza'
  if(!call&&!airTarget&&!(busy&&/^(?:take|bring|drop|go|head|to|land)\b/.test(line)))return
  if(/\b(?:and|then) (?:build|follow|patrol|hire|wait|drive|get out|cancel|spawn|stop)\b/.test(line))return 'Send your flight and other tasks separately.'
- if(!airTarget&&!/^(?:i (?:want|need|would like)|send|call|hail|summon|come|pick|bring|take|go|grab|use|pilot|fetch|get|fly|give|airlift|air taxi|helicopter|heli|chopper|flight|drop|head|to|land|request)\b/.test(line))return
+ if(!airTarget&&!/^(?:squad flight|i (?:want|need|would like)|send|call|hail|summon|come|pick|bring|take|go|grab|use|pilot|fetch|get|fly|give|airlift|air taxi|helicopters?|heli|chopper|flight|drop|head|to|land|request)\b/.test(line))return
  if(/\b(?:or|except|before|after|pip|bolt)\b/.test(line))return 'Choose one pilot and one destination.'
  let dest
  const lot=op==='airLot'&&byMap.find(q=>q.lot===m.lab.lot)
  if(op==='airLot'&&!lot)return 'Choose a valid lot.'
- const raw=op==='airPlaza'?'plaza':lot?lot.code.toLowerCase():target?.replace(/ (?:by|in|with|using|via|on) (?:the |a |your )?(?:helicopter|chopper|heli|finch|air taxi)$/,'')
- if(airTarget||raw&&!/^(?:(?:a|the|your) )?(?:helicopter|heli|chopper|finch|air taxi|my location|me|pick me up|come get me|come pick me up)$/.test(raw)){
+ const raw=op==='airPlaza'?'plaza':lot?lot.code.toLowerCase():target?.replace(/ (?:by|in|with|using|via|on) (?:the |a |your |two |2 |both |separate )?(?:helicopters?|choppers?|helis?|finch|air taxi)$/,'')
+ if(airTarget||raw&&!/^(?:(?:a|the|your) )?(?:pick up (?:my |our |the )?(?:(?:whole|entire) )?(?:squad|team|group)|pick us up|come get us|helicopter|heli|chopper|finch|air taxi|(?:two |separate |2 |both )?(?:helicopters|choppers|helis)|my location|me|pick me up|come get me|come pick me up)$/.test(raw)){
   dest=destination(s,plan,p,raw,m.lab)
   if(!dest?.label){
-   if(dest?.options)dest.options=dest.options.map(line=>(bot>=0?names[bot]+', ':'')+line)
+   if(dest?.options)dest.options=dest.options.map(line=>(joint||squad?'Pip and Bolt, ':bot>=0?names[bot]+', ':'')+line)
    return dest
   }
  }
  if(busy){
   if(!dest)return names[h.bot]+' is already your pilot.'
   h.dest=dest
-  return p.onFinch?depart(s,plan,h,p):'Destination · '+dest.label
+  return p.onFinch&&h.stage!=='loading'?depart(s,plan,h,p):'Destination · '+dest.label
  }
  if(airTarget)return 'Call an air taxi first.'
- if(h?.stage==='return'&&bot>=0&&h.bot!==bot)return names[h.bot]+' is returning. Call that pilot now or wait for landing.'
+ if(h?.stage==='return'&&bot>=0&&h.bot!==bot&&h.wing?.bot!==bot)return names[h.bot]+' is returning. Call that pilot now or wait for landing.'
  if(!canRide(s,p))return 'Call outside on foot with empty hands after finishing your ride or shift.'
  const pad=roofSite(s,p)
  const deck=pad&&level(layout(pad),3)
@@ -197,85 +241,142 @@ export function taxiRequest(s,plan,p,m){
   p.room.airCall={bot:n}
   p.room.route=[...route,deck.board]
  }
+ const team=followers(s)
+ const paired=team.length>0||joint||squad
+ if(!team.length&&squad&&!joint&&/\b(squad|team|group)\b/.test(line))
+  return {question:'No walkers following. Form a squad first, then call for a flight.',options:['Form a squad','Call a helicopter']}
+ if(team.length>8||team.some(o=>o.fall||o.building||o.grip||o.ride>=0||o.resident?.inside||o.onFinch||o.boarding))return 'Wait for all squad members to be free on foot. No one left behind.'
  if(h?.stage==='return'){
-  approach(h.bot);h.dest=dest;collect(s,plan,h,p)
+  if(paired&&!h.wing)return 'Wait for the first helicopter to park before calling both pilots.'
+  if(h.wing&&h.wing.bot===bot){
+   for(const key of ['x','y','z','yaw','bot','base','following','leg']){
+    const value=h[key];h[key]=h.wing[key];h.wing[key]=value
+   }
+  }
+  approach(h.bot);h.dest=dest
+  if(h.wing)assignSeats(h,team)
+  collect(s,plan,h,p)
   return names[h.bot]+' · Turning back to pick you up.'
  }
  const free=b=>!b.taxi&&!b.job&&!b.fall&&!b.building&&!(b.ride>=0)&&(b.owner==null||b.owner===0)&&!b.grip
  const n=bot<0?s.bots.findIndex(free):bot,b=s.bots[n]
  if(!b||!free(b))return (b?names[n]+' is':'Both pilots are')+' busy. Try another pilot later.'
- const base=h?pose(h):landing(s,plan,null,{x:-10,z:-21},p)
+ if(paired&&!free(s.bots[1-n]))return names[1-n]+' is busy. Both pilots must be available for the squad.'
+ const parked=h?fleet(h):[]
+ const main=parked.find(c=>c.lastPilot===n)||parked[0],other=parked.find(c=>c!==main)
+ const base=main?pose(main):landing(s,plan,null,{x:-10,z:-21},p)
  if(!base)return 'No clear launch area near the plaza.'
+ const trip={...base,base,bot:n,stage:'dispatch',t:0,yaw:0,dest}
+ if(paired){
+  const wingBase=other?pose(other):partnerSpot(s,plan,{...base,wing:{x:base.x+10,z:base.z}},base,p)
+  if(!wingBase)return 'Clear space for a second helicopter near the plaza.'
+  trip.wing={...wingBase,base:wingBase,bot:1-n,yaw:0}
+  assignSeats(trip,team)
+ }else if(other)trip.standby=other
  approach(n)
- s.airTaxi={...base,base,bot:n,stage:'dispatch',t:0,yaw:0,dest}
- if(p.guide===n)p.guide=-1
- Object.assign(b,{taxi:true,leader:null,owner:-2,goal:null,patrol:false})
- forget(b);taxiHull(plan,s.airTaxi)
+ s.airTaxi=trip
+ for(const c of fleet(trip))reservePilot(s,p,c)
+ taxiHull(plan,trip)
+ if(paired)return 'Pip & Bolt · Two helicopters dispatched · '+(team.length+1)+' passengers'
  return names[n]+' · Helicopter dispatched'+(dest?' to take you to '+dest.label:'. Choose a destination.')
 }
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)}
 function animate(h){
- const {start,end,duration,turn,heading}=h.leg
- const rise=ease(h.t/150),fly=ease((h.t-150)/(duration-300)),lower=ease((h.t-duration+150)/150)
- h.x=start.x+(end.x-start.x)*fly;h.z=start.z+(end.z-start.z)*fly
- h.y=start.y+(36-start.y)*rise+(end.y-36)*lower
- h.yaw=(heading+turn*rise)*(1-lower)
+ for(const c of fleet(h)){
+  const {start,end,duration,turn,heading}=c.leg
+  const rise=ease(h.t/150),cruise=ease((h.t-150)/Math.max(1,duration-300)),lower=ease((h.t-duration+150)/150)
+  const altitude=c===h?36:40
+  if(c===h){
+   c.x=start.x+(end.x-start.x)*cruise;c.z=start.z+(end.z-start.z)*cruise
+  }else{
+   // Rotate the formation around its lead. Interpolating each position
+   // independently could cross the two rotor discs when changing sides.
+   const a=Math.atan2(start.z-h.leg.start.z,start.x-h.leg.start.x)
+   const b=Math.atan2(end.z-h.leg.end.z,end.x-h.leg.end.x)
+   const offset=a+angle(b-a)*cruise
+   const r=dist(start,h.leg.start)*(1-cruise)+dist(end,h.leg.end)*cruise
+   c.x=h.x+Math.cos(offset)*r;c.z=h.z+Math.sin(offset)*r
+  }
+  c.y=start.y+(altitude-start.y)*rise+(end.y-altitude)*lower
+  c.yaw=(heading+turn*rise)*(1-lower)
+ }
 }
 function collect(s,plan,h,p){
  const pad=roofSite(s,p)
  const end=pad?siteTarget(pad):landing(s,plan,h,p,p)
- if(!end){home(s,plan,h,p);p.notice='No safe pickup. Move to open ground.';return}
- h.anchor=pose(p);fly(h,'pickup',end)
+ const other=end&&h.wing&&partnerSpot(s,plan,h,end,p)
+ if(!end||h.wing&&!other){home(s,plan,h,p);p.notice='No safe pickup. Move to open ground.';return}
+ h.anchor=pose(p);fly(h,'pickup',end,other)
+}
+function dispatch(s,plan,h,p){
+ let ready=true
+ for(const c of fleet(h)){
+  const b=s.bots[c.bot]
+  if(b.fall||h.t>3000){
+   release(s,plan,h);p.notice=names[c.bot]+' could not reach the helicopter. Pickup cancelled.';return
+  }
+  if(dist(c,b)>2.8||b.air||b.traverse){
+   const side=b.x<c.x?-1:1
+   navigate(s,plan,b,{x:c.x+side*2.05,z:c.z},8,1/60);ready=false
+  }
+ }
+ if(!ready)return
+ for(const c of fleet(h)){
+  const b=s.bots[c.bot]
+  b.onFinch=true;b.walking=false;b.vx=b.vz=0;forget(b)
+ }
+ collect(s,plan,h,p)
+}
+function arrive(s,plan,h,p){
+ if(h.stage==='return'){
+  const positions=fleet(h).map(c=>safeSpot(s,plan,c))
+  if(positions.every(Boolean)){
+   fleet(h).forEach((c,i)=>Object.assign(s.bots[c.bot],positions[i]))
+   release(s,plan,h)
+  }else home(s,plan,h,p)
+  return
+ }
+ if(h.stage==='pickup'){
+  h.stage='waiting';h.t=0
+  if(p.room?.airCall)p.room.airCall.arrived=true
+  p.notice=h.wing?'Both pilots landed · Board with '+names[h.bot]+'.':names[h.bot]+' has landed · Walk over and board.'
+ }else if(drop(s,plan,h,p)){
+  p.notice=(h.wing?'Pip & Bolt':names[h.bot])+' · Arrived at '+h.dest.label+(h.wing&&p.room?' · Squad at Admissions':'')
+ }
 }
 export function taxiStep(s,plan,p){
  const h=s.airTaxi
  if(!h||h.stage==='idle')return
- const b=s.bots[h.bot]
  h.t++
- if(h.stage==='dispatch'){
-  if(b.fall||h.t>2400){
-   release(s,plan,h);p.notice='Pilot could not reach the helicopter. Try the other guide.';return
-  }
-  if(dist(h,b)>2.8||b.air||b.traverse){
-   navigate(s,plan,b,{x:h.x+2.05,z:h.z},8,1/60);return
-  }
-  b.onFinch=true;b.walking=false;b.vx=b.vz=0;forget(b)
-  collect(s,plan,h,p)
- }else if(h.stage==='waiting'){
+ if(h.stage==='dispatch')dispatch(s,plan,h,p)
+ else if(h.stage==='waiting'){
   if(h.t>3600){home(s,plan,h,p);p.notice='Pickup expired. Call again when ready.'}
   else if(dist(h,p)>13&&dist(p,h.anchor)>6)collect(s,plan,h,p)
+ }else if(h.stage==='loading'){
+  if(loadStep(s,plan,h,admissions(s,h.leg.end))){
+   h.stage='seated';h.t=0
+   p.notice=h.dest?depart(s,plan,h,p):'All aboard · Pick a destination.'
+  }else if(h.t>3600&&drop(s,plan,h,p))p.notice='Boarding timed out. Squad regrouping at pickup.'
  }else if(h.stage==='return'&&!h.leg){
   if(!(h.t%60))home(s,plan,h,p)
  }else if(h.stage!=='seated'){
   const {end,duration}=h.leg
   if(h.t>=duration-150){
    const moving=h.stage==='pickup'&&dist(end,p)>9&&dist(p,h.anchor)>4
-   if(moving||!clearAt(s,plan,h,end,p)){
+   if(moving||fleet(h).some(c=>!clearAt(s,plan,h,c.leg.end,p))){
     if(h.stage==='pickup')collect(s,plan,h,p)
     else if(h.stage==='return')home(s,plan,h,p)
     else{
-     const next=landing(s,plan,h,h.dest)
-     if(next){fly(h,'ride',next);p.notice='Landing blocked · Diverting nearby.'}
-     else {h.t=duration-150;p.notice='No safe landing. Choose another destination.'}
+     const result=depart(s,plan,h,p)
+     if(h.t===0)p.notice='Landing blocked · Diverting nearby.'
+     else {h.t=duration-150;p.notice=result}
     }
    }
   }
   if(h.leg)animate(h)
-  if(h.t>=duration&&h.leg){
-   if(h.stage==='return'){
-    const exit=safeSpot(s,plan,h)
-    if(exit){Object.assign(b,exit);release(s,plan,h)}
-    else home(s,plan,h,p)
-    return
-   }
-   if(h.stage==='pickup'){
-    h.stage='waiting';h.t=0
-    if(p.room?.airCall)p.room.airCall.arrived=true
-    p.notice=names[h.bot]+' has landed · Walk over and board.'
-   }else if(drop(s,plan,h,p))p.notice=names[h.bot]+' · Arrived at '+h.dest.label
-  }
+  if(h.t>=duration&&h.leg)arrive(s,plan,h,p)
  }
- taxiHull(plan,h)
- if(b.onFinch)Object.assign(b,pose(h))
+ taxiHull(plan,s.airTaxi)
+ if(s.airTaxi===h)positionCrew(s,h)
  if(p.onFinch)Object.assign(p,pose(h))
 }

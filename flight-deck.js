@@ -1,7 +1,7 @@
-import {pads,riderAvailable} from './piloting.js?v=airtaxi1'
-import {plazaPad} from './air-shuttle.js?v=airtaxi1'
-import {layout} from './evermoot.js?v=airtaxi1'
-import {width,depth} from './land.js?v=airtaxi1'
+import {pads,riderAvailable} from './piloting.js?v=squadflight1'
+import {plazaPad} from './air-shuttle.js?v=squadflight1'
+import {layout} from './evermoot.js?v=squadflight1'
+import {width,depth} from './land.js?v=squadflight1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const actions={KeyH:'land',KeyP:'pickup',KeyG:'unload',KeyF:'exitPilot'}

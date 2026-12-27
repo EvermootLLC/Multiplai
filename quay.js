@@ -1,27 +1,27 @@
-import {taxiView} from './taxi-view.js?v=airtaxi1'
-import {flightDeck} from './flight-deck.js?v=airtaxi1'
-import {shell,prefs} from './quay-shell.js?v=airtaxi1'
-import {guides} from './quay-art.js?v=airtaxi1'
-import {counters} from './sandbox.js?v=airtaxi1'
-import {rails,width,depth} from './land.js?v=airtaxi1'
-import {firstOrder,coastline} from './quay-life.js?v=airtaxi1'
-import {gripView} from './grip-view.js?v=airtaxi1'
-import {workstations} from './workstations.js?v=airtaxi1'
-import {registryPanel} from './registry-panel.js?v=airtaxi1'
+import {taxiView} from './taxi-view.js?v=squadflight1'
+import {flightDeck} from './flight-deck.js?v=squadflight1'
+import {shell,prefs} from './quay-shell.js?v=squadflight1'
+import {guides} from './quay-art.js?v=squadflight1'
+import {counters} from './sandbox.js?v=squadflight1'
+import {rails,width,depth} from './land.js?v=squadflight1'
+import {firstOrder,coastline} from './quay-life.js?v=squadflight1'
+import {gripView} from './grip-view.js?v=squadflight1'
+import {workstations} from './workstations.js?v=squadflight1'
+import {registryPanel} from './registry-panel.js?v=squadflight1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=airtaxi1'
-import {initial,distance} from './sim.js?v=airtaxi1'
-import {deskPanel} from './desk-panel.js?v=airtaxi1'
-import {ground,ramp} from './chassis.js?v=airtaxi1'
-import {models} from './fleet.js?v=airtaxi1'
-import {session} from './session.js?v=airtaxi1'
-import {target,rows} from './commands.js?v=airtaxi1'
+import {harborCourse} from './harbor-course.js?v=squadflight1'
+import {initial,distance} from './sim.js?v=squadflight1'
+import {deskPanel} from './desk-panel.js?v=squadflight1'
+import {ground,ramp} from './chassis.js?v=squadflight1'
+import {models} from './fleet.js?v=squadflight1'
+import {session} from './session.js?v=squadflight1'
+import {target,rows} from './commands.js?v=squadflight1'
 
-import {figures,robotFall} from './figures.js?v=airtaxi1'
-import {controller} from './controller.js?v=airtaxi1'
-import {ledge,floorAt} from './traversal.js?v=airtaxi1'
-import {capacity,members} from './squad.js?v=airtaxi1'
-import {buildSite} from './build-site.js?v=airtaxi1'
+import {figures,robotFall} from './figures.js?v=squadflight1'
+import {controller} from './controller.js?v=squadflight1'
+import {ledge,floorAt} from './traversal.js?v=squadflight1'
+import {capacity,members} from './squad.js?v=squadflight1'
+import {buildSite} from './build-site.js?v=squadflight1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -227,7 +227,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
+ const tests=lab?[{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to lot F6','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(lab&&['delivery','rescue','pad','finish','north','parking'].includes(row.id))continue
   if(lab&&['cafe','workshop'].includes(row.id)&&!target(s,plan,p,row.id))continue
@@ -292,9 +292,9 @@ function openCommands(i=-1){
   state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):'Choose a guide or let AMP decide'
   line.append(state);quick.append(line)
   const options=document.createElement('div')
-  for(const [label,order] of [['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Call helicopter','pick me up in a helicopter'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
+  for(const [label,order] of [['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Call helicopter','pick me up in a helicopter'],['Form squad','form a squad'],['Squad flight','send two helicopters to pick up my squad'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
    const btn=document.createElement('button')
-   btn.textContent=label;btn.onclick=()=>execute(who+order);options.append(btn)
+   btn.textContent=label;btn.onclick=()=>execute((label==='Form squad'?'':who)+order);options.append(btn)
   }
   quick.append(options)
   if(recent.length){

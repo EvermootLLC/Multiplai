@@ -1,15 +1,15 @@
-import {limitX,limitZ,parcel,parcels} from './land.js?v=airtaxi1'
-import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=airtaxi1'
-import {library} from './evermoot-data.js?v=airtaxi1'
-import {navigate,forget} from './navigation.js?v=airtaxi1'
-import {clear,resetMotion} from './traversal.js?v=airtaxi1'
-import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=airtaxi1'
-import {walkers} from './people.js?v=airtaxi1'
-import {openMarket} from './village-economy.js?v=airtaxi1'
-import {endIndoorShift} from './village-life.js?v=airtaxi1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=airtaxi1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=airtaxi1'
-import {architecture} from './architecture.js?v=airtaxi1'
+import {limitX,limitZ,parcel,parcels} from './land.js?v=squadflight1'
+import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
+import {library} from './evermoot-data.js?v=squadflight1'
+import {navigate,forget} from './navigation.js?v=squadflight1'
+import {clear,resetMotion} from './traversal.js?v=squadflight1'
+import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=squadflight1'
+import {walkers} from './people.js?v=squadflight1'
+import {openMarket} from './village-economy.js?v=squadflight1'
+import {endIndoorShift} from './village-life.js?v=squadflight1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=squadflight1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=squadflight1'
+import {architecture} from './architecture.js?v=squadflight1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -68,7 +68,7 @@ export function syncSites(plan,sites=[]){
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function blocked(s,t){
  const o=layout(t).exterior
- if(s.airTaxi?.stage==='idle'&&Math.abs(s.airTaxi.x-o.x)<o.w/2+4.5&&Math.abs(s.airTaxi.z-o.z)<o.d/2+4.5)return true
+ if([s.airTaxi?.stage==='idle'&&s.airTaxi,s.airTaxi?.stage==='idle'&&s.airTaxi.wing,s.airTaxi?.standby].some(c=>c&&Math.abs(c.x-o.x)<o.w/2+4.5&&Math.abs(c.z-o.z)<o.d/2+4.5))return true
  if(s.sites.some(a=>a.finch&&Math.abs(a.finch.x-o.x)<o.w/2+4.4&&Math.abs(a.finch.z-o.z)<o.d/2+4.4))return true
  return [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots].some(q=>{
   const r=q?.model?2.9:.45

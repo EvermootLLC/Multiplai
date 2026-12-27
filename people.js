@@ -1,9 +1,9 @@
-import {limitX,limitZ} from './land.js?v=airtaxi1'
-import {settle,residentStep,publicResident} from './village-life.js?v=airtaxi1'
-import {ground} from './chassis.js?v=airtaxi1'
+import {limitX,limitZ} from './land.js?v=squadflight1'
+import {settle,residentStep,publicResident} from './village-life.js?v=squadflight1'
+import {ground} from './chassis.js?v=squadflight1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=airtaxi1'
+import {navigate,rest,forget} from './navigation.js?v=squadflight1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],

@@ -49,6 +49,8 @@
 @media(max-width:360px){#airPanel button{padding:7px 10px}}
 
 #airTrip{position:fixed;display:flex;align-items:center;gap:16px;top:max(82px,calc(env(safe-area-inset-top) + 74px));left:50%;translate:-50% 0;padding:11px 13px;border-radius:16px;background:var(--deep);border:var(--line);box-shadow:var(--shade);font-weight:700;z-index:3;max-width:94vw;box-sizing:border-box;width:max-content}
+#flightSeats{display:flex;gap:12px;margin:3px 0;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
+#flightSeats span:before{content:'●';margin-right:5px}
 #airTrip strong,#airTrip small{display:block}
 #airTrip small{color:var(--muted);font-size:13px;font-weight:600;margin-top:3px}
 #airTrip div+div{display:flex;gap:6px}

@@ -1,5 +1,5 @@
-import {icon,loaf} from './quay-icons.js?v=airtaxi1'
-import {parcels} from './land.js?v=airtaxi1'
+import {icon,loaf} from './quay-icons.js?v=squadflight1'
+import {parcels} from './land.js?v=squadflight1'
 
 const $=id=>document.getElementById(id)
 const key='quay:player-settings:1'

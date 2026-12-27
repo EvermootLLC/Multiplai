@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {deskX,desks} from './sandbox.js?v=airtaxi1'
+import {deskX,desks} from './sandbox.js?v=squadflight1'
 
 // Open counters face the square. Pigments vary per instance in one shared batch.
 export function stalls(scene,colors){

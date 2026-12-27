@@ -14,6 +14,9 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <p>Open <b>Commands</b> in the game or press C. Type a phrase or tap an example. Combine up to four steps with “then” and review the plan before running it. Try “Squad follow me, then Pip drive the second car, then find the van”. Name Pip or Bolt first, or let your follower or the closest guide answer. Each step below is a separate request.</p>
 <h2>Blank sandbox</h2>
 <article><b>Start a test</b><p>Tap Stations or press L anywhere. You can also walk to a sign and press E. Use Motorworks to spawn cars and traffic, Job board for employment, Businesses to create and buy shops, NPC lab for placement and formations, and Workshop for building and obstacle tests.</p><p>Try “Bolt, spawn 4 walkers”, “Form a ring”, “Pip, spawn a van” or “Build a village”. Add workers separately to populate houses. There are eight pedestrian slots. Reset sandbox starts fresh. Your <a href="play.html?mode=classic">original course and save</a> stay separate.</p></article>
+<h2>Fly as a squad</h2>
+<article><b>Two helicopters, one destination</b><p>Open Commands and tap Form squad, then Squad flight. Or try “Pip and Bolt, pick up my whole squad and fly us to lot F6”. The guides split your walkers across both helicopters. An ordinary helicopter call also brings both pilots when walkers are following you.</p>
+<p>Board with the named pilot. Each counter shows passengers aboard out of the number assigned. Both aircraft wait for everyone. Tap Change to reroute the whole group. At a hospital, you arrive on L4 and your walkers regroup at Admissions. Both pilots can come back for the next leg.</p></article>
 <h2>Call an air taxi</h2>
 <article><b>Request a pickup outdoors</b><p>Open Commands with Q, select Pip or Bolt and choose Call helicopter. You can also type “Bolt, grab a helicopter, pick me up and fly me to the nearest hospital” or “Pip, fly me to lot F6”. You can call a helicopter even in a blank town.</p>
 <p>Wait for the pilot to land, then tap Board or press E within 7 m. Choose Destination to tap open ground, a building or the plaza. Change your destination during flight or use Land here for an early drop-off. Hospitals receive flights at L4 Air rescue. For a return flight, open Helipad and choose Call Pip or Call Bolt. The pilot returns to the launch area after your trip.</p></article>
@@ -51,7 +54,7 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows} from './commands.js?v=airtaxi1'
+import {rows} from './commands.js?v=squadflight1'
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')
 field.oninput=()=>{
