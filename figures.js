@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=squadflight1'
 import {bones,anchor,spine} from './people.js?v=squadflight1'
-import {blockShape} from './quay-art.js?v=squadflight1'
+import {blockShape} from './quay-art.js?v=harbor2'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -36,7 +36,7 @@ export function robotFall(g,b){
 }
 // Draw all walkers and players in a single batch, including articulated falls.
 export function figures(scene){
- const mesh=new T.InstancedMesh(blockShape(),new T.MeshLambertMaterial(),640)
+ const mesh=new T.InstancedMesh(blockShape(),new T.MeshLambertMaterial(),1024)
  mesh.castShadow=true
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
@@ -72,6 +72,12 @@ export function figures(scene){
    part(ink,side*.109,.961,-.258,.052,blink?.018:.079,.03)
    part(hair,side*.116,1.037,-.259,.096,.024,.023)
   }
+  for(const k of [-1,1]){
+   part(0xd98565,k*.164,.886,-.257,.08,.029,.022)
+   part(hair,k*.246,1.042,.026,.067,.154,.326)
+   part(0x573b30,k*.283,.055,0,.085,.127,.445)
+  }
+  part(0xeeb753,0,.044,-.218,.133,.087,.029)
   part(0x884d40,0,.824,-.257,.105,.022,.019)
   if(!p.grip&&p.resident?.food&&!p.building&&!p.fall){
    box(at(.48,.04,-.19),rotation,0xeab772,.3,.34,.26)
@@ -96,6 +102,13 @@ export function figures(scene){
    part(0x91422b,0,1.248,0,.709,.081,.688)
    part(0xffce65,0,1.18,-.025,.927,.075,.902)
    part(0xf1ad37,0,1.368,0,.539,.065,.511)
+   part(0xde4223,0,.661,0,.732,.129,.557)
+   part(0xe94926,-.297,.531,.279,.125,.334,.087)
+   part(0xffb738,-.297,.423,.326,.126,.048,.023)
+   part(0xd84626,.32,1.319,.285,.131,.16,.088)
+   part(0x379a82,.37,1.42,.277,.068,.182,.057)
+   part(0x28788a,.293,.262,.304,.129,.28,.167)
+   part(0xeeb855,.293,.419,.304,.088,.055,.126)
    part(0x70412d,0,.331,.282,.489,.552,.223)
    part(0xcd7643,0,.29,.37,.404,.25,.104)
    part(0x9a4d31,0,.417,.404,.454,.141,.069)

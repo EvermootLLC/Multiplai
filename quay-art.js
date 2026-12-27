@@ -36,7 +36,7 @@ export function guides(group,shadow,nameplate,plan){
  return [false,true].map(bolt=>{
   const shell=bolt?0xff8625:0x19bcb3,trim=bolt?0xd75120:0x127682,light=bolt?0xffed89:0x88fff2
   const g=group(),shade=shadow(g,.61,.4)
-  const mesh=new T.InstancedMesh(blockShape(),material,64)
+  const mesh=new T.InstancedMesh(blockShape(),material,96)
   mesh.castShadow=true
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,1,0),1.5)
@@ -66,6 +66,13 @@ export function guides(group,shadow,nameplate,plan){
    part(arm,shell,0,-.05,0,.226,.25,.34)
    part(arm,foam,0,-.265,0,.2,.16,.28)
    part(arm,steel,0,-.42,-.015,.2,.16,.24)
+   part(arm,trim,side*.114,-.05,0,.035,.176,.218)
+   part(arm,gold,side*.139,-.05,0,.022,.083,.093,.785)
+   for(const v of [-1,1])part(arm,navy,0,-.505,v*.084,.158,.111,.075)
+   part(head,navy,side*.576,0,0,.058,.204,.214)
+   part(head,light,side*.609,0,0,.018,.11,.119)
+   part(head,trim,side*.433,.214,-.322,.071,.091,.125)
+   part(foot,trim,0,-.231,-.118,.245,.069,.16)
    part(head,trim,side*.49,0,0,.138,.32,.34)
    part(head,shell,side*.55,0,0,.074,.23,.25)
    part(eyes,light,side*.171,0,0,bolt?.152:.118,bolt?.11:.183,.032)
@@ -83,6 +90,10 @@ export function guides(group,shadow,nameplate,plan){
   }else part(body,shell,0,.82,-.323,.115,.115,.035,.7854)
   part(body,navy,0,.748,.299,.46,.42,.15)
   for(let i=0;i<3;i++)part(body,light,0,.635+i*.099,.377,.28,.038,.027)
+  const scarf=bolt?0x2689ad:0xff643c
+  part(body,scarf,0,1.07,0,.791,.136,.634)
+  part(body,scarf,.232,.945,-.321,.158,.299,.063,-.33)
+  part(body,gold,.194,.865,-.36,.16,.038,.02,-.33)
   part(body,steel,0,1.086,0,.354,.184,.33)
   head.position.set(0,1.447,0)
   part(head,foam,0,0,0,.976,.644,.735)
@@ -96,6 +107,8 @@ export function guides(group,shadow,nameplate,plan){
    part(head,gold,0,.405,0,.87,.163,.67)
    part(head,foam,0,.429,0,.127,.149,.677)
   }else{
+   part(head,trim,0,.288,0,1.012,.127,.79)
+   part(head,shell,0,.338,-.1,.842,.104,.841)
    part(head,shell,0,.309,0,.584,.094,.42)
    part(head,steel,0,.399,0,.062,.171,.068)
    part(head,0x50cf85,-.087,.485,0,.226,.083,.137,-.44)

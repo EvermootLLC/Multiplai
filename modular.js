@@ -165,6 +165,7 @@ function frameParts(shell,paint,trim,muscle){
  const hood=part(shell,'Bonnet',[0,.51,.32],[0,.995,.8])
  hood.panel(paint,0,.963,1.346,1.315,.089,1.13,.073,.062)
  for(const s of sides){
+  if(!muscle)hood.box(0xffedc9,s*.116,1.015,1.335,.174,.011,1.07,.062)
   hood.box(trim,s*(muscle?.35:.47),1.013,1.335,muscle?.2:.048,.009,1.025,.062)
   for(let i=0;i<4;i++)hood.box(dark,s*.262,1.036-i*.003,.978+i*.049,.229,.015,.025,.062)
  }
@@ -174,7 +175,7 @@ function frameParts(shell,paint,trim,muscle){
  }
  return hood.build()
 }
-function cabin(shell,body,paint,trim){
+function cabin(shell,body,paint,trim,rally){
  const van=body==='Cargo van',single=body==='2-door truck',muscle=body==='Muscle car'
  const sport=body==='Fastback'||muscle,truck=body==='Pickup'||single,two=single||van||muscle
  const top=van?2.04:muscle?1.415:sport?1.48:truck?1.64:1.7
@@ -228,6 +229,24 @@ function cabin(shell,body,paint,trim){
    door.side(paint,s*.836,.128,panel)
    door.box(dark,s*.812,1.022,(a+b)/2,.131,.047,a-b)
    door.box(trim,s*.902,.893,(a+b)/2,.014,.051,a-b)
+   // Coachwork stays on its hinge during boarding and damage animations.
+   door.box(0xffedc9,s*.906,.62,(a+b)/2,.016,.116,a-b)
+   door.box(0xffb131,s*.906,.529,(a+b)/2,.016,.032,a-b)
+   if(frontDoor){
+    const z=(a+b)/2
+    if(rally){
+     door.disc(dark,s*.919,.698,z,.215,.016)
+     door.disc(0xffedc9,s*.93,.698,z,.189,.014)
+     door.box(dark,s*.94,.77,z,.013,.037,.155)
+     door.box(dark,s*.94,.69,z,.013,.185,.041,-s*.49)
+    }else{
+     door.box(trim,s*.92,.62,z,.019,.195,.195,Math.PI/4)
+     door.box(dark,s*.933,.62,z,.012,.114,.114,Math.PI/4)
+    }
+    door.box(dark,s*.961,1.017,a-.12,.222,.038,.067)
+    door.box(paint,s*1.063,1.065,a-.12,.181,.114,.108)
+    door.box(steel,s*1.063,1.065,a-.179,.147,.091,.013)
+   }
    door.box(dark,s*.923,.946,b+.137,.046,.054,.166)
    door.box(steel,s*.95,.952,b+.137,.012,.02,.124)
    const topA=frontDoor?front-.05:a,topB=frontDoor?b:Math.max(b,back+.04)
@@ -1297,7 +1316,7 @@ function build(root,name,kit){
  const shell=joint(root,'Body',0,0,0)
  const open=cars[name].track?recreation(shell,cars[name],kit):null
  const hood=open?.hood??frameParts(shell,paint,trim,body==='Muscle car')
- const {hinges,top,back,front,tail,truck,helm}=open??cabin(shell,body,paint,trim)
+ const {hinges,top,back,front,tail,truck,helm}=open??cabin(shell,body,paint,trim,name==='Comet')
  if(!open)rack(shell,roof,top,front,back,trim)
  const steering=wheels(root,rims,paint,trim,open?cars[name]:platform)
  if(name==='Tank')for(const axle of steering)axle.swivel.visible=false

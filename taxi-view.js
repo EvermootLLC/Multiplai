@@ -1,6 +1,6 @@
 import {progress} from './itinerary.js?v=wait1'
 import * as T from './three.module.min.js'
-import {medicalFinch} from './modular.js?v=squadflight1'
+import {medicalFinch} from './modular.js?v=harbor2'
 import {taxiHull} from './air-taxi.js?v=wait1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

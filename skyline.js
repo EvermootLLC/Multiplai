@@ -55,6 +55,16 @@ export function exterior(l,stage,add,palette){
   for(const s of sides){
    const front=z+s*t/2,side=x+s*a/2
    box(c,x,y,front,a-1,b,.1)
+   // Projecting shades and alternating panes break up the long elevations.
+   box(frame,x,y+b/2+.08,front+s*.27,a-.7,.14,.83)
+   box(ink,x,y-b/2,front+s*.14,a-.8,.13,.35)
+   box(frame,side+s*.26,y+b/2+.08,z,.79,.14,t-.8)
+   spans(a-1,2.5,(u,k)=>{
+    if(Math.cos(u*1.6+y)>.08)box(Math.sin(u+y)> .68?0xffcb79:0x4488a1,x+u,y-.13*b,front+s*.058,k-.17,b*.72,.014)
+   })
+   spans(t-1,2.5,(u,k)=>{
+    if(Math.sin(u+y)>.05)box(0x43839c,side+s*.058,y-.13*b,z+u,.014,b*.72,k-.17)
+   })
    box(shine,x,y+b*.32,front+.065*s,a-1,.16,.04)
    spans(a-1,2.5,(u,k)=>box(frame,x+u+k/2,y,front+.08*s,.18,b,.14))
    box(c,side,y,z,.1,b,t-1)
@@ -67,6 +77,9 @@ export function exterior(l,stage,add,palette){
    spans(w-.8,step,(x,p)=>{
     if(s<0&&y<4&&Math.abs(x-door)<2.55)return
     const z=s<0?0:d
+    box(stone,x,y-b*.5-.16,z+s*.2,Math.min(2.58,p*.86),.21,.53)
+    box(wood,x,y+b*.5+.2,z+s*.18,Math.min(2.64,p*.88),.18,.56)
+    for(const k of sides)box(trim,x+k*Math.min(1.27,p*.38),y,z+s*.12,.25,b+.12,.19)
     box(frame,x,y,z,Math.min(2.3,p*.72),b+.28,.19)
     box(c,x,y,z+s*.11,Math.min(2,p*.65),b,.09)
     box(frame,x,y,z+s*.17,.1,b,.08)
@@ -131,6 +144,23 @@ export function exterior(l,stage,add,palette){
  if(kind==='hospital'){
   const snow=0xf4faf8,sea=0x00777e,navy=0x164261
   main(snow,10.6)
+  for(const s of sides){
+   for(let j=0;j<3;j++){
+    const x=s*(w/2-2.18-j*.42)
+    box(sea,x,5.53,-.48,.21,10.54,.96)
+    box(shine,x,5.53,-.98,.21,10.54,.06)
+   }
+   const x=s*w*.291
+   box(ink,x,.36,-.84,7.4,.72,1.22)
+   box(snow,x,.71,-.84,7.58,.16,1.32)
+   for(let i=-3;i<=3;i++){
+    box(i%2?0x43866a:0x78b054,x+i,1,-.84,.98,.49+.17*Math.cos(i*1.7),1)
+    box(i%2?white:gold,x+i,1.29,-1.06,.26,.21,.28)
+   }
+   box(sea,s*4.2,10.67,-.56,.43,13.88,1.28)
+   box(shine,s*4.2,10.67,-1.21,.22,13.88,.06)
+   box(red,s*6,3.94,-.48,3.3,.41,1.06)
+  }
   for(const y of [2.15,5.8,9.05])ribbon(0,d/2,w,d,y,1.94,navy,snow)
   for(const y of [3.94,10.64])ledge(sea,y)
   const {w:a,center:z,d:t}=hospitalWing(w,d)

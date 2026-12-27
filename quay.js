@@ -1,26 +1,28 @@
+import {film} from './film.js?v=harbor2'
+import {panorama,lighting,key as sunlight} from './daylight.js?v=harbor2'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=wait1'
+import {taxiView} from './taxi-view.js?v=harbor2'
 import {flightDeck} from './flight-deck.js?v=wait1'
-import {shell,prefs} from './quay-shell.js?v=wait1'
-import {guides} from './quay-art.js?v=squadflight1'
+import {shell,prefs} from './quay-shell.js?v=harbor2'
+import {guides} from './quay-art.js?v=harbor2'
 import {counters} from './sandbox.js?v=wait1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=wait1'
+import {firstOrder,coastline} from './quay-life.js?v=harbor2'
 import {gripView} from './grip-view.js?v=squadflight1'
 import {workstations} from './workstations.js?v=squadflight1'
 import {registryPanel} from './registry-panel.js?v=wait1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=wait1'
+import {harborCourse} from './harbor-course.js?v=harbor2'
 import {initial,distance} from './sim.js?v=wait1'
-import {deskPanel} from './desk-panel.js?v=wait1'
+import {deskPanel} from './desk-panel.js?v=harbor2'
 import {ground,ramp} from './chassis.js?v=squadflight1'
-import {models} from './fleet.js?v=wait1'
+import {models} from './fleet.js?v=harbor2'
 import {session} from './session.js?v=wait1'
 import {target,rows} from './commands.js?v=wait1'
 
-import {figures,robotFall} from './figures.js?v=squadflight1'
-import {controller} from './controller.js?v=wait1'
+import {figures,robotFall} from './figures.js?v=harbor2'
+import {controller} from './controller.js?v=harbor2'
 import {ledge,floorAt} from './traversal.js?v=squadflight1'
 import {capacity,members} from './squad.js?v=wait1'
 import {buildSite} from './build-site.js?v=squadflight1'
@@ -29,27 +31,28 @@ const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
 if(lab){plan.lab=true;plan.blocks=[...rails,...counters];plan.cars=[];ramp.height=0}
 let s=initial(),p=s.players[0],local=0
-const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:true})
+const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:false})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,lab?260:170)
 scene.background=new T.Color(0x9cd4e9)
 scene.fog=new T.Fog(0xa7d6e7,lab?80:48,lab?193:116)
-const sun=new T.DirectionalLight(0xffe3be,2.05)
+const sun=new T.DirectionalLight(0xffdaa0,5.85)
 sun.position.set(-26,42,18)
 if(lab){
  scene.add(sun.target)
  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:100})
  sun.shadow.camera.updateProjectionMatrix()
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.045;sun.shadow.bias=-.00055
- renderer.shadowMap.type=T.PCFShadowMap
+ renderer.shadowMap.type=T.PCFSoftShadowMap
 }
 scene.add(new T.HemisphereLight(0xfff7e1,0xc0e4f5,1.85),sun)
 function resize(){
- const ratio=!lab?1.55:prefs.quality==='high'?1.7:prefs.quality==='low'?.78:1.18
- renderer.setPixelRatio(Math.min(ratio,devicePixelRatio))
- const shadows=lab&&prefs.quality==='high'
+ const ratio=!lab?1.55:prefs.quality==='high'?1.35:prefs.quality==='low'?.78:1.12
+ const budget=prefs.quality==='high'?1850000:prefs.quality==='low'?750000:1150000
+ renderer.setPixelRatio(Math.min(ratio,devicePixelRatio,Math.sqrt(budget/Math.max(1,canvas.clientWidth*canvas.clientHeight))))
+ const shadows=lab&&prefs.quality!=='low'
  if(renderer.shadowMap.enabled!==shadows){
   renderer.shadowMap.enabled=sun.castShadow=shadows
-  scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})
+  scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true})
  }
  // Size the drawing buffer from the CSS viewport. Its high-DPI intrinsic
  // width must never enlarge the mobile layout or push the HUD off screen.
@@ -78,7 +81,7 @@ function batch(g){
   g.add(mesh)
  }
 }
-box(scene,0x3089ab,0,-1.14,0,lab?width+180:200,.4,lab?depth+180:200)
+box(scene,0x3089ab,0,-1.14,0,lab?width+180:200,.4,lab?depth+180:200).userData.sea=true
 const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
 const keys=new Set()
 const cockpit=lab?flightDeck(m=>link.send(m),stop):null
@@ -372,7 +375,12 @@ $('boost').onlostpointercapture=()=>boost=false
 $('brake').onpointerdown=e=>{brake=true;e.target.setPointerCapture(e.pointerId)}
 $('brake').onlostpointercapture=()=>brake=false
 const wire=new T.MeshBasicMaterial({wireframe:true,color:0x63e4d5})
-const night=new T.Color(0x081b29),sky=scene.background
+const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')
+const night=new T.Color(0x081b29),sky=hdr?panorama():scene.background
+const prepareLight=hdr?lighting(scene,sky):()=>{}
+renderer.toneMapping=T.ACESFilmicToneMapping
+renderer.toneMappingExposure=.89
+const develop=film(renderer)
 let prev=performance.now(),sample=prev,frames=0,angle=0
 function place(model,data){
  model.position.set(data.x,data.y??ground(data.x,data.z),data.z);model.rotation.y=-data.a
@@ -464,7 +472,7 @@ function frame(now){
  guide?.preview(cam,input)
  if(sun.castShadow){
   const x=Math.round(focus.x),z=Math.round(focus.z)
-  sun.target.position.set(x,0,z);sun.position.set(x-26,42,z+18)
+  sun.target.position.set(x,0,z);sun.position.copy(sunlight);sun.position.x+=x;sun.position.z+=z
  }
  link.controls(input,now)
  jobs.animate(rendered[local],now)
@@ -533,7 +541,9 @@ function frame(now){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
  }
  airRide?.draw(cam,now)
- renderer.render(desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene),cam)
+ const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
+ prepareLight(activeScene,focus)
+ develop(activeScene,cam,prefs.quality,lines,dt)
  renderer.renderBufferDirect=original
  frames++
  if(now-sample>500){

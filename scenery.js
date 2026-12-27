@@ -41,7 +41,7 @@ export function grounds(scene,seed=1729){
   layers.push({left:x-w/2,right:x+w/2,top:z-d/2,bottom:z+d/2,color,paved})
  }
  rect(0,0,width,depth,0x8cb477)
- const lane=0xdab98a,curb=0xc8a479
+ const lane=0x536779,curb=0xc2c5bb
  for(const {x,z,col,row} of parcels){
   rect(x,z+13,40,30,(col+row)%2?0xa7c883:0x9ec581)
   for(const side of [-1,1]){
@@ -99,9 +99,69 @@ export function grounds(scene,seed=1729){
  const ground=new T.Mesh(geometry,[false,true].map(paving=>new T.MeshLambertMaterial({
   vertexColors:true,map:grain(random,paving)
  })))
- ground.receiveShadow=true
+ ground.userData.terrain=true;ground.receiveShadow=true
  scene.add(ground)
  compass(scene)
+ verges(scene,sequence(seed+42))
+}
+
+// One static batch. The lane markings follow the same interrupted avenues as the ground.
+function verges(scene,rng){
+ const pos=[],colors=[],idx=[],tint=new T.Color()
+ function quad(c,a,b,d,e){
+  const n=pos.length/3
+  pos.push(...a,...b,...d,...e)
+  tint.setHex(c)
+  for(let i=0;i<4;i++)colors.push(tint.r,tint.g,tint.b)
+  idx.push(n,n+1,n+2,n,n+2,n+3)
+ }
+ function patch(x,z,scale){
+  for(let j=0;j<8;j++){
+   const u=x+(rng()-.5)*scale,v=z+(rng()-.5)*.38
+   const h=.08+rng()*.19,a=rng()*6.28,dx=Math.cos(a)*.063,dz=Math.sin(a)*.063
+   quad([0x407e46,0x75ac38,0xb2ce4b,0x619d52][j%4],[u-dx,0,v-dz],[u+dx,0,v+dz],
+    [u+dz+dx*.25,h,v-dx+dz*.25],[u+dz-dx*.25,h,v-dx-dz*.25])
+   if(j===1||j===4){
+    quad(0x478044,[u-.016,0,v],[u+.016,0,v],[u+.016,h,v],[u-.016,h,v])
+    const k=h+.04
+    for(const s of [-1,1])quad(j===1?0xffbf24:0xfff9cf,[u-.055,h-.03,v],[u+.055,h-.03,v],[u+.076,k,v+s*.066],[u-.076,k,v+s*.066])
+   }
+  }
+ }
+ function street(x,z,len,vertical){
+  const p=(a,b)=>vertical?[x+b,.002,z+a]:[x+a,.002,z+b]
+  const stripe=(a,b,w,d,c)=>quad(c,p(a,b),p(a,b+d),p(a+w,b+d),p(a+w,b))
+  let start=0
+  const edges=end=>{if(end>start)for(const s of [-1,1])stripe(start,2.03*s-.035,end-start,.07,0xe9e4cd)}
+  for(let i=0;i<len;i++){
+   const [u,,v]=p(i,0)
+   if(vertical?parcels.some(o=>Math.abs(v-o.z+6)<3):((v>6||v<-37)&&Math.abs(u-44*Math.round(u/44))<3&&Math.abs(u)<100)){edges(i);start=i+1;continue}
+   if(i%4===0&&!(v===5&&u>8&&u<12))stripe(i,0,1,.105,0xffcf6a)
+   for(const s of [-1,1]){
+    stripe(i,2.37*s-.124,.962,.248,i%3?0xd9d6c5:0xb8b7ab)
+    const [a,,b]=p(i,2.85*s)
+    if(rng()<.17&&!(b>1&&b<3&&a>-5&&a<25))patch(a,b,.48)
+   }
+  }
+  edges(len)
+ }
+ for(const o of parcels)if(!o.col)street(-131,o.z-6,262,false)
+ for(let i=-2;i<=2;i++){street(i*44,-119,82,true);street(i*44,7,112,true)}
+ for(let i=-4;i<25;i++){
+  if(Math.abs(i-10)>1)patch(i,2.03,1)
+  if(i<9||i>11)patch(i,-12.2,1)
+ }
+ for(let i=-1;i<=1;i++){
+  const x=9.51+i
+  quad(0xeccfa6,[x,.003,1.65],[x,.003,2.71],[x+.97,.003,2.71],[x+.97,.003,1.65])
+  quad(0xfff4ce,[x+.18,.004,3],[x+.18,.004,7],[x+.76,.004,7],[x+.76,.004,3])
+ }
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+ geo.setIndex(idx);geo.computeVertexNormals()
+ const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+ mesh.userData.inlay=true;mesh.receiveShadow=true;scene.add(mesh)
 }
 
 function compass(scene){
@@ -130,7 +190,7 @@ function compass(scene){
  g.setAttribute('color',new T.Float32BufferAttribute(color,3))
  g.computeVertexNormals()
  const rose=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
- rose.receiveShadow=true
+ rose.userData.inlay=true;rose.receiveShadow=true
  scene.add(rose)
 }
 
@@ -232,6 +292,12 @@ export function shoreline(scene,seed=1729){
  const x=17,z=-Z-11
  box(0x526f72,x,.54,z,12,3.5,10)
  for(let n=0;n<5;n++)tower(n%2?red:foam,x,4.04+n*3.5,z,3.75-n*.32,3.5,3.75-n*.32)
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6
+  box(ink,x+3.46*Math.sin(a),20.64,z+3.46*Math.cos(a),.15,1.12,.15)
+  box(ink,x+3.38*Math.sin(a+.262),21.2,z+3.38*Math.cos(a+.262),1.88,.15,.16,a+.262)
+ }
+ for(let i=0;i<4;i++)box(ink,x,5+i*3.5,z+3.6-i*.32,.92,1.64,.32)
  tower(ink,x,20,z,3.7,.53,3.7)
  tower(0xffc350,x,21.63,z,1.92,2.8,1.92)
  for(const dx of [-1,1])for(const dz of [-1,1])box(ink,x+dx*1.45,21.63,z+dz*1.45,.22,3,.22)
@@ -246,6 +312,6 @@ export function shoreline(scene,seed=1729){
    node.position.set(x,y,z);node.scale.set(w,h,d);node.rotation.y=yaw;node.updateMatrix()
    mesh.setMatrixAt(i,node.matrix);mesh.setColorAt(i,color.setHex(tint))
   })
-  scene.add(mesh)
+  mesh.userData.horizon=true;scene.add(mesh)
  }
 }

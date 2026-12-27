@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=wait1'
+import {minimap} from './minimap.js?v=harbor2'
 import {icon,loaf} from './quay-icons.js?v=squadflight1'
 import {parcels} from './land.js?v=squadflight1'
 
@@ -49,7 +49,7 @@ export function shell({plan,stop,resize,send,registry,view}){
  menu.ariaLabel='Player settings'
  menu.innerHTML='<header><strong>Player settings</strong><button aria-label="Close settings">×</button></header>'+
  '<section class="saveRow"><span role="status">On this device</span><button id="saveNow">Save now</button></section>'+
- '<label>Graphics<select name="quality"><option value="high">High · sun shadows</option><option value="balanced">Balanced</option><option value="low">Battery saver</option></select></label>'+
+ '<label>Graphics<select name="quality"><option value="high">High · full motion</option><option value="balanced">Balanced · HDR</option><option value="low">Battery saver</option></select></label>'+
  '<label>Look speed <output></output><input name="look" type="range" min="40" max="180" step="10"></label>'+
  '<label>View distance <output></output><input name="zoom" type="range" min="65" max="150" step="5"></label>'+
  '<label>Invert vertical look<input name="invert" type="checkbox"></label>'+
