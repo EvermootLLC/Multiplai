@@ -1,8 +1,8 @@
-import {drawRoute} from './gps-view.js?v=gps1'
+import {drawRoute} from './gps-view.js?v=stops1'
 import {streets} from './gps-route.js?v=gps1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=gps1'
-import {deskX} from './sandbox.js?v=gps1'
+import {stallColors} from './quay-stalls.js?v=stops1'
+import {deskX} from './sandbox.js?v=stops1'
 import {layout} from './evermoot.js?v=squadflight1'
 import {hospital,plazaPad} from './air-shuttle.js?v=squadflight1'
 
@@ -139,7 +139,7 @@ export function minimap(plan,open){
   let metres=''
   if(point){
    const x=X(point[0]),z=Z(point[1]),d=Math.hypot(x,z)
-   metres=(route?.length??Math.round(d/scale))+' m'
+   metres=(route?.multi?route.index+'/'+route.count+' · ':'')+(route?.length??Math.round(d/scale))+' m'
    if(d<14)dot(0,0,12,gold,1.5)
    else{
     // Keep distant pins on the rim and clear of the compass and range badges.

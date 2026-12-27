@@ -1,6 +1,6 @@
 import {grounds} from './scenery.js?v=squadflight1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {groundsChart} from './chart.js?v=gps1'
+import {groundsChart} from './chart.js?v=stops1'
 import {marketPanel} from './market-panel.js?v=squadflight1'
 import {plots,address} from './plots.js?v=squadflight1'
 import * as T from './three.module.min.js'
@@ -156,7 +156,7 @@ function lesson(plan,target,send,stopDriving){
  const tip=document.createElement('button'),map=document.createElement('dialog')
  tip.id='quayTip';map.id='quayMap'
  tip.innerHTML='<small></small><strong></strong><span></span>'
- map.innerHTML='<small>TINY TOWN &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol>'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
+ map.innerHTML='<small>TINY TOWN &nbsp; / &nbsp; 88 × 80 M</small><h2>Village map</h2><canvas width="704" height="640"></canvas><div id="residents" hidden></div><div style="margin-top:8px;font-size:12px"><span style="color:#ffce55">▲ NPC traffic</span> &nbsp; <span style="color:#ff8774">▲ Spin or rollover</span> &nbsp; <span style="color:#b9fff1">● Walkers</span> &nbsp; <span style="color:#ffae49">● Residents</span></div><ol id="courseStages">'+stages.slice(0,6).map(s=>'<li>'+s[0]+'</li>').join('')+'</ol><footer><button>Reset steps</button><button>Back to game</button></footer>'
  const chart=plan.lab?groundsChart(map,send):null
  document.head.append(style);document.body.append(tip,map)
  const market=marketPanel(map)
@@ -165,7 +165,7 @@ function lesson(plan,target,send,stopDriving){
  function village(){
   const buildings=[...(work?.buildings||[]),...(work?.estates||[])].filter(b=>b.style)
   panel.hidden=!buildings.length
-  map.querySelector('ol').hidden=plan.lab||buildings.length>0&&stage===6
+  map.querySelector('#courseStages').hidden=plan.lab||buildings.length>0&&stage===6
   if(panel.hidden){rosterKey=null;return}
   const list=people.filter(p=>p.resident)
   const homes=buildings.filter(b=>b.kind==='house').length
@@ -251,7 +251,7 @@ function lesson(plan,target,send,stopDriving){
   for(const [q,c] of [[point,'#ffdb60'],[player,'#1780da']])if(q){
    ctx.beginPath();ctx.arc(...q,plan.lab?3:1.65,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=.37;ctx.stroke()
   }
-  map.querySelectorAll('li').forEach((li,i)=>{li.className=i===stage?'now':'';li.textContent=(i<stage?'✓ ':'')+stages[i][0]})
+  map.querySelectorAll('#courseStages li').forEach((li,i)=>{li.className=i===stage?'now':'';li.textContent=(i<stage?'✓ ':'')+stages[i][0]})
  }
  function show(economy=false){market.box.open=economy===true;stopDriving();document.exitPointerLock?.();draw();map.showModal();map.scrollTop=0}
  if(plan.lab)map.querySelector('footer button').hidden=true

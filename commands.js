@@ -2,11 +2,11 @@ import {parcel} from './land.js?v=squadflight1'
 import {villageOrder,villageRequest} from './village.js?v=squadflight1'
 import {projects,active,construction,front,completed} from './plots.js?v=squadflight1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=gps1'
+import {distance} from './sim.js?v=stops1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=gps1'
+import {requestCar} from './guides.js?v=stops1'
 import {forget} from './navigation.js?v=squadflight1'
-import {members,unassign,enlist,capacity} from './squad.js?v=squadflight1'
+import {members,unassign,enlist,capacity} from './squad.js?v=stops1'
 import {goals,projectOrder} from './workshop.js?v=squadflight1'
 export const groups=[
  ['Workshop',[
@@ -207,7 +207,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
   case 'roster':{
    const team=members(s,i),vehicle=car||s.cars[p.ride]
    const names=team.map(o=>o===s.bots[0]?'Pip':o===s.bots[1]?'Bolt':'Walker '+(o.id+1))
-   return (names.join(', ')||'Squad empty')+(vehicle?' · '+team.filter(o=>o.ride>=0).length+' aboard · '+(capacity(vehicle.model)-(car?1:2))+' lead car seats':'')
+   return (names.join(', ')||'Squad empty')+(vehicle?' · '+team.filter(o=>o.ride>=0).length+' aboard · '+(capacity(vehicle.model,vehicle.shuttle)-(car?1:2))+' lead car seats':'')
   }
   case 'board':
    if(car||p.ride>=0)return refuse('Stop and wait for your squad to board available seats.')

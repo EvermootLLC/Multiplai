@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=gps1'
+import {minimap} from './minimap.js?v=stops1'
 import {icon,loaf} from './quay-icons.js?v=squadflight1'
 import {parcels} from './land.js?v=squadflight1'
 
@@ -61,7 +61,7 @@ export function shell({plan,stop,resize,send,registry,view}){
  '<p>Tap a guide or press Q to give orders. E interacts. Space jumps outdoors and works during shifts. G grabs or places, R rotates and T throws.</p>'+
  '<p>Drive with WASD. Shift boosts, Space brakes and X drifts. On touch, use the stick and pedal buttons. Drag while riding to look around. Release to follow the road. Stop before exiting.</p>'+
  '<p>North stays up on the minimap. Your blue arrow shows your heading. The cone shows where you look. A gold diamond points to your destination. Teal marks Pip and orange marks Bolt.</p>'+
- '<p>Tap the minimap or press O for the town map. Tap to pin a waypoint, then select a guide and choose Drive here or Fly here. Fast travel is available on foot. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
+ '<p>Tap the minimap or press O for the town map. Tap the map to add up to eight stops in order, then choose a guide and a ride or flight. Fast travel is available on foot. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
  '<footer></footer>'
  document.body.append(menu)
  const home=nav.querySelector('a')
@@ -117,17 +117,18 @@ export function shell({plan,stop,resize,send,registry,view}){
   info.hidden=!car
   if(car){
    put(info.firstChild,String(Math.round(Math.abs(car.v)*3.6)))
-   put(info.children[2],car.model+(passenger?' · Passenger':car.v<-.4?' · R':''))
+   put(info.children[2],(car.shuttle?'Shuttle':car.model)+(passenger?' · Passenger':car.v<-.4?' · R':''))
    put(info.children[3],car.settled?'Overturned':car.airborne?'Airborne':car.spin?'Spin':Math.round(car.damage)+'% damage')
    info.lastChild.value=100-car.damage
   }
  },prompt(p,driving,working,verb,doAction,detail){
   status.hidden=!detail||!!p.room||working
   put(status,detail)
-  const mode=p.room?'inside':driving?'drive':working?'job':'walk'
+  const mode=p.room?'inside':p.ride>=0?'passenger':driving?'drive':working?'job':'walk'
   if(mode!==lastMode){
-   lastMode=mode;document.body.dataset.activity=mode
+   lastMode=mode;document.body.dataset.activity=mode==='passenger'?'drive':mode
    const hints={walk:[['WASD','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['Q','Guide']],
+    passenger:[['O','Route'],['Drag','Look'],['E','End ride']],
     drive:[['WASD','Drive'],['Space','Brake'],['Shift','Boost'],['X','Drift']],
     job:[['E','Work'],['G','Release'],['WASD','Take over']],
     inside:[['Click','Move'],['Drag','Rotate'],['E','Interact'],['F','Floors'],['R','Registry']]}

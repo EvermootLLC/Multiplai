@@ -1,8 +1,10 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {width,depth,byMap,parcel} from './land.js?v=squadflight1'
 import {layout} from './evermoot.js?v=squadflight1'
-import {vehicle,labAction} from './sandbox.js?v=gps1'
-import {requestCar} from './guides.js?v=gps1'
+import {vehicle,labAction} from './sandbox.js?v=stops1'
+import {requestCar,rideCar} from './guides.js?v=stops1'
+import {members} from './squad.js?v=stops1'
+import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=stops1'
 import {groundRoute,bends} from './gps-route.js?v=gps1'
 
 const names=['Pip','Bolt']
@@ -28,6 +30,48 @@ function resolve(s,plan,x,z){
  return {x:bound(x,width),z:bound(z,depth),label:q?'Waypoint · '+q.code:'Map waypoint'}
 }
 
+function editRoute(s,plan,p,m){
+ const pin=p.gps,flight=s.airTaxi
+ const flying=flight&&!['idle','return'].includes(flight.stage)
+ const locked=!!active(s)||flying
+ if(flying&&!flight.dest?.gps)return 'Finish the flight before planning a route.'
+ if(m.done!=null&&m.done!==(pin?.done||0))return 'Route advanced. Choose the stop again.'
+ const list=pin?[pin,...(pin.next||[])]:[]
+ const i=m.index
+ if(m.op==='addStop'){
+  if(stopCount(pin)>=maxStops)return 'This route already has '+maxStops+' stops.'
+  const stop=resolve(s,plan,m.x,m.z)
+  if(!stop)return 'Choose a point inside Tiny Town.'
+  list.push(stop)
+ }else{
+  if(!Number.isInteger(i)||i<0||i>=list.length||locked&&i===0)return 'Select an upcoming stop.'
+  if(m.op==='removeStop')list.splice(i,1)
+  else if(m.op==='moveStop'){
+   const stop=resolve(s,plan,m.x,m.z)
+   if(!stop)return 'Choose a point inside Tiny Town.'
+   list[i]=stop
+  }else{
+   if(![-1,1].includes(m.by)||i+m.by<(locked?1:0)||i+m.by>=list.length)return 'Choose a valid position.'
+   list.splice(i+m.by,0,list.splice(i,1)[0])
+  }
+ }
+ if(!list.length){delete p.gps;return 'Route cleared.'}
+ if(list.some((stop,k)=>k&&distance(stop,list[k-1])<3))return 'Choose stops at least 3 m apart.'
+ // Rebuild only the edited connections. Never put a nested queue in a stop.
+ const [first,...rest]=list
+ const next=rest.map(({x,z,label,lot,id,path},k)=>{
+  const start=list[k],old=pin?.next?.indexOf(rest[k])??-1
+  const previous=old>0?pin.next[old-1]:pin
+  if(old<0||previous!==start)path=bends(groundRoute(s,plan,start,{x,z}))
+  return {x,z,label,lot,id,path}
+ })
+ const done=pin?.done||0
+ p.gps={...first,done,next}
+ if(first!==pin){p.gps.refresh=0;delete p.gps.away}
+ p.marker=null
+ return 'GPS · '+(progress(p.gps)||p.gps.label)
+}
+
 function ride(s,plan,p,bot){
  const pin=p.gps
  if(!pin)return missing
@@ -36,8 +80,8 @@ function ride(s,plan,p,bot){
   if(bot>=0&&s.bots[bot]!==current)return 'Cancel your current ride before switching drivers.'
   const j=current.job
   if(!j.ride)return 'Finish or cancel the car delivery first.'
-  j.gps=true;j.bay={x:pin.x,z:pin.z,label:pin.label}
-  j.path=null;j.elapsed=j.still=j.blocked=j.turn=0
+  if(j.pause)return 'Already at this stop. The driver will continue shortly.'
+  aimCar(j,pin)
   return names[s.bots.indexOf(current)]+' · Destination set to '+pin.label
  }
  if(p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0)return 'Call for a ride on foot with empty hands.'
@@ -47,10 +91,13 @@ function ride(s,plan,p,bot){
  if(n<0||!free(s.bots[n]))return (names[n]||'Both guides')+' busy. Try again when free.'
  // The blank sandbox has no parked cars. Use Motorworks' clearance checks
  // to supply one near the guide, never move or commandeer an occupied car.
- if(!s.cars.some(c=>!c.npc&&c.driver===-1&&c.reserved==null&&!c.q&&!c.spin&&Math.abs(c.v)<.5)){
+ const team=members(s,0).filter(o=>o!==s.bots[n])
+ if(team.some(o=>o.fall||o.grip||o.building||o.onFinch||o.ride>=0||o.resident?.inside))return 'Wait for everyone to be free on foot.'
+ if(!s.cars.some(c=>rideCar(c,team.length))){
   const before=s.cars.length
-  const result=vehicle(s,plan,s.bots[n],'Comet',p)
+  const result=vehicle(s,plan,s.bots[n],team.length>2?'Parcel':'Comet',p)
   if(before===s.cars.length)return result
+  if(team.length>4)s.cars.at(-1).shuttle=true
  }
  return requestCar(s,p,0,n,'pickupRide',plan,null,pin)
 }
@@ -60,9 +107,11 @@ export function gpsRequest(s,plan,p,m){
  const op=m.lab?.op
  const {bot,line}=address(m.text||'')
  if(veto(m.text||''))return
+ if(['addStop','moveStop','removeStop','sortStop'].includes(op))return editRoute(s,plan,p,m.lab)
  if(op==='waypoint'){
   const pin=resolve(s,plan,m.lab.x,m.lab.z)
   if(!pin)return 'Choose a point inside Tiny Town.'
+  if(p.gps?.next?.length||p.gps?.done)Object.assign(pin,{done:p.gps.done,next:p.gps.next})
   p.gps=pin;p.marker=null
   const driver=active(s)
   if(driver)ride(s,plan,p,s.bots.indexOf(driver))
@@ -83,7 +132,7 @@ export function gpsRequest(s,plan,p,m){
   delete p.gps
   return 'Waypoint cleared.'
  }
- if(driveOrder.test(line))return ride(s,plan,p,bot)
+ if(driveOrder.test(line)||routeOrder(line)==='road')return ride(s,plan,p,bot)
  if(/^(?:show|open) (?:the |my )?(?:gps|waypoint)$/.test(line))return 'map'
 }
 
@@ -100,8 +149,8 @@ export function gpsStep(s,plan,p){
  }
  if(distance(p,pin)>2.2)pin.away=true
  if(!driver&&pin.away&&distance(p,pin)<2){
-  delete p.gps
-  p.notice='Reached '+pin.label
+  if(!advanceStop(p))delete p.gps
+  p.notice='Reached '+pin.label+(p.gps?' · Next '+p.gps.label:'')
   return
  }
  // Trim passed corners and replan when the player deviates, changes

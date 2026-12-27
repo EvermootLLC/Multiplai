@@ -17,7 +17,7 @@ export function reserve(s,p,team,slots,capacity){
  const b=eligible.find(o=>o===s.bots[p.convoyDriver])??eligible.at(-1)
  if(!b)return
  const c=s.cars.filter(o=>o!==lead&&!o.npc&&o.driver===-1&&o.reserved==null&&
-  !o.q&&!o.spin&&!o.tipped&&!o.airborne&&Math.abs(o.v)<.55&&capacity(o.model)>=extra)
+  !o.q&&!o.spin&&!o.tipped&&!o.airborne&&Math.abs(o.v)<.55&&capacity(o.model,o.shuttle)>=extra)
   .sort((a,b)=>distance(a,lead)-distance(b,lead))[0]
  if(!c)return
  const bot=s.bots.indexOf(b)

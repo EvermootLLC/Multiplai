@@ -1,5 +1,6 @@
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
+import {advanceStop,pauseSeconds,progress,routeOrder} from './itinerary.js?v=stops1'
 import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=squadflight1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
 import {byMap,limitX,limitZ} from './land.js?v=squadflight1'
@@ -109,7 +110,7 @@ function partnerSpot(s,plan,h,lead,p,returning){
 export function taxiHull(plan,h){
  const parked=[]
  if(h){
-  if(['idle','dispatch','waiting','loading','seated'].includes(h.stage)){
+  if(['idle','dispatch','waiting','loading','seated','stop'].includes(h.stage)){
    if(h.leg?.end?.roof==null)parked.push(h)
    if(h.wing)parked.push(h.wing)
   }
@@ -186,8 +187,13 @@ function drop(s,plan,h,p){
 }
 function cancel(s,plan,h,p){
  if(h.stage==='dispatch')release(s,plan,h)
- else if(h.stage==='seated'||h.stage==='loading'){
+ else if(h.stage==='seated'||h.stage==='loading'||h.stage==='stop'){
+  const paused=h.stage==='stop'
   if(!drop(s,plan,h,p))return 'Exit obstructed. Choose a flight destination.'
+  if(paused){
+   if(!advanceStop(p))delete p.gps
+   return 'Flight ended at '+h.dest.label
+  }
  }else if(p.onFinch){
   h.dest={x:h.x,z:h.z,label:'Safe landing'}
   return depart(s,plan,h,p)
@@ -206,12 +212,18 @@ export function taxiRequest(s,plan,p,m){
  if(veto(text))return busy?'No change to your flight.':undefined
  if(busy){
   if(bot>=0&&bot!==h.bot&&bot!==h.wing?.bot)return names[h.bot]+' is your pilot. Finish or cancel this trip first.'
+  if(h.dest?.gps&&/^(?:clear|remove|delete|cancel|stop) (?:my |the )?(?:gps )?(?:route|navigation|waypoints?)$/.test(line)){
+   const result=cancel(s,plan,h,p)
+   if(!active(s.airTaxi)||!h.dest?.gps)delete p.gps
+   return result
+  }
   if(op==='airCancel'||/^(?:cancel|stop|never mind|cancel (?:my |the )?(?:(?:helicopter|heli|air) )?(?:ride|flight|pickup|taxi)|land here|let me out|land now)$/.test(line))return cancel(s,plan,h,p)
   if(op==='airBoard'||m.action==='use'||/^(?:board|board the helicopter|get in|hop in)$/.test(line))return board(s,plan,h,p)
   if(/^(?:status|status report|flight status|where are you)$/.test(line))return (h.wing?'Pip & Bolt · '+(headcount(h)+1)+' passengers':names[h.bot])+' · '+h.stage+' · '+(h.dest?.label||'Choose destination')
   if(/^(?:open |show )?(?:the )?map$/.test(line))return 'map'
  }
- const call=joint&&/^(?:pick|take|bring|come get)/.test(line)||/\b(?:helicopters?|helis?|choppers?|copters?|air tax(?:i|is)|airlift|finch|flights?)\b/.test(line)||/\bfly (?:me|us|my|our|the|everyone|to|over|here)\b/.test(line)
+ const itinerary=routeOrder(line)==='air'
+ const call=itinerary||joint&&/^(?:pick|take|bring|come get)/.test(line)||/\b(?:helicopters?|helis?|choppers?|copters?|air tax(?:i|is)|airlift|finch|flights?)\b/.test(line)||/\bfly (?:me|us|my|our|the|everyone|to|over|here)\b/.test(line)
  const target=line.match(/(?:^| )(?:fly|bring|take|drop)(?: me| us)?(?: off)? (there)$/)?.[1]??line.match(/(?:^|\s)(?:fly|bring|take|drop)(?: me| us)?(?: off)? (?:to|at|in|towards) (.+)$/)?.[1]
   ??line.match(/(?:^|\s)(?:to|towards) (.+)$/)?.[1]??line.match(/(?:^|\s)(?:at|in) (.+)$/)?.[1]
  const airTarget=op==='airPoint'||op==='airLot'||op==='airPlaza'
@@ -222,7 +234,7 @@ export function taxiRequest(s,plan,p,m){
  let dest
  const lot=op==='airLot'&&byMap.find(q=>q.lot===m.lab.lot)
  if(op==='airLot'&&!lot)return 'Choose a valid lot.'
- const raw=op==='airPlaza'?'plaza':lot?lot.code.toLowerCase():target?.replace(/ (?:by|in|with|using|via|on) (?:the |a |your |two |2 |both |separate )?(?:helicopters?|choppers?|helis?|finch|air taxi)$/,'')
+ const raw=itinerary?'my waypoint':op==='airPlaza'?'plaza':lot?lot.code.toLowerCase():target?.replace(/ (?:by|in|with|using|via|on) (?:the |a |your |two |2 |both |separate )?(?:helicopters?|choppers?|helis?|finch|air taxi)$/,'')
  if(airTarget||raw&&!/^(?:(?:a|the|your) )?(?:pick up (?:my |our |the )?(?:(?:whole|entire) )?(?:squad|team|group)|pick us up|come get us|helicopter|heli|chopper|finch|air taxi|(?:two |separate |2 |both )?(?:helicopters|choppers|helis)|my location|me|pick me up|come get me|come pick me up)$/.test(raw)){
   dest=destination(s,plan,p,raw,m.lab)
   if(!dest?.label){
@@ -249,8 +261,11 @@ export function taxiRequest(s,plan,p,m){
   p.room.route=[...route,deck.board]
  }
  const team=followers(s)
- const paired=team.length>0||joint||squad
- if(!team.length&&squad&&!joint&&/\b(squad|team|group)\b/.test(line))
+ // A second guide following the player can pilot the other helicopter
+ // even if there are no pedestrian passengers in the group.
+ const escort=dest?.gps&&s.bots.some((b,i)=>b.leader===0&&i!==bot)
+ const paired=team.length>0||joint||squad||escort
+ if(!team.length&&!escort&&squad&&!joint&&/\b(squad|team|group)\b/.test(line))
   return {question:'No walkers following. Form a squad first, then call for a flight.',options:['Form a squad','Call a helicopter']}
  if(team.length>8||team.some(o=>o.fall||o.building||o.grip||o.ride>=0||o.resident?.inside||o.onFinch||o.boarding))return 'Wait for all squad members to be free on foot. No one left behind.'
  if(h?.stage==='return'){
@@ -347,6 +362,9 @@ function arrive(s,plan,h,p){
   h.stage='waiting';h.t=0
   if(p.room?.airCall)p.room.airCall.arrived=true
   p.notice=h.wing?'Both pilots landed · Board with '+names[h.bot]+'.':names[h.bot]+' has landed · Walk over and board.'
+ }else if(h.dest.gps&&p.gps?.next?.length){
+  h.stage='stop';h.t=0
+  p.notice=progress(p.gps)+' · '+h.dest.label+' · Next '+p.gps.next[0].label
  }else if(drop(s,plan,h,p)){
   if(h.dest.gps)delete p.gps
   p.notice=(h.wing?'Pip & Bolt':names[h.bot])+' · Arrived at '+h.dest.label+(h.wing&&p.room?' · Squad at Admissions':'')
@@ -365,6 +383,16 @@ export function taxiStep(s,plan,p){
    h.stage='seated';h.t=0
    p.notice=h.dest?depart(s,plan,h,p):'All aboard · Pick a destination.'
   }else if(h.t>3600&&drop(s,plan,h,p))p.notice='Boarding timed out. Squad regrouping at pickup.'
+ }else if(h.stage==='stop'){
+  if(h.t>=pauseSeconds*60){
+   if(!advanceStop(p)){
+    if(drop(s,plan,h,p)){delete p.gps;p.notice='Arrived at '+h.dest.label}
+   }else{
+    h.dest=destination(s,plan,p,'my waypoint')
+    h.stage='seated';h.t=0
+    p.notice=depart(s,plan,h,p)
+   }
+  }
  }else if(h.stage==='return'&&!h.leg){
   if(!(h.t%60))home(s,plan,h,p)
  }else if(h.stage!=='seated'){

@@ -1,11 +1,12 @@
-import {reserve,convoyStep} from './convoy.js?v=squadflight1'
-export {endConvoy} from './convoy.js?v=squadflight1'
+import {reserve,convoyStep} from './convoy.js?v=stops1'
+export {endConvoy} from './convoy.js?v=stops1'
 import {clear,resetMotion} from './traversal.js?v=squadflight1'
 import {follow,navigate,rest,forget} from './navigation.js?v=squadflight1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Tiny Town fits two extra two-person rows in the Parcel cargo bay.
-export const capacity=model=>({Parcel:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
+// The GPS shuttle variant has three rear benches, three seats across.
+export const capacity=(model,shuttle=false)=>({Parcel:shuttle?11:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
 export const members=(s,id)=>[...s.bots,...s.people].filter(o=>o.leader===id)
 export function enlist(o,id){
  if(o.leader!==id)forget(o)
@@ -45,7 +46,7 @@ export function squadStep(s,plan,id,dt){
  const p=s.players[id],team=members(s,id)
  if(p.onFinch)return
  const lead=p.car>=0?p.car:p.ride,first=p.ride>=0?2:1
- const slots=lead>=0?capacity(s.cars[lead].model)-first:0
+ const slots=lead>=0?capacity(s.cars[lead].model,s.cars[lead].shuttle)-first:0
  if(p.car<0)delete p.noConvoy
  if(p.car>=0&&team.length>slots&&!p.convoy&&!p.noConvoy){
   reserve(s,p,team,slots,capacity)
@@ -60,12 +61,12 @@ export function squadStep(s,plan,id,dt){
   const second=crew.indexOf(o)
   const car=second>=0?p.convoy.car:lead,c=s.cars[car]
   const seat=second>=0?second:first+restOfTeam.indexOf(o)
-  if(seat>=capacity(c.model)||Math.abs(c.v)>.55||c.spin||c.q||c.airborne||c.tipped){
+  if(seat>=capacity(c.model,c.shuttle)||Math.abs(c.v)>.55||c.spin||c.q||c.airborne||c.tipped){
    rest(s,plan,o,dt);continue
   }
   // Use the closest door. Seats are assigned in stable roster order.
   const side=(o.x-c.x)*Math.cos(c.a)+(o.z-c.z)*Math.sin(c.a)>0?1:-1
-  const along=.5-.72*Math.floor(seat/2)
+  const along=c.shuttle&&seat>=2?-.45-.58*Math.floor((seat-2)/3):.5-.72*Math.floor(seat/2)
   const door={x:c.x+side*2.15*Math.cos(c.a)+along*Math.sin(c.a),
               z:c.z+side*2.15*Math.sin(c.a)-along*Math.cos(c.a)}
   if(!o.air&&!o.traverse&&dist(o,c)<2.85&&Math.abs((o.y||0)-c.y)<1){

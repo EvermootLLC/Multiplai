@@ -24,7 +24,10 @@ function silhouette([v,n,encoded]){
 const cube=new T.BoxGeometry(),paints=new Map()
 function passenger(shell,seat,kind){
  const g=new T.Group()
- g.position.set(seat%2?-.422:.422,0,.065-.73*Math.floor(seat/2))
+ if(shell.userData.shuttle&&seat>=2){
+  g.position.set(.54*((seat-2)%3-1),0,-.52-.58*Math.floor((seat-2)/3))
+  g.scale.set(.88,1,.86)
+ }else g.position.set(seat%2?-.422:.422,0,.065-.73*Math.floor(seat/2))
  shell.add(g)
  function part(color,y,z,xSize,ySize,zSize){
   if(!paints.has(color))paints.set(color,new T.MeshLambertMaterial({color}))
@@ -70,6 +73,16 @@ export async function models(cars,group,shadow,factory=false){
    rig??=assemble(body,model)
    for(const g of riders.values())g.visible=false
    rig.shell.userData.van=model==='Parcel'
+   rig.shell.userData.shuttle=c.shuttle
+   if(c.driver===-2||c.driver===-3){
+    const n=-2-c.driver
+    if(!riders.has(n))riders.set(n,passenger(rig.shell,0,n))
+    riders.get(n).visible=true
+   }
+   if(s.players.some(p=>p?.ride===i)){
+    if(!riders.has('player'))riders.set('player',passenger(rig.shell,1,2))
+    riders.get('player').visible=true
+   }
    for(const o of [...s.bots,...s.people])if(o.ride===i){
     const kind=o===s.bots[0]?0:o===s.bots[1]?1:2,key=o.seat*3+kind
     if(!riders.has(key))riders.set(key,passenger(rig.shell,o.seat,kind))

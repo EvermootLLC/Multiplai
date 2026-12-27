@@ -1,26 +1,27 @@
-import {taxiView} from './taxi-view.js?v=gps1'
+import {progress} from './itinerary.js?v=stops1'
+import {taxiView} from './taxi-view.js?v=stops1'
 import {flightDeck} from './flight-deck.js?v=squadflight1'
-import {shell,prefs} from './quay-shell.js?v=gps1'
+import {shell,prefs} from './quay-shell.js?v=stops1'
 import {guides} from './quay-art.js?v=squadflight1'
-import {counters} from './sandbox.js?v=gps1'
+import {counters} from './sandbox.js?v=stops1'
 import {rails,width,depth} from './land.js?v=squadflight1'
 import {firstOrder,coastline} from './quay-life.js?v=gps1'
 import {gripView} from './grip-view.js?v=squadflight1'
 import {workstations} from './workstations.js?v=squadflight1'
 import {registryPanel} from './registry-panel.js?v=squadflight1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=gps1'
-import {initial,distance} from './sim.js?v=gps1'
-import {deskPanel} from './desk-panel.js?v=gps1'
+import {harborCourse} from './harbor-course.js?v=stops1'
+import {initial,distance} from './sim.js?v=stops1'
+import {deskPanel} from './desk-panel.js?v=stops1'
 import {ground,ramp} from './chassis.js?v=squadflight1'
-import {models} from './fleet.js?v=squadflight1'
-import {session} from './session.js?v=gps1'
-import {target,rows} from './commands.js?v=gps1'
+import {models} from './fleet.js?v=stops1'
+import {session} from './session.js?v=stops1'
+import {target,rows} from './commands.js?v=stops1'
 
 import {figures,robotFall} from './figures.js?v=squadflight1'
-import {controller} from './controller.js?v=gps1'
+import {controller} from './controller.js?v=stops1'
 import {ledge,floorAt} from './traversal.js?v=squadflight1'
-import {capacity,members} from './squad.js?v=squadflight1'
+import {capacity,members} from './squad.js?v=stops1'
 import {buildSite} from './build-site.js?v=squadflight1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
@@ -220,6 +221,10 @@ function reply(result){
   if(result==='wire'||result==='solid')$('wire').checked=result==='wire'
   return
  }
+ const gpsError=document.querySelector('#quayMap[open] #gpsError')
+ if(gpsError&&/^(Choose stops|This route already|Choose a point|Route advanced|Select an upcoming|Choose a valid position)/.test(result)){
+  gpsError.textContent=result;gpsError.hidden=false;return
+ }
  $('notice').textContent=result
  $('notice').hidden=false
  clearTimeout(toastTimer)
@@ -230,7 +235,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'GPS navigation',detail:'Tap the town map to pin a destination. Press E or tap Ride when your car arrives. Board a helicopter after it lands.',lines:['Open GPS','Pip, drive me to my waypoint','Bolt, take me there','Bolt, fly me to my map pin','Pip, fly me there','Clear waypoint']},{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to lot F6','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
+ const tests=lab?[{group:'Sandbox',title:'Multi-stop GPS',detail:'Tap several map destinations in order. Board once. The whole squad stays aboard for four seconds at each stop and gets out at the last one.',lines:['Pip, drive my squad along my route','Bolt, fly us to every waypoint','Drive the route','Fly the route']},{group:'Sandbox',title:'GPS navigation',detail:'Tap the town map to pin a destination. Press E or tap Ride when your car arrives. Board a helicopter after it lands.',lines:['Open GPS','Pip, drive me to my waypoint','Bolt, take me there','Bolt, fly me to my map pin','Pip, fly me there','Clear waypoint']},{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to lot F6','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Use Stations or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Stations → Evermoot.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(lab&&['delivery','rescue','pad','finish','north','parking'].includes(row.id))continue
   if(lab&&['cafe','workshop'].includes(row.id)&&!target(s,plan,p,row.id))continue
@@ -295,7 +300,7 @@ function openCommands(i=-1){
   state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):'Choose a guide or let AMP decide'
   line.append(state);quick.append(line)
   const options=document.createElement('div')
-  const directions=p.gps?[['Drive to pin','drive me to my waypoint'],['Fly to pin','fly me to my waypoint']]:[]
+  const directions=p.gps?.next?.length?[['Drive route','drive the route'],['Fly route','fly the route']]:p.gps?[['Drive to pin','drive me to my waypoint'],['Fly to pin','fly me to my waypoint']]:[]
   for(const [label,order] of [...directions,['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Call helicopter','pick me up in a helicopter'],['Form squad','form a squad'],['Squad flight','send two helicopters to pick up my squad'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here']]){
    const btn=document.createElement('button')
    btn.textContent=label;btn.onclick=()=>execute((label==='Form squad'?'':who)+order);options.append(btn)
@@ -498,7 +503,7 @@ function frame(now){
   move?(move.kind==='vault'?'Vaulting':'Climbing'):edge?(touch?jumpLabel:'Space · '+jumpLabel)+(edge.kind==='climb'?' · Hold to grab':''):
   p.air?(touch?'Hold Jump toward a ledge':'Hold Space toward a ledge'):''
  const team=members(s,local),aboard=team.filter(o=>o.ride>=0).length
- const seats=driving?capacity(car.model)-(passenger?2:1):0
+ const seats=driving?capacity(car.model,car.shuttle)-(passenger?2:1):0
  const convoy=p.convoy
  const squadInfo=convoy?' · Squad '+aboard+'/'+team.length+' · '+(convoy.bot?'Bolt':'Pip')+' · '+s.cars[convoy.car].model+' · '+convoy.phase:
   driving&&team.length?' · Squad '+aboard+'/'+team.length+
@@ -511,7 +516,10 @@ function frame(now){
   ui.update(s,p,car,passenger,angle,marker,now,paused)
   const ready=!p.room&&!jobs.active()&&!canDrop()&&!$('use').disabled&&(boarding||!desks.spot())
   const verb=ready?(!boarding&&desks.near()?'Open station':$('use').textContent):''
-  const trip=driver&&p.gps&&(passenger?driver+' · '+p.gps.label:s.bots[chauffeur].job.waiting?driver+' · '+(boarding?(touch?'Tap Ride':'Ride [E]'):'Walk to the car'):driver+' · Picking you up')
+  const pause=s.bots[chauffeur]?.job?.pause
+  const stage=progress(p.gps)
+  const rideStatus=aboard<team.length?'Boarding '+aboard+'/'+team.length:pause?'Leaving in '+Math.ceil(pause)+' s':p.gps?.label
+  const trip=driver&&p.gps&&(passenger?driver+' · '+(stage?stage+' · ':'')+rideStatus:s.bots[chauffeur].job.waiting?driver+' · '+(boarding?(touch?'Tap Ride':'Ride [E]'):'Walk to the car'):driver+' · Picking you up')
   const teamStatus=trip||(driving?squadInfo.slice(3):team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':'')
   ui.prompt(p,driving,jobs.active(),verb,action,prompt||(p.fall?'Recovering…':teamStatus))
  }

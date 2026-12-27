@@ -1,13 +1,13 @@
-import {gpsRequest,gpsStep} from './gps.js?v=gps1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=gps1'
+import {gpsRequest,gpsStep} from './gps.js?v=stops1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=stops1'
 import {rails} from './land.js?v=squadflight1'
 import {restoreSites,siteStep} from './evermoot.js?v=squadflight1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=gps1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=stops1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=squadflight1'
 import {register,registryStep,propertyView,transact} from './property-registry.js?v=squadflight1'
-import {initial,player,advance,release} from './sim.js?v=gps1'
-import {planner} from './amp-plan.js?v=gps1'
-import {target} from './commands.js?v=gps1'
+import {initial,player,advance,release} from './sim.js?v=stops1'
+import {planner} from './amp-plan.js?v=stops1'
+import {target} from './commands.js?v=stops1'
 import {populate} from './traffic.js?v=squadflight1'
 import {walkers,pose} from './people.js?v=squadflight1'
 import {syncBuildings} from './plots.js?v=squadflight1'
@@ -80,7 +80,8 @@ export function runtime(plan,send,saved=null){
    const m=pending[i].shift()
    if(local&&plan.lab&&(!s.players[i].room||s.players[i].room.airCall||m?.lab?.op==='airCall')){
     const h=s.airTaxi,active=h&&!['idle','return'].includes(h.stage)
-    const reply=m&&((!active&&!s.players[i].room&&gpsRequest(s,plan,s.players[i],m))||taxiRequest(s,plan,s.players[i],m))
+    const editing=['addStop','moveStop','removeStop','sortStop'].includes(m?.lab?.op)
+    const reply=m&&(((!active||editing)&&!s.players[i].room&&gpsRequest(s,plan,s.players[i],m))||taxiRequest(s,plan,s.players[i],m))
     if(reply||active){
      orders.cancel(i)
      if(m)send(i,{reply:reply||'Finish or cancel your helicopter trip first.'})
@@ -130,12 +131,12 @@ export function runtime(plan,send,saved=null){
  let local=false
  function snapshot(){
   const people=s.people.map(p=>({id:p.id,...pose(p)}))
-  const bots=s.bots.map(({job,motor,trail,detour,retry,blocked,...b})=>({...b,...pose(b),job:job?{driving:job.driving,car:job.car,gps:job.gps,waiting:job.waiting}:null}))
+  const bots=s.bots.map(({job,motor,trail,detour,retry,blocked,...b})=>({...b,...pose(b),job:job?{driving:job.driving,car:job.car,gps:job.gps,waiting:job.waiting,pause:job.pause}:null}))
   // Send only the rendered pose and public interaction state, never solver history.
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
-   return {traffic:c.npc?.id,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+   return {shuttle:c.shuttle,traffic:c.npc?.id,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}
   })
   inputs.forEach((a,i)=>{

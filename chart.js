@@ -1,4 +1,4 @@
-import {drawRoute,navigationPanel} from './gps-view.js?v=gps1'
+import {drawRoute,navigationPanel} from './gps-view.js?v=stops1'
 import {byMap,width,depth} from './land.js?v=squadflight1'
 import {library} from './evermoot-data.js?v=squadflight1'
 
@@ -63,6 +63,18 @@ export function groundsChart(map,send){
  #quayMap #gpsControls button,#gpsControls select{font:700 14px system-ui;padding:6px 10px;min-height:41px;border-radius:9px}
  #gpsControls select,#quayMap #gpsControls :is(#unpin,#travelPin){background:#204557;color:#fff;border:1px solid #ffffff26}
  #gpsControls select{min-width:0}
+ #gpsError{color:#ffcf91;font-size:13px}
+ #gpsControls{min-width:0}
+ #gpsControls #gpsStops{list-style:none;margin:0;padding:0;max-height:min(25dvh,184px);overflow:auto;overscroll-behavior:contain}
+ #gpsControls #gpsStops li{display:flex;gap:4px;padding:2px 0}
+ #quayMap #gpsStops li button{min-width:36px;padding:4px;background:#204557;color:white;font-size:19px}
+ #quayMap #gpsStops li button:first-child{flex:1;text-align:left;font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+ #gpsStops li button:first-child:before{content:attr(data-number);display:inline-block;width:24px;line-height:24px;background:#abffda;color:#123154;text-align:center;border-radius:50%;margin:0 7px 0 2px}
+ #gpsStops li:first-child button:first-child:before{background:#ffcf52}
+ #quayMap #gpsStops li button[aria-pressed=true]{background:#326a81;box-shadow:inset 0 0 0 2px #ffcf52}
+ #quayMap #gpsStops li button:disabled:not(:first-child){opacity:.3;cursor:default}
+ #quayMap #gpsStops li button:last-child{color:#ffbba4}
+ @media(max-width:799px){#gpsControls #gpsStops{max-height:137px}}
  #gpsControls div button{flex:1}
  #quayMap #gpsControls #skyRide{background:#9ad7ff}
  #quayMap #gpsControls #travelPin{white-space:nowrap}
@@ -111,7 +123,7 @@ export function groundsChart(map,send){
  canvas.onclick=e=>{
   const rect=canvas.getBoundingClientRect()
   const x=((e.clientX-rect.left)/rect.width-.5)*width,z=((e.clientY-rect.top)/rect.height-.5)*depth
-  if(!map.airTrip){send({type:'lab',op:'waypoint',x,z});return}
+  if(gpsPanel.pick(x,z))return
   const q=byMap.find(p=>Math.abs(p.x-x)<=20&&Math.abs(p.z+13-z)<=15)
   const item=entries.get(q?.lot)
   if(item)visit(item)
@@ -160,11 +172,12 @@ export function groundsChart(map,send){
  return {draw(ctx,sites=[],estates=[],player,pin,riding){
   refresh(sites,estates)
   const flight=!!map.airTrip
-  const mode=flight?'flight':pin?'route':'town'
+  const touring=(!flight||map.airTrip.dest?.gps)&&(pin?.done||pin?.next?.length)
+  const mode=touring?(flight?'airTour':'tour'):flight?'flight':pin?'route':'town'
   if(map.dataset.mode!==mode){
    map.dataset.mode=mode
-   map.querySelector('h2').textContent=flight?'Flight destination':'GPS navigation'
-   guide.querySelector('span').innerHTML=flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#86caff">● You</b> · Tap the map to set a waypoint.'
+   map.querySelector('h2').textContent=touring?(flight?'Flight route':'Plan your route'):flight?'Flight destination':'GPS navigation'
+   guide.querySelector('span').innerHTML=touring?'<b style="color:#ffcf52">● Next stop</b> · Guides pause for 4 s.':flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#86caff">● You</b> · Tap the map to set a waypoint.'
    guide.querySelector('button').textContent=flight?'Fly to plaza':'Return to plaza'
   }
   for(const i of list.querySelectorAll('i'))if(i.textContent!==(flight?'Fly ›':'Visit ›'))i.textContent=flight?'Fly ›':'Visit ›'
@@ -204,9 +217,9 @@ export function groundsChart(map,send){
   ctx.fillText('CENTRAL PLAZA',10,-22)
   ctx.fillText('↑ N',-111,-22)
   ctx.restore()
-  const route=drawRoute(ctx,...player,pin,map.airTrip,2)
-  gpsPanel(pin,route,riding)
-  if(route){
+  const route=drawRoute(ctx,...player,pin,map.airTrip,2,true)
+  gpsPanel.draw(pin,route,riding)
+  if(route&&!route.multi){
    ctx.save();ctx.translate(route.x,route.z);ctx.rotate(Math.PI/4)
    ctx.fillStyle='#ffcf52';ctx.fillRect(-2.9,-2.9,5.8,5.8)
    ctx.lineWidth=.95;ctx.strokeStyle='#162f43';ctx.strokeRect(-2.9,-2.9,5.8,5.8);ctx.restore()
