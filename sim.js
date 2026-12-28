@@ -1,5 +1,5 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {moveInside} from './evermoot.js?v=party1'
+import {moveInside} from './evermoot.js?v=phase1a'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=density1'
 import {guideStep} from './guides.js?v=party1'
@@ -58,6 +58,20 @@ export function advance(s,plan,inputs,dt,beforeMove){
  }
 }
 export function tick(s,plan,i,input,dt){advance(s,plan,{[i]:input},dt)}
+// Test the doors first, then the ends and corners. Sweep the short path
+// from the seat so a clear endpoint behind a wall is never an exit.
+function exitPoint(s,p,c,valid){
+ const cos=Math.cos(c.a),sin=Math.sin(c.a)
+ const others=[...s.players,...s.people,...s.bots].filter(o=>o&&o!==p&&!o.room&&!o.onFinch&&!o.onTransit&&!(o.ride>=0)&&!(o.car>=0)&&!o.resident?.inside)
+ for(const [side,end] of [[2.2,0],[-2.2,0],[0,3],[0,-3],[1.7,2.5],[-1.7,2.5],[1.7,-2.5],[-1.7,-2.5]]){
+  const dx=side*cos-end*sin,dz=side*sin+end*cos
+  const x=c.x+dx,z=c.z+dz
+  if(others.some(o=>Math.hypot(x-o.x,z-o.z)<.85))continue
+  let clear=true
+  for(let k=1;k<=12;k++)if(!valid(c.x+dx*k/12,c.z+dz*k/12,.32,p.car)){clear=false;break}
+  if(clear)return {x,z}
+ }
+}
 function move(s,plan,i,input,dt){
  const p=s.players[i],{cars,bots,crate}=s
  if(p.transit){
@@ -105,9 +119,13 @@ function move(s,plan,i,input,dt){
   if(p.car>=0){
    const c=cars[p.car]
    if(c.settled){recover(c);input.action='';return}
-   if(!c.q&&!c.spin&&Math.abs(c.v)<2)for(const d of [1,-1]){
-    const x=c.x+2.2*d*Math.cos(c.a),z=c.z+2.2*d*Math.sin(c.a)
-    if(valid(x,z,.32)){endConvoy(s,i);Object.assign(p,{x,z,car:-1});resetMotion(p);c.driver=-1;c.v=0;break}
+   if(c.q||c.spin||c.airborne||Math.abs(c.v)>=2)p.notice='Stop on level ground before getting out.'
+   else{
+    const spot=exitPoint(s,p,c,valid)
+    if(!spot)p.notice='Exit blocked. Move the vehicle to open space.'
+    else{
+     endConvoy(s,i);Object.assign(p,spot,{car:-1});resetMotion(p);c.driver=-1;c.v=0
+    }
    }
   }else if(crate.holder===i){
    crate.holder=-1
@@ -118,6 +136,7 @@ function move(s,plan,i,input,dt){
    const available=cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled))
    const c=available.length&&nearest(available)
    if(c&&distance(p,c)<3.4){c.driver=i;p.car=cars.indexOf(c)}
+   else if(input.action==='enter')p.notice='Move closer to an available vehicle.'
   }
  }
  input.action=''

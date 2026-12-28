@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=party1'
+import {prefs} from './quay-shell.js?v=phase1a'
 import {ground} from './chassis.js?v=hills1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -74,7 +74,8 @@ export function controller(canvas,cam,plan,tap,notify){
   pitch=clamp(pitch+vertical,plan.lab?-.92:-.10,1.14)
  }
  function scale(factor){if(!vehicle)zoom=clamp(zoom*factor,2.55,9)}
- function reset(){zoom=5.05*(plan.lab?prefs.zoom/100:1);pitch=.32;side=1;orbit=lift=hold=0}
+ function setZoom(){zoom=5.05*(plan.lab?prefs.zoom/100:1)}
+ function reset(){setZoom();pitch=.32;side=1;orbit=lift=hold=0}
  function swap(){side=-side}
  function cancel(){
   pointers.clear();aim=false;lastTap=null;hold=0
@@ -182,5 +183,5 @@ export function controller(canvas,cam,plan,tap,notify){
   cam.rotation.set(-tilt+horizon,-heading,0,'YXZ')
   return yaw
  }
- return {update,cancel,lock,locked,swap,reset,center(a){reset();yaw=a;ready=false},get close(){return range*fraction<.88}}
+ return {update,cancel,lock,locked,swap,reset,setZoom,center(a){reset();yaw=a;ready=false},get close(){return range*fraction<.88}}
 }

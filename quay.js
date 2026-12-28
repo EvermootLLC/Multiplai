@@ -1,31 +1,31 @@
-import {transportView} from './transport-view.js?v=transit1'
+import {transportView} from './transport-view.js?v=phase1a'
 import {almanac} from './town-clock.js?v=party1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=shade1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=party1'
-import {flightDeck} from './flight-deck.js?v=party1'
-import {shell,prefs} from './quay-shell.js?v=shade1'
+import {taxiView} from './taxi-view.js?v=phase1a'
+import {flightDeck} from './flight-deck.js?v=phase1a'
+import {shell,prefs} from './quay-shell.js?v=phase1a'
 import {guides} from './quay-art.js?v=hills1'
-import {counters} from './sandbox.js?v=party1'
+import {counters} from './sandbox.js?v=phase1a'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=party1'
+import {firstOrder,coastline} from './quay-life.js?v=phase1a'
 import {gripView} from './grip-view.js?v=hills1'
 import {workstations} from './workstations.js?v=squadflight1'
-import {registryPanel} from './registry-panel.js?v=party1'
+import {registryPanel} from './registry-panel.js?v=phase1a'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=transit1'
-import {initial,distance} from './sim.js?v=party1'
-import {deskPanel} from './desk-panel.js?v=party1'
+import {initial,distance} from './sim.js?v=phase1a'
+import {deskPanel} from './desk-panel.js?v=phase1a'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=party1'
-import {target,rows} from './commands.js?v=party1'
+import {session} from './session.js?v=phase1a'
+import {target,rows} from './commands.js?v=phase1a'
 
 import {figures,robotFall} from './figures.js?v=party1'
-import {controller} from './controller.js?v=party1'
+import {controller} from './controller.js?v=phase1a'
 import {ledge,floorAt} from './traversal.js?v=hills1'
 import {capacity,members} from './squad.js?v=party1'
 import {buildSite} from './build-site.js?v=party1'
@@ -158,6 +158,9 @@ for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
 const makeCar=await models([],group,shadow,true),cars=[]
 const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,lesson):null
 if(lab)coastline(scene,box,batch)
+const obstructionRing=new T.Mesh(new T.RingGeometry(1.08,1.28,40),new T.MeshBasicMaterial({color:0xff962a,depthTest:false,depthWrite:false,transparent:true,opacity:.92,side:T.DoubleSide}))
+obstructionRing.rotation.x=-Math.PI/2;obstructionRing.renderOrder=100;obstructionRing.visible=false
+if(lab)scene.add(obstructionRing)
 const guide=lab?firstOrder(m=>link.send(m),view,canvas):null
 const ui=lab?shell({plan,stop,resize,send:m=>link.send(m),registry,view}):null
 function textJump(label){
@@ -492,6 +495,9 @@ function frame(now){
  const focus=p.room|| (driving?cars[seat].position:hero.position)
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
  guide?.preview(cam,input)
+ const obstacle=s.sites?.find(t=>!t.ready&&t.blocked)?.obstruction
+ obstructionRing.visible=!!obstacle&&!p.room
+ if(obstacle)obstructionRing.position.set(obstacle.x,ground(obstacle.x,obstacle.z)+.09,obstacle.z)
  if(p.transit?.aboard){
   // Pull the camera outside both carriages and follow the passenger.
   const distance=cam.aspect<1?13:10
@@ -528,8 +534,8 @@ function frame(now){
  $('jump').hidden=driving
  $('jump').disabled=!!p.fall||s.crate.holder===local
  if(lab)textJump(jumpLabel);else text('jump',jumpLabel)
- const label=canDrop()?'Let go':p.fall?'Down':passenger?(p.gps?.hold?'Get out':'End ride'):boarding?'Ride':driving?(car.settled?'Right car':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&(s.crate.hidden||distance(p,s.crate)>=2.2))?'Follow':p.step===4?'Drive':'Pick up'
- $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?(lab?followTarget()<0:!s.bots.some(b=>distance(p,b)<8)):label==='Pick up'&&distance(p,s.crate)>=2.2
+ const label=canDrop()?'Let go':p.fall?'Down':passenger?(p.gps?.hold?'Get out':'End ride'):boarding?'Ride':driving?(car.settled?'Right car':car.airborne||car.q||car.spin?'Wait to exit':Math.abs(car.v)>=2?'Slow to exit':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&(s.crate.hidden||distance(p,s.crate)>=2.2))?'Follow':p.step===4?'Drive':'Pick up'
+ $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(car.airborne||!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?(lab?followTarget()<0:!s.bots.some(b=>distance(p,b)<8)):label==='Pick up'&&distance(p,s.crate)>=2.2
  recruitGuide=lab&&label==='Follow'&&!$('use').disabled&&!desks.near()&&!desks.spot()&&!jobs.active()&&!p.room?followTarget():-1
  text('use',recruitGuide>=0?'Recruit '+(recruitGuide?'Bolt':'Pip'):label)
  if(p.room){$('use').disabled=true;text('use','Use');$('jump').hidden=true}
@@ -574,7 +580,7 @@ function frame(now){
  if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
  }
- if(!p.room)drawTransit?.(s.streetTick,p,s.lights,cam)
+ if(!p.room)drawTransit?.(s.streetTick,p,s.lights,cam,focus,!p.transit?.aboard&&!p.onFinch&&!desks?.dialog.open&&cam.position.distanceToSquared(focus)<324)
  airRide?.draw(cam,now)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)

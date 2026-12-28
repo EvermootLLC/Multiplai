@@ -1,7 +1,7 @@
 import {requestTransit} from './transit.js?v=party1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=party1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=phase1a'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=density1'
@@ -114,7 +114,7 @@ export function labAction(s,plan,i,m){
  const p=s.players[i],v=m.value
  if(!p||!s.lab)return
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
- if(['blueprint','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
+ if(['blueprint','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse','cancelBuild','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
  case 'travelMode':case 'transit':case 'endTransit':return requestTransit(s,plan,p,m)
  case 'clock':

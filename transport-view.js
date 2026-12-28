@@ -5,8 +5,23 @@ import {crossings,aspect} from './signals.js?v=transit1'
 export function transportView(scene){
  const ink=0x183647,rail=0x624da7,teal=0x008b93,ivory=0xfff4d8,gold=0xffb829,steel=0x687e88
  const shape=new T.BoxGeometry(),matrix=new T.Matrix4(),color=new T.Color()
+ // Cut away only nearby elevated surfaces between the lens and the
+ // player. Keep the distant network, supports and signal lamps intact.
+ const cutaway={value:0}
  function batch(limit,lit=true){
   const mesh=new T.InstancedMesh(shape,lit?new T.MeshPhongMaterial({shininess:8,specular:0x10191e}):new T.MeshBasicMaterial(),limit)
+  if(lit)mesh.material.onBeforeCompile=shader=>{
+   shader.uniforms.cutaway=cutaway
+   shader.fragmentShader='uniform float cutaway;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
+    #include <clipping_planes_fragment>
+    if(cutaway>0.0 && vViewPosition.z<cutaway){
+     float y=cameraPosition.y-dot(vViewPosition,viewMatrix[1].xyz);
+     if(y>4.45){
+      float edge=clamp((cutaway-vViewPosition.z)*.65,0.,1.);
+      if(edge>fract(dot(floor(gl_FragCoord.xy),vec2(.25,.5625))))discard;
+     }
+    }`)
+  }
   mesh.frustumCulled=false;mesh.count=0
   scene.add(mesh)
   return mesh
@@ -57,7 +72,8 @@ export function transportView(scene){
  }
  const view=new T.Frustum(),bounds=new T.Sphere(new T.Vector3(),9)
  let last=-1
- return (tick,p,states,cam)=>{
+ return (tick,p,states,cam,focus,follow=true)=>{
+  cutaway.value=follow&&focus&&focus.y<4.3?cam.position.distanceTo(focus)+1:0
   if(tick===last)return
   last=tick
   view.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))

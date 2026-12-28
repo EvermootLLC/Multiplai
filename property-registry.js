@@ -1,5 +1,5 @@
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=party1'
+import {layout} from './evermoot.js?v=phase1a'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=hills1'
 import {hireWorker} from './village-life.js?v=party1'
 import {ticket,perform,station} from './shift-tasks.js?v=squadflight1'
@@ -253,7 +253,9 @@ function updateShift(s,t,f,dt){
   if(j.task.batch){
    j.lastBatch={pay,golden:!!j.task.golden}
    if(j.task.golden)j.golden=(j.golden||0)+1
-   s.players.find(o=>o?.account===j.id).notice='Shift paid · '+pay+' cr'
+   const worker=s.players.find(o=>o?.account===j.id)
+   worker.firstLoaf=true
+   worker.notice='Shift paid · '+pay+' cr'
   }
   delete j.task;j.completed=(j.completed||0)+1;t.rev++
   note(reg,t,'Shift paid',j.id,pay)

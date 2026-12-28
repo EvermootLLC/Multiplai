@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=party1'
+import {minimap} from './minimap.js?v=phase1a'
 import {icon,loaf} from './quay-icons.js?v=squadflight1'
 import {parcels} from './land.js?v=squadflight1'
 
@@ -104,7 +104,8 @@ export function shell({plan,stop,resize,send,registry,view}){
    }[prefs.quality])
    resize()
   }
-  if(!changed||changed==='zoom')view.reset()
+  if(!changed)view.reset()
+  else if(changed==='zoom')view.setZoom()
   if(changed)try{localStorage.setItem(key,JSON.stringify(prefs))}catch{put(saved,'Preferences only last this session.')}
  }
  controls.forEach(node=>node.oninput=()=>{

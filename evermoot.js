@@ -66,15 +66,19 @@ export function syncSites(plan,sites=[]){
  }
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export function blocked(s,t){
+export function blocked(s,t){return !!siteBlocker(s,t)}
+function siteBlocker(s,t){
+ const hit=(q,label)=>({x:q.x,z:q.z,label})
  const o=layout(t).exterior
  const parked=['idle','stop'].includes(s.airTaxi?.stage)&&s.airTaxi
- if([parked,parked?.wing,s.airTaxi?.standby].some(c=>c&&Math.abs(c.x-o.x)<o.w/2+4.5&&Math.abs(c.z-o.z)<o.d/2+4.5))return true
- if(s.sites.some(a=>a.finch&&Math.abs(a.finch.x-o.x)<o.w/2+4.4&&Math.abs(a.finch.z-o.z)<o.d/2+4.4))return true
- return [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots].some(q=>{
+ for(const c of [parked,parked?.wing,s.airTaxi?.standby])if(c&&Math.abs(c.x-o.x)<o.w/2+4.5&&Math.abs(c.z-o.z)<o.d/2+4.5)return hit(c,'helicopter')
+ for(const a of s.sites)if(a.finch&&Math.abs(a.finch.x-o.x)<o.w/2+4.4&&Math.abs(a.finch.z-o.z)<o.d/2+4.4)return hit(a.finch,'helicopter')
+ for(const q of [...s.cars,s.crate,...s.props,...s.players,...s.people,...s.bots]){
   const r=q?.model?2.9:.45
-  return q&&!q.hidden&&Math.abs(q.x-o.x)<o.w/2+r&&Math.abs(q.z-o.z)<o.d/2+r
- })
+  if(!q||q.hidden||Math.abs(q.x-o.x)>=o.w/2+r||Math.abs(q.z-o.z)>=o.d/2+r)continue
+  if(!Number.isFinite(q.x)||!Number.isFinite(q.z))continue
+  return hit(q,q.model|| (s.players.includes(q)?'player':q===s.bots[0]?'Pip':q===s.bots[1]?'Bolt':s.people.includes(q)?'pedestrian':q===s.crate?'crate':q.name||'loose object'))
+ }
 }
 function release(s,t){
  const b=s.bots[t.bot]
@@ -162,7 +166,7 @@ export function station(s,plan,p,m){
   if(!options.length)return 'Select an available plot.'
   const site={id:b.id,floors:1,compact:false,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
   const chosen=options.find(o=>{site.lot=o.lot;return !blocked(s,site)})
-  if(!chosen)return 'Clear people, vehicles and props from the building area.'
+  if(!chosen)return options.length===1?'Lot '+options[0].code+' blocked by '+siteBlocker(s,site).label+'. Clear it or choose another lot.':'Clear people, vehicles and props from the building area.'
   if(instant){
    sites.push(site);site.ticks=360;completeSite(s,plan,site);enroll(s,site)
    return b.name+' placed on '+chosen.code+'. Visit entrance to go there.'
@@ -184,6 +188,11 @@ export function station(s,plan,p,m){
   return u.action+' Â· stay here for 4 seconds'
  }
  if(!t)return 'Site unavailable.'
+ if(m.op==='cancelBuild'){
+  if(t.ready||t.id!==m.value||t.bot!==m.bot)return 'Construction has changed. Check the lot again.'
+  release(s,t);sites.splice(sites.indexOf(t),1);syncSites(plan,sites)
+  return 'Build cancelled. The guide is available.'
+ }
  if(m.op==='removeSite'){
   if(t.ready&&blocked(s,t))return 'Move people, vehicles and loose objects outside first.'
   if(t.ready){
@@ -439,7 +448,8 @@ export function siteStep(s,plan){
    }
    bot.vx=bot.vz=0;bot.a=Math.PI;bot.walking=false;bot.atWork=true
    if(++t.ticks<360)continue
-   t.blocked=blocked(s,t)
+   t.obstruction=siteBlocker(s,t)
+   t.blocked=!!t.obstruction
    if(t.blocked){t.ticks=359;continue}
    completeSite(s,plan,t)
   }

@@ -1,8 +1,8 @@
-import {floorView} from './floor-view.js?v=party1'
+import {floorView} from './floor-view.js?v=phase1a'
 import {floorNames,number} from './floors.js?v=town1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=town1'
-import {blueprintPreview} from './blueprint-preview.js?v=party1'
-import {prefs} from './quay-shell.js?v=party1'
+import {blueprintPreview} from './blueprint-preview.js?v=phase1a'
+import {prefs} from './quay-shell.js?v=phase1a'
 import {architecture} from './architecture.js?v=town1'
 import {facade} from './facade.js?v=town1'
 import {byMap,parcel} from './land.js?v=squadflight1'
@@ -11,7 +11,7 @@ import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
 import {figures} from './figures.js?v=party1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=party1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=phase1a'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -250,15 +250,14 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     function action(label,op){
      const btn=document.createElement('button');btn.textContent=label
      btn.onclick=()=>{
-      if(op==='removeSite'&&!confirm('Clear '+layout(t).b.name+' and its work records?'))return
       if(op==='menu')return dialog.querySelector('[data-demolition]').click()
       if(op==='visitSite')dialog.close()
-      send({type:'lab',op,lot:t.lot})
+      send({type:'lab',op,lot:t.lot,value:t.id,bot:t.bot})
      }
      row.append(btn)
     }
     if(t.ready)action('Visit entrance','visitSite')
-    if(!t.ready)action('Cancel build','removeSite')
+    if(!t.ready)action('Cancel build','cancelBuild')
     else action('Demolition…','menu')
     records.append(row)
    }
@@ -267,7 +266,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    const detail=records.children[i].children[1]
    detail.style.cssText='margin:6px 0;font-size:13px;color:#a9d8de'
    detail.textContent=t.ready?t.staff.map((q,k)=>layout(t).team[k].action+' '+(q.done)).join(' · ')+
-    Object.entries(t.counts).map(([k,v])=>' / '+k+' '+v).join(''):t.blocked?'Clear the footprint to finish.':t.ticks?'Building '+Math.floor(t.ticks/3.6)+'%':'Guide approaching…'
+    Object.entries(t.counts).map(([k,v])=>' / '+k+' '+v).join(''):t.blocked?'Blocked by '+(t.obstruction?.label||'an obstacle')+'. Clear the lot to resume.':t.ticks?'Building '+Math.floor(t.ticks/3.6)+'%':'Guide approaching…'
   })
  }
  let signature=''

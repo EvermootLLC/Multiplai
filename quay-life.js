@@ -1,4 +1,5 @@
-import {layout} from './evermoot.js?v=party1'
+import {parcel} from './land.js?v=squadflight1'
+import {layout} from './evermoot.js?v=phase1a'
 
 export {shoreline as coastline} from './scenery.js?v=town1'
 
@@ -8,6 +9,13 @@ export function firstOrder(send,view,canvas){
  card.id='firstOrder'
  card.innerHTML='<header><span>FIRST ORDER</span><button aria-label="Minimize guide">−</button></header><strong></strong><p></p><progress max="100"></progress><button class="primary"></button>'
  const [collapse,primary]=card.querySelectorAll('button')
+ const cancel=document.createElement('button')
+ cancel.hidden=true;cancel.textContent='Cancel build'
+ cancel.style.cssText='width:100%;margin-top:8px;min-height:40px;color:#ffd6bd;background:#24394a'
+ card.append(cancel)
+ cancel.onclick=()=>{
+  if(site?.blocked&&!site.ready)send({type:'lab',op:'cancelBuild',lot:site.lot,bot:site.bot,value:site.id})
+ }
  const title=card.querySelector('strong'),detail=card.querySelector('p'),meter=card.querySelector('progress')
  document.body.append(card)
  let small=matchMedia('(max-height:480px)').matches,watch=false,guide,site,done=false
@@ -28,10 +36,21 @@ export function firstOrder(send,view,canvas){
  }
  return {update(s,p){
   document.body.classList.toggle('indoors',!!p.room)
-  site=s.sites?.find(t=>t.bot!=null&&/bakery/i.test(t.id))
-  if(site&&s.work?.economy?.firms[site.lot+6]?.relief?.completed)done=true
-  if(p.room){watch=false;done=true}
-  card.hidden=!!p.room||!!p.gps||!!p.marker||s.people.some(o=>o.leader===0)||done||s.people.some(o=>o.tester)||s.props.some(o=>!o.kind)||s.training||p.car>=0||p.ride>=0||!!p.fall||(!site&&((s.sites?.length||0)>0||s.work?.state==='working'||s.work?.buildings?.length>0||s.cars.length>0))
+  const stalled=s.sites?.find(t=>!t.ready&&t.blocked)
+  site=stalled||s.sites?.find(t=>t.bot!=null&&/bakery/i.test(t.id))
+  if(p.firstLoaf||(!stalled&&site&&s.work?.economy?.firms[site.lot+6]?.relief?.completed))done=true
+  const exploring=s.people.some(o=>o.leader===0||o.tester)||s.props.some(o=>!o.kind)||s.training||s.sites?.length||s.work?.state==='working'||s.work?.buildings?.length||s.cars.length
+  card.hidden=!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||(!stalled&&done)
+  if(stalled&&cancel.hidden)minimize(false)
+  cancel.hidden=!stalled
+  if(!card.hidden&&!site&&exploring&&!small&&!card.dataset.explored){
+   card.dataset.explored='1';minimize(true)
+  }
+  if(stalled&&!card.hidden){
+   const name=site.obstruction?.label||'obstacle'
+   state('Lot '+parcel(site.lot).code+' blocked',name==='player'?'Step outside the marked lot to resume.':'Clear the marked '+name+' to resume construction.',watch?'Back to player':'Show blocker',()=>{watch=!watch})
+   return
+  }
   if(card.hidden){watch=false;return}
   if(!site){
    const n=s.bots.findIndex(b=>!b.job&&!b.building&&b.owner==null&&b.leader==null)
@@ -60,7 +79,7 @@ export function firstOrder(send,view,canvas){
   }
  },preview(camera,input){
   if(input.f||input.r||site?.ready)watch=false
-  if(!watch||!site||card.hidden||site.blocked)return
+  if(!watch||!site||card.hidden)return
   const {door,exterior:bounds}=layout(site)
   const d=Math.max(22,bounds.w*(camera.aspect<.8?2.55:1.14))
   camera.position.set(door.x-d*.42,d*.68,door.z-d*.68)
