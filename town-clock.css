@@ -27,5 +27,5 @@ body.quay #timetable section button[aria-pressed=true],body.quay #timetable foot
 #tripBanner{position:fixed;top:78px;left:50%;transform:translateX(-50%);max-width:85vw;z-index:14;min-height:44px;font-size:14px;padding:8px 15px;border-radius:15px}
 body:has(dialog[open]) #tripBanner,#transitMenu [hidden],#tripBanner[hidden]{display:none}
 
-body:has(#tripBanner:not([hidden])) :is(#firstOrder,#touch,#hotkeys,#focusAction){display:none!important}
+body:has(#tripBanner:not([hidden])) :is(#firstOrder,#touch,#hotkeys,#focusAction,#hands,#crewStatus){display:none!important}
 #tripBanner{width:max-content;top:max(78px,calc(env(safe-area-inset-top) + 65px))}
