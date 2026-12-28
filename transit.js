@@ -113,6 +113,7 @@ export function transitStep(s,plan,p,h){
  j.legs.shift();j.aboard=false;j.walk=0
  if(p.resident)delete p.resident.inside
  if(j.exit||!j.legs.length){
+  if(!j.exit&&p.career){p.career.trips++;p.career.dirty=true}
   delete p.transit
   if(p.resident){p.resident.steps=p.resident.steps.slice(-1);p.resident.walkTrip=true}
   else p.notice=(team.length?'Squad arrived · ':'Arrived · ')+stops[v.station].code

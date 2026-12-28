@@ -2,7 +2,7 @@
 // keeps their identity, formation, job and wallet throughout a flight.
 import {navigate,forget} from './navigation.js?v=party1'
 import {resetMotion} from './traversal.js?v=hills1'
-import {safeSpot} from './piloting.js?v=atlas1'
+import {safeSpot} from './piloting.js?v=goals1'
 
 export const fleet=h=>h.wing?[h,h.wing]:[h]
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

@@ -1,5 +1,6 @@
+import {goals} from './progress.js?v=goals1'
 import {parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=atlas1'
+import {layout} from './evermoot.js?v=goals1'
 
 export {shoreline as coastline} from './scenery.js?v=atlas1'
 
@@ -17,7 +18,10 @@ export function firstOrder(send,view,canvas){
   if(site?.blocked&&!site.ready)send({type:'lab',op:'cancelBuild',lot:site.lot,bot:site.bot,value:site.id})
  }
  const title=card.querySelector('strong'),detail=card.querySelector('p'),meter=card.querySelector('progress')
- document.body.append(card)
+ const next=document.createElement('button')
+ next.id='nextGoal';next.hidden=true
+ next.onclick=()=>document.getElementById('goals').click()
+ document.body.append(card,next)
  let small=matchMedia('(max-height:480px)').matches,watch=false,guide,site,done=false
  try{small=JSON.parse(localStorage.getItem('quay:folded'))??small}catch{}
  const label=(node,t)=>{if(node.textContent!==t)node.textContent=t}
@@ -38,9 +42,19 @@ export function firstOrder(send,view,canvas){
   document.body.classList.toggle('indoors',!!p.room)
   const stalled=s.sites?.find(t=>!t.ready&&t.blocked)
   site=stalled||s.sites?.find(t=>t.bot!=null&&/bakery/i.test(t.id))
-  if(p.firstLoaf||(!stalled&&site&&s.work?.economy?.firms[site.lot+6]?.relief?.completed))done=true
+  if(p.career?.shifts||p.firstLoaf||(!stalled&&site&&s.work?.economy?.firms[site.lot+6]?.relief?.completed))done=true
   const exploring=s.people.some(o=>o.leader===0||o.tester)||s.props.some(o=>!o.kind)||s.training||s.sites?.length||s.work?.state==='working'||s.work?.buildings?.length||s.cars.length
   card.hidden=!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||(!stalled&&done)
+  const c=p.career,badge=document.getElementById('goals')
+  if(c&&badge){
+   label(badge,'Lv '+(1+Math.floor(c.xp/100)))
+   badge.classList.toggle('ready',c.bank>0)
+   next.hidden=!done||!!stalled||!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||!!p.transit
+   if(!next.hidden){
+    const g=goals.find(o=>!c.done[o.id])
+    label(next,c.bank?'Collect '+c.bank+' credits  ›':g?g.name+'  '+c.counts[g.id]+'/'+g.target+'  ›':'Trade skills · '+c.xp+' XP  ›')
+   }
+  }
   if(stalled&&cancel.hidden)minimize(false)
   cancel.hidden=!stalled
   if(!card.hidden&&!site&&exploring&&!small&&!card.dataset.explored){

@@ -131,3 +131,11 @@
 @media(max-height:450px){
  .quay:has(#minimap:not([hidden])) #driveDial{top:78px}
 }
+
+.quay nav #goals{position:relative;color:var(--mint);font-size:13px;min-width:42px;padding:6px;white-space:nowrap}
+#goals.ready:after{content:'';position:absolute;top:2px;right:1px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+#townHub progress{grid-column:1/-1;width:100%;height:9px;accent-color:var(--mint)}
+.quay #townHub section button#collectGoals,.quay #townHub section button#featuredGoal{grid-column:1/-1;flex-direction:row;align-items:center;background:#174f53;border-color:#63cbb0}
+.quay #townHub section #collectGoals{background:#534430;color:var(--gold);border-color:#bc955b}
+.quay #nextGoal{position:fixed;top:calc(var(--dockInset) + 62px);left:var(--inset);z-index:4;min-height:42px;background:var(--deep);color:var(--mint);font-size:13px;border:var(--line);border-radius:14px;box-shadow:var(--shade)}
+@media(max-height:480px),(max-width:355px){#nextGoal{display:none}}

@@ -1,18 +1,19 @@
 import {manageSignals} from './signals.js?v=transit1'
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=atlas1'
-import {gpsRequest,gpsStep} from './gps.js?v=atlas1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=atlas1'
+import {stopRequest} from './stopover.js?v=goals1'
+import {gpsRequest,gpsStep} from './gps.js?v=goals1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=goals1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=atlas1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=atlas1'
+import {restoreSites,siteStep} from './evermoot.js?v=goals1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=goals1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=atlas1'
-import {initial,player,advance,release} from './sim.js?v=atlas1'
-import {planner} from './amp-plan.js?v=atlas1'
-import {target} from './commands.js?v=atlas1'
+import {startCareer,updateGoals,claimGoals} from './progress.js?v=goals1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=goals1'
+import {initial,player,advance,release} from './sim.js?v=goals1'
+import {planner} from './amp-plan.js?v=goals1'
+import {target} from './commands.js?v=goals1'
 import {populate} from './traffic.js?v=transit1'
-import {walkers,pose} from './people.js?v=atlas1'
+import {walkers,pose} from './people.js?v=goals1'
 import {syncBuildings} from './plots.js?v=squadflight1'
 import {answerAccess} from './work-access.js?v=party1'
 export const version=1
@@ -76,6 +77,7 @@ export function runtime(plan,send,saved=null){
    do{p.account='p'+(++nextAccount)}while(s.registry?.accounts[p.account]||s.players.some(o=>o&&o!==p&&o.account===p.account))
   }
   register(s)
+  if(local&&plan.lab)startCareer(s,p)
   inputs[i]=neutral();pending[i]=[];age[i]=0
  }
  function disconnect(i){
@@ -108,6 +110,9 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   if(local&&plan.lab&&m?.lab?.op==='claimGoals'){
+    send(i,{reply:claimGoals(s,s.players[i])});return
+   }
    if(s.players[i].transit){
     if(m?.lab?.op==='endTransit')send(i,{reply:labAction(s,plan,i,m.lab)})
     else if(m)send(i,{reply:'Finish the transit trip first.'})
@@ -163,6 +168,7 @@ export function runtime(plan,send,saved=null){
   if(plan.lab)siteStep(s,plan)
   handsStep(s,plan,inputs)
   registryStep(s,1/60)
+  if(local&&plan.lab&&(s.streetTick%30===0||s.players[0]?.career?.dirty))updateGoals(s,s.players[0])
   for(const p of s.players)if(p?.marker){
    const point=target(s,plan,p,p.marker)
    if(!point||Math.hypot(p.x-point[0],p.z-point[1])<2)p.marker=null

@@ -1,3 +1,4 @@
+import {goals,rank} from './progress.js?v=goals1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {nearby} from './grip.js?v=hills1'
 
@@ -10,6 +11,10 @@ export function townHud({stop,desks,registry,send,state}){
  panel.setAttribute('aria-labelledby','hubTitle')
  panel.innerHTML='<header><div><small>TINY TOWN</small><strong id="hubTitle"></strong></div><button aria-label="Close menu">'+icon('close')+'</button></header><p></p><section></section>'
  document.body.append(bar,panel)
+ const badge=document.createElement('button')
+ badge.id='goals';badge.ariaLabel='Goals';badge.title='Town goals (J)'
+ badge.onclick=()=>open('Goals')
+ document.querySelector('nav').prepend(badge)
  const stations=$('stations')
  const grid=panel.querySelector('section')
  panel.querySelector('button').onclick=()=>panel.close()
@@ -48,7 +53,36 @@ export function townHud({stop,desks,registry,send,state}){
   }
   const station=n=>()=>desks.show(n)
   const group=text=>{const h=document.createElement('h3');h.textContent=text;grid.append(h)}
-  if(name==='Build'){
+  if(name==='Goals'){
+   const c=p.career
+   if(!c)return
+   const left=goals.filter(g=>!c.done[g.id])
+   const level=1+Math.floor(c.xp/100)
+   summary.textContent='Level '+level+' · '+rank(c.xp)+' · '+c.xp+' XP · '+(100-c.xp%100)+' to next level'
+   const meter=document.createElement('progress')
+   meter.max=100;meter.value=c.xp%100;meter.ariaLabel='Level progress';grid.append(meter)
+   const note=text=>{const d=document.createElement('div');d.textContent=text;grid.append(d)}
+   if(c.bank){
+    tile('coin','Collect '+c.bank+' credits','Add to your wallet',()=>send({type:'lab',op:'claimGoals'}))
+    grid.lastChild.id='collectGoals'
+   }
+   const acts={'Buildings':station(5),'NPC lab':station(3),'Job board':station(1),'Property registry':()=>registry.show(),'Neighborhood':()=>$('townTime').click(),'Bus & train':transit}
+   const reward=g=>g.xp+' XP'+(g.cash?' + '+g.cash+' cr':'')
+   group(left.length?'Next goal · '+(goals.length-left.length)+' of '+goals.length+' complete':'All town goals complete')
+   if(left.length){
+    const g=left[0]
+    tile('compass',g.name+' · '+c.counts[g.id]+'/'+g.target,g.tip+'  '+reward(g)+'  → '+g.action,acts[g.action])
+    grid.lastChild.id='featuredGoal'
+   }
+   const shifts=n=>n===1?'1 shift':n+' shifts'
+   group('Trade skills · '+shifts(c.shifts))
+   note('Earn 6 cr in '+shifts(3-c.shifts%3)+'. Each shift earns 15 XP. Get 10 extra for perfect work and 25 extra every fifth shift in a trade.')
+   for(const [trade,n] of Object.entries(c.skills))note(trade+' · '+(n>=5?'Master':n>=2?'Skilled':'Apprentice')+' · '+shifts(n))
+   if(left.length>1)group('Other goals · Choose any order')
+   for(const g of left.slice(1))tile('compass',g.name+' · '+c.counts[g.id]+'/'+g.target,g.tip+' '+reward(g)+' → '+g.action,acts[g.action])
+   group('Completed · '+c.claimed+' credits collected')
+   for(const g of goals)if(c.done[g.id])note('✓ '+g.name+' · '+reward(g))
+  }else if(name==='Build'){
    summary.textContent='Choose a blueprint, give your crew a project or place something nearby.'
    tile('house','Buildings','Evermoot plans and lots',station(5))
    tile('tools','Workshop','Houses, villages and props',station(4))
@@ -59,6 +93,7 @@ export function townHud({stop,desks,registry,send,state}){
    grid.append(stations)
   }else if(name==='Town'){
    summary.textContent=(s.sites?.length||0)+' building sites · '+s.people.length+' pedestrians · '+s.cars.length+' vehicles'
+   if(p.career)tile('compass','Goals',p.career.xp+' XP · '+p.career.bank+' cr available',()=>open('Goals'))
    tile('compass','Bus & train','Plan a free trip together',transit)
    tile('people','Neighborhood','Clock, residents and routines',()=>$('townTime').click())
    tile('jobs','Job board','Find a shift or hire staff',station(1))
@@ -93,7 +128,7 @@ export function townHud({stop,desks,registry,send,state}){
  launch('mapMenu','map','Map','O',()=>$('quayTip').click())
  stations.onclick=()=>{panel.close();desks.show()}
  stations.remove()
- const shortcuts={KeyB:'buildMenu',KeyN:'townMenu',KeyI:'inventoryMenu'}
+ const shortcuts={KeyJ:'goals',KeyB:'buildMenu',KeyN:'townMenu',KeyI:'inventoryMenu'}
  return {panel,key(code){
   const target=shortcuts[code]
   if(!target||!bar.getClientRects().length)return false

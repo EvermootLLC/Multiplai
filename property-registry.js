@@ -1,7 +1,8 @@
+import {paidShift} from './progress.js?v=goals1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=atlas1'
+import {layout} from './evermoot.js?v=goals1'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=hills1'
-import {hireWorker} from './village-life.js?v=atlas1'
+import {hireWorker} from './village-life.js?v=goals1'
 import {ticket,perform,station} from './shift-tasks.js?v=squadflight1'
 import {front} from './plots.js?v=squadflight1'
 import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=transit1'
@@ -257,6 +258,8 @@ function updateShift(s,t,f,dt){
    worker.firstLoaf=true
    worker.notice='Shift paid · '+pay+' cr'
   }
+  const member=s.players.find(o=>o?.account===j.id)
+  if(member?.career&&pay>0)paidShift(member,t.estate||f.product?.name||products[f.type]?.name||'Workshop',j.task.golden||j.lastStars===3)
   delete j.task;j.completed=(j.completed||0)+1;t.rev++
   note(reg,t,'Shift paid',j.id,pay)
  }
