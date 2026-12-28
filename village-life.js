@@ -1,9 +1,10 @@
 import {supplyFor,dock} from './grip.js?v=hills1'
 import {ticket,perform,instruction,station} from './shift-tasks.js?v=squadflight1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=squadflight1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=town1'
 import {front} from './plots.js?v=squadflight1'
 import {forget,navigate,rest} from './navigation.js?v=hills1'
 
+import {due,commute} from './commute.js?v=town1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot){
@@ -163,6 +164,8 @@ function returnHome(p){
 export function residentStep(s,plan,p,h){
  const r=p.resident
  if(!r)return false
+ if(r.inside==='car')return commute(s,plan,p,h)
+ if(r.inside==='break'&&s.minutes>=r.schedule.until)delete r.inside
  if(r.inside)return true
  if(busy(p)){
   delete r.task
@@ -170,6 +173,7 @@ export function residentStep(s,plan,p,h){
   if(r.phase!=='away')Object.assign(r,{phase:'away',steps:[],timer:0})
   return false
  }
+ if(commute(s,plan,p,h))return true
  if(r.phase==='away'){
   const back=r.path&&r.path.slice().reverse()
   delete r.store;delete r.fromStore
@@ -179,8 +183,9 @@ export function residentStep(s,plan,p,h){
   trip(p,r.moved?'heading home':'moving in',[...steps,doorstep(r)])
  }
  if(r.phase==='home'){
-  if(r.application||r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
+  if(!due(s,r)||r.application||r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
   if(!startShift(s.work.economy.firms[r.shop],r))return true
+  if(r.schedule)r.schedule.day=Math.floor(s.minutes/1440)
   const door=s.work.economy.firms[r.shop].door
   const target=door?{x:door.x,z:door.z-.75}:bench(r)
   trip(p,'to work',[...r.path,target])
@@ -269,6 +274,10 @@ export function endIndoorShift(s,p,completed){
  delete r.inside
  if(completed){
   r.shifts++;w.life.shifts++
+  if(r.schedule){
+   r.schedule.until=r.schedule.day*1440+r.schedule.end
+   if(r.schedule.until>s.minutes)r.inside='break'
+  }
   const choice=payday(w,p)&&chooseStore(w,p,route)
   if(choice){
    r.store=choice.plot;r.fromStore=choice.back
@@ -281,5 +290,5 @@ export function endIndoorShift(s,p,completed){
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved,inside:p.resident.inside,task:p.resident.task,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
+ return {home,shop,phase,shifts,moved,schedule:p.resident.schedule&&{start:p.resident.schedule.start,end:p.resident.schedule.end,driving:p.resident.inside==='car',until:p.resident.schedule.until},inside:!!p.resident.inside,task:p.resident.task,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }

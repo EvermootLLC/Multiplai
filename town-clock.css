@@ -1,0 +1,21 @@
+.quay #quayTip{anchor-name:--map}
+#townTime{position:fixed;left:calc(var(--inset) + 226px);left:anchor(--map right,224px);margin-left:6px;top:max(16px,env(safe-area-inset-top));z-index:9;border:var(--line);background:var(--deep);color:var(--gold);height:54px;font:bold 15px system-ui;font-variant-numeric:tabular-nums;padding:0 11px;box-shadow:var(--shade)}
+#townTime:before{content:"◷ ";color:var(--mint)}
+.quay:has(dialog[open]) #townTime,.quay.onShift #townTime,.quay.indoors #townTime{display:none}
+@media(pointer:coarse),(max-width:820px){
+ #townTime{top:max(9px,env(safe-area-inset-top));height:48px;font-size:14px;padding:0 7px;left:calc(var(--inset) + 79px)}
+ #townTime:before{content:none}
+}
+@media(max-width:383px){
+ .quay #quayTip em{display:none}
+ #townTime{left:calc(var(--inset) + 46px)}
+}
+#timetable{width:min(390px,86vw);box-sizing:border-box;padding:20px;max-height:88dvh;overflow:auto;color:var(--chalk);background:#122e3c;border:var(--line);border-radius:22px;font:15px/1.45 system-ui}
+#timetable header,#timetable section{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#timetable strong{font-size:21px;color:var(--gold)}
+#timetable button{background:#284958;color:white;min-height:42px;padding:8px 12px;margin:3px 0;font:700 14px system-ui;border-radius:13px}
+#timetable button:disabled{opacity:.55}
+body.quay #timetable section button[aria-pressed=true],body.quay #timetable footer button:first-of-type{background:var(--mint);color:#102b39!important}
+#timetable article div{border-top:var(--line);padding:9px 0;font-size:14px}
+#timetable article b{color:var(--mint)}
+#timetable output{display:block;color:var(--gold);margin-top:10px}

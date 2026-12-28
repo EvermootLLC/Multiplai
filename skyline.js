@@ -1,4 +1,4 @@
-import {hospitalWing} from './architecture.js?v=squadflight1'
+import {hospitalWing} from './architecture.js?v=town1'
 // Dimensions are local to the street wall. Looking at the door, +X is left.
 // All solid parts share one instanced batch, including the landmark on the roof.
 const ink=0x213945,glass=0x266482,shine=0x64bed1,white=0xfff9e9,stone=0xd7d2bf,
@@ -141,7 +141,30 @@ export function exterior(l,stage,add,palette){
 
  // The hospital reads from the rear and side roads too. A glass lift tower is
  // flanked by two ward wings. Crosses stand above the roofs on all four faces.
- if(kind==='hospital'){
+ if(l.b.id==='House/flats'){
+  main(0xe2d5ba,14)
+  for(const y of [2.1,6.6,11.1]){
+   windows(y,2.55,glass,white,4)
+   for(const x of [-.32,0,.32]){
+    box(white,w*x,y-1.38,-.72,w*.27,.25,1.65)
+    box(teal,w*x,y-.8,-1.5,w*.27,.94,.12)
+    box(wood,w*x,y-.31,-1.5,w*.27,.12,.17)
+   }
+  }
+  block(slate,w*.24,d*.7,w*.26,d*.3,14,15)
+ }else if(l.b.id==='House/terrace'){
+  main(brick,8)
+  for(const y of [2,5.7])windows(y,2.25,glass,white,3)
+  for(const x of [-1,0,1]){
+   gable(w*x/3,d/2,w/3,d,8,3,slate,brick)
+   stack(w*x/3+2,d*.64,8,11)
+  }
+ }else if(l.b.id==='House/villa'){
+  main(0xffe5bc,6.4);windows(1.85);windows(4.8)
+  gable(0,d/2,w+.5,d+.5,6.4,1.6,0xb55738,white)
+  box(wood,0,3.2,-.85,w,.24,1.9)
+  for(const x of [-.45,-.24,.24,.45])block(white,w*x,-1.55,.32,.32,0,3.2)
+ }else if(kind==='hospital'){
   const snow=0xf4faf8,sea=0x00777e,navy=0x164261
   main(snow,10.6)
   for(const s of sides){

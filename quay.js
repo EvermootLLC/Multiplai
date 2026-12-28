@@ -1,32 +1,33 @@
+import {almanac} from './town-clock.js?v=town1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=meadow1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=hills1'
-import {flightDeck} from './flight-deck.js?v=hills1'
-import {shell,prefs} from './quay-shell.js?v=lanes1'
+import {taxiView} from './taxi-view.js?v=town1'
+import {flightDeck} from './flight-deck.js?v=town1'
+import {shell,prefs} from './quay-shell.js?v=town1'
 import {guides} from './quay-art.js?v=hills1'
-import {counters} from './sandbox.js?v=lanes1'
+import {counters} from './sandbox.js?v=town1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=lanes1'
+import {firstOrder,coastline} from './quay-life.js?v=town1'
 import {gripView} from './grip-view.js?v=hills1'
 import {workstations} from './workstations.js?v=squadflight1'
-import {registryPanel} from './registry-panel.js?v=hills1'
+import {registryPanel} from './registry-panel.js?v=town1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=lanes1'
-import {initial,distance} from './sim.js?v=lanes1'
-import {deskPanel} from './desk-panel.js?v=lanes1'
+import {harborCourse} from './harbor-course.js?v=town1'
+import {initial,distance} from './sim.js?v=town1'
+import {deskPanel} from './desk-panel.js?v=town1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=lanes1'
-import {session} from './session.js?v=lanes1'
-import {target,rows} from './commands.js?v=lanes1'
+import {session} from './session.js?v=town1'
+import {target,rows} from './commands.js?v=town1'
 
-import {figures,robotFall} from './figures.js?v=hills1'
-import {controller} from './controller.js?v=lanes1'
+import {figures,robotFall} from './figures.js?v=town1'
+import {controller} from './controller.js?v=town1'
 import {ledge,floorAt} from './traversal.js?v=hills1'
 import {capacity,members} from './squad.js?v=hills1'
-import {buildSite} from './build-site.js?v=hills1'
+import {buildSite} from './build-site.js?v=town1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -191,6 +192,7 @@ function execute(line){
  link.send({type:'order',text:line})
 }
 function reply(result){
+ town?.reply(result)
  if(lab&&result==='Press E or tap Enter at the door.'){
   clearTimeout(toastTimer);$('notice').hidden=true;return
  }
@@ -382,6 +384,7 @@ const night=new T.Color(0x081b29),sky=hdr?panorama():scene.background
 const prepareLight=hdr?lighting(scene,sky):()=>{}
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=.89
+const town=lab?almanac(scene,sun,m=>link.send(m),stop):null
 const develop=film(renderer)
 let prev=performance.now(),sample=prev,frames=0,angle=0,shadowTime=-Infinity
 function place(model,data){
@@ -393,6 +396,7 @@ let lastSnapshot=0
 const link=session(plan,(world,i)=>{
  if(!lastSnapshot)$('notice').hidden=true
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
+ town?.update(world)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
  s=world;local=i;p=s.players[i];desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
@@ -403,7 +407,7 @@ const link=session(plan,(world,i)=>{
 function frame(now){
  if(!link.ready){requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
- const paused=document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const paused=town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))

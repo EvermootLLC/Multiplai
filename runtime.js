@@ -1,17 +1,17 @@
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=lanes1'
-import {gpsRequest,gpsStep} from './gps.js?v=lanes1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=hills1'
+import {stopRequest} from './stopover.js?v=town1'
+import {gpsRequest,gpsStep} from './gps.js?v=town1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=town1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=hills1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=lanes1'
+import {restoreSites,siteStep} from './evermoot.js?v=town1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=town1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=hills1'
-import {initial,player,advance,release} from './sim.js?v=lanes1'
-import {planner} from './amp-plan.js?v=lanes1'
-import {target} from './commands.js?v=lanes1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=town1'
+import {initial,player,advance,release} from './sim.js?v=town1'
+import {planner} from './amp-plan.js?v=town1'
+import {target} from './commands.js?v=town1'
 import {populate} from './traffic.js?v=lanes1'
-import {walkers,pose} from './people.js?v=hills1'
+import {walkers,pose} from './people.js?v=town1'
 import {syncBuildings} from './plots.js?v=squadflight1'
 import {answerAccess} from './work-access.js?v=hills1'
 export const version=1
@@ -94,6 +94,7 @@ export function runtime(plan,send,saved=null){
   }
  }
  function step(){
+  if(s.lab)s.minutes=(s.minutes??400)+(s.clockRate||1)/15
   advance(s,plan,inputs,1/60,i=>{
    const a=inputs[i]
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
@@ -162,13 +163,13 @@ export function runtime(plan,send,saved=null){
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
-   return {shuttle:c.shuttle,traffic:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+   return {shuttle:c.shuttle,traffic:c.ownerId!=null?6+c.ownerId:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}
   })
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
  }
  return {join:scoped(plan.lab,join),disconnect:scoped(plan.lab,disconnect),

@@ -1,6 +1,6 @@
 import {drawRoute,navigationPanel} from './gps-view.js?v=wait1'
 import {byMap,width,depth} from './land.js?v=squadflight1'
-import {library} from './evermoot-data.js?v=squadflight1'
+import {library} from './homes.js?v=town1'
 
 const plans=new Map(library.map(b=>[b.id,b]))
 const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')

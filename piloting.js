@@ -4,11 +4,11 @@ import {terrain} from './terrain.js'
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {hospitalPad,level} from './floors.js?v=hills1'
-import {hospitalWing} from './architecture.js?v=squadflight1'
-import {walkers} from './people.js?v=hills1'
+import {hospitalPad,level} from './floors.js?v=town1'
+import {hospitalWing} from './architecture.js?v=town1'
+import {walkers} from './people.js?v=town1'
 import {navigate,forget} from './navigation.js?v=hills1'
-import {plazaPad,hospital} from './air-shuttle.js?v=hills1'
+import {plazaPad,hospital} from './air-shuttle.js?v=town1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

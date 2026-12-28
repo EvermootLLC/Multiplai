@@ -1,7 +1,7 @@
 import {progress} from './itinerary.js?v=wait1'
 import * as T from './three.module.min.js'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {taxiHull} from './air-taxi.js?v=hills1'
+import {taxiHull} from './air-taxi.js?v=town1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}

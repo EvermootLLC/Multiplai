@@ -401,6 +401,7 @@ function groves(scene,rng,patches){
  const conifer=new T.ConeGeometry(1,1,7).toNonIndexed()
  const breeze={value:0},crown=new T.IcosahedronGeometry(1),stem=new T.CylinderGeometry(.55,1,1,6).toNonIndexed()
  const leaf=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+ scene.userData.foliage=leaf.color
  leaf.onBeforeCompile=shader=>{
   shader.uniforms.breeze=breeze
   shader.vertexShader='uniform float breeze; attribute vec3 root; attribute float datum;\n'+shader.vertexShader.replace('#include <begin_vertex>',`

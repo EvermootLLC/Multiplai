@@ -1,15 +1,17 @@
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {station,buildOrder,syncSites} from './evermoot.js?v=hills1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=town1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=hills1'
-import {walkers} from './people.js?v=hills1'
+import {walkers} from './people.js?v=town1'
 import {populate} from './traffic.js?v=lanes1'
 import {enlist,unassign} from './squad.js?v=hills1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=squadflight1'
 import {forget} from './navigation.js?v=hills1'
-import {route} from './village-life.js?v=hills1'
-import {openMarket,cancelShift} from './village-economy.js?v=squadflight1'
+import {assignCar,parkingClear} from './commute.js?v=town1'
+import {byMap} from './land.js?v=squadflight1'
+import {hireWorker,route} from './village-life.js?v=town1'
+import {openMarket,cancelShift} from './village-economy.js?v=town1'
 import {villageLayout} from './village-layout.js?v=squadflight1'
 import {seedProps,syncSupplies} from './grip.js?v=hills1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
@@ -112,6 +114,52 @@ export function labAction(s,plan,i,m){
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
  if(['blueprint','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
+ case 'clock':
+  if([1,2].includes(v))s.clockRate=v
+  return 'Town clock ×'+(s.clockRate||1)
+ case 'dawn':{
+  const now=s.minutes%1440
+  if(now>=360&&now<1200)return 'Skip the night after 20:00.'
+  s.minutes+=400-now+(now>=1200?1440:0)
+  return 'Morning · 06:40'
+ }
+ case 'commuters':{
+  let added=0
+  for(const o of s.people){
+   const r=o.resident
+   if(!r||r.schedule||r.phase!=='home'||!parcel(r.home-6)||!parcel(r.shop-6))continue
+   const index=s.people.filter(a=>a.resident?.schedule).length
+   if(index>=4)break
+   assignCar(s,o,index)
+   if(r.schedule)added++
+  }
+  if(added)s.neighborhood="existing"
+  return added?added+' daily drivers added.':'Needs local employees at home with clear parking. Try again when they get back.'
+ }
+ case 'neighborhood':{
+  if(s.neighborhood)return 'Neighborhood already active.'
+  if(s.people.length>4||s.cars.length>11)return 'Leave space for four residents and four cars.'
+  const lots=['B6','C6','D6','E6','E5','B5'].map(code=>byMap.find(q=>q.code===code))
+  const ids=['House/cottage','House/terrace','House/flats','House/villa','Workshop/bakery','Market/generalStore']
+  if(lots.some(q=>s.sites?.some(t=>t.lot===q.lot)))return 'Keep B6–E6, B5 and E5 free for this district.'
+  s.sites??=[]
+  if(lots.some((q,i)=>blocked(s,{lot:q.lot,id:ids[i]}))||
+   lots.slice(0,4).some((q,i)=>!parkingClear(s,q.lot+6,i)))return 'Clear buildings and parking areas on B5, E5 and B6–E6 first.'
+  const first=s.people.length
+  for(const [j,q] of lots.entries()){
+   const result=station(s,plan,p,{op:'blueprint',instant:true,lot:q.lot,value:ids[j]})
+   if(!s.sites.some(t=>t.lot===q.lot))return result
+  }
+  const roster=walkers()
+  for(let j=0;j<4;j++){
+   const q=lots[j],o=s.people[first+j]??=roster[first+j]
+   Object.assign(o,{x:q.x-.6,z:q.z-3.68,resident:{home:q.lot+6,phase:'home',moved:true,timer:0,shifts:0,cash:0}})
+   hireWorker(s,o,lots[j<2?4:5].lot+6,false)
+   assignCar(s,o,j)
+  }
+  s.neighborhood=true
+  return 'Four homes, a bakery and a general store · Shifts begin at 07:00.'
+ }
  case 'travel':{
   if(p.room||p.car>=0||p.ride>=0||p.fall||p.air||p.traverse||p.grip||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Travel on foot with empty hands after rides finish.'
   if(Object.values(s.work?.economy?.firms||{}).some(o=>o.relief?.id===p.account&&o.relief.task))return 'Finish your shift first.'
@@ -206,6 +254,6 @@ export function prepare(s,plan,i,text){
  }
  if(/^(find|mark|show).*steps$/.test(cmd)&&!s.training)return labAction(s,plan,i,{op:'training'})
  if(!s.people.length&&/pedestrian|walker|squad|recruit/.test(cmd))spawn(s,plan,p,3,true)
- if(!s.cars.some(c=>!c.npc&&c.driver===-1)&&(/^(get|bring|grab|fetch|drive|give|steal|take|find).*\b(car|vehicle|van|ride|truck)\b/.test(cmd)||/^(come )?(pick me up|get me in)/.test(cmd)))vehicle(s,plan,p,/van/.test(cmd)?'Parcel':/truck/.test(cmd)?'Rivet':'Comet')
+ if(!s.cars.some(c=>!c.npc&&c.driver===-1&&c.reserved==null)&&(/^(get|bring|grab|fetch|drive|give|steal|take|find).*\b(car|vehicle|van|ride|truck)\b/.test(cmd)||/^(come )?(pick me up|get me in)/.test(cmd)))vehicle(s,plan,p,/van/.test(cmd)?'Parcel':/truck/.test(cmd)?'Rivet':'Comet')
  if(s.crate.hidden&&/crate/.test(cmd))labAction(s,plan,i,{op:'crate'})
 }

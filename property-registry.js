@@ -1,10 +1,10 @@
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=hills1'
+import {layout} from './evermoot.js?v=town1'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=hills1'
-import {hireWorker} from './village-life.js?v=hills1'
+import {hireWorker} from './village-life.js?v=town1'
 import {ticket,perform,station} from './shift-tasks.js?v=squadflight1'
 import {front} from './plots.js?v=squadflight1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=squadflight1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=town1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Tiny Town save.

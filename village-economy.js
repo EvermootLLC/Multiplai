@@ -82,7 +82,7 @@ export function chooseStore(w,p,route){
   const out=route(w.roads,r.shop,plot),back=route(w.roads,plot,r.home)
   if(!out||!back)continue
   // Stay close to the normal commute but favour variety on later visits.
-  const cost=out.length+back.length+price+(plot===r.lastStore?55:0)
+  const cost=(r.schedule&&r.shop===plot?1000:0)+out.length+back.length+price+(plot===r.lastStore?55:0)
   offers.push({plot,cost,path:[...out.path,counter(plot)],back:back.path})
  }
  return offers.sort((a,b)=>a.cost-b.cost)[0]

@@ -1,15 +1,15 @@
 import {limitX,limitZ,parcel,parcels} from './land.js?v=squadflight1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {library} from './evermoot-data.js?v=squadflight1'
+import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=hills1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
-import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=hills1'
-import {walkers} from './people.js?v=hills1'
-import {openMarket} from './village-economy.js?v=squadflight1'
-import {endIndoorShift} from './village-life.js?v=hills1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=hills1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=hills1'
-import {architecture} from './architecture.js?v=squadflight1'
+import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=town1'
+import {walkers} from './people.js?v=town1'
+import {openMarket} from './village-economy.js?v=town1'
+import {endIndoorShift} from './village-life.js?v=town1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=town1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=town1'
+import {architecture} from './architecture.js?v=town1'
 export {library}
 const cache=new Map()
 export function layout(site){
@@ -66,7 +66,7 @@ export function syncSites(plan,sites=[]){
  }
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-function blocked(s,t){
+export function blocked(s,t){
  const o=layout(t).exterior
  const parked=['idle','stop'].includes(s.airTaxi?.stage)&&s.airTaxi
  if([parked,parked?.wing,s.airTaxi?.standby].some(c=>c&&Math.abs(c.x-o.x)<o.w/2+4.5&&Math.abs(c.z-o.z)<o.d/2+4.5))return true
@@ -340,7 +340,7 @@ function runPosts(s,t,team,door){
  if(!f)return
  for(const o of s.people){
   const r=o.resident
-  if(r?.shop!==plot||!r.inside)continue
+  if(r?.shop!==plot||r.inside!==true)continue
   if(t.staff.some(q=>q.employee===o.id))continue
   if(f.closed){endIndoorShift(s,o,false);continue}
   const lane=[0,1,2].map(i=>(i+r.shifts+r.slot)%3).find(i=>t.staff[i].employee==null)

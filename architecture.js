@@ -11,6 +11,7 @@ export function architecture(b,compact=false){
  const d=compact?Math.min(26,depth):Math.min(26,Math.round(depth*1.27+2))
  const {name,family}=b
  const shape=(kind,h)=>({kind,w,d,h})
+ if(b.id==='House/flats')return shape('house',15)
  if(name==='Hospital')return shape('hospital',24)
  if(family==='Medical')return name==="Healer's hut"?shape('healer',9):shape('clinic',name==='Infirmary'?15:12)
  if(/bakery/i.test(name))return shape('bakery',11)

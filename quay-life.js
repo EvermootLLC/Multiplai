@@ -1,6 +1,6 @@
-import {layout} from './evermoot.js?v=hills1'
+import {layout} from './evermoot.js?v=town1'
 
-export {shoreline as coastline} from './scenery.js?v=lanes1'
+export {shoreline as coastline} from './scenery.js?v=town1'
 
 export function firstOrder(send,view,canvas){
  document.body.classList.add('quay')

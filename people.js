@@ -1,5 +1,5 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {settle,residentStep,publicResident} from './village-life.js?v=hills1'
+import {settle,residentStep,publicResident} from './village-life.js?v=town1'
 import {ground} from './chassis.js?v=hills1'
 import {specs} from './catalog.js'
 
