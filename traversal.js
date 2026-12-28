@@ -1,12 +1,12 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
 import {onRoad} from './village-roads.js?v=squadflight1'
-import {ground} from './chassis.js?v=squadflight1'
+import {ground} from './chassis.js?v=hills1'
 
 const supported=k=>k==='bench'||k==='step'
 const overlap=(b,x,z,r)=>Math.abs(x-b[1])<b[3]/2+r&&Math.abs(z-b[2])<b[4]/2+r
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 export function floorAt(plan,x,z,y){
- let top=ground(x,z)
+ let top=plan.indoors?0:ground(x,z)
  for(const b of plan.blocks)if(supported(b[0])&&b[5]<=y+.001&&overlap(b,x,z,.32))top=Math.max(top,b[5])
  return top
 }
@@ -82,7 +82,7 @@ function traverse(s,plan,p,hold,cancel,dt){
 export function onFoot(s,plan,p,input,action,carrying,dt){
  const a=input.angle,mag=Math.hypot(input.f,input.r),sin=Math.sin(a),cos=Math.cos(a)
  const jump=action==='jump',hold=!!input.hold
- p.y??=ground(p.x,p.z)
+ p.y??=plan.indoors?0:ground(p.x,p.z)
  if(!hold)p.noGrab=false
  if(p.traverse){
   traverse(s,plan,p,hold,action==='letGo',dt)
@@ -119,7 +119,9 @@ export function onFoot(s,plan,p,input,action,carrying,dt){
  if(clear(s,plan,p.x,z,p.y))p.z=z
  else p.vz=0
  const floor=floorAt(plan,p.x,p.z,p.y)
- if(p.y>floor+.045)p.air=true
+ // A continuous downhill grade is not a ledge.
+ const stepDown=plan.lab&&!plan.indoors?.45*Math.hypot(p.vx,p.vz)*dt:0
+ if(p.y>floor+.045+stepDown)p.air=true
  if(p.air){
   p.vy=(p.vy||0)-18.5*dt
   p.y+=p.vy*dt

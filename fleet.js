@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {ground} from './chassis.js?v=squadflight1'
+import {ground} from './chassis.js?v=hills1'
 import {assemble,trafficDriver} from './modular.js?v=harbor2'
 
 // The stock models use +Z as forward. The walking camera uses -Z.
@@ -65,6 +65,12 @@ export async function models(cars,group,shadow,factory=false){
    if(c.q)pivot.quaternion.fromArray(c.q)
    else pivot.rotation.set(c.pitch,-c.a,c.roll,'YXZ')
    shade.rotation.set(-Math.PI/2,-c.a,0,'YXZ')
+   if(ground(c.x,c.z)>.01){
+    const u=Math.sin(c.a),v=-Math.cos(c.a)
+    const pitch=Math.atan((ground(c.x+u,c.z+v)-ground(c.x-u,c.z-v))*.5)
+    const bank=Math.atan((ground(c.x-v,c.z+u)-ground(c.x+v,c.z-u))*.5)
+    shade.rotation.set(pitch,-c.a,bank,'YXZ');shade.rotateX(-Math.PI/2)
+   }
    shade.position.y=ground(c.x,c.z)+.045-g.position.y
    shade.material.opacity=.22/(1+Math.max(0,-shade.position.y))
    const show=d<(body.visible?15:11)

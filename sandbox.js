@@ -1,18 +1,18 @@
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {station,buildOrder,syncSites} from './evermoot.js?v=wait1'
+import {station,buildOrder,syncSites} from './evermoot.js?v=hills1'
 import {veto} from './amp-language.js?v=squadflight1'
-import {ramp} from './chassis.js?v=squadflight1'
-import {car} from './physics.js?v=squadflight1'
-import {walkers} from './people.js?v=squadflight1'
-import {populate} from './traffic.js?v=squadflight1'
-import {enlist,unassign} from './squad.js?v=wait1'
+import {ground,ramp} from './chassis.js?v=hills1'
+import {car} from './physics.js?v=hills1'
+import {walkers} from './people.js?v=hills1'
+import {populate} from './traffic.js?v=hills1'
+import {enlist,unassign} from './squad.js?v=hills1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=squadflight1'
-import {forget} from './navigation.js?v=squadflight1'
-import {route} from './village-life.js?v=squadflight1'
+import {forget} from './navigation.js?v=hills1'
+import {route} from './village-life.js?v=hills1'
 import {openMarket,cancelShift} from './village-economy.js?v=squadflight1'
 import {villageLayout} from './village-layout.js?v=squadflight1'
-import {seedProps,syncSupplies} from './grip.js?v=squadflight1'
-import {clear,resetMotion} from './traversal.js?v=squadflight1'
+import {seedProps,syncSupplies} from './grip.js?v=hills1'
+import {clear,resetMotion} from './traversal.js?v=hills1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
@@ -35,7 +35,7 @@ function spawn(s,plan,p,count,hold){
   if(!safe(s,plan,x,z,.9))continue
   const o=roster[s.people.length]
   Object.assign(o,{x,z,a:p.a,labHold:hold,tester:hold})
-  s.people.push(o);added++
+  resetMotion(o);s.people.push(o);added++
  }
  return added
 }
@@ -175,7 +175,7 @@ export function labAction(s,plan,i,m){
  case 'props':
   if(Math.abs(p.x)>limitX(plan)-2||Math.abs(p.z)>limitZ(plan)-2)return 'Move away from the field edge.'
   if(s.props.some(o=>!o.kind))return 'Loose props already available.'
-  s.props.push(...seedProps().slice(0,3).map((o,k)=>({...o,x:p.x+(k-1)*1.1,z:p.z-1.15,y:o.r})))
+  s.props.push(...seedProps().slice(0,3).map((o,k)=>({...o,x:p.x+(k-1)*1.1,z:p.z-1.15,y:o.r+ground(p.x+(k-1)*1.1,p.z-1.15)})))
   return 'Three props ready · G to grab.'
  case 'crate':
   if(p.z<2-limitZ(plan))return 'Move away from the field edge.'

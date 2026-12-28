@@ -1,34 +1,36 @@
+import {setTown} from './terrain.js'
 import {film} from './film.js?v=meadow1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=harbor2'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=harbor2'
-import {flightDeck} from './flight-deck.js?v=wait1'
-import {shell,prefs} from './quay-shell.js?v=harbor2'
-import {guides} from './quay-art.js?v=harbor2'
-import {counters} from './sandbox.js?v=wait1'
+import {taxiView} from './taxi-view.js?v=hills1'
+import {flightDeck} from './flight-deck.js?v=hills1'
+import {shell,prefs} from './quay-shell.js?v=hills1'
+import {guides} from './quay-art.js?v=hills1'
+import {counters} from './sandbox.js?v=hills1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=meadow1'
-import {gripView} from './grip-view.js?v=squadflight1'
+import {firstOrder,coastline} from './quay-life.js?v=hills1'
+import {gripView} from './grip-view.js?v=hills1'
 import {workstations} from './workstations.js?v=squadflight1'
-import {registryPanel} from './registry-panel.js?v=wait1'
+import {registryPanel} from './registry-panel.js?v=hills1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=meadow1'
-import {initial,distance} from './sim.js?v=wait1'
-import {deskPanel} from './desk-panel.js?v=meadow1'
-import {ground,ramp} from './chassis.js?v=squadflight1'
-import {models} from './fleet.js?v=harbor2'
-import {session} from './session.js?v=wait1'
-import {target,rows} from './commands.js?v=wait1'
+import {harborCourse} from './harbor-course.js?v=hills1'
+import {initial,distance} from './sim.js?v=hills1'
+import {deskPanel} from './desk-panel.js?v=hills1'
+import {ground,ramp} from './chassis.js?v=hills1'
+import {models} from './fleet.js?v=hills1'
+import {session} from './session.js?v=hills1'
+import {target,rows} from './commands.js?v=hills1'
 
-import {figures,robotFall} from './figures.js?v=harbor2'
-import {controller} from './controller.js?v=harbor2'
-import {ledge,floorAt} from './traversal.js?v=squadflight1'
-import {capacity,members} from './squad.js?v=wait1'
-import {buildSite} from './build-site.js?v=squadflight1'
+import {figures,robotFall} from './figures.js?v=hills1'
+import {controller} from './controller.js?v=hills1'
+import {ledge,floorAt} from './traversal.js?v=hills1'
+import {capacity,members} from './squad.js?v=hills1'
+import {buildSite} from './build-site.js?v=hills1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
+setTown(lab)
 if(lab){plan.lab=true;plan.blocks=[...rails,...counters];plan.cars=[];ramp.height=0}
 let s=initial(),p=s.players[0],local=0
 const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:false})
@@ -381,7 +383,7 @@ const prepareLight=hdr?lighting(scene,sky):()=>{}
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=.89
 const develop=film(renderer)
-let prev=performance.now(),sample=prev,frames=0,angle=0
+let prev=performance.now(),sample=prev,frames=0,angle=0,shadowTime=-Infinity
 function place(model,data){
  model.position.set(data.x,data.y??ground(data.x,data.z),data.z);model.rotation.y=-data.a
  if(data.y!=null&&data.car!=null)model.children[0].position.y=.04+floorAt(plan,data.x,data.z,data.y)-data.y
@@ -429,6 +431,8 @@ function frame(now){
   if(player.traverse)return
   if(player.walking){
    pose.x+=(player.vx||0)*lead;pose.z+=(player.vz||0)*lead
+   if(lab&&!player.air&&!player.room&&player.y!=null)
+    pose.y+=ground(pose.x,pose.z)-ground(player.x,player.z)
   }
   if(old&&!old.fall&&old.car<0&&old.ride<0){
    const facing=player.grip?player.a+Math.atan2(player.grip.side,player.grip.depth):player.a
@@ -472,7 +476,13 @@ function frame(now){
  guide?.preview(cam,input)
  if(sun.castShadow){
   const x=Math.round(focus.x),z=Math.round(focus.z)
-  sun.target.position.set(x,0,z);sun.position.copy(sunlight);sun.position.x+=x;sun.position.z+=z
+  // Reuse the sunlight depth map between updates on Balanced. Always
+  // refresh it immediately when the shadow camera moves to another cell.
+  sun.shadow.autoUpdate=prefs.quality!=='balanced'
+  if(sun.shadow.autoUpdate||now-shadowTime>=32||x!==sun.target.position.x||z!==sun.target.position.z){
+   sun.target.position.set(x,0,z);sun.position.copy(sunlight);sun.position.x+=x;sun.position.z+=z
+   sun.shadow.needsUpdate=true;shadowTime=now
+  }
  }
  link.controls(input,now)
  jobs.animate(rendered[local],now)

@@ -1,4 +1,4 @@
-import {drive} from './physics.js?v=squadflight1'
+import {drive} from './physics.js?v=hills1'
 import {specs} from './catalog.js'
 import {groundRoute} from './gps-route.js?v=gps1'
 

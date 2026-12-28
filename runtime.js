@@ -1,24 +1,40 @@
-import {stopRequest} from './stopover.js?v=wait1'
-import {gpsRequest,gpsStep} from './gps.js?v=wait1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=wait1'
+import {scoped,elevation} from './terrain.js'
+import {stopRequest} from './stopover.js?v=hills1'
+import {gpsRequest,gpsStep} from './gps.js?v=hills1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=hills1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=wait1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=wait1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=squadflight1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=wait1'
-import {initial,player,advance,release} from './sim.js?v=wait1'
-import {planner} from './amp-plan.js?v=wait1'
-import {target} from './commands.js?v=wait1'
-import {populate} from './traffic.js?v=squadflight1'
-import {walkers,pose} from './people.js?v=squadflight1'
+import {restoreSites,siteStep} from './evermoot.js?v=hills1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=hills1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=hills1'
+import {initial,player,advance,release} from './sim.js?v=hills1'
+import {planner} from './amp-plan.js?v=hills1'
+import {target} from './commands.js?v=hills1'
+import {populate} from './traffic.js?v=hills1'
+import {walkers,pose} from './people.js?v=hills1'
 import {syncBuildings} from './plots.js?v=squadflight1'
-import {answerAccess} from './work-access.js?v=squadflight1'
+import {answerAccess} from './work-access.js?v=hills1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(plan.lab&&!saved)blank(s)
+ if(plan.lab&&!s.relief){
+  // Lift legacy saves once, retaining offsets for jumping and carried props.
+  for(const o of [...s.players,...s.people||[],...s.bots,...s.cars,...s.props||[]]){
+   if(!o||o.onFinch)continue
+   const rise=elevation(o.x,o.z)
+   if(rise&&Number.isFinite(o.y))o.y+=rise
+   if(o.fall)for(const pt of [...o.fall.points,...o.fall.prev])pt[1]+=elevation(pt[0],pt[2])
+   if(o.wheels&&rise)o.previous=null
+  }
+  for(const site of s.sites||[])if(site.finch)site.finch.y+=elevation(site.finch.x,site.finch.z)
+  for(const h of [s.airTaxi,s.airTaxi?.wing,s.players[0]?.room?.flight]){
+   if(h&&Number.isFinite(h.y))h.y=Math.max(h.y,elevation(h.x,h.z))
+  }
+  s.relief=1
+ }
  plan={...plan,blocks:plan.lab?[...rails,...counters,...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
  if(plan.lab){
@@ -152,7 +168,9 @@ export function runtime(plan,send,saved=null){
    send(i,{version,id:i,world:{lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
  }
- return {join,disconnect,step,snapshot,receive,s,solo(){local=true;join(0)}}
+ return {join:scoped(plan.lab,join),disconnect:scoped(plan.lab,disconnect),
+  step:scoped(plan.lab,step),snapshot,receive:scoped(plan.lab,receive),s,
+  solo:scoped(plan.lab,()=>{local=true;join(0)})}
 }
 export function run(game,hz){
  let last=performance.now(),acc=0,count=0

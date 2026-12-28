@@ -1,13 +1,14 @@
+import {terrain} from './terrain.js'
 // Finch is simulated by the solo worker. Controls are axes and requests only.
 // The exterior model faces +Z. Altitudes are measured at the skids.
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {clear,resetMotion} from './traversal.js?v=squadflight1'
+import {clear,resetMotion} from './traversal.js?v=hills1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {hospitalPad,level} from './floors.js?v=squadflight1'
+import {hospitalPad,level} from './floors.js?v=hills1'
 import {hospitalWing} from './architecture.js?v=squadflight1'
-import {walkers} from './people.js?v=squadflight1'
-import {navigate,forget} from './navigation.js?v=squadflight1'
-import {plazaPad,hospital} from './air-shuttle.js?v=squadflight1'
+import {walkers} from './people.js?v=hills1'
+import {navigate,forget} from './navigation.js?v=hills1'
+import {plazaPad,hospital} from './air-shuttle.js?v=hills1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -27,12 +28,13 @@ export function parkedHull(h){
  const sin=Math.sin(h.yaw),cos=Math.cos(h.yaw)
  const pieces=[]
  for(const [d,r,top] of [[-3.65,.5,2.38],[-2.63,.52,2.1],[-1.04,.98,2.65],[.06,1,2.96],[1.09,.95,2.65]]){
-  pieces.push(['shuttle',h.x+sin*d,h.z+cos*d,r*2,r*2,top])
+  pieces.push(['shuttle',h.x+sin*d,h.z+cos*d,r*2,r*2,top+(h.y||0)])
  }
  return pieces
 }
 export function danger(s,plan,h,layout,taxi=false){
- let top=0,reason=''
+ const base=terrain(h.x,h.z)
+ let top=base,reason=base?'Hillside':''
  const roof=(x,z,w,d,y,why,r=3.61)=>{
   if(y>top&&Math.hypot(Math.max(0,Math.abs(h.x-x)-w/2),Math.max(0,Math.abs(h.z-z)-d/2))<r){
    top=y;reason=why
@@ -59,7 +61,7 @@ export function danger(s,plan,h,layout,taxi=false){
  for(const o of [...s.bots,...s.people,...s.props,s.crate])if(openPerson(o)){
   roof(o.x,o.z,.6,.6,(o.y||0)+2.05,o.id!=null&&!o.kind?'Occupied':'Obstacle',2.15)
  }
- return {top,reason}
+ return {top,reason,base}
 }
 export function safeSpot(s,plan,h,n=0,reserved=[]){
  for(const r of [2.6,3.6,5,6.4])for(let i=0;i<16;i++){
@@ -233,7 +235,7 @@ export function pilotStep(s,plan,p,input,layout){
   }
   const under=danger(s,plan,h,layout),pad=sites.find(o=>dist(o,h)<1.78)
   const floor=pad?.y??under.top
-  const blocked=under.top>floor+.01||(!pad&&under.top>0)
+  const blocked=under.top>floor+.01||(!pad&&under.top>under.base)
   if(assist){
    if(blocked&&dist(h,assist)<.25||h.warning){delete h.assist;p.notice='Landing obstructed. Choose a clear spot.'}
    else lift=dist(h,assist)<.35&&speed(h)<1?-1:0

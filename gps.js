@@ -1,9 +1,9 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {width,depth,byMap,parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=wait1'
-import {vehicle,labAction} from './sandbox.js?v=wait1'
-import {requestCar,rideCar} from './guides.js?v=wait1'
-import {members} from './squad.js?v=wait1'
+import {layout} from './evermoot.js?v=hills1'
+import {vehicle,labAction} from './sandbox.js?v=hills1'
+import {requestCar,rideCar} from './guides.js?v=hills1'
+import {members} from './squad.js?v=hills1'
 import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=wait1'
 import {groundRoute,bends} from './gps-route.js?v=gps1'
 

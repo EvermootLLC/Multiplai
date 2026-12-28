@@ -1,3 +1,4 @@
+import {elevation} from './terrain.js'
 import * as T from './three.module.min.js'
 import {width,depth,parcels} from './land.js?v=squadflight1'
 
@@ -70,21 +71,31 @@ export function grounds(scene,seed=1729){
   const span=v-cuts[i-1],steps=Math.ceil(span/3)
   return Array.from({length:steps},(_,j)=>v-span*(steps-1-j)/steps)
  })
- const zs=subdivide(cuts(layers,'top','bottom'))
+ const grid=(cuts,from,to)=>[...new Set([...cuts,...Array.from({length:to-from+1},(_,i)=>from+i)])].sort((a,b)=>a-b)
+ const zs=grid(subdivide(cuts(layers,'top','bottom')).filter(z=>z<=-37||z>=2||layers.some(l=>l.top===z||l.bottom===z)),-37,2)
  layers.reverse()
  const meadow=new T.Color(0x449d68)
  const position=[],color=[],uv=[],indices=[[],[]],paint=new T.Color()
+ // Reuse vertices between adjacent cells without merging paint or UV seams.
+ let nextRow=new Map()
  for(let j=1;j<zs.length;j++){
+  const row=nextRow
+  nextRow=new Map()
   const z=zs[j-1],v=zs[j],mz=(z+v)/2
   const strip=layers.filter(o=>mz>o.top&&mz<o.bottom)
-  const xs=subdivide(cuts(strip,'left','right'))
+  const edges=cuts(strip,'left','right')
+  const xs=mz>-37&&mz<2?grid(edges,-132,132):subdivide(edges)
   for(let i=1;i<xs.length;i++){
    const x=xs[i-1],u=xs[i],mx=(x+u)/2
    const layer=strip.find(o=>mx>o.left&&mx<o.right)
-   const n=position.length/3,k=layer.paved?4:10
-   indices[+layer.paved].push(n,n+1,n+2,n,n+2,n+3)
-   for(const [a,b] of [[x,z],[x,v],[u,v],[u,z]]){
-    position.push(a,-.003,b);uv.push(a/k,b/k)
+   const k=layer.paved?4:10
+   const corner=(a,b,cache)=>{
+    const key=a+':'+layer.color+':'+k
+    const shared=cache.get(key)
+    if(shared!==undefined)return shared
+    const index=position.length/3
+    cache.set(key,index)
+    position.push(a,elevation(a,b)-.003,b);uv.push(a/k,b/k)
     paint.setHex(layer.color)
     if(layer.color===lane)paint.multiplyScalar(.97+.04*Math.cos(a*.56+b*.32))
     if(layer.color===0x8cb477||layer.color===0xa7c883||layer.color===0x9ec581){
@@ -92,7 +103,10 @@ export function grounds(scene,seed=1729){
      paint.lerp(meadow,.35+.11*wave).multiplyScalar(.91+.124*wave)
     }
     color.push(paint.r,paint.g,paint.b)
+    return index
    }
+   const a=corner(x,z,row),b=corner(x,v,nextRow),c=corner(u,v,nextRow),d=corner(u,z,row)
+   indices[+layer.paved].push(a,b,c,a,c,d)
   }
  }
  const geometry=new T.BufferGeometry()
@@ -103,11 +117,45 @@ export function grounds(scene,seed=1729){
  geometry.addGroup(0,indices[0].length,0)
  geometry.addGroup(indices[0].length,indices[1].length,1)
  geometry.computeVertexNormals()
- const ground=new T.Mesh(geometry,[false,true].map(paving=>new T.MeshLambertMaterial({
+ // Shared normals across duplicated UV and land-use seams.
+ const normal=geometry.attributes.normal
+ const up=new T.Vector3()
+ for(let i=0;i<normal.count;i++){
+  const x=position[3*i],z=position[3*i+2]
+  if(z< -37||z>2)continue
+  up.set(elevation(x-1,z)-elevation(x+1,z),2,elevation(x,z-1)-elevation(x,z+1)).normalize()
+  normal.setXYZ(i,up.x,up.y,up.z)
+ }
+ // Share vertex buffers but bound each section by its own indices, so
+ // portrait cameras need only submit the visible part of the ridge.
+ const materials=[false,true].map(paving=>new T.MeshLambertMaterial({
   vertexColors:true,map:grain(random,paving)
- })))
- ground.userData.terrain=true;ground.receiveShadow=true
- scene.add(ground)
+ }))
+ const sections=new Map(),point=new T.Vector3()
+ for(let layer=0;layer<2;layer++){
+  const list=indices[layer]
+  for(let i=0;i<list.length;i+=6){
+   const k=list[i]*3,x=position[k],z=position[k+2]
+   const key=Math.floor((x+132)/44)+(z< -37?0:z<2?6:12)
+   if(!sections.has(key))sections.set(key,{parts:[[],[]],bounds:new T.Box3()})
+   const {parts,bounds}=sections.get(key)
+   for(let j=i;j<i+6;j++){
+    parts[layer].push(list[j])
+    bounds.expandByPoint(point.fromArray(position,list[j]*3))
+   }
+  }
+ }
+ for(const {parts,bounds} of sections.values()){
+  const g=new T.BufferGeometry()
+  for(const [name,attribute] of Object.entries(geometry.attributes))g.setAttribute(name,attribute)
+  g.setIndex(parts[0].concat(parts[1]))
+  g.addGroup(0,parts[0].length,0)
+  if(parts[1].length)g.addGroup(parts[0].length,parts[1].length,1)
+  g.boundingBox=bounds;g.boundingSphere=bounds.getBoundingSphere(new T.Sphere())
+  const ground=new T.Mesh(g,materials)
+  ground.userData.terrain=true;ground.receiveShadow=true
+  scene.add(ground)
+ }
  compass(scene)
  const patches=[]
  verges(scene,sequence(seed+42),patches)
@@ -180,6 +228,7 @@ function verges(scene,rng,patches){
  for(const tile of [paint,...tiles.values()]){
   const {pos,colors,idx}=tile
   const geo=new T.BufferGeometry()
+  for(let i=0;i<pos.length;i+=3)pos[i+1]+=elevation(pos[i],pos[i+2])
   geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   geo.setIndex(idx);geo.computeVertexNormals()
@@ -348,14 +397,14 @@ function groves(scene,rng,patches){
  const leaf=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
  leaf.onBeforeCompile=shader=>{
   shader.uniforms.breeze=breeze
-  shader.vertexShader='uniform float breeze; attribute vec3 root;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader='uniform float breeze; attribute vec3 root; attribute float datum;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    vec3 transformed=position;
-   float h=max(0.,position.y);
+   float h=max(0.,position.y-datum);
    float wind=sin(breeze*1.6+root.x*.62+root.y*.38)+.38*sin(breeze*2.6+position.z);
    transformed.x+=wind*min(h*.024,.14);
    // Keep the third-person camera clear when a player crosses a grove.
    float clear=smoothstep(3.,8.,distance(cameraPosition.xz,root.xy));
-   transformed.y*=mix(1.,clear,root.z*(1.-smoothstep(6.,12.,cameraPosition.y)));
+   transformed.y=datum+(position.y-datum)*mix(1.,clear,root.z*(1.-smoothstep(6.,12.,cameraPosition.y)));
   `)
  }
  const c=new T.Color(),shadows=[],trees={p:[],rgb:[],root:[]},beds=new Map()
@@ -433,6 +482,15 @@ function groves(scene,rng,patches){
  for(const data of [trees,...beds.values()]){
   const geo=new T.BufferGeometry()
   for(const [name,values] of [['position',data.p],['color',data.rgb],['root',data.root]])geo.setAttribute(name,new T.Float32BufferAttribute(values,3))
+  const datum=new Float32Array(data.p.length/3),points=geo.attributes.position
+  for(let i=0;i<points.count;i++){
+   const anchor=elevation(data.root[3*i],data.root[3*i+1])
+   datum[i]=anchor
+   const height=points.getY(i)
+   const base=height<.06?elevation(points.getX(i),points.getZ(i)):anchor
+   points.setY(i,height+base)
+  }
+  geo.setAttribute('datum',new T.BufferAttribute(datum,1))
   geo.computeBoundingSphere()
   const m=new T.Mesh(geo,leaf)
   if(data!==trees)patches.push(m)
@@ -445,9 +503,18 @@ function groves(scene,rng,patches){
  }
  const map=new T.DataTexture(pixels,64,64)
  map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
- const shade=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map,color:0x153928,transparent:true,opacity:.52,depthWrite:false}),shadows.length)
- const matrix=new T.Matrix4()
- shadows.forEach(([x,z,h],i)=>shade.setMatrixAt(i,matrix.makeScale(h*.61,1,h*.43).setPosition(x+h*.19,.006,z)))
- scene.add(shade)
+ // Conform contact shadows to the same triangles as the hillside.
+ const shadow=new T.BufferGeometry(),pos=[],uv=[],index=[]
+ for(const [x,z,h] of shadows){
+  const n=elevation(x,z)>0?8:3
+  for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+   const u=i/n,v=j/n,a=x+h*(1.22*u-.42),b=z+h*(v-.5)*.86,k=pos.length/3
+   pos.push(a,elevation(a,b)+.018,b);uv.push(u,v)
+   if(i<n&&j<n)index.push(k,k+n+1,k+n+2,k,k+n+2,k+1)
+  }
+ }
+ shadow.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+ shadow.setAttribute('uv',new T.Float32BufferAttribute(uv,2));shadow.setIndex(index)
+ scene.add(new T.Mesh(shadow,new T.MeshBasicMaterial({map,color:0x153928,transparent:true,opacity:.52,depthWrite:false})))
  return breeze
 }

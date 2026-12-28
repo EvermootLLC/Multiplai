@@ -1,5 +1,6 @@
+import {terrain} from './terrain.js'
 import {specs} from './catalog.js'
-import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=squadflight1'
+import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=hills1'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
 export function car(model,x,z,a){
@@ -40,6 +41,10 @@ export function drive(c,input,h){
  const power=1-.006*c.damage
  c.steer=approach(c.steer,input.r,h*(!input.r||input.r*c.steer<0?12:Math.max(5.5,10-.23*Math.abs(old))))
  let goal=input.f*(input.f>0?(boost?spec.boost:spec.limit)*power:Math.min(6,spec.limit*.35))
+ // Autonomous drivers look ahead for rising ground and ease off before a crest.
+ const hill=c.driver< -1&&goal>8&&[0,6,14,22].some(d=>
+  terrain(c.x+Math.sin(c.a)*d,c.z-Math.cos(c.a)*d)>.12)
+ if(hill)goal=8
  let rate=3
  if(input.brake||c.stopping||old*goal<0){goal=0;rate=1.12*spec.brake}
  else if(input.drift){goal=0;rate=Math.min(9,spec.brake*.43)}
@@ -48,10 +53,17 @@ export function drive(c,input,h){
   if(!boost)goal-=Math.max(0,goal-9.5)*c.steer**2
   rate*=1-.26*Math.min(1,Math.abs(c.lateral)/15)**2
  }
- c.brake=input.brake||c.stopping||old*input.f<0
+ if(hill&&old>goal)rate=Math.max(rate,8)
+ c.brake=input.brake||c.stopping||old*input.f<0||hill&&old>goal+.5
  c.drift=!!input.drift
  const support=c.loads.reduce((a,b)=>a+b,0)/4
  c.v=approach(old,goal,h*Math.min(rate,support*spec.brake))
+ if(old&&!c.brake&&!c.drift&&terrain(c.x,c.z)>0){
+  const x=Math.sin(c.a),z=-Math.cos(c.a)
+  const grade=(terrain(c.x+x,c.z+z)-terrain(c.x-x,c.z-z))*.5
+  const adjusted=c.v-h*9.81*grade/Math.hypot(1,grade)
+  c.v=old*adjusted>0?clamp(adjusted,Math.max(Math.abs(old),spec.boost)):0
+ }
  if(!c.v)c.stopping=false
  c.acceleration=(c.v-old)/h
  corner(c,h,spec,input.drift)

@@ -1,6 +1,6 @@
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {hospitalPad,level} from './floors.js?v=squadflight1'
-import {clear,resetMotion} from './traversal.js?v=squadflight1'
+import {hospitalPad,level} from './floors.js?v=hills1'
+import {clear,resetMotion} from './traversal.js?v=hills1'
 import {parcel} from './land.js?v=squadflight1'
 
 // -1 is the surveyed plaza pad. Never accept coordinates or altitude from UI.

@@ -1,4 +1,4 @@
-import {grounds} from './scenery.js?v=meadow1'
+import {grounds} from './scenery.js?v=hills1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
 import {groundsChart} from './chart.js?v=wait1'
 import {marketPanel} from './market-panel.js?v=squadflight1'
@@ -6,7 +6,7 @@ import {plots,address} from './plots.js?v=squadflight1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ramp} from './chassis.js?v=squadflight1'
+import {ground,ramp} from './chassis.js?v=hills1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -270,7 +270,7 @@ function lesson(plan,target,send,stopDriving){
   const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
   point=s.marker||[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]
   target.visible=!!point
-  if(point)target.position.set(point[0],.046,point[1])
+  if(point)target.position.set(point[0],ground(...point)+.046,point[1])
   const d=point?Math.round(Math.hypot(point[0]-player[0],point[1]-player[1])):0
   const count=people.filter(o=>o.resident?.moved).length
   const key=stage+'-'+d+'-'+(s.place||'')+'-'+count

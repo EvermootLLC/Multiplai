@@ -25,7 +25,7 @@ function perimeter({x,z,w,d}){
 function seal(l){
  const blocks=[...l.segments,...l.props].map(o=>['ebs',o.x,o.z,o.w,o.d,o.type?1.3:3.2,l.scale])
  l.blocks=blocks
- l.interior={lab:true,blocks:[...blocks,...l.gates.map(o=>['ebs',o.x,o.z,o.w,o.d,3,l.scale])]}
+ l.interior={indoors:true,lab:true,blocks:[...blocks,...l.gates.map(o=>['ebs',o.x,o.z,o.w,o.d,3,l.scale])]}
  return l
 }
 function core(l){

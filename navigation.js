@@ -1,4 +1,5 @@
-import {onFoot,ledge,clear} from './traversal.js?v=squadflight1'
+import {terrain} from './terrain.js'
+import {onFoot,ledge,clear} from './traversal.js?v=hills1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const heading=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
@@ -159,7 +160,7 @@ export function follow(s,plan,p,owner,dt,index,count){
  // Two columns behind the leader. On narrow obstacles, queue outside
  // the approach when the remaining surface is too small for the group.
  if(!leader.traverse&&!leader.air&&!p.trail?.length&&!p.air&&!p.traverse&&
-    (leader.y||0)<.1&&(p.y||0)<.1){
+    (leader.y||0)<terrain(leader.x,leader.z)+.1&&(p.y||0)<terrain(p.x,p.z)+.1){
   const side=(index%2?1:-1)*(.78+.32*Math.floor(index/2))
   const back=1.12+1.24*Math.floor(index/2)
   const x=leader.x+side*Math.cos(leader.a)-back*Math.sin(leader.a)

@@ -1,16 +1,17 @@
+import {terrain} from './terrain.js'
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
 import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
-import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=squadflight1'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=hills1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
 import {byMap,limitX,limitZ} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=wait1'
-import {hospital,plazaPad} from './air-shuttle.js?v=squadflight1'
-import {hospitalPad,level} from './floors.js?v=squadflight1'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=squadflight1'
+import {layout} from './evermoot.js?v=hills1'
+import {hospital,plazaPad} from './air-shuttle.js?v=hills1'
+import {hospitalPad,level} from './floors.js?v=hills1'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=hills1'
 import {walkPath} from './bakehouse.js?v=squadflight1'
-import {navigate,forget} from './navigation.js?v=squadflight1'
-import {resetMotion} from './traversal.js?v=squadflight1'
+import {navigate,forget} from './navigation.js?v=hills1'
+import {resetMotion} from './traversal.js?v=hills1'
 import {plots,front} from './plots.js?v=squadflight1'
 
 const names=['Pip','Bolt']
@@ -73,7 +74,7 @@ function clearAt(s,plan,h,spot,p){
  if(spot.roof!=null)return s.sites.some(t=>hospital(t)&&t.lot===spot.roof)
  if(Math.abs(spot.x)>limitX(plan)-4.6||Math.abs(spot.z)>limitZ(plan)-4.6)return false
  if(p&&!p.onFinch&&dist(spot,p)<3.5)return false
- if(danger(s,plan,spot,layout,true).top>0)return false
+ if(danger(s,plan,spot,layout,true).top>terrain(spot.x,spot.z))return false
  return !!safeSpot(s,plan,{...spot,yaw:0})
 }
 function landing(s,plan,h,target,p){
@@ -83,6 +84,7 @@ function landing(s,plan,h,target,p){
    const a=j*Math.PI/12+(target===p?p.a-Math.PI/2:0)
    const spot={x:target.x+Math.cos(a)*r,z:target.z+Math.sin(a)*r,y:0}
    if(dist(spot,plazaPad)<1.8)spot.y=plazaPad.y
+   spot.y=Math.max(spot.y,terrain(spot.x,spot.z))
    if(clearAt(s,plan,h,spot,p))return spot
   }
  }
@@ -103,6 +105,7 @@ function partnerSpot(s,plan,h,lead,p,returning){
    const a=heading+Math.ceil(j/2)*(j%2?1:-1)*Math.PI/12
    const spot={x:start.x+Math.cos(a)*r,z:start.z+Math.sin(a)*r,y:0}
    if(dist(lead,spot)<9.5||door&&dist(door,spot)<4.5)continue
+   spot.y=Math.max(spot.y,terrain(spot.x,spot.z))
    if(clearAt(s,plan,h,spot,p))return spot
   }
  }

@@ -1,3 +1,4 @@
+import {terrain} from './terrain.js'
 // Vehicle coordinates: +X right, -Z forward, Y up. Store plain data for
 // worker messages, room snapshots and IndexedDB. Distances in metres.
 import {Quaternion,Vector3,Euler} from './three.core.min.js'
@@ -9,10 +10,15 @@ const corners=[[-1,1],[1,1],[-1,-1],[1,-1]]
 export const ramp={x:0,z:15,run:6,width:2.4,height:.9}
 export function ground(x,z){
  const r=ramp
- return r.height*Math.max(0,Math.min(1-Math.abs(x-r.x)/r.run,(r.width-Math.abs(z-r.z))/1.25))
+ return terrain(x,z)+r.height*Math.max(0,Math.min(1-Math.abs(x-r.x)/r.run,(r.width-Math.abs(z-r.z))/1.25))
 }
 export function setup(c){
  if(c.wheels)return
+ if(terrain(c.x,c.z)>0){
+  const x=Math.sin(c.a),z=-Math.cos(c.a)
+  c.pitch=Math.atan((terrain(c.x+x,c.z+z)-terrain(c.x-x,c.z-z))*.5)
+  c.roll=Math.atan((terrain(c.x-z,c.z+x)-terrain(c.x+z,c.z-x))*.5)
+ }
  const sport=specs[c.model].sport,tall=['Rivet','Outpost','Parcel','Anvil'].includes(c.model)
  Object.assign(c,{pivot:sport?.75:tall?.98:.86,cg:sport?.42:tall?.65:.53,
   y:ground(c.x,c.z),vy:0,bankRate:0,gradeRate:0,wheels:[0,0,0,0],loads:[1,1,1,1],
