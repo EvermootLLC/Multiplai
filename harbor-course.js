@@ -1,7 +1,8 @@
+import {streets} from './gps-route.js?v=transit1'
 import {traceHills} from './hill-roads.js?v=lanes1'
-import {grounds} from './scenery.js?v=town1'
-import {width,depth,parcels} from './land.js?v=squadflight1'
-import {groundsChart} from './chart.js?v=dock1'
+import {grounds} from './scenery.js?v=atlas1'
+import {width,depth} from './land.js?v=squadflight1'
+import {groundsChart} from './chart.js?v=atlas1'
 import {marketPanel} from './market-panel.js?v=transit1'
 import {plots,address} from './plots.js?v=squadflight1'
 import * as T from './three.module.min.js'
@@ -162,6 +163,22 @@ function lesson(plan,target,send,stopDriving){
  document.head.append(style);document.body.append(tip,map)
  const market=marketPanel(map)
  const panel=map.querySelector('#residents')
+ const legend=panel.nextElementSibling
+ let activity=!plan.lab
+ if(plan.lab){
+  legend.hidden=true
+  const toggle=document.createElement('button')
+  toggle.id='mapActivity';toggle.textContent='Traffic'
+  toggle.title='Show traffic and pedestrians'
+  toggle.setAttribute('aria-pressed','false')
+  toggle.onclick=()=>{
+   activity=!activity
+   toggle.setAttribute('aria-pressed',String(activity))
+   legend.hidden=!activity
+   draw()
+  }
+  map.querySelector('.mapGuide').append(toggle)
+ }
  let work,sites,rosterKey
  function village(){
   const buildings=[...(work?.buildings||[]),...(work?.estates||[])].filter(b=>b.style)
@@ -177,6 +194,8 @@ function lesson(plan,target,send,stopDriving){
   const key=[homes,jobs,shifts,nails,residents,hired,...list.map(p=>[p.id,p.resident.home,p.resident.shop,p.resident.phase])].join()
   if(key!==rosterKey){
    rosterKey=key
+   const expanded=panel.querySelector('details')?.open
+   const scroll=panel.querySelector('article')?.scrollTop||0
    panel.innerHTML='<strong>'+residents+'/'+(2*homes)+' residents · '+hired+'/'+(2*jobs)+' jobs filled</strong>'+
     '<p>'+shifts+(shifts===1?' shift':' shifts')+' finished · '+nails+(nails===1?' nail':' nails')+' added to shared stock</p>'+
     '<section><b>Walker</b><b>Home</b><b>Workshop</b></section>'+
@@ -185,6 +204,14 @@ function lesson(plan,target,send,stopDriving){
      const label=(n,k)=>n==null?'Seeking job':n===8?'Commuter':k+(n+1)+' '+address(n)
      return '<section><span>Walker '+(p.id+1)+'<em>'+phase+'</em></span><span>'+label(home,'H')+'</span><span>'+label(shop,'W')+'</span></section>'
     }).join('')
+   if(plan.lab){
+    const list=document.createElement('article'),details=document.createElement('details')
+    const summary=document.createElement('summary')
+    summary.textContent='Resident directory · '+residents+' housed · '+hired+' employed'
+    list.append(...panel.childNodes)
+    details.append(summary,list);details.open=!!expanded
+    panel.append(details);list.scrollTop=scroll
+   }
   }
   ctx.save()
   ctx.font='bold 2.15px system-ui';ctx.textAlign='center'
@@ -205,12 +232,15 @@ function lesson(plan,target,send,stopDriving){
   ctx.setTransform(scale,0,0,scale,352,320)
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
   rect(0,0,plan.lab?width:88,plan.lab?depth:80,'#9cbc89')
-  if(plan.lab)for(let i=-2;i<=2;i++)for(const [z,d] of [[-78,82],[63,112]])rect(i*44,z,5,d,'#ead49d')
-  if(plan.lab)for(const q of parcels){
-   rect(q.x,q.z+13,40,30,'#afd29e')
-   rect(q.x,q.z===11?6:q.z-6,44,q.z===11?8:5,'#ead49d')
+  if(plan.lab){
+   ctx.save()
+   ctx.fillStyle='#90bc92';ctx.fillRect(-width/2,-depth/2,width,depth)
+   ctx.fillStyle='#fff0cd'
+   for(const [x,z,w,d] of streets)ctx.fillRect(x-w/2,z-d/2,w,d)
+   ctx.beginPath();traceHills(ctx);ctx.lineJoin='round';ctx.strokeStyle='#fff0cd';ctx.lineWidth=5;ctx.stroke()
+   rect(10,-5,29.4,13.4,'#f7cf8b')
+   ctx.restore()
   }
-  if(plan.lab){ctx.beginPath();traceHills(ctx);ctx.strokeStyle='#ead49d';ctx.lineWidth=6;ctx.stroke()}
   if(!plan.lab)for(const s of [-1,1]){rect(0,15*s,80,10,'#526472');rect(36*s,0,8,36,'#526472')}
   ctx.save()
   ctx.lineCap='round'
@@ -224,7 +254,7 @@ function lesson(plan,target,send,stopDriving){
    }
   }
   ctx.restore()
-  for(const [k,x,z,w,d] of plan.blocks)rect(x,z,w,d,k==='tree'?'#2d7a58':k==='step'?'#9b6936':'#fff1d4')
+  for(const [k,x,z,w,d] of plan.blocks)if(!plan.lab||['house','step','bench'].includes(k))rect(x,z,w,d,k==='tree'?'#2d7a58':k==='step'?'#9b6936':'#fff1d4')
   if(plan.lab&&plan.training)rect(ramp.x,ramp.z,2*ramp.run,2*ramp.width,"#ffa546")
   if(!plan.lab){
   rect(ramp.x,ramp.z,2*ramp.run,2*ramp.width,'#ffa546')
@@ -236,13 +266,14 @@ function lesson(plan,target,send,stopDriving){
   if(plan.lab)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
   chart?.draw(ctx,sites,work?.estates,player,pin,riding)
-  for(const person of people){
-   if(person.ride>=0||person.resident?.phase==="home")continue
+  if(activity)for(const person of people){
+   if(person.onTransit||person.onFinch||person.ride>=0||person.resident?.inside||person.resident?.phase==="home")continue
    ctx.beginPath();ctx.arc(person.x,person.z,.72,0,Math.PI*2)
    ctx.fillStyle=person.fall?'#ff8774':person.leader!=null?'#ffe177':person.resident?'#ffae49':'#b9fff1';ctx.fill()
    ctx.lineWidth=.27;ctx.strokeStyle='#142333';ctx.stroke()
   }
   for(const v of cars){
+   if(!activity&&!v.escort)continue
    if(v.escort){ctx.beginPath();ctx.arc(...v.pos,2.45,0,Math.PI*2);ctx.fillStyle="#64ffdf";ctx.fill()}
    if(v.traffic==null){rect(v.pos[0],v.pos[1],2.6,1.9,'#163745');continue}
    ctx.save();ctx.translate(...v.pos);ctx.rotate(v.a)

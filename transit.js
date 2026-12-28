@@ -1,4 +1,4 @@
-import {stops,nearestStop,lines,train,journey,service} from './network.js?v=transit1'
+import {stops,nearestStop,lines,train,journey,service} from './network.js?v=atlas1'
 import {forget,navigate} from './navigation.js?v=party1'
 import {resetMotion,clear} from './traversal.js?v=hills1'
 import {groundRoute,bends} from './gps-route.js?v=transit1'
@@ -57,7 +57,8 @@ export function transitStep(s,plan,p,h){
  const team=j.size>1?followers(s,p):[]
  if(!j.aboard){
   const gate=stops[l.start].gate
-  if(Math.hypot(p.x-gate.x,p.z-gate.z)>1.4){
+  // The plaza boulevard is wider. Don't accept an approach in the traffic lane.
+  if(Math.hypot(p.x-gate.x,p.z-gate.z)>1.4||stops[l.start].z===6&&p.z<10.08){
    if(!j.path||!(j.ttl-->0)){
     j.path=bends(groundRoute(s,plan,p,gate,{walk:true})).map(([x,z])=>({x,z}))
     j.ttl=150

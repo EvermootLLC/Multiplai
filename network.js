@@ -9,7 +9,7 @@ for(const [row,z] of roads.entries()){
  for(const x of [-110,-66,-44,-22,...(z===6?[10]:[]),22,66,110]){
   const lot=byMap.find(q=>q.x===x&&q.z===z+(z===6?5:6))
   const id=stops.length,code=lot?.code??(x===10?'Plaza':'West '+[1,2,4,5,6][row])
-  stops.push({id,code,row,x,z,lot:lot?.lot,gate:{x:x===-44?x+5:x,z:z+3.4}})
+  stops.push({id,code,row,x,z,lot:lot?.lot,gate:{x:x===-44?x+5:x,z:z+(z===6?4.5:3.4)}})
   points.push(id)
  }
  lines.push({name:'Bus '+[1,2,4,5,6][row],points})

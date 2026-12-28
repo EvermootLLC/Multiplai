@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {stops,lines,services,train} from './network.js?v=transit1'
+import {stops,lines,services,train} from './network.js?v=atlas1'
 import {crossings,aspect} from './signals.js?v=transit1'
 
 export function transportView(scene){
@@ -20,7 +20,11 @@ export function transportView(scene){
       float edge=clamp((cutaway-vViewPosition.z)*.65,0.,1.);
       if(edge>fract(dot(floor(gl_FragCoord.xy),vec2(.25,.5625))))discard;
      }
-    }`)
+    }`).replace('#include <opaque_fragment>',`
+     // The underside receives pavement bounce instead of reading as a black void.
+     float down=dot(normal,viewMatrix[1].xyz);
+     if(down<-.9)outgoingLight+=diffuseColor.rgb*.42;
+     #include <opaque_fragment>`)
   }
   mesh.frustumCulled=false;mesh.count=0
   scene.add(mesh)
@@ -36,7 +40,7 @@ export function transportView(scene){
  const part=(tint,x,y,z,w,h,d)=>{
   const key=d>100?'rail':Math.round(z/20)
   if(!sections.has(key)){
-   const mesh=batch(192)
+   const mesh=batch(256)
    mesh.frustumCulled=true
    sections.set(key,mesh)
   }
@@ -55,18 +59,30 @@ export function transportView(scene){
   }
  }
  for(const q of stops){
-  const hub=q.x===-44,{x,z}=q.gate,h=hub?10:5.2
-  part(steel,x-.86,h/2,z,.42,h,.65)
-  part(hub?rail:teal,x-.86,1.8,z-.38,.55,1.55,.12)
-  part(gold,x-.86,2.42,z-.47,.45,.2,.09)
-  part(ink,x,4.94,q.z+2.2,5,.42,3.6)
-  part(gold,x,5.19,q.z+3.8,5,.11,.18)
-  part(hub?rail:teal,x,5.86,q.z+3.69,4.8,.24,.14)
-  for(const side of [-1,1])part(steel,x+side*2.3,5.53,q.z+3.69,.12,.77,.12)
-  if(hub)part(rail,q.x+3.3,9.75,q.z,5,.38,8)
+  // Offset the pier from the boarding gate, door and plaza crossing.
+  // The wider plaza boulevard needs a deeper platform than the side roads.
+  const hub=q.x===-44,x=q.gate.x,accent=hub?rail:teal
+  const edge=q.z===6?4.65:3.05,z=q.z+edge
+  const post=x+(hub?1.92:-1.92)
+  part(steel,post,2.32,z,.44,4.64,.48)
+  part(ink,post,.19,z,.64,.38,.65)
+  part(accent,post,1.85,z,.6,1.42,.55)
+  part(gold,post,2.4,z,.62,.2,.57)
+  part(steel,post,4.55,q.z+edge/2,.54,.34,edge+.57)
+  part(ink,x,4.94,q.z+(edge+2.45)/2,5,.42,edge-1.62)
+  part(gold,x,5.16,z+.35,5,.12,.16)
+  part(accent,x,5.86,z+.23,5,.22,.15)
+  for(const side of [-1,1])part(steel,x+side*2.3,5.53,z+.23,.12,.77,.12)
+  if(hub){
+   part(rail,q.x+3.3,9.75,q.z,5,.38,8)
+   part(steel,x,7.35,q.z+3.05,.55,4.52,.55)
+  }
  }
- for(const {x,z} of crossings)for(const side of [-1,1]){
-  const u=x+side*4.1,v=z-side*3.65
+ // Align each signal head and its mast outside the painted lanes.
+ const signals=crossings.flatMap(({x,z})=>[-1,1].map(side=>({
+  x,z,u:x+side*4.1,v:z-side*(z===6?4.65:3.65),side
+ })))
+ for(const {u,v} of signals){
   part(ink,u,1.8,v,.14,3.6,.14)
   part(ink,u,3.35,v,.55,1.49,.55)
  }
@@ -78,15 +94,12 @@ export function transportView(scene){
   last=tick
   view.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
   lights.count=0
-  for(const {x,z} of crossings){
-   bounds.center.set(x,3,z)
+  for(const {x,z,u,v,side} of signals){
+   bounds.center.set(u,3,v)
    if(!view.intersectsSphere(bounds)||Math.abs(x-p.x)>85||Math.abs(z-p.z)>85)continue
-   for(const side of [-1,1]){
-    const u=x+side*4.1,v=z-side*3.65
-    for(const axis of [true,false]){
-     const state=aspect(tick,x,z,axis,states)
-     box(lights,[0xff2922,0xffbc13,0x17ff89][state],u+(axis?side*.29:0),3.81-state*.46,v-(axis?0:side*.29),axis?.09:.39,.38,axis?.39:.09)
-    }
+   for(const axis of [true,false]){
+    const state=aspect(tick,x,z,axis,states)
+    box(lights,[0xff2922,0xffbc13,0x17ff89][state],u+(axis?side*.29:0),3.81-state*.46,v-(axis?0:side*.29),axis?.09:.39,.38,axis?.39:.09)
    }
   }
   cars.count=0

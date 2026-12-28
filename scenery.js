@@ -60,6 +60,11 @@ export function grounds(scene,seed=1729){
   rect(44*i,z,5,d,curb)
   rect(44*i,z,4.48,d,lane)
  }
+ // Continuous walking strips connect lot entrances and transit platforms.
+ for(const {x,z} of parcels){
+  const main=z===11,span=main ? .8 : 3.5
+  rect(x,z-span/2,39,span,0xd6c9af,true)
+ }
  rect(10,-5,29.4,13.4,0xb48b66)
  rect(10,-5,29,13,0xe9c59a,true)
  for(const s of [-1,1]){
@@ -208,14 +213,15 @@ function verges(scene,rng,patches){
   const edges=end=>{if(end>start)for(const s of [-1,1])stripe(start,(main?3.73:2.03)*s-.035,end-start,.07,0xe9e4cd)}
   for(let i=0;i<len;i++){
    const [u,,v]=p(i,0)
-   if(main&&(roadDistance(u+.5,v)<3.7||Math.abs(u+.5)<3)){edges(i);start=i+1;continue}
+   if(main&&(roadDistance(u+.5,v)<3.7||Math.abs(u+.5-44*Math.round((u+.5)/44))<3&&Math.abs(u)<100)){edges(i);start=i+1;continue}
    if(vertical&&v<10&&v>=7|| (vertical?parcels.some(o=>Math.abs(v-o.z+6)<3):((v>6||v<-37)&&Math.abs(u-44*Math.round(u/44))<3&&Math.abs(u)<100))){edges(i);start=i+1;continue}
    if(i%4===0&&!(main&&u>8&&u<12))stripe(i,0,1,.105,0xffcf6a)
    for(const s of [-1,1]){
     stripe(i,(main?4.07:2.37)*s-.124,.962,.248,i%3?0xd9d6c5:0xb8b7ab)
     if(main)continue
     const [a,,b]=p(i,2.85*s)
-    if(rng()<.17&&!(b>1&&b<3&&a>-5&&a<25))patch(a,b,.48)
+    if(rng()<.17&&!(b>1&&b<3&&a>-5&&a<25)&&
+       !parcels.some(o=>b<o.z&&b>=o.z-3.5&&Math.abs(o.x-a)<20))patch(a,b,.48)
    }
   }
   edges(len)

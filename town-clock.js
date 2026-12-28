@@ -1,4 +1,4 @@
-import {stops,nearestStop,journey,lines} from './network.js?v=transit1'
+import {stops,nearestStop,journey,lines} from './network.js?v=atlas1'
 import {population,vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=squadflight1'
 

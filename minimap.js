@@ -1,11 +1,11 @@
-import {stops,services,train} from './network.js?v=transit1'
+import {stops,services,train} from './network.js?v=atlas1'
 import {traceHills} from './hill-roads.js?v=lanes1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {streets} from './gps-route.js?v=transit1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=dock1'
-import {deskX} from './sandbox.js?v=dock1'
-import {layout} from './evermoot.js?v=dock1'
+import {stallColors} from './quay-stalls.js?v=atlas1'
+import {deskX} from './sandbox.js?v=atlas1'
+import {layout} from './evermoot.js?v=atlas1'
 import {hospital,plazaPad} from './air-shuttle.js?v=town1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
@@ -66,10 +66,10 @@ export function minimap(plan,open){
   ctx.save()
   ctx.scale(scale,scale);ctx.translate(-p.x,-p.z)
   box(0,0,width,depth,'#60947c',1.4)
-  ctx.fillStyle='#94be87';ctx.fill(lots)
-  ctx.fillStyle='#f0dbac';ctx.fill(roads)
-  ctx.strokeStyle='#f0dbac';ctx.lineWidth=6;ctx.stroke(hills)
-  box(10,-5,29,13,'#efc287',.4)
+  ctx.fillStyle='#c9dfb5';ctx.fill(lots)
+  ctx.fillStyle='#fff0cd';ctx.fill(roads)
+  ctx.strokeStyle='#fff0cd';ctx.lineWidth=5;ctx.stroke(hills)
+  box(10,-5,29.4,13.4,'#f7cf8b',.4)
   for(const {line:[x,z,u,v]} of plan.roads||[]){
    ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(u,v)
    ctx.strokeStyle='#936945';ctx.lineWidth=1.8;ctx.stroke()
@@ -102,7 +102,11 @@ export function minimap(plan,open){
    const t=sites.find(o=>o.lot===q.lot)
    if(t&&hospital(t)){
     box(x,z,12,4,'#d73d40');box(x,z,4,12,'#d73d40')
-   }else label(q.code,x,z,t?.ready?ivory:'#244c42')
+   }else if(t||!p.transit){
+    // Give codes a consistent backing across grass, rooftops and roads.
+    if(t){box(x,z,20,14,t.ready?ink:'#955425');label(q.code,x,z,ivory)}
+    else label(q.code,x,z,'#244c42')
+   }
   }
   if(sites.some(hospital)){
    const x=X(plazaPad.x),z=Z(plazaPad.z)

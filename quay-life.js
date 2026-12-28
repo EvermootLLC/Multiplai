@@ -1,7 +1,7 @@
 import {parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=dock1'
+import {layout} from './evermoot.js?v=atlas1'
 
-export {shoreline as coastline} from './scenery.js?v=town1'
+export {shoreline as coastline} from './scenery.js?v=atlas1'
 
 export function firstOrder(send,view,canvas){
  document.body.classList.add('quay')

@@ -3,6 +3,20 @@ import {byMap,width,depth} from './land.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 
 const plans=new Map(library.map(b=>[b.id,b]))
+// Keep labels short at phone scale. Use the full blueprint name for search
+// and the directory, even when different buildings share a map symbol.
+const types={
+ House:['Home','#285779'],Medical:['Health','#97404b'],Market:['Shop','#126559'],
+ Workshop:['Work','#705039'],School:['School','#5f528a'],Farm:['Farm','#396432'],
+ 'Food Production':['Food','#8a5030'],Office:['Office','#475980'],Tavern:['Inn','#8a5030'],
+ Church:['Faith','#685489'],Civic:['Civic','#555086'],Military:['Guard','#545947'],
+ 'Resource Gathering':['Supply','#69502d'],'Resource Processing':['Mill','#69502d'],
+ 'Construction & Building':['Works','#69502d'],Infrastructure:['Works','#445a65'],
+ Entertainment:['Arts','#754785'],'Research & Discovery':['Lab','#485c80'],
+ Stockpile:['Depot','#665132'],Artisan:['Craft','#755237'],Castle:['Fort','#555086'],
+ 'Burial & Memorial':['Park','#396432'],'Detention & Confinement':['Jail','#505660'],
+ 'Sanitation & Waste':['Works','#445a65']
+}
 const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
 
 // A site exists while a guide is still travelling. Only a finished site has a usable door.
@@ -18,8 +32,10 @@ export function directory(sites=[],estates=[]){
   const status=ready?'Ready':site.blocked?'Blocked':site.ticks?'Building':'On the way'
   const lead=ready?'':['Pip','Bolt'][site.bot]||'Guide'
   const jobs=b?.team.map(t=>t[0]).join(' ')||''
-  const terms=fold([q.code,name,b?.family,lead,status,jobs].join(' '))
-  entries.set(q.lot,{q,name,ready,status,lead,terms})
+  const [kind,color]=types[b?.family]||['Site','#113b4a']
+  const label=!ready?(site.blocked?'Hold':'Build'):name.length<=6?name:kind
+  const terms=fold([q.code,name,kind,b?.family,lead,status,jobs].join(' '))
+  entries.set(q.lot,{q,name,ready,status,lead,terms,label,color})
  }
  return entries
 }
@@ -50,7 +66,16 @@ export function groundsChart(map,send){
  #quayMap .mapDirectory p{margin:8px 0 0;line-height:1.45;color:#c3d9e0}
  #quayMap .mapDirectory input{width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border-radius:8px;background:#173746;border:1px solid #517482;color:white;font:16px system-ui}
  #quayMap .mapDirectory input::placeholder{color:#bfd3da}
- #quayMap .mapDirectory article{max-height:min(36dvh,260px);overflow:auto}
+ #quayMap .mapDirectory article{max-height:min(29dvh,220px);overflow:auto}
+ #quayMap.grounds .mapDirectory button[hidden]{display:none}
+ #quayMap.grounds #residents{padding:0;background:transparent}
+ #quayMap.grounds #residents summary{color:#bce7e0;cursor:pointer;padding:10px 0}
+ #quayMap.grounds #residents article{max-height:200px;overflow:auto}
+ #quayMap.grounds .mapGuide{flex-wrap:wrap}
+ #quayMap.grounds .mapGuide span{flex:1;min-width:102px}
+ #quayMap.grounds .mapGuide button{font-size:13px}
+ #quayMap.grounds .mapGuide #mapActivity{background:#21485a;color:white}
+ #quayMap.grounds .mapGuide #mapActivity[aria-pressed=true]{background:#90e8d4;color:#123747}
  #quayMap .mapDirectory button{margin-top:6px;width:100%;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;color:white;background:#1b414e;overflow-wrap:anywhere}
  #quayMap .mapDirectory button:is(:hover,:focus-visible){background:#295568}
  #quayMap .mapDirectory b{color:#90f4d7;font-size:16px}
@@ -97,7 +122,7 @@ export function groundsChart(map,send){
  document.head.append(style)
  map.classList.add('grounds')
  map.setAttribute('aria-label','Tiny Town map')
- map.querySelector('small').textContent='TINY TOWN · '+width+' × '+depth+' M'
+ map.querySelector('small').textContent='TINY TOWN   ↑ N'
  map.querySelector('h2').textContent='GPS navigation'
  const canvas=map.querySelector('canvas')
  canvas.setAttribute('aria-label','Blue marks your position. Tap to set a waypoint or use the directory to visit.')
@@ -148,7 +173,7 @@ export function groundsChart(map,send){
   key=next
   entries=directory(sites,estates)
   const ready=[...entries.values()].filter(o=>o.ready).length
-  panel.querySelector('header span').textContent=ready+' built · '+(byMap.length-entries.size)+' free'
+  panel.querySelector('header span').textContent=ready+' built · '+(entries.size>ready?(entries.size-ready)+' active · ':'')+(byMap.length-entries.size)+' free'
   search.hidden=!entries.size
   list.replaceChildren()
   for(const entry of entries.values()){
@@ -188,34 +213,28 @@ export function groundsChart(map,send){
     ctx.strokeStyle='#18374b';ctx.lineWidth=.7;ctx.stroke();ctx.restore()
    }
   }
-  ctx.save();ctx.textAlign='center'
+  ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic'
   for(const {x,z,lot,code} of byMap){
    const item=entries.get(lot)
+   const filtered=matches.size<entries.size
+   const selected=filtered&&matches.has(lot)
+   ctx.beginPath()
+   ctx.roundRect(x-19.6,z-1.5,39.2,28,3.2)
+   ctx.fillStyle=item?(item.ready?item.color:'#955425'):'#c9dfb5'
+   ctx.globalAlpha=filtered&&!selected ? .46 : 1
+   ctx.fill()
+   ctx.strokeStyle=selected?'#ffe45a':item?'#143d48':'#8cb18d'
+   ctx.lineWidth=selected?2.4:.65;ctx.stroke()
+   ctx.fillStyle=item?'#fffdf2':'#385f50'
+   ctx.font='bold 10px system-ui';ctx.fillText(code,x,z+(item?10:16.5))
    if(item){
-    ctx.fillStyle=item.ready?'#113b4a':'#884019'
-    ctx.fillRect(x-20,z-2,40,30)
-    if(matches.size<entries.size&&matches.has(lot)){
-     ctx.strokeStyle='#fff079';ctx.lineWidth=1.8;ctx.strokeRect(x-19,z-1,38,28)
-    }
-   }
-   ctx.fillStyle=item?'#fff3c9':'#254f43'
-   ctx.font='bold 10px system-ui';ctx.fillText(code,x,z+(item?10:16))
-   if(item){
-    ctx.font='bold 7px system-ui';ctx.fillStyle='#ffffff'
-    if(!item.label){
-     let label=item.name
-     if(ctx.measureText(label).width>37){
-      while(label.length&&ctx.measureText(label+'…').width>37)label=label.slice(0,-1)
-      label=label.trimEnd()+'…'
-     }
-     item.label=label
-    }
-    ctx.fillText(item.label,x,z+21)
+    ctx.font='600 8.5px system-ui'
+    ctx.fillText(item.label,x,z+21,36)
    }
   }
-  ctx.fillStyle='#173b40';ctx.font='bold 9px system-ui'
-  ctx.fillText('CENTRAL PLAZA',10,-22)
-  ctx.fillText('↑ N',-111,-22)
+  ctx.globalAlpha=1
+  ctx.fillStyle='#1a4052';ctx.font='bold 8px system-ui'
+  ctx.fillText('Plaza',-16,-4)
   ctx.restore()
   const route=drawRoute(ctx,...player,pin,map.airTrip,2,true)
   gpsPanel.draw(pin,route,riding)
