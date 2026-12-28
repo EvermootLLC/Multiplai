@@ -136,7 +136,7 @@ export function navigate(s,plan,p,goal,pace,dt,following=false){
 export function follow(s,plan,p,owner,dt,index,count){
  const leader=s.players[owner]
  if(!leader||leader.car>=0||leader.ride>=0||leader.fall)return rest(s,plan,p,dt)
- if(s.lab&&['line','column','wedge','ring'].includes(leader.formation)&&!leader.traverse&&!p.trail?.length){
+ if(s.lab&&!leader.transit&&['line','column','wedge','ring'].includes(leader.formation)&&!leader.traverse&&!p.trail?.length){
   const mode=leader.formation,n=index+1,theta=index*2*Math.PI/count
   let side=0,back=1.8
   if(mode==='line')side=(index-(count-1)/2)*1.65

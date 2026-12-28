@@ -1,11 +1,11 @@
 import {population} from './capacity.js?v=density1'
 import {clear as freeStep} from './traversal.js?v=hills1'
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {settle,residentStep,publicResident} from './village-life.js?v=transit1'
+import {settle,residentStep,publicResident} from './village-life.js?v=party1'
 import {ground} from './chassis.js?v=hills1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=hills1'
+import {navigate,rest,forget} from './navigation.js?v=party1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -139,7 +139,7 @@ export function impacts(s,plan,before,h){
   if(s.lab&&speed<3.5&&c.driver!==-1&&!c.airborne){
    for(const p of people){
     if(!p||p.room||p.car>=0||p.ride>=0||p.onFinch||p.job?.driving||p.fall||p.air||
-      p.transit?.aboard||p.resident?.inside||p.resident?.phase==='home'||Math.abs(p.x-c.x)>=1.79)continue
+      p.onTransit||p.transit?.aboard||p.resident?.inside||p.resident?.phase==='home'||Math.abs(p.x-c.x)>=1.79)continue
     const dx=p.x-c.x,dz=p.z-c.z,r=Math.hypot(dx,dz)
     if(r>=1.79||!r||Math.abs((p.y||0)-c.y)>1)continue
     const u=c.x+1.85*dx/r,v=c.z+1.85*dz/r
@@ -149,7 +149,7 @@ export function impacts(s,plan,before,h){
   if(speed<3.5||speed>55)return
   const kg=specs[c.model].mass
   for(const p of people){
-   if(!p||p.transit?.aboard||p.onFinch||p.room||p.resident?.inside||p.resident?.phase==='home'||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
+   if(!p||p.onTransit||p.transit?.aboard||p.onFinch||p.room||p.resident?.inside||p.resident?.phase==='home'||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
    for(const end of [.84,0,-.84]){
     const sx=x+end*Math.sin(a),sz=z-end*Math.cos(a)
     const tx=c.x+end*Math.sin(c.a)-sx,tz=c.z-end*Math.cos(c.a)-sz
@@ -172,5 +172,5 @@ export function impacts(s,plan,before,h){
 // Omit integrator history and route decisions from public snapshots.
 export function pose(p){
  const {x,z,a,walking,fall}=p
- return {x,z,a,walking,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {x,z,a,walking,onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

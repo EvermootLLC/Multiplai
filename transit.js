@@ -1,8 +1,12 @@
 import {stops,nearestStop,lines,train,journey,service} from './network.js?v=transit1'
-import {forget,navigate} from './navigation.js?v=hills1'
+import {forget,navigate} from './navigation.js?v=party1'
 import {resetMotion,clear} from './traversal.js?v=hills1'
 import {groundRoute,bends} from './gps-route.js?v=transit1'
 
+const followers=(s,p)=>{
+ const id=s.players.indexOf(p)
+ return [...s.bots,...s.people].filter(o=>o.leader===id)
+}
 export function requestTransit(s,plan,p,m){
  if(m.op==='travelMode'){
   s.privateCars=m.value==='car'
@@ -13,25 +17,44 @@ export function requestTransit(s,plan,p,m){
   delete p.transit;forget(p);return 'Trip cancelled.'
  }
  if(p.gps||p.transit||p.room||p.fall||p.air||p.traverse||p.car>=0||p.ride>=0||p.grip||p.onFinch||
-    s.crate.holder>=0||s.bots.some(o=>o.job||o.leader!=null)||s.people.some(o=>o.leader!=null))return 'Start on foot with empty hands. End rides and dismiss followers first.'
+    s.crate.holder>=0||s.bots.some(o=>o.job))return 'Start on foot with empty hands. End rides first.'
+ const team=followers(s,p)
+ if(team.some(o=>o.ride>=0||o.onFinch||o.boarding||o.building||o.grip||o.fall||o.transit?.aboard))
+  return 'Wait for everyone to be free and on foot.'
  if(!Number.isInteger(m.value)||!stops[m.value])return 'Choose a station.'
  const a=nearestStop(p)
  if(a.id===m.value)return 'Already near '+a.code
  p.transit=journey(a.id,m.value)
+ p.transit.size=1+team.length
+ for(const o of team){
+  // A recruited commuter can resume walking to their own goal after dismissal.
+  if(o.transit){delete o.transit;if(o.resident)o.resident.walkTrip=true}
+ }
  forget(p)
  return p.transit.phase
 }
-function leave(s,plan,p,station){
- const gate=stops[station].gate
- for(const d of [0,1,-1,2,-2,3,-3,4,-4]){
-  if(!clear(s,plan,gate.x+d,gate.z,0))continue
-  Object.assign(p,{x:gate.x+d,z:gate.z,vx:0,vz:0,walking:false})
-  resetMotion(p);forget(p);return true
+function leave(s,plan,party,station){
+ const gate=stops[station].gate,spots=[]
+ // Find space for everybody before releasing a single seat.
+ for(const dz of [0,.95,1.9,2.85]){
+  for(const d of [0,1,-1,2,-2,3,-3,4,-4]){
+   const x=gate.x+d,z=gate.z+dz
+   if(!clear(s,plan,x,z,0))continue
+   spots.push({x,z})
+   if(spots.length!==party.length)continue
+   party.forEach((o,i)=>{
+    Object.assign(o,spots[i],{vx:0,vz:0,walking:false})
+    delete o.onTransit
+    resetMotion(o);forget(o)
+   })
+   return true
+  }
  }
  return false
 }
 export function transitStep(s,plan,p,h){
  const j=p.transit,l=j.legs[0],name=lines[l.line].name
+ const team=j.size>1?followers(s,p):[]
  if(!j.aboard){
   const gate=stops[l.start].gate
   if(Math.hypot(p.x-gate.x,p.z-gate.z)>1.4){
@@ -49,31 +72,49 @@ export function transitStep(s,plan,p,h){
    return
   }
   p.walking=false;p.vx=p.vz=0
-  j.phase='Waiting for '+name+' · '+stops[l.start].code
+  const ready=team.filter(o=>!o.fall&&!o.air&&!o.traverse&&Math.hypot(o.x-gate.x,o.z-gate.z)<5.5).length
+  if(ready<team.length){
+   j.phase='Gathering at '+stops[l.start].code+' · '+(ready+1)+'/'+(team.length+1)
+   return
+  }
+  j.phase=(j.full?'Waiting for seats · ':'Waiting for ')+name+' · '+stops[l.start].code
   for(let unit=0;unit<4;unit++){
    const v=service(l.line,unit,s.streetTick)
    if(v.station!==l.start||v.dir!==l.dir)continue
-   const count=[...s.people,...s.players].filter(o=>o?.transit?.aboard&&o.transit.unit===unit&&o.transit.legs[0].line===l.line).length
-   if(count>=(l.line===train?32:12))continue
+   let count=0
+   for(const o of [...s.people,...s.players]){
+    const ride=o?.transit
+    if(ride?.aboard&&ride.unit===unit&&ride.legs[0].line===l.line)count+=ride.size||1
+   }
+   if(count+team.length+1>(l.line===train?32:12)){j.full=true;continue}
+   delete j.full
+   for(const o of team){
+    forget(o)
+    Object.assign(o,{onTransit:true,walking:false,vx:0,vz:0,vy:0})
+   }
    j.aboard=true;j.unit=unit;delete j.path
    if(p.resident)p.resident.inside='transit'
    const stats=s.boardings??={bus:0,train:0}
-   stats[l.line===train?'train':'bus']++
+   stats[l.line===train?'train':'bus']+=1+team.length
    break
   }
   if(!j.aboard)return
  }
  const v=service(l.line,j.unit,s.streetTick)
  Object.assign(p,{x:v.x,z:v.z,y:v.y+1,a:l.line===train?(v.dir===1?Math.PI:0):v.dir*Math.PI/2})
+ for(const o of team){o.x=p.x;o.y=p.y;o.z=p.z;o.a=p.a}
  j.phase=name+' → '+stops[l.end].code
  if(v.station==null||v.station!==l.end&&!(j.exit&&v.station!==l.start))return
- if(!leave(s,plan,p,v.station))return
+ if(!leave(s,plan,[p,...team],v.station)){
+  j.phase='Platform blocked · '+stops[v.station].code
+  return
+ }
  j.legs.shift();j.aboard=false;j.walk=0
  if(p.resident)delete p.resident.inside
  if(j.exit||!j.legs.length){
   delete p.transit
   if(p.resident){p.resident.steps=p.resident.steps.slice(-1);p.resident.walkTrip=true}
-  else p.notice='Arrived · '+stops[v.station].code
+  else p.notice=(team.length?'Squad arrived · ':'Arrived · ')+stops[v.station].code
  }else j.phase='Transfer · '+lines[j.legs[0].line].name
 }
 export function publicTrip(s,plan,p,plot,h){

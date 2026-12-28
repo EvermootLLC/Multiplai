@@ -1,10 +1,10 @@
-import {publicTrip} from './transit.js?v=transit1'
+import {publicTrip} from './transit.js?v=party1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=squadflight1'
 import {steerToPin} from './gps-driver.js?v=transit1'
 import {groundRoute} from './gps-route.js?v=transit1'
 import {car,recover} from './physics.js?v=density1'
-import {navigate,forget} from './navigation.js?v=hills1'
+import {navigate,forget} from './navigation.js?v=party1'
 
 const distance=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)
 const bay=(plot,id)=>{

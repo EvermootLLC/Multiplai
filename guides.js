@@ -4,8 +4,8 @@ import {aimCar,advanceStop,holdStop} from './itinerary.js?v=wait1'
 import {steerToPin} from './gps-driver.js?v=transit1'
 import {groundRoute} from './gps-route.js?v=transit1'
 import {drive} from './physics.js?v=density1'
-import {navigate,rest,forget} from './navigation.js?v=hills1'
-import {unassign,members,capacity} from './squad.js?v=transit1'
+import {navigate,rest,forget} from './navigation.js?v=party1'
+import {unassign,members,capacity} from './squad.js?v=party1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 export function exitRide(s,plan,b,c,p){

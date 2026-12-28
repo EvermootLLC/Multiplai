@@ -4,10 +4,10 @@ import {ticket,perform,instruction,station} from './shift-tasks.js?v=squadflight
 import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=transit1'
 import {parcel} from './land.js?v=squadflight1'
 import {front} from './plots.js?v=squadflight1'
-import {forget,navigate,rest} from './navigation.js?v=hills1'
+import {forget,navigate,rest} from './navigation.js?v=party1'
 
 import {groundRoute,bends} from './gps-route.js?v=transit1'
-import {planDay,buyCar,due,commute} from './commute.js?v=transit1'
+import {planDay,buyCar,due,commute} from './commute.js?v=party1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot){

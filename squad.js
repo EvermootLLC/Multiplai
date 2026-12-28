@@ -1,7 +1,7 @@
 import {reserve,convoyStep} from './convoy.js?v=transit1'
 export {endConvoy} from './convoy.js?v=transit1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
-import {follow,navigate,rest,forget} from './navigation.js?v=hills1'
+import {follow,navigate,rest,forget} from './navigation.js?v=party1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Tiny Town fits two extra two-person rows in the Parcel cargo bay.
@@ -44,7 +44,7 @@ export function syncRiders(s,plan){
 }
 export function squadStep(s,plan,id,dt){
  const p=s.players[id],team=members(s,id)
- if(p.onFinch)return
+ if(p.onFinch||p.transit?.aboard)return
  const lead=p.car>=0?p.car:p.ride,first=p.ride>=0?2:1
  const slots=lead>=0?capacity(s.cars[lead].model,s.cars[lead].shuttle)-first:0
  if(p.car<0)delete p.noConvoy

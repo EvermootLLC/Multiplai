@@ -12,7 +12,7 @@ export function almanac(scene,sun,send,stop){
  panel.id='timetable'
  panel.innerHTML='<header><strong></strong><button>Close</button></header>'+
  '<p>Town speed · A full day takes six minutes at 1×.</p><section><button>1×</button><button>2×</button><button title="Available from 20:00 until 06:00">Skip night</button></section>'+
- '<details id="transitMenu"><summary>Bus &amp; train</summary><p>Free travel · Pick a lot or interchange. Walk to the stop and transfer automatically.</p><label>Destination <select aria-label="Transit destination"></select></label><p class="itinerary"></p><button class="board">Start trip</button><button class="exit">End trip</button><p class="totals"></p><button class="mode"></button></details>'+
+ '<details id="transitMenu"><summary>Bus &amp; train</summary><p>Free travel · Followers ride with you. Everyone waits for seats and transfers together.</p><label>Destination <select aria-label="Transit destination"></select></label><p class="party" hidden></p><p class="itinerary"></p><button class="board">Start trip</button><button class="exit">End trip</button><p class="totals"></p><button class="mode"></button></details>'+
  '<h3>Neighborhood</h3><small></small><article></article><footer><p>Build homes and businesses in Stations → Evermoot. Residents move in, find jobs and take transit. Switch to cars to let them save for a vehicle.</p><p>Or add a starter district with four homes, four residents and two shops on B5, E5 and B6–E6.</p><button>Start neighborhood</button></footer>'+
  '<output></output>'
  document.body.append(clock,panel)
@@ -58,7 +58,7 @@ export function almanac(scene,sun,send,stop){
   const player=s.players[i],ride=player.transit
   banner.hidden=!ride
   if(ride){
-   const message=ride.exit?'Leaving at next stop':ride.phase+' · Trip options'
+   const message=(ride.exit?'Leaving at next stop':ride.phase)+(ride.size>1?' · Party of '+ride.size:' · Trip options')
    if(banner.textContent!==message)banner.textContent=message
   }
   if(!panel.open)return
@@ -77,8 +77,14 @@ export function almanac(scene,sun,send,stop){
   button.hidden=select.disabled=!!ride;exit.hidden=!ride
   button.disabled=from.id===+select.value
   const path=ride||journey(from.id,+select.value)
-  set(menu.querySelector('.itinerary'),ride?ride.phase:button.disabled?'Already near '+from.code:
-   from.code+' → '+path.legs.map(l=>lines[l.line].name+' to '+stops[l.end].code).join(' → '))
+  const crew=s.people.filter(o=>o.leader===i).length
+  const guides=['Pip','Bolt'].filter((_,n)=>s.bots[n]?.leader===i)
+  const size=ride?.size??1+crew+guides.length
+  const party=menu.querySelector('.party')
+  party.hidden=size<2
+  set(party,['You',...guides,crew?crew+' walker'+(crew===1?'':'s'):''].filter(Boolean).join(' · '))
+  set(menu.querySelector('.itinerary'),(size>1?'Party of '+size+' · ':'')+(ride?ride.phase:button.disabled?'Already near '+from.code:
+   from.code+' → '+path.legs.map(l=>lines[l.line].name+' to '+stops[l.end].code).join(' → ')))
   panel.querySelector('strong').textContent='Day '+(1+Math.floor(m/1440))+' · '+time
   speeds.forEach((b,i)=>b.setAttribute('aria-pressed',(s.clockRate||1)===i+1))
   speeds[2].disabled=now>=360&&now<1200

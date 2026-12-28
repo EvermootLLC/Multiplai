@@ -1,13 +1,13 @@
 import {parcel} from './land.js?v=squadflight1'
-import {villageOrder,villageRequest} from './village.js?v=density1'
+import {villageOrder,villageRequest} from './village.js?v=party1'
 import {projects,active,construction,front,completed} from './plots.js?v=squadflight1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=transit1'
+import {distance} from './sim.js?v=party1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=transit1'
-import {forget} from './navigation.js?v=hills1'
-import {members,unassign,enlist,capacity} from './squad.js?v=transit1'
-import {goals,projectOrder} from './workshop.js?v=density1'
+import {requestCar} from './guides.js?v=party1'
+import {forget} from './navigation.js?v=party1'
+import {members,unassign,enlist,capacity} from './squad.js?v=party1'
+import {goals,projectOrder} from './workshop.js?v=party1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],

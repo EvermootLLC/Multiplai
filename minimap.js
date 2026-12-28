@@ -3,9 +3,9 @@ import {traceHills} from './hill-roads.js?v=lanes1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {streets} from './gps-route.js?v=transit1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=transit1'
-import {deskX} from './sandbox.js?v=transit1'
-import {layout} from './evermoot.js?v=transit1'
+import {stallColors} from './quay-stalls.js?v=party1'
+import {deskX} from './sandbox.js?v=party1'
+import {layout} from './evermoot.js?v=party1'
 import {hospital,plazaPad} from './air-shuttle.js?v=town1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
@@ -136,7 +136,7 @@ export function minimap(plan,open){
    ctx.restore()
   }
   for(const o of s.people){
-   if(o.onFinch||o.ride>=0||o.resident?.inside||o.resident?.phase==='home')continue
+   if(o.onTransit||o.onFinch||o.ride>=0||o.resident?.inside||o.resident?.phase==='home')continue
    dot(X(o.x),Z(o.z),o.leader===0?3:2,o.leader===0?'#beabff':ivory,1)
   }
   // At boarding distance, keep crew symbols just clear of the player arrow.
@@ -145,7 +145,7 @@ export function minimap(plan,open){
    return d&&d<gap?[x*gap/d,z*gap/d]:[x,z]
   }
   s.bots.forEach((b,i)=>{
-   if(!b.onFinch&&!b.job?.driving&&!(b.ride>=0))dot(...symbol(b,12),3.6,guides[i],1.6)
+   if(!b.onTransit&&!b.onFinch&&!b.job?.driving&&!(b.ride>=0))dot(...symbol(b,12),3.6,guides[i],1.6)
   })
   function helicopter(c){
    const [x,z]=symbol(c,17)

@@ -1,34 +1,34 @@
 import {transportView} from './transport-view.js?v=transit1'
-import {almanac} from './town-clock.js?v=transit1'
+import {almanac} from './town-clock.js?v=party1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=meadow1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=transit1'
-import {flightDeck} from './flight-deck.js?v=transit1'
-import {shell,prefs} from './quay-shell.js?v=transit1'
+import {taxiView} from './taxi-view.js?v=party1'
+import {flightDeck} from './flight-deck.js?v=party1'
+import {shell,prefs} from './quay-shell.js?v=party1'
 import {guides} from './quay-art.js?v=hills1'
-import {counters} from './sandbox.js?v=transit1'
+import {counters} from './sandbox.js?v=party1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=transit1'
+import {firstOrder,coastline} from './quay-life.js?v=party1'
 import {gripView} from './grip-view.js?v=hills1'
 import {workstations} from './workstations.js?v=squadflight1'
-import {registryPanel} from './registry-panel.js?v=transit1'
+import {registryPanel} from './registry-panel.js?v=party1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=transit1'
-import {initial,distance} from './sim.js?v=transit1'
-import {deskPanel} from './desk-panel.js?v=transit1'
+import {initial,distance} from './sim.js?v=party1'
+import {deskPanel} from './desk-panel.js?v=party1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=transit1'
-import {target,rows} from './commands.js?v=transit1'
+import {session} from './session.js?v=party1'
+import {target,rows} from './commands.js?v=party1'
 
-import {figures,robotFall} from './figures.js?v=transit1'
-import {controller} from './controller.js?v=transit1'
+import {figures,robotFall} from './figures.js?v=party1'
+import {controller} from './controller.js?v=party1'
 import {ledge,floorAt} from './traversal.js?v=hills1'
-import {capacity,members} from './squad.js?v=transit1'
-import {buildSite} from './build-site.js?v=transit1'
+import {capacity,members} from './squad.js?v=party1'
+import {buildSite} from './build-site.js?v=party1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -454,10 +454,10 @@ function frame(now){
   if(!guests.has(i)){
    const g=hero.clone();nameplate(g,'P'+(i+1),2.7);scene.add(g);guests.set(i,g)
   }
-  const g=guests.get(i);g.visible=other.car<0&&other.ride<0;place(g,other)
+  const g=guests.get(i);g.visible=!other.transit?.aboard&&other.car<0&&other.ride<0;place(g,other)
  })
  bots.forEach((g,i)=>{
-  const b=s.bots[i];g.visible=!b.onFinch&&!b.job?.driving&&!(b.ride>=0)
+  const b=s.bots[i];g.visible=!b.onTransit&&!b.onFinch&&!b.job?.driving&&!(b.ride>=0)
   if(g.userData.label)g.userData.label.visible=distance(p,b)<19&&!b.fall
   const working=b.atWork&&!b.fall
   g.userData.animate(b,now,working)
