@@ -1,6 +1,7 @@
 import {population} from './capacity.js?v=density1'
+import {clear as freeStep} from './traversal.js?v=hills1'
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {settle,residentStep,publicResident} from './village-life.js?v=density1'
+import {settle,residentStep,publicResident} from './village-life.js?v=transit1'
 import {ground} from './chassis.js?v=hills1'
 import {specs} from './catalog.js'
 
@@ -133,10 +134,22 @@ export function impacts(s,plan,before,h){
  }
  s.cars.forEach((c,i)=>{
   const [x,z,a,y]=before[i],dx=c.x-x,dz=c.z-z,d=Math.hypot(dx,dz),speed=d/h
+  // A braking car can coast into a walker's exclusion radius below
+  // ragdoll speed. Restore a legal foot position so both can move again.
+  if(s.lab&&speed<3.5&&c.driver!==-1&&!c.airborne){
+   for(const p of people){
+    if(!p||p.room||p.car>=0||p.ride>=0||p.onFinch||p.job?.driving||p.fall||p.air||
+      p.transit?.aboard||p.resident?.inside||p.resident?.phase==='home'||Math.abs(p.x-c.x)>=1.79)continue
+    const dx=p.x-c.x,dz=p.z-c.z,r=Math.hypot(dx,dz)
+    if(r>=1.79||!r||Math.abs((p.y||0)-c.y)>1)continue
+    const u=c.x+1.85*dx/r,v=c.z+1.85*dz/r
+    if(freeStep(s,plan,u,v,p.y||0)){p.x=u;p.z=v}
+   }
+  }
   if(speed<3.5||speed>55)return
   const kg=specs[c.model].mass
   for(const p of people){
-   if(!p||p.onFinch||p.room||p.resident?.inside||p.resident?.phase==='home'||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
+   if(!p||p.transit?.aboard||p.onFinch||p.room||p.resident?.inside||p.resident?.phase==='home'||p.fall||p.grace>0||p.car>=0||p.ride>=0||p.job?.driving||Math.abs(p.x-x)>3.2||Math.abs(p.z-z)>3.2)continue
    for(const end of [.84,0,-.84]){
     const sx=x+end*Math.sin(a),sz=z-end*Math.cos(a)
     const tx=c.x+end*Math.sin(c.a)-sx,tz=c.z-end*Math.cos(c.a)-sz

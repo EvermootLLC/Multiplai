@@ -1,10 +1,11 @@
+import {stops,services,train} from './network.js?v=transit1'
 import {traceHills} from './hill-roads.js?v=lanes1'
 import {drawRoute} from './gps-view.js?v=wait1'
-import {streets} from './gps-route.js?v=lanes1'
+import {streets} from './gps-route.js?v=transit1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=density1'
-import {deskX} from './sandbox.js?v=density1'
-import {layout} from './evermoot.js?v=density1'
+import {stallColors} from './quay-stalls.js?v=transit1'
+import {deskX} from './sandbox.js?v=transit1'
+import {layout} from './evermoot.js?v=transit1'
 import {hospital,plazaPad} from './air-shuttle.js?v=town1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
@@ -57,7 +58,7 @@ export function minimap(plan,open){
   last=now
   const pixels=Math.round(size*Math.min(2,devicePixelRatio))
   if(canvas.width!==pixels)canvas.width=canvas.height=pixels
-  const r=size/2,scale=r/(p.onFinch?72:car?45:r<65?21:27),dpi=pixels/size
+  const r=size/2,scale=r/(p.transit?68:p.onFinch?72:car?45:r<65?21:27),dpi=pixels/size
   ctx.setTransform(dpi,0,0,dpi,pixels/2,pixels/2)
   ctx.lineJoin='round';ctx.textAlign='center';ctx.textBaseline='middle'
   ctx.font='bold '+(r<65?10:12)+'px system-ui'
@@ -111,6 +112,24 @@ export function minimap(plan,open){
   ctx.save();ctx.scale(scale,scale);ctx.translate(-p.x,-p.z)
   const route=drawRoute(ctx,p.x,p.z,p.gps,h&&!['idle','return'].includes(h.stage)?h:null,scale)
   ctx.restore()
+  if(p.transit){
+   let x=0,z=0
+   for(const leg of p.transit.legs){
+    const q=stops[leg.end]
+    ctx.beginPath();ctx.moveTo(x,z);x=X(q.x);z=Z(q.z);ctx.lineTo(x,z)
+    ctx.lineWidth=3;ctx.strokeStyle=leg.line===train?'#7546bd':'#008b90';ctx.stroke()
+   }
+  }
+  if(s.streetTick!=null){
+   for(const q of stops){
+    const x=X(q.gate.x),z=Z(q.gate.z)
+    if(Math.abs(x)>r||Math.abs(z)>r)continue
+    const hub=q.x===-44
+    dot(x,z,hub?6:4,hub?'#8658de':'#00757a',1)
+    if(hub)label('T',x,z,ivory)
+   }
+   for(const v of services(s.streetTick))box(X(v.x),Z(v.z),6,5,v.line===train?'#bd93ff':'#24f7ca')
+  }
   for(const c of s.cars)if(c!==car){
    ctx.save();ctx.translate(X(c.x),Z(c.z));ctx.rotate(c.a)
    box(0,0,Math.max(4,1.8*scale),Math.max(7,3.8*scale),c.tipped?'#ff604e':ivory,1.5)

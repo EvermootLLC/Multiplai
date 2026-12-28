@@ -1,10 +1,10 @@
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=density1'
+import {layout} from './evermoot.js?v=transit1'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=hills1'
-import {hireWorker} from './village-life.js?v=density1'
+import {hireWorker} from './village-life.js?v=transit1'
 import {ticket,perform,station} from './shift-tasks.js?v=squadflight1'
 import {front} from './plots.js?v=squadflight1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=growth1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=transit1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Tiny Town save.
@@ -428,7 +428,7 @@ function citizens(s,reg){
    const r=p.resident,id=npc(p.id)
    if(!r?.moved||t.owner===id)continue
    const bid=t.price&&available(r)>=t.price+4?t.price:t.rate
-   if(!bid||available(r)-(r.schedule?.target?r.schedule.price:0)<bid+4)continue
+   if(!bid||available(r)-(s.privateCars&&r.schedule?.target?r.schedule.price:0)<bid+4)continue
    if((t.kind==='house'?r.home:r.shop)!==t.plot)continue
    if(Object.values(reg.titles).some(o=>o.owner===id||o.lease?.tenant===id))continue
    transact(s,id,{...t,op:bid===t.price?'buy':'rent',value:bid})

@@ -1,7 +1,8 @@
+import {publicTrip} from './transit.js?v=transit1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=squadflight1'
-import {steerToPin} from './gps-driver.js?v=density1'
-import {groundRoute} from './gps-route.js?v=lanes1'
+import {steerToPin} from './gps-driver.js?v=transit1'
+import {groundRoute} from './gps-route.js?v=transit1'
 import {car,recover} from './physics.js?v=density1'
 import {navigate,forget} from './navigation.js?v=hills1'
 
@@ -35,7 +36,7 @@ export function planDay(s,p,index){
 }
 export function buyCar(s,p){
  const r=p.resident,t=r.schedule
- if(!t?.target||r.phase!=='home'||!r.moved||r.shop==null||s.work.economy.firms[r.shop]?.closed)return
+ if(!s.privateCars||!t?.target||r.phase!=='home'||!r.moved||r.shop==null||s.work.economy.firms[r.shop]?.closed)return
  if((r.cash||0)-(r.due||0)<t.price)return
  t.wait=s.cars.length>=vehicles?'Fleet full':!parkingClear(s,r.home,t.index)?'Parking blocked':null
  if(t.wait||s.cars.some(c=>c.ownerId===p.id))return
@@ -62,10 +63,12 @@ export function due(s,r){
 // replace the long pavement leg between two addresses with a car trip.
 export function commute(s,plan,p,h){
  const r=p.resident,t=r.schedule
- if(!t?.model)return false
+ if(!t)return false
  if(t.until>s.minutes)return true
  const plot=r.phase==='to work'?r.shop:r.phase==='to market'?r.store:r.phase==='heading home'?r.home:null
  if(plot==null||!parcel(plot-6))return false
+ if(publicTrip(s,plan,p,plot,h))return true
+ if(!t.model||!r.byCar)return false
  if(plot===t.park){
   if(r.steps.length>1)r.steps=r.steps.slice(-1)
   return false

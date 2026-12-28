@@ -1,18 +1,19 @@
+import {requestTransit} from './transit.js?v=transit1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=density1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=transit1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=density1'
-import {townWalkers as walkers} from './people.js?v=density1'
-import {populate} from './traffic.js?v=density1'
-import {enlist,unassign} from './squad.js?v=density1'
+import {townWalkers as walkers} from './people.js?v=transit1'
+import {populate} from './traffic.js?v=transit1'
+import {enlist,unassign} from './squad.js?v=transit1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=squadflight1'
 import {forget} from './navigation.js?v=hills1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=density1'
+import {planDay,buyCar,parkingClear} from './commute.js?v=transit1'
 import {byMap} from './land.js?v=squadflight1'
-import {hireWorker,route} from './village-life.js?v=density1'
-import {openMarket,cancelShift} from './village-economy.js?v=growth1'
+import {hireWorker,route} from './village-life.js?v=transit1'
+import {openMarket,cancelShift} from './village-economy.js?v=transit1'
 import {villageLayout} from './village-layout.js?v=squadflight1'
 import {seedProps,syncSupplies} from './grip.js?v=hills1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
@@ -115,6 +116,7 @@ export function labAction(s,plan,i,m){
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
  if(['blueprint','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){
+ case 'travelMode':case 'transit':case 'endTransit':return requestTransit(s,plan,p,m)
  case 'clock':
   if([1,2].includes(v))s.clockRate=v
   return 'Town clock ×'+(s.clockRate||1)
@@ -127,7 +129,7 @@ export function labAction(s,plan,i,m){
  case 'commuters':return 'Residents now plan their own commutes automatically.'
  case 'neighborhood':{
   if(s.neighborhood)return 'Neighborhood already active.'
-  if(s.people.length>population-4||s.cars.length>vehicles-4)return 'Leave space for four residents and four cars.'
+  if(s.people.length>population-4||s.privateCars&&s.cars.length>vehicles-4)return 'Leave space for four residents and four cars.'
   const lots=['B6','C6','D6','E6','E5','B5'].map(code=>byMap.find(q=>q.code===code))
   const ids=['House/cottage','House/terrace','House/flats','House/villa','Workshop/bakery','Market/generalStore']
   if(lots.some(q=>s.sites?.some(t=>t.lot===q.lot)))return 'Keep B6–E6, B5 and E5 free for this district.'
@@ -136,7 +138,7 @@ export function labAction(s,plan,i,m){
   const taken=new Set(s.people.map(o=>o.resident?.schedule?.index))
   const slots=Array.from({length:population},(_,i)=>i).filter(i=>!taken.has(i))
   if(lots.some((q,i)=>blocked(s,{lot:q.lot,id:ids[i]}))||
-   lots.slice(0,4).some((q,i)=>!parkingClear(s,q.lot+6,slots[i])))return 'Clear buildings and parking areas on B5, E5 and B6–E6 first.'
+   s.privateCars&&lots.slice(0,4).some((q,i)=>!parkingClear(s,q.lot+6,slots[i])))return 'Clear buildings and parking areas on B5, E5 and B6–E6 first.'
   for(const [j,q] of lots.entries()){
    const result=station(s,plan,p,{op:'blueprint',instant:true,lot:q.lot,value:ids[j]})
    if(!s.sites.some(t=>t.lot===q.lot))return result
@@ -148,7 +150,7 @@ export function labAction(s,plan,i,m){
    hireWorker(s,o,lots[j<2?4:5].lot+6,false)
    planDay(s,o,slots[j])
    // The optional starter district includes four pre-funded households.
-   o.resident.cash=o.resident.schedule.price
+   if(s.privateCars)o.resident.cash=o.resident.schedule.price
    buyCar(s,o)
   }
   s.neighborhood=true

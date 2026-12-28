@@ -1,3 +1,4 @@
+import {signalBrake} from './signals.js?v=transit1'
 import {drive} from './physics.js?v=density1'
 import {route} from './road.js?v=squadflight1'
 
@@ -77,7 +78,7 @@ export function convoyStep(s,plan,id,crew,dt){
  if(hazard)m.detour=2
  const speed=Math.min(off?7:16,Math.abs(steer)>.65?3.5:Math.abs(steer)>.28?6:16,
   Math.max(1,Math.abs(lead.v)+(gap-7)*1.15),Math.sqrt(Math.max(0,22*(gap-4.8))))
- const brake=hazard||Math.abs(c.v)>speed+1
+ const brake=signalBrake(s,c,reverse)||hazard||Math.abs(c.v)>speed+1
  drive(c,{f:reverse?-Math.min(.7,speed/6):speed/20,r:Math.max(-1,Math.min(1,steer*1.55)),brake},dt)
  j.phase=hazard?'Yielding':gap>12?'Catching up':'Following'
 }

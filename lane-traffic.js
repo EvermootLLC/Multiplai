@@ -8,7 +8,7 @@ export const laneFor=n=>direction(n)<0?returnCircuit:hillCircuit
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const wrap=d=>(d+length*1.5)%length-length*.5
 const half=2.08
-const people=o=>o&&!(o.car>=0||o.ride>=0||o.job?.driving||o.onFinch||o.resident?.inside)
+const people=o=>o&&!(o.car>=0||o.ride>=0||o.job?.driving||o.onFinch||o.transit?.aboard||o.resident?.inside)
 const junction=p=>Math.abs(p.x)<94&&Math.abs(p.x-44*Math.round(p.x/44))<=3.2
 const stopSpeed=d=>Math.sqrt(13*Math.max(0,d))
 const mark=(lane,n)=>lane[n.index].station

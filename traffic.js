@@ -1,5 +1,6 @@
+import {signalBrake} from './signals.js?v=transit1'
 import {vehicles,trafficId} from './capacity.js?v=density1'
-import {laneFor,planLane} from './lane-traffic.js?v=density1'
+import {laneFor,planLane} from './lane-traffic.js?v=transit1'
 import {car,drive,recover} from './physics.js?v=density1'
 import {specs} from './catalog.js'
 import {ramp} from './chassis.js?v=hills1'
@@ -138,12 +139,12 @@ export function trafficStep(s,plan,c,h){
  const reverse=n.reverse>0
  n.reverse=Math.max(0,n.reverse-h)
  const block=[...s.cars,...s.players,...s.bots,...s.people].some(o=>{
-  if(!o||o===c||o.car>=0||o.ride>=0||o.job?.driving||o.airborne)return false
+  if(!o||o===c||o.car>=0||o.ride>=0||o.job?.driving||o.resident?.inside||o.transit?.aboard||o.airborne)return false
   if(plan.lab&&n.passing!=null&&(o.npc?n.passing===o.npc.id:s.cars[-1-n.passing]===o)&&dist(c,o)>4)return false
   const x=o.x-c.x,z=o.z-c.z
   const ahead=(x*Math.sin(c.a)-z*Math.cos(c.a))*(reverse?-1:1)
   return ahead>0&&ahead<(o.model?3.6:2.6)+c.v*c.v/25&&Math.abs(x*Math.cos(c.a)+z*Math.sin(c.a))<(o.model?(plan.lab?2.7:3.08):2.1)
  })
  drive(c,{f:reverse?-.46:goal/spec.limit,r:clamp(reverse?-Math.sign(error):steering,1),
-  brake:block||(!reverse&&(goal===0||c.v>goal+1.3))},h)
+  brake:signalBrake(s,c,reverse)||block||(!reverse&&(goal===0||c.v>goal+1.3))},h)
 }

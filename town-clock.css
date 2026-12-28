@@ -19,3 +19,13 @@ body.quay #timetable section button[aria-pressed=true],body.quay #timetable foot
 #timetable article div{border-top:var(--line);padding:9px 0;font-size:14px}
 #timetable article b{color:var(--mint)}
 #timetable output{display:block;color:var(--gold);margin-top:10px}
+
+#transitMenu{background:#0a202d;padding:12px;margin:10px 0;border-radius:12px}
+#transitMenu summary{cursor:pointer;color:var(--mint);font-weight:750}
+#transitMenu select{max-width:100%;padding:8px;background:#254759;color:white;border:0;border-radius:8px;font-size:16px}
+#transitMenu .board,#tripBanner{background:#76f3d6;color:#112d38;font-weight:750}
+#tripBanner{position:fixed;top:78px;left:50%;transform:translateX(-50%);max-width:85vw;z-index:14;min-height:44px;font-size:14px;padding:8px 15px;border-radius:15px}
+body:has(dialog[open]) #tripBanner,#transitMenu [hidden],#tripBanner[hidden]{display:none}
+
+body:has(#tripBanner:not([hidden])) :is(#firstOrder,#touch,#hotkeys,#focusAction){display:none!important}
+#tripBanner{width:max-content;top:max(78px,calc(env(safe-area-inset-top) + 65px))}

@@ -1,17 +1,18 @@
+import {manageSignals} from './signals.js?v=transit1'
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=density1'
-import {gpsRequest,gpsStep} from './gps.js?v=density1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=density1'
+import {stopRequest} from './stopover.js?v=transit1'
+import {gpsRequest,gpsStep} from './gps.js?v=transit1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=transit1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=density1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=density1'
+import {restoreSites,siteStep} from './evermoot.js?v=transit1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=transit1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=density1'
-import {initial,player,advance,release} from './sim.js?v=density1'
-import {planner} from './amp-plan.js?v=density1'
-import {target} from './commands.js?v=density1'
-import {populate} from './traffic.js?v=density1'
-import {walkers,pose} from './people.js?v=density1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=transit1'
+import {initial,player,advance,release} from './sim.js?v=transit1'
+import {planner} from './amp-plan.js?v=transit1'
+import {target} from './commands.js?v=transit1'
+import {populate} from './traffic.js?v=transit1'
+import {walkers,pose} from './people.js?v=transit1'
 import {syncBuildings} from './plots.js?v=squadflight1'
 import {answerAccess} from './work-access.js?v=density1'
 export const version=1
@@ -41,7 +42,9 @@ export function runtime(plan,send,saved=null){
   restoreSites(s,plan);taxiHull(plan,s.airTaxi)
   // Old commuter saves can be mid-drive when first opened.
   for(const c of s.cars){
-   const t=s.people?.[c.ownerId]?.resident?.schedule
+   const r=s.people?.[c.ownerId]?.resident
+   if(r&&r.phase!=='home'&&r.byCar==null)r.byCar=true
+   const t=r?.schedule
    if(t)t.model??=c.model
   }
   // Older saves allowed standing inside a kiosk. Resume on its front deck.
@@ -99,11 +102,17 @@ export function runtime(plan,send,saved=null){
   }
  }
  function step(){
+  if(s.lab){s.streetTick=(s.streetTick||0)+1;manageSignals(s)}
   if(s.lab)s.minutes=(s.minutes??400)+(s.clockRate||1)/15
   advance(s,plan,inputs,1/60,i=>{
    const a=inputs[i]
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   if(s.players[i].transit){
+    if(m?.lab?.op==='endTransit')send(i,{reply:labAction(s,plan,i,m.lab)})
+    else if(m)send(i,{reply:'Finish the transit trip first.'})
+    return
+   }
    const held=local&&plan.lab&&s.players[i].gps?.hold
    if(held&&m){
     const result=stopRequest(s,plan,s.players[i],m)
@@ -174,7 +183,7 @@ export function runtime(plan,send,saved=null){
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
  }
  return {join:scoped(plan.lab,join),disconnect:scoped(plan.lab,disconnect),

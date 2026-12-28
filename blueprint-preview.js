@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {facade} from './facade.js?v=town1'
-import {layout} from './evermoot.js?v=density1'
-import {figures} from './figures.js?v=density1'
+import {layout} from './evermoot.js?v=transit1'
+import {figures} from './figures.js?v=transit1'
 
 // A separate display scene shares the game's renderer. No new WebGL context,
 // world object, resident, item or property is created by looking at a plan.

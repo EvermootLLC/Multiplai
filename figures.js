@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=hills1'
-import {bones,anchor,spine} from './people.js?v=density1'
+import {bones,anchor,spine} from './people.js?v=transit1'
 import {blockShape} from './quay-art.js?v=hills1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
@@ -240,7 +240,7 @@ export function figures(scene,camera=null){
    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   }
   for(const p of s.people)if(!p.onFinch&&!p.resident?.inside&&!(p.ride>=0)&&p.resident?.phase!=="home")person(p,p.id+1,time,10+p.id)
-  s.players.forEach((p,i)=>{if(p&&!p.onFinch&&i!==hidden&&p.car<0&&p.ride<0)person(p,0,time,i)})
+  s.players.forEach((p,i)=>{if(p&&!p.transit?.aboard&&!p.onFinch&&i!==hidden&&p.car<0&&p.ride<0)person(p,0,time,i)})
   mesh.count=count
   if(count)for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
    attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true

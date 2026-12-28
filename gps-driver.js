@@ -1,7 +1,8 @@
+import {signalBrake} from './signals.js?v=transit1'
 import {laneAim} from './hill-roads.js?v=lanes1'
 import {drive} from './physics.js?v=density1'
 import {specs} from './catalog.js'
-import {groundRoute} from './gps-route.js?v=lanes1'
+import {groundRoute} from './gps-route.js?v=transit1'
 
 const range=(c,[x,z])=>Math.hypot(x-c.x,z-c.z)
 const clamp=x=>Math.max(-1,Math.min(1,x))
@@ -53,13 +54,14 @@ export function steerToPin(s,plan,b,c,p,j,dt){
   Math.max(1.35,(d-(pickup?2.3:.75))*1.45),Math.max(1.4,gap*1.7))
  const sin=Math.sin(c.a),cos=Math.cos(c.a)
  const obstacle=[...s.cars,...s.people,...s.players,...s.bots].some(o=>{
-  if(!o||o===c||o===b||o.ride>=0||o.car>=0||o.job?.driving||o.onFinch||o.resident?.inside)return false
+  if(!o||o===c||o===b||o.ride>=0||o.car>=0||o.job?.driving||o.onFinch||o.transit?.aboard||o.resident?.inside)return false
   const x=o.x-c.x,z=o.z-c.z,along=sign*(x*sin-z*cos),side=Math.abs(x*cos+z*sin)
-  const margin=o.model?3.5:o===p?2.28:2.05
-  return along>0&&along<margin+c.v*c.v/30&&side<(o.model?3.22:1.46)
+  const margin=o.model?3.5:o===p?2.28:c.ownerId!=null?2.65:2.05
+  return along>0&&along<margin+c.v*c.v/30&&side<(o.model?3.22:c.ownerId!=null?1.85:1.46)
  })
+ const red=signalBrake(s,c,j.reverse)
  drive(c,{f:sign*speed/(j.reverse?6:specs[c.model].limit),r:clamp(steer*1.8),
-  brake:obstacle||Math.abs(c.v)>speed+.8},dt)
- j.still=Math.abs(c.v)<.15?(j.still||0)+dt:0
+  brake:red||obstacle||Math.abs(c.v)>speed+.8},dt)
+ j.still=!red&&Math.abs(c.v)<.15?(j.still||0)+dt:0
  if(j.still>7)return 'blocked'
 }

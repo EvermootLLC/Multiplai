@@ -79,7 +79,7 @@ export function chooseStore(w,p,route){
  for(const [key,store] of Object.entries(w.economy.firms)){
   const plot=Number(key),product=store.product??products[store.type],price=store.price??product.price
   const t=r.schedule
-  const savings=t?.target&&!(t.shortWalk&&r.shifts===1)?t.price:0
+  const savings=r.byCar&&t?.target&&!(t.shortWalk&&r.shifts===1)?t.price:0
   if(store.closed||!store.stock||r.cash-r.due-savings<price)continue
   const out=route(w.roads,r.shop,plot),back=route(w.roads,plot,r.home)
   if(!out||!back)continue

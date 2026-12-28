@@ -60,7 +60,7 @@ export function groundRoute(s,plan,from,to,{walk=false,traffic=false,pickup=fals
  // Routing around a moving car like a permanent wall can redirect an entire tour.
  for(const c of s.cars)if(c!==from&&c!==to&&!(c.npc&&!c.q&&!c.spin&&c.driver===-4-c.npc.id))fill(cost,c.x,c.z,walk?3.9:7.6,walk?3.9:7.6,0)
  if(traffic)for(const o of [...s.people,...s.bots,...s.players]){
-  if(!o||o===to||o.ride>=0||o.car>=0||o.job?.driving||o.onFinch||o.resident?.inside)continue
+  if(!o||o===to||o.ride>=0||o.car>=0||o.job?.driving||o.onFinch||o.transit?.aboard||o.resident?.inside)continue
   fill(cost,o.x,o.z,4.6,4.6,0)
  }
  const start=index(from.x,from.z),end=index(to.x,to.z)

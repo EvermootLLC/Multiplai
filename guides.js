@@ -1,10 +1,11 @@
+import {signalBrake} from './signals.js?v=transit1'
 import {limitX,limitZ} from './land.js?v=squadflight1'
 import {aimCar,advanceStop,holdStop} from './itinerary.js?v=wait1'
-import {steerToPin} from './gps-driver.js?v=density1'
-import {groundRoute} from './gps-route.js?v=lanes1'
+import {steerToPin} from './gps-driver.js?v=transit1'
+import {groundRoute} from './gps-route.js?v=transit1'
 import {drive} from './physics.js?v=density1'
 import {navigate,rest,forget} from './navigation.js?v=hills1'
-import {unassign,members,capacity} from './squad.js?v=density1'
+import {unassign,members,capacity} from './squad.js?v=transit1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 export function exitRide(s,plan,b,c,p){
@@ -164,7 +165,7 @@ export function guideStep(s,plan,b,n,dt){
     const margin=o===p?2.3:2.55
     return ahead>0&&ahead<margin+c.v*c.v/30&&Math.abs(x*Math.cos(c.a)+z*Math.sin(c.a))<1.35
    })
-   drive(c,{f:reverse?-speed/6:speed/22,r:Math.max(-1,Math.min(1,steer*2)),brake:pedestrian||d<2.95||!j.path.length},dt)
+   drive(c,{f:reverse?-speed/6:speed/22,r:Math.max(-1,Math.min(1,steer*2)),brake:signalBrake(s,c,reverse)||pedestrian||d<2.95||!j.path.length},dt)
    b.x=c.x;b.z=c.z
    return
   }

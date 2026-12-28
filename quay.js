@@ -1,33 +1,34 @@
-import {almanac} from './town-clock.js?v=density1'
+import {transportView} from './transport-view.js?v=transit1'
+import {almanac} from './town-clock.js?v=transit1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=meadow1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=density1'
-import {flightDeck} from './flight-deck.js?v=density1'
-import {shell,prefs} from './quay-shell.js?v=density1'
+import {taxiView} from './taxi-view.js?v=transit1'
+import {flightDeck} from './flight-deck.js?v=transit1'
+import {shell,prefs} from './quay-shell.js?v=transit1'
 import {guides} from './quay-art.js?v=hills1'
-import {counters} from './sandbox.js?v=density1'
+import {counters} from './sandbox.js?v=transit1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=density1'
+import {firstOrder,coastline} from './quay-life.js?v=transit1'
 import {gripView} from './grip-view.js?v=hills1'
 import {workstations} from './workstations.js?v=squadflight1'
-import {registryPanel} from './registry-panel.js?v=density1'
+import {registryPanel} from './registry-panel.js?v=transit1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=growth1'
-import {initial,distance} from './sim.js?v=density1'
-import {deskPanel} from './desk-panel.js?v=density1'
+import {harborCourse} from './harbor-course.js?v=transit1'
+import {initial,distance} from './sim.js?v=transit1'
+import {deskPanel} from './desk-panel.js?v=transit1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=density1'
-import {target,rows} from './commands.js?v=density1'
+import {session} from './session.js?v=transit1'
+import {target,rows} from './commands.js?v=transit1'
 
-import {figures,robotFall} from './figures.js?v=density1'
-import {controller} from './controller.js?v=density1'
+import {figures,robotFall} from './figures.js?v=transit1'
+import {controller} from './controller.js?v=transit1'
 import {ledge,floorAt} from './traversal.js?v=hills1'
-import {capacity,members} from './squad.js?v=density1'
-import {buildSite} from './build-site.js?v=density1'
+import {capacity,members} from './squad.js?v=transit1'
+import {buildSite} from './build-site.js?v=transit1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -384,6 +385,7 @@ const night=new T.Color(0x081b29),sky=hdr?panorama():scene.background
 const prepareLight=hdr?lighting(scene,sky):()=>{}
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=.89
+const drawTransit=lab?transportView(scene):null
 const town=lab?almanac(scene,sun,m=>link.send(m),stop):null
 const develop=film(renderer)
 let prev=performance.now(),sample=prev,frames=0,angle=0,shadowTime=-Infinity
@@ -396,7 +398,7 @@ let lastSnapshot=0
 const link=session(plan,(world,i)=>{
  if(!lastSnapshot)$('notice').hidden=true
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
- town?.update(world)
+ town?.update(world,i)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
  s=world;local=i;p=s.players[i];desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
@@ -445,7 +447,7 @@ function frame(now){
   }
  })
  rendered.length=s.players.length
- place(hero,rendered[local]);hero.visible=!driving
+ place(hero,rendered[local]);hero.visible=!driving&&!p.transit?.aboard
  for(const [i,g] of guests)if(!s.players[i]){scene.remove(g);guests.delete(i)}
  s.players.forEach((other,i)=>{
   if(!other||i===local)return
@@ -481,6 +483,12 @@ function frame(now){
  const focus=p.room|| (driving?cars[seat].position:hero.position)
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
  guide?.preview(cam,input)
+ if(p.transit?.aboard){
+  // Pull the camera outside both carriages and follow the passenger.
+  const distance=cam.aspect<1?13:10
+  cam.position.set(p.x-Math.sin(angle+.48)*distance,p.y+7,p.z+Math.cos(angle+.48)*distance)
+  cam.lookAt(p.x,p.y+.45,p.z)
+ }
  if(sun.castShadow){
   const x=Math.round(focus.x),z=Math.round(focus.z)
   // Reuse the sunlight depth map between updates on Balanced. Always
@@ -557,6 +565,7 @@ function frame(now){
  if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
  }
+ if(!p.room)drawTransit?.(s.streetTick,p,s.lights,cam)
  airRide?.draw(cam,now)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)
