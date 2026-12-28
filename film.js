@@ -124,8 +124,9 @@ export function film(renderer){
   frames++;elapsed+=Math.min(dt,.08)
   if(frames<48||elapsed<1.6)return
   const mean=elapsed/frames
-  if(mean>.027)scale=Math.max(.7,scale-.15)
-  else if(mean<.0135)scale=Math.min(1,scale+.15)
+  const balanced=quality==='balanced'
+  if(mean>(balanced?.0166:.027))scale=Math.max(balanced?.76:.7,scale-(balanced?.12:.15))
+  else if(mean<(balanced?.0115:.0135))scale=Math.min(1,scale+(balanced?.12:.15))
   elapsed=frames=0
  }
  const u={}

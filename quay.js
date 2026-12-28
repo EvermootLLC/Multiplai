@@ -1,4 +1,4 @@
-import {film} from './film.js?v=harbor2'
+import {film} from './film.js?v=meadow1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=harbor2'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
@@ -8,14 +8,14 @@ import {shell,prefs} from './quay-shell.js?v=harbor2'
 import {guides} from './quay-art.js?v=harbor2'
 import {counters} from './sandbox.js?v=wait1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=harbor2'
+import {firstOrder,coastline} from './quay-life.js?v=meadow1'
 import {gripView} from './grip-view.js?v=squadflight1'
 import {workstations} from './workstations.js?v=squadflight1'
 import {registryPanel} from './registry-panel.js?v=wait1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=harbor2'
+import {harborCourse} from './harbor-course.js?v=meadow1'
 import {initial,distance} from './sim.js?v=wait1'
-import {deskPanel} from './desk-panel.js?v=harbor2'
+import {deskPanel} from './desk-panel.js?v=meadow1'
 import {ground,ramp} from './chassis.js?v=squadflight1'
 import {models} from './fleet.js?v=harbor2'
 import {session} from './session.js?v=wait1'
@@ -46,7 +46,7 @@ if(lab){
 }
 scene.add(new T.HemisphereLight(0xfff7e1,0xc0e4f5,1.85),sun)
 function resize(){
- const ratio=!lab?1.55:prefs.quality==='high'?1.35:prefs.quality==='low'?.78:1.12
+ const ratio=!lab?1.55:prefs.quality==='high'?1.35:prefs.quality==='low'?.78:matchMedia('(pointer:coarse)').matches?1:1.12
  const budget=prefs.quality==='high'?1850000:prefs.quality==='low'?750000:1150000
  renderer.setPixelRatio(Math.min(ratio,devicePixelRatio,Math.sqrt(budget/Math.max(1,canvas.clientWidth*canvas.clientHeight))))
  const shadows=lab&&prefs.quality!=='low'
@@ -542,6 +542,7 @@ function frame(now){
  }
  airRide?.draw(cam,now)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
+ if(activeScene===scene)scene.userData.landscape?.(cam,now)
  prepareLight(activeScene,focus)
  develop(activeScene,cam,prefs.quality,lines,dt)
  renderer.renderBufferDirect=original

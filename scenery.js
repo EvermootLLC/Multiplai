@@ -65,13 +65,19 @@ export function grounds(scene,seed=1729){
   rect(10,-5+s*5.75,27.7,.07,0xffedc2)
  }
  const cuts=(rects,k,v)=>[...new Set(rects.flatMap(o=>[o[k],o[v]]))].sort((a,b)=>a-b)
- const zs=cuts(layers,'top','bottom')
+ const subdivide=cuts=>cuts.flatMap((v,i)=>{
+  if(!i)return [v]
+  const span=v-cuts[i-1],steps=Math.ceil(span/3)
+  return Array.from({length:steps},(_,j)=>v-span*(steps-1-j)/steps)
+ })
+ const zs=subdivide(cuts(layers,'top','bottom'))
  layers.reverse()
+ const meadow=new T.Color(0x449d68)
  const position=[],color=[],uv=[],indices=[[],[]],paint=new T.Color()
  for(let j=1;j<zs.length;j++){
   const z=zs[j-1],v=zs[j],mz=(z+v)/2
   const strip=layers.filter(o=>mz>o.top&&mz<o.bottom)
-  const xs=cuts(strip,'left','right')
+  const xs=subdivide(cuts(strip,'left','right'))
   for(let i=1;i<xs.length;i++){
    const x=xs[i-1],u=xs[i],mx=(x+u)/2
    const layer=strip.find(o=>mx>o.left&&mx<o.right)
@@ -82,7 +88,8 @@ export function grounds(scene,seed=1729){
     paint.setHex(layer.color)
     if(layer.color===lane)paint.multiplyScalar(.97+.04*Math.cos(a*.56+b*.32))
     if(layer.color===0x8cb477||layer.color===0xa7c883||layer.color===0x9ec581){
-     paint.multiplyScalar(.95+.09*Math.sin(a*.37+b*.16)+.05*Math.cos(b*.43))
+     const wave=Math.sin(a*.31+b*.16+Math.sin(b*.47))+Math.cos(b*.36-a*.11)+.52*Math.sin(b*.76+a*.49)
+     paint.lerp(meadow,.35+.11*wave).multiplyScalar(.91+.124*wave)
     }
     color.push(paint.r,paint.g,paint.b)
    }
@@ -102,13 +109,22 @@ export function grounds(scene,seed=1729){
  ground.userData.terrain=true;ground.receiveShadow=true
  scene.add(ground)
  compass(scene)
- verges(scene,sequence(seed+42))
+ const patches=[]
+ verges(scene,sequence(seed+42),patches)
+ const breeze=groves(scene,sequence(seed+87),patches)
+ const calm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)')
+ scene.userData.landscape=(cam,now)=>{
+  breeze.value=calm.matches?0:now*.001
+  for(const m of patches)m.visible=m.geometry.boundingSphere.center.distanceToSquared(cam.position)<54*54
+ }
 }
 
-// One static batch. The lane markings follow the same interrupted avenues as the ground.
-function verges(scene,rng){
- const pos=[],colors=[],idx=[],tint=new T.Color()
+// Road paint stays batched. Grass is culled in 32 m sections. The lane markings follow the same interrupted avenues as the ground.
+function verges(scene,rng,patches){
+ const paint={pos:[],colors:[],idx:[]},tiles=new Map(),tint=new T.Color()
+ let dest=paint
  function quad(c,a,b,d,e){
+  const {pos,colors,idx}=dest
   const n=pos.length/3
   pos.push(...a,...b,...d,...e)
   tint.setHex(c)
@@ -116,6 +132,9 @@ function verges(scene,rng){
   idx.push(n,n+1,n+2,n,n+2,n+3)
  }
  function patch(x,z,scale){
+  const key=Math.floor((x+16)/32)+16*Math.floor((z+16)/32)
+  if(!tiles.has(key))tiles.set(key,{pos:[],colors:[],idx:[]})
+  dest=tiles.get(key)
   for(let j=0;j<8;j++){
    const u=x+(rng()-.5)*scale,v=z+(rng()-.5)*.38
    const h=.08+rng()*.19,a=rng()*6.28,dx=Math.cos(a)*.063,dz=Math.sin(a)*.063
@@ -127,6 +146,7 @@ function verges(scene,rng){
     for(const s of [-1,1])quad(j===1?0xffbf24:0xfff9cf,[u-.055,h-.03,v],[u+.055,h-.03,v],[u+.076,k,v+s*.066],[u-.076,k,v+s*.066])
    }
   }
+  dest=paint
  }
  function street(x,z,len,vertical){
   const p=(a,b)=>vertical?[x+b,.002,z+a]:[x+a,.002,z+b]
@@ -156,12 +176,17 @@ function verges(scene,rng){
   quad(0xeccfa6,[x,.003,1.65],[x,.003,2.71],[x+.97,.003,2.71],[x+.97,.003,1.65])
   quad(0xfff4ce,[x+.18,.004,3],[x+.18,.004,7],[x+.76,.004,7],[x+.76,.004,3])
  }
- const geo=new T.BufferGeometry()
- geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
- geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
- geo.setIndex(idx);geo.computeVertexNormals()
- const mesh=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
- mesh.userData.inlay=true;mesh.receiveShadow=true;scene.add(mesh)
+ const leaves=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+ for(const tile of [paint,...tiles.values()]){
+  const {pos,colors,idx}=tile
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+  geo.setIndex(idx);geo.computeVertexNormals()
+  const mesh=new T.Mesh(geo,leaves)
+  mesh.userData.inlay=true;mesh.receiveShadow=true;scene.add(mesh)
+  if(tile!==paint){geo.computeBoundingSphere();patches.push(mesh)}
+ }
 }
 
 function compass(scene){
@@ -314,4 +339,115 @@ export function shoreline(scene,seed=1729){
   })
   mesh.userData.horizon=true;scene.add(mesh)
  }
+}
+
+// Baked crown lighting and a shared wind uniform keep planting independent of simulation ticks.
+function groves(scene,rng,patches){
+ const conifer=new T.ConeGeometry(1,1,7).toNonIndexed()
+ const breeze={value:0},crown=new T.IcosahedronGeometry(1),stem=new T.CylinderGeometry(.55,1,1,6).toNonIndexed()
+ const leaf=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+ leaf.onBeforeCompile=shader=>{
+  shader.uniforms.breeze=breeze
+  shader.vertexShader='uniform float breeze; attribute vec3 root;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   vec3 transformed=position;
+   float h=max(0.,position.y);
+   float wind=sin(breeze*1.6+root.x*.62+root.y*.38)+.38*sin(breeze*2.6+position.z);
+   transformed.x+=wind*min(h*.024,.14);
+   // Keep the third-person camera clear when a player crosses a grove.
+   float clear=smoothstep(3.,8.,distance(cameraPosition.xz,root.xy));
+   transformed.y*=mix(1.,clear,root.z*(1.-smoothstep(6.,12.,cameraPosition.y)));
+  `)
+ }
+ const c=new T.Color(),shadows=[],trees={p:[],rgb:[],root:[]},beds=new Map()
+ let batch=trees
+ function clump(x,z,h,tree){
+  const key=Math.floor((x+16)/32)+16*Math.floor((z+16)/32)
+  if(!tree&&!beds.has(key))beds.set(key,{p:[],rgb:[],root:[]})
+  batch=tree?trees:beds.get(key)
+  const {p,rgb,root}=batch
+  function shape(g,tint,u,y,v,w,b,d){
+   const a=g.attributes.position,n=g.attributes.normal
+   c.setHex(tint)
+   for(let i=0;i<a.count;i++){
+    const shade=.75+.37*n.getY(i)-.22*n.getX(i)+.1*a.getY(i)
+    p.push(x+u+w*a.getX(i),y+b*a.getY(i),z+v+d*a.getZ(i))
+    rgb.push(c.r*shade,c.g*shade,c.b*shade)
+    root.push(x,z,tree?1:0)
+   }
+  }
+  if(tree){
+   shadows.push([x,z,h])
+   shape(stem,0x94523b,0,h*.31,0,h*.042,h*.62,h*.04)
+   const colors=[[0x17624e,0x4ba657,0x94cc4c],[0x175b51,0x278165,0x65b872],[0xa44532,0xe76e47,0xffb65a],[0x417d3c,0x85b637,0xd1d857]][Math.floor(rng()*4)]
+   const wide=h*(.26+rng()*.13)
+   if(Math.cos(x*3.7)>.56&&Math.abs(x-10)>8){
+    for(let j=0;j<3;j++){
+     const size=h*(.335-j*.063)
+     shape(conifer,[0x165849,0x257d61,0x52a772][j],0,h*(.47+j*.205),0,size,h*.59,size)
+    }
+    return
+   }
+   shape(crown,colors[0],0,h*.62,0,wide,h*.257,wide)
+   for(let i=0;i<3;i++){
+    const a=i*2.094+x
+    shape(crown,colors[1],Math.sin(a)*wide*.52,h*(.65+.1*rng()),Math.cos(a)*wide*.52,wide*.72,h*.21,wide*.74)
+   }
+   shape(crown,colors[2],-.038*h,h*.853,.05*h,wide*.76,h*.205,wide*.75)
+  }else{
+   const tint=rng()<.5?0x4c923f:0x26785a
+   shape(crown,tint,0,h*.28,0,h*1.25,h*.66,h*.85)
+   shape(crown,0x99c942,-h*.54,h*.66,0,h*.69,h*.48,h*.61)
+   // Blades fan away from the flowers. Their dark bases blend into the clump.
+   for(let i=0;i<17;i++){
+    const a=i*2.4+x,dx=Math.cos(a),dz=Math.sin(a),r=h*(1.04+.86*Math.sin(i*8.5)**2)
+    const u=x+dx*r,v=z+dz*r,b=h*(.23+.62*Math.abs(Math.sin(a*6)))
+    const w=.048
+    p.push(u-w*dz,0,v+w*dx,u+w*dz,0,v-w*dx,u+dx*.14,b,v+dz*.14)
+    rgb.push(.057,.21,.043,.094,.32,.067,.46,.71,.095)
+    for(let j=0;j<3;j++)root.push(x,z,0)
+   }
+   const bloom=[0xff9e18,0xff6b55,0xfff3be,0xa884ff][Math.floor(rng()*4)]
+   for(let j=0;j<4;j++)shape(crown,bloom,h*(rng()-.5),h*(.89+rng()*.26),h*(rng()-.5),.091,.083,.09)
+  }
+ }
+ function grove(x,z,h){
+  clump(x,z,h,true)
+  for(let j=0;j<5;j++)clump(x+3*(rng()-.5),z+1.6*(rng()-.5),.32+rng()*.55,false)
+ }
+ // The plaza looks north toward the beacon. Keep a gap down its sight line.
+ for(const [x,z,h] of [[3.7,-15,6.7],[6,-20,5],[16,-16,6.4],[19,-18,8],[24,-13,4.6],[-3,-19,8],[31,-24,7],[37,-26,6]])grove(x,z,h)
+ for(let x=-125;x<129;x+=5+rng()*7){
+  if(x<0||x>17)grove(x,-29-rng()*8,4+rng()*5.5)
+  if(x<-8||x>40)grove(x,-11-rng()*12,3.5+rng()*4)
+ }
+ for(let i=0;i<45;i++){
+  const x=rng()*98-40,z=-16-rng()*19
+  for(let j=0;j<5;j++)clump(x+Math.sin(j*2.4)*2.4,z+(rng()-.5)*3,.18+rng()*.36,false)
+ }
+ for(const {x,z} of parcels){
+  const s=rng()<.5?1:-1
+  grove(x+s*15,z+29.5,3.6+rng()*3.6)
+  for(const k of [-1,1])for(let j=0;j<4;j++)clump(x+k*(14+4*rng()),z-2.12,.27+rng()*.3,false)
+ }
+ for(let i=0;i<36;i++)clump(-4+rng()*29,-12.8-rng()*1.1,.38+rng()*.49,false)
+ for(const data of [trees,...beds.values()]){
+  const geo=new T.BufferGeometry()
+  for(const [name,values] of [['position',data.p],['color',data.rgb],['root',data.root]])geo.setAttribute(name,new T.Float32BufferAttribute(values,3))
+  geo.computeBoundingSphere()
+  const m=new T.Mesh(geo,leaf)
+  if(data!==trees)patches.push(m)
+  scene.add(m)
+ }
+ const pixels=new Uint8Array(64*64*4)
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const r=Math.hypot(x-31.5,y-31.5)/31.5
+  pixels.set([255,255,255,Math.round(255*Math.max(0,1-r*r)**2)],4*(64*y+x))
+ }
+ const map=new T.DataTexture(pixels,64,64)
+ map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
+ const shade=new T.InstancedMesh(new T.PlaneGeometry(2,2).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map,color:0x153928,transparent:true,opacity:.52,depthWrite:false}),shadows.length)
+ const matrix=new T.Matrix4()
+ shadows.forEach(([x,z,h],i)=>shade.setMatrixAt(i,matrix.makeScale(h*.61,1,h*.43).setPosition(x+h*.19,.006,z)))
+ scene.add(shade)
+ return breeze
 }
