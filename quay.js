@@ -1,13 +1,13 @@
 import {transportView} from './transport-view.js?v=transit1'
 import {almanac} from './town-clock.js?v=party1'
 import {setTown} from './terrain.js'
-import {film} from './film.js?v=meadow1'
+import {film} from './film.js?v=shade1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
 import {taxiView} from './taxi-view.js?v=party1'
 import {flightDeck} from './flight-deck.js?v=party1'
-import {shell,prefs} from './quay-shell.js?v=party1'
+import {shell,prefs} from './quay-shell.js?v=shade1'
 import {guides} from './quay-art.js?v=hills1'
 import {counters} from './sandbox.js?v=party1'
 import {rails,width,depth} from './land.js?v=squadflight1'
@@ -45,16 +45,25 @@ if(lab){
  scene.add(sun.target)
  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19,near:1,far:100})
  sun.shadow.camera.updateProjectionMatrix()
- sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.045;sun.shadow.bias=-.00055
- renderer.shadowMap.type=T.PCFSoftShadowMap
+ sun.shadow.normalBias=.045;sun.shadow.bias=-.00055
 }
 scene.add(new T.HemisphereLight(0xfff7e1,0xc0e4f5,1.85),sun)
 function resize(){
- const ratio=!lab?1.55:prefs.quality==='high'?1.35:prefs.quality==='low'?.78:matchMedia('(pointer:coarse)').matches?1:1.12
- const budget=prefs.quality==='high'?1850000:prefs.quality==='low'?750000:1150000
+ const ratio=!lab?1.55:prefs.quality==='high'?1.35:prefs.quality==='low'?.78:prefs.quality==='fast'?.94:matchMedia('(pointer:coarse)').matches?1:1.12
+ const budget=prefs.quality==='high'?1850000:prefs.quality==='low'?750000:prefs.quality==='fast'?950000:1150000
  renderer.setPixelRatio(Math.min(ratio,devicePixelRatio,Math.sqrt(budget/Math.max(1,canvas.clientWidth*canvas.clientHeight))))
- const shadows=lab&&prefs.quality!=='low'
- if(renderer.shadowMap.enabled!==shadows){
+ const mode=prefs.shadows==='auto'?(prefs.quality==='high'?'soft':'light'):prefs.shadows
+ const shadows=lab&&prefs.quality!=='low'&&mode!=='off'
+ const type=mode==='soft'?T.PCFSoftShadowMap:T.BasicShadowMap
+ const size=mode==='soft'?1024:512
+ if(renderer.shadowMap.enabled!==shadows||renderer.shadowMap.type!==type){
+  if(sun.shadow.map){
+   sun.shadow.map.dispose()
+   sun.shadow.map=null
+  }
+  sun.shadow.mapSize.set(size,size)
+  sun.shadow.needsUpdate=true
+  renderer.shadowMap.type=type
   renderer.shadowMap.enabled=sun.castShadow=shadows
   scene.traverse(o=>{if(o.material)for(const m of [].concat(o.material))m.needsUpdate=true})
  }
@@ -133,7 +142,7 @@ function nameplate(g,name,y){
  tag.position.y=y;tag.scale.set(1.26,.395,1);g.userData.label=tag;g.add(tag)
 }
 function shadow(g,w,d){
- const o=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x102532,opacity:.22,transparent:true,depthWrite:false}))
+ const o=new T.Mesh(new T.CircleGeometry(1,20),new T.MeshBasicMaterial({color:0x102532,opacity:.16,transparent:true,depthWrite:false}))
  o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.position.y=.04;g.add(o);return o
 }
 const hero=group()
@@ -491,10 +500,10 @@ function frame(now){
  }
  if(sun.castShadow){
   const x=Math.round(focus.x),z=Math.round(focus.z)
-  // Reuse the sunlight depth map between updates on Balanced. Always
-  // refresh it immediately when the shadow camera moves to another cell.
-  sun.shadow.autoUpdate=prefs.quality!=='balanced'
-  if(sun.shadow.autoUpdate||now-shadowTime>=32||x!==sun.target.position.x||z!==sun.target.position.z){
+  // Refresh on movement between cells, even with a cached depth map.
+  sun.shadow.autoUpdate=renderer.shadowMap.type===T.PCFSoftShadowMap&&prefs.quality==='high'
+  const interval=renderer.shadowMap.type===T.BasicShadowMap?66:32
+  if(sun.shadow.autoUpdate||now-shadowTime>=interval||x!==sun.target.position.x||z!==sun.target.position.z){
    sun.target.position.set(x,0,z);sun.position.copy(sunlight);sun.position.x+=x;sun.position.z+=z
    sun.shadow.needsUpdate=true;shadowTime=now
   }

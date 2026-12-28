@@ -34,16 +34,18 @@ const resolve=common+`
   vec3 d=texture2D(frame,v+dy).rgb,e=texture2D(frame,v-dy).rgb;
   vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e)));
   float shade=1.;
+  #ifndef LIGHT_PASS
   if(z<36.){
    vec2 axis=vec2(cos(phase),sin(phase));
    for(int i=0;i<4;i++){
     float radius=clamp((.048+float(i)*.055)/(z*px.y),2.,25.);
     vec2 o=axis*radius*px;
     float span=z*radius*px.y;
-    shade-=.147*max(0.,slope(v+o,z,span)+slope(v-o,z,span)-.12);
+    shade-=.105*max(0.,slope(v+o,z,span)+slope(v-o,z,span)-.12);
     axis=mat2(.362,.932,-.932,.362)*axis;
    }
   }
+  #endif
   c*=max(.4,shade);
   vec4 prev=previous*vec4(v*2.-1.,texture2D(depths,v).r*2.-1.,1.);
   vec2 last=.5+.5*prev.xy/max(.0001,prev.w);
@@ -94,10 +96,14 @@ const extract=common+`
 const present=common+`
  void main(){
   vec3 radiance=texture2D(frame,v).rgb;
+  #ifdef LIGHT_PASS
+  vec3 glow=vec3(0.);
+  #else
   vec2 u=px*5.;
   vec3 glow=texture2D(halo,v).rgb*.4;
   glow+=(texture2D(halo,v+u).rgb+texture2D(halo,v-u).rgb+
          texture2D(halo,v+vec2(u.x,-u.y)).rgb+texture2D(halo,v+vec2(-u.x,u.y)).rgb)*.15;
+  #endif
   vec2 edge=v-.5;
   radiance=mix(vec3(dot(radiance,vec3(.2126,.7152,.0722))),radiance,1.12);
   gl_FragColor=vec4(max(vec3(0.),radiance*(1.-.42*dot(edge,edge))+.115*glow),1.);
@@ -135,6 +141,8 @@ export function film(renderer){
  const prev=u.previous.value=new T.Matrix4(),old=new T.Matrix4(),vp=new T.Matrix4(),projection=new T.Matrix4()
  const pass=fragmentShader=>new T.ShaderMaterial({uniforms:u,vertexShader,fragmentShader,depthWrite:false,depthTest:false})
  const temporal=pass(resolve),bloom=pass(extract),output=pass(present)
+ const leanResolve=pass(resolve),leanOutput=pass(present)
+ leanResolve.defines=leanOutput.defines={LIGHT_PASS:1}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const eye=new T.Vector3(),rotation=new T.Quaternion()
  function draw(material,to){
@@ -142,8 +150,8 @@ export function film(renderer){
  }
  return (scene,camera,quality,wire,dt)=>{
   renderer.info.autoReset=false;renderer.info.reset()
-  if(!supported||quality==='low'||wire||!camera.isPerspectiveCamera){
-   if(quality==='low'&&raw.width>1){
+  if(!supported||(quality==='low'||quality==='fast')||wire||!camera.isPerspectiveCamera){
+   if((quality==='low'||quality==='fast')&&raw.width>1){
     for(const t of [raw,read,write,light])t.setSize(1,1)
     preset=null
    }
@@ -180,12 +188,15 @@ export function film(renderer){
   camera.projectionMatrixInverse.copy(projection).invert()
   u.frame.value=raw.texture;u.depths.value=raw.depthTexture;u.history.value=read.texture
   u.persistence.value=valid?1:0
-  u.shutter.value=valid&&!reduced.matches?Math.min(.55,.009/Math.max(dt,.001)):0
-  draw(temporal,write)
+  const lean=quality==='balanced'
+  u.shutter.value=!lean&&valid&&!reduced.matches?Math.min(.55,.009/Math.max(dt,.001)):0
+  draw(lean?leanResolve:temporal,write)
   u.frame.value=write.texture
-  draw(bloom,light)
-  u.halo.value=light.texture
-  draw(output,null)
+  if(!lean){
+   draw(bloom,light)
+   u.halo.value=light.texture
+  }
+  draw(lean?leanOutput:output,null)
   Object.assign(renderer.info.render,{triangles,lines,points})
   const swap=read;read=write;write=swap;last=scene
  }

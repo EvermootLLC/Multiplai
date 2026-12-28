@@ -5,7 +5,7 @@ import {parcels} from './land.js?v=squadflight1'
 const $=id=>document.getElementById(id)
 const key='quay:player-settings:1'
 const touch=globalThis.matchMedia?.('(pointer:coarse)').matches
-const defaults={zoom:100,look:100,quality:touch?'balanced':'high',quiet:false,minimap:true,hints:true,invert:false}
+const defaults={zoom:100,look:100,quality:'balanced',shadows:'auto',quiet:false,minimap:true,hints:true,invert:false}
 export const prefs={...defaults}
 try{
  const saved=JSON.parse(localStorage.getItem(key)||'{}')
@@ -49,7 +49,9 @@ export function shell({plan,stop,resize,send,registry,view}){
  menu.ariaLabel='Player settings'
  menu.innerHTML='<header><strong>Player settings</strong><button aria-label="Close settings">×</button></header>'+
  '<section class="saveRow"><span role="status">On this device</span><button id="saveNow">Save now</button></section>'+
- '<label>Graphics<select name="quality"><option value="high">High · full motion</option><option value="balanced">Balanced · HDR</option><option value="low">Battery saver</option></select></label>'+
+ '<label>Graphics<select name="quality"><option value="high">High · full motion</option><option value="balanced">Balanced · HDR</option><option value="fast">Performance</option><option value="low">Battery saver</option></select></label>'+
+ '<label>Shadows<select name="shadows"><option value="auto">Auto</option><option value="light">Light</option><option value="soft">Soft</option><option value="off">Off</option></select></label>'+
+ '<p id="renderHint"></p>'+
  '<label>Look speed <output></output><input name="look" type="range" min="40" max="180" step="10"></label>'+
  '<label>View distance <output></output><input name="zoom" type="range" min="65" max="150" step="5"></label>'+
  '<label>Invert vertical look<input name="invert" type="checkbox"></label>'+
@@ -90,7 +92,18 @@ export function shell({plan,stop,resize,send,registry,view}){
    if(node.type==='range')node.parentElement.querySelector('output').textContent=value+'%'
   }
   document.body.classList.toggle('quietHUD',!prefs.hints)
-  if(!changed||changed==='quality')resize()
+  if(!changed||changed==='quality'||changed==='shadows'){
+   const shadows=menu.querySelector('[name=shadows]')
+   shadows.disabled=prefs.quality==='low'
+   if(shadows.disabled)shadows.value="off"
+   put($('renderHint'),{
+    high:'Full effects with motion blur and soft shadows on Auto.',
+    balanced:'HDR with light shadows on Auto. No bloom or motion blur.',
+    fast:'Light shadows on Auto. Skips screen effects for faster frames.',
+    low:'Lower resolution with shadows and screen effects off.'
+   }[prefs.quality])
+   resize()
+  }
   if(!changed||changed==='zoom')view.reset()
   if(changed)try{localStorage.setItem(key,JSON.stringify(prefs))}catch{put(saved,'Preferences only last this session.')}
  }
