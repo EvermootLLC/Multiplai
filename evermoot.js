@@ -3,10 +3,10 @@ import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=hills1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
-import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=town1'
-import {walkers} from './people.js?v=town1'
-import {openMarket} from './village-economy.js?v=town1'
-import {endIndoorShift} from './village-life.js?v=town1'
+import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=growth1'
+import {walkers} from './people.js?v=growth1'
+import {openMarket} from './village-economy.js?v=growth1'
+import {endIndoorShift} from './village-life.js?v=growth1'
 import {board,fly,plazaPad} from './air-shuttle.js?v=town1'
 import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=town1'
 import {architecture} from './architecture.js?v=town1'
@@ -243,7 +243,14 @@ function enroll(s,t){
  let need=2-s.people.filter(o=>!o.tester&&!o.building&&o.leader==null&&(house?!o.resident||o.resident.home===8:!o.resident||o.resident.shop==null)).length
  while(need-->0&&s.people.length<roster.length){
   const o=roster[s.people.length]
-  o.x=0;o.z=8;s.people.push(o)
+  o.x=0;o.z=8
+  if(house){
+   const q=parcel(t.lot),x=q.x+(o.id%2?16:-16),z=q.z-1.25
+   if(!s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<3)){
+    o.x=x;o.z=z
+   }
+  }
+  s.people.push(o)
  }
  if(!house)for(const o of s.people){
   if(o.onFinch||o.boarding||o.resident||o.tester||o.building||o.leader!=null||o.ride>=0||o.fall)continue

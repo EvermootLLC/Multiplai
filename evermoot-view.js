@@ -1,17 +1,17 @@
-import {floorView} from './floor-view.js?v=town1'
+import {floorView} from './floor-view.js?v=growth1'
 import {floorNames,number} from './floors.js?v=town1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=town1'
-import {blueprintPreview} from './blueprint-preview.js?v=town1'
-import {prefs} from './quay-shell.js?v=town1'
+import {blueprintPreview} from './blueprint-preview.js?v=growth1'
+import {prefs} from './quay-shell.js?v=growth1'
 import {architecture} from './architecture.js?v=town1'
 import {facade} from './facade.js?v=town1'
 import {byMap,parcel} from './land.js?v=squadflight1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
 import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
-import {figures} from './figures.js?v=town1'
+import {figures} from './figures.js?v=growth1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=town1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=growth1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)

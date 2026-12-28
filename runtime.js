@@ -1,17 +1,17 @@
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=town1'
-import {gpsRequest,gpsStep} from './gps.js?v=town1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=town1'
+import {stopRequest} from './stopover.js?v=growth1'
+import {gpsRequest,gpsStep} from './gps.js?v=growth1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=growth1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=town1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=town1'
+import {restoreSites,siteStep} from './evermoot.js?v=growth1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=growth1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=town1'
-import {initial,player,advance,release} from './sim.js?v=town1'
-import {planner} from './amp-plan.js?v=town1'
-import {target} from './commands.js?v=town1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=growth1'
+import {initial,player,advance,release} from './sim.js?v=growth1'
+import {planner} from './amp-plan.js?v=growth1'
+import {target} from './commands.js?v=growth1'
 import {populate} from './traffic.js?v=lanes1'
-import {walkers,pose} from './people.js?v=town1'
+import {walkers,pose} from './people.js?v=growth1'
 import {syncBuildings} from './plots.js?v=squadflight1'
 import {answerAccess} from './work-access.js?v=hills1'
 export const version=1
@@ -39,6 +39,11 @@ export function runtime(plan,send,saved=null){
  syncBuildings(plan,s.work)
  if(plan.lab){
   restoreSites(s,plan);taxiHull(plan,s.airTaxi)
+  // Old commuter saves can be mid-drive when first opened.
+  for(const c of s.cars){
+   const t=s.people?.[c.ownerId]?.resident?.schedule
+   if(t)t.model??=c.model
+  }
   // Older saves allowed standing inside a kiosk. Resume on its front deck.
   if(saved)for(const p of [...s.players,...s.bots,...s.people||[]]){
    if(!p||p.room||p.onFinch||p.car>=0||p.ride>=0)continue

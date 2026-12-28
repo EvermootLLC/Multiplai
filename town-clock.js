@@ -10,14 +10,14 @@ export function almanac(scene,sun,send,stop){
  panel.id='timetable'
  panel.innerHTML='<header><strong></strong><button>Close</button></header>'+
  '<p>Town speed · A full day takes six minutes at 1×.</p><section><button>1×</button><button>2×</button><button title="Available from 20:00 until 06:00">Skip night</button></section>'+
- '<h3>Resident schedules</h3><article></article><footer><p>Place four furnished homes on B6–E6, a bakery on E5 and a general store on B5. Four residents will commute, work and shop daily.</p><button>Start neighborhood</button> <button>Use existing homes</button></footer>'+
+ '<h3>Neighborhood</h3><small></small><article></article><footer><p>Build homes and businesses in Stations → Evermoot. Residents move in, find jobs and save for cars automatically.</p><p>Or add a starter district with four homes, four drivers and two shops on B5, E5 and B6–E6.</p><button>Start neighborhood</button></footer>'+
  '<output></output>'
  document.body.append(clock,panel)
  clock.onclick=()=>{stop();document.exitPointerLock?.();panel.showModal()}
  panel.querySelector('header button').onclick=()=>panel.close()
  const speeds=panel.querySelectorAll('section button')
  speeds.forEach((b,i)=>b.onclick=()=>send({type:'lab',op:i===2?'dawn':'clock',value:i+1}))
- panel.querySelectorAll('footer button').forEach((b,i)=>b.onclick=()=>send({type:'lab',op:i?'commuters':'neighborhood'}))
+ panel.querySelector('footer button').onclick=()=>send({type:'lab',op:'neighborhood'})
  const list=panel.querySelector('article')
  list.onclick=e=>{
   if(!e.target.dataset.lot)return
@@ -43,16 +43,26 @@ export function almanac(scene,sun,send,stop){
   panel.querySelector('strong').textContent='Day '+(1+Math.floor(m/1440))+' · '+time
   speeds.forEach((b,i)=>b.setAttribute('aria-pressed',(s.clockRate||1)===i+1))
   speeds[2].disabled=now>=360&&now<1200
-  panel.querySelector('footer').hidden=s.neighborhood===true||s.people.filter(o=>o.resident?.schedule).length>=4
-  panel.querySelector('footer button').disabled=!!s.neighborhood
+  const locals=s.people.filter(o=>parcel(o.resident?.home-6))
+  const employed=locals.filter(o=>o.resident.shop!=null).length
+  const owners=locals.filter(o=>o.resident.schedule?.model).length
+  const summary=locals.length+' residents · '+employed+' employed · '+owners+' car owners'
+  const stats=panel.querySelector('small')
+  if(stats.textContent!==summary)stats.textContent=summary
+  panel.querySelector('footer').hidden=s.neighborhood===true||s.people.length>4||
+   s.sites?.some(q=>['B5','E5','B6','C6','D6','E6'].includes(parcel(q.lot)?.code))
   const place=id=>s.work?.estates?.find(q=>q.plot===id)?.estate||'Town'
   const address=id=>place(id)+' '+(parcel(id-6)?.code??'')
-  const rows=s.people.filter(o=>o.resident?.schedule).map(({id,resident:r})=>{
-   const t=r.schedule,work=t.until>m||r.phase==='working'
-   const state=work?'At work':r.phase==='home'?'Home':(t.driving?'Driving ':'')+r.phase
+  const rows=locals.map(({id,resident:r})=>{
+   const t=r.schedule,work=t?.until>m||r.phase==='working'
+   const status=!r.moved?'Moving in':r.shop==null?(r.application?'Applied':'Looking for work'):
+    s.work?.economy?.firms[r.shop]?.closed?'Workplace closed':t?stamp(t.start)+'–'+stamp(t.end):'Hired'
+   const state=work?'At work':r.phase==='home'?'Home':(t?.driving?'Driving ':'')+r.phase
    const plot=work||r.phase==='to work'?r.shop:r.store??r.home
-   return '<div><b>Walker '+(id+1)+' · '+stamp(t.start)+'–'+stamp(t.end)+'</b><br>'+address(r.home)+' → '+address(r.shop)+
-    '<br><button data-lot="'+(plot-6)+'">'+state+(r.store!=null&&!work?' '+place(r.store):'')+' · Visit '+(parcel(plot-6)?.code??'')+'</button></div>'
+   const mobility=t?.model?t.model+(t.paid?' · Paid '+t.paid+' cr':''):
+    t?.target?(t.wait||'Saving for '+t.target+' · '+Math.max(0,r.cash-r.due)+'/'+t.price+' cr'):'On foot'
+   return '<div><b>Walker '+(id+1)+' · '+status+'</b><br>'+address(r.home)+(r.shop!=null?' → '+address(r.shop):'')+
+    '<br>'+mobility+'<br><button data-lot="'+(plot-6)+'">'+state+(r.store!=null&&!work?' '+place(r.store):'')+' · Visit '+(parcel(plot-6)?.code??'')+'</button></div>'
   }).join('')
   if(rows!==last){list.innerHTML=rows;last=rows}
  }

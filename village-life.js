@@ -1,10 +1,12 @@
 import {supplyFor,dock} from './grip.js?v=hills1'
 import {ticket,perform,instruction,station} from './shift-tasks.js?v=squadflight1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=town1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=growth1'
+import {parcel} from './land.js?v=squadflight1'
 import {front} from './plots.js?v=squadflight1'
 import {forget,navigate,rest} from './navigation.js?v=hills1'
 
-import {due,commute} from './commute.js?v=town1'
+import {groundRoute,bends} from './gps-route.js?v=lanes1'
+import {planDay,buyCar,due,commute} from './commute.js?v=growth1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot){
@@ -52,7 +54,7 @@ export function route(roads,from,to){
  }
 }
 
-export function settle(s,dt){
+export function settle(s,dt,roster){
  const w=s.work
  if(!w?.estates?.length&&(!w?.roads?.length||!w.buildings?.length))return
  const life=w.life??={next:0,shifts:0,nails:0}
@@ -65,15 +67,36 @@ export function settle(s,dt){
  // Reserve a bed before walking to it, so two applicants cannot take it.
  for(let round=0;round<2;round++)for(const {plot} of houses){
   if(count('home',plot)>round)continue
+  if(round&&s.neighborhood===true&&['B6','C6','D6','E6'].includes(parcel(plot-6)?.code))continue
+  const title=s.registry?.titles[plot]
+  if(s.lab&&plot>=6&&(title?.lease||title&&title.owner!=='town'&&!title.rate))continue
   const door=entrance(plot)
-  const p=s.people.filter(o=>!o.tester&&(!o.resident||o.resident.home===8&&o.resident.phase==='home')&&!busy(o)&&!o.air&&!o.traverse)
+  let p=s.people.filter(o=>!o.tester&&(!o.resident||o.resident.home===8&&o.resident.phase==='home')&&!busy(o)&&!o.air&&!o.traverse)
    .sort((a,b)=>distance(a,door)-distance(b,door))[0]
+  // A batch of finished homes may outnumber the applicants created by
+  // the building station. Give returning off-site workers first refusal.
+  if(!p&&s.lab&&roster&&parcel(plot-6)&&s.people.length<8&&
+     !s.people.some(o=>o.resident?.home===8&&!o.tester)){
+   p=roster()[s.people.length]
+   if(p){p.x=0;p.z=8;s.people.push(p)}
+  }
   if(!p)continue
-  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:plot>8?[...route(w.roads,8,plot).path,doorstep({home:plot})]:[door,doorstep({home:plot})]}
+  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:plot>8&&distance(p,door)>20?[...route(w.roads,8,plot).path,doorstep({home:plot})]:[door,doorstep({home:plot})]}
   if(p.resident.shop!=null)p.resident.path=route(w.roads,plot,p.resident.shop)?.path||p.resident.path
   p.wait=0;forget(p)
  }
  reviewJobs(s,shops)
+ if(!s.lab)return
+ const used=new Set(s.people.map(o=>o.resident?.schedule?.index))
+ for(const p of s.people){
+  const r=p.resident
+  if(!r?.moved||!parcel(r.home-6)||!parcel(r.shop-6)||busy(p)||r.phase!=='home')continue
+  let index=0
+  while(used.has(index))index++
+  planDay(s,p,index)
+  used.add(r.schedule.index)
+  buyCar(s,p)
+ }
 }
 
 function record(w,p,message){
@@ -108,6 +131,8 @@ export function reviewJobs(s,shops){
   const r=p.resident
   if(!r?.moved)continue
   if(busy(p)||r.phase!=='home'||r.shiftPay!=null){delete r.application;continue}
+  // Keep vacancies for local applicants still walking to their new homes.
+  if(s.lab&&r.home===8&&r.shop==null&&s.people.some(o=>o.resident?.phase==='moving in'&&o.resident.shop==null))continue
   const current=firms[r.shop],pay=r.salary??12
   if(r.cooldown>0)r.cooldown--
   const offers=[]
@@ -183,6 +208,7 @@ export function residentStep(s,plan,p,h){
   trip(p,r.moved?'heading home':'moving in',[...steps,doorstep(r)])
  }
  if(r.phase==='home'){
+  if(s.lab&&parcel(r.home-6)&&parcel(r.shop-6)&&!r.schedule)return true
   if(!due(s,r)||r.application||r.shop==null||s.work.economy?.firms[r.shop]?.closed||(r.timer-=h)>0)return true
   if(!startShift(s.work.economy.firms[r.shop],r))return true
   if(r.schedule)r.schedule.day=Math.floor(s.minutes/1440)
@@ -249,7 +275,11 @@ export function residentStep(s,plan,p,h){
   if(d<(r.best??Infinity)-.12){r.best=d;r.stall=0}
   else r.stall=(r.stall||0)+h
   // Bypass an obstructed intermediate junction, never skip a destination.
-  if(r.stall>3&&r.steps.length>1){
+  if(s.lab&&r.stall>1.5&&r.steps.length===1&&d>2){
+   const path=groundRoute(s,plan,p,next,{walk:true})
+   if(path.length)r.steps=[...bends(path).map(([x,z])=>({x,z})),next]
+   r.stall=0;r.best=Infinity;forget(p)
+  }else if(r.stall>3&&r.steps.length>1){
    r.steps.shift();r.best=Infinity;r.stall=0;forget(p)
   }else navigate(s,plan,p,next,p.pace*1.4,h)
   return true
@@ -265,6 +295,7 @@ export function residentStep(s,plan,p,h){
  }else{
   payRent(s.work,p)
   r.moved=true;r.phase='home';r.timer=(r.food?5:6)+p.id%4
+  if(r.schedule)buyCar(s,p)
   delete r.food
  }
  return true
@@ -290,5 +321,5 @@ export function endIndoorShift(s,p,completed){
 export function publicResident(p){
  if(!p.resident)return
  const {home,shop,phase,shifts,moved}=p.resident
- return {home,shop,phase,shifts,moved,schedule:p.resident.schedule&&{start:p.resident.schedule.start,end:p.resident.schedule.end,driving:p.resident.inside==='car',until:p.resident.schedule.until},inside:!!p.resident.inside,task:p.resident.task,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
+ return {home,shop,phase,shifts,moved,schedule:p.resident.schedule&&{model:p.resident.schedule.model,target:p.resident.schedule.target,price:p.resident.schedule.price,wait:p.resident.schedule.wait,paid:p.resident.schedule.paid,start:p.resident.schedule.start,end:p.resident.schedule.end,driving:p.resident.inside==='car',until:p.resident.schedule.until},inside:!!p.resident.inside,task:p.resident.task,activity:p.resident.task?(p.resident.task.wait>0?"Baking":instruction(p.resident.task).prompt):null,application:p.resident.application,raise:p.resident.raise,salary:p.resident.salary??12,counterPay:p.resident.counterPay,shiftPay:p.resident.shiftPay,cash:p.resident.cash||0,due:p.resident.due||0,food:p.resident.food,store:p.resident.store}
 }

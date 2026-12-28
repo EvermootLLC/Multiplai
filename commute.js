@@ -1,7 +1,7 @@
 import {parcel} from './land.js?v=squadflight1'
 import {steerToPin} from './gps-driver.js?v=lanes1'
 import {groundRoute} from './gps-route.js?v=lanes1'
-import {car} from './physics.js?v=hills1'
+import {car,recover} from './physics.js?v=hills1'
 import {navigate,forget} from './navigation.js?v=hills1'
 
 const distance=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)
@@ -13,13 +13,43 @@ export function parkingClear(s,plot,index){
  const spot=bay(plot,index)
  return ![...s.cars,...s.players,...s.bots].some(o=>o&&distance(spot,o)<4)
 }
-export function assignCar(s,p,index){
- const r=p.resident,spot=bay(r.home,index)
- if(s.cars.length>=15||!parkingClear(s,r.home,index))return
- const c=car(['Comet','Outpost','Howler','Rivet'][index],spot.x,spot.z,0)
+// Keep a stable slot for each household member, even when jobs change.
+// Existing saves already have reserved cars and must never be charged twice.
+const models=['Comet','Outpost','Howler','Rivet']
+export function planDay(s,p,index){
+ const r=p.resident
+ if(!r.schedule){
+  const start=420+index*60
+  r.schedule={start,end:start+420,index,day:-1,park:r.home}
+ }
+ const t=r.schedule
+ if(!t.model){
+  const owned=s.cars.find(c=>c.ownerId===p.id)
+  if(owned){t.model=owned.model;return}
+  t.target=models[t.index%4]
+  t.price=[6,7,8,7][t.index%4]
+  // Neighbors with a short walk can spend the first payday locally.
+  t.shortWalk=distance(parcel(r.home-6),parcel(r.shop-6))<=48
+ }
+}
+export function buyCar(s,p){
+ const r=p.resident,t=r.schedule
+ if(!t?.target||r.phase!=='home'||!r.moved||r.shop==null||s.work.economy.firms[r.shop]?.closed)return
+ if((r.cash||0)-(r.due||0)<t.price)return
+ t.wait=s.cars.length>=15?'Fleet full':!parkingClear(s,r.home,t.index)?'Parking blocked':null
+ if(t.wait||s.cars.some(c=>c.ownerId===p.id))return
+ const spot=bay(r.home,t.index)
+ const c=car(t.target,spot.x,spot.z,0)
  c.ownerId=p.id;c.reserved=-10-p.id
- r.schedule={start:420+index*60,end:840+index*60,index,day:-1,park:r.home}
  s.cars.push(c)
+ r.cash-=t.price
+ t.model=c.model;t.paid=t.price;t.bought=s.minutes;t.park=r.home
+ delete t.target
+ const e=s.work.economy
+ e.imports+=t.price
+ e.vehicleSales=(e.vehicleSales||0)+1
+ e.log.unshift({id:p.id,kind:c.model,amount:-t.price,plot:r.home})
+ e.log.length=Math.min(e.log.length,8)
 }
 export function due(s,r){
  const t=r.schedule
@@ -31,7 +61,7 @@ export function due(s,r){
 // replace the long pavement leg between two addresses with a car trip.
 export function commute(s,plan,p,h){
  const r=p.resident,t=r.schedule
- if(!t)return false
+ if(!t?.model)return false
  if(t.until>s.minutes)return true
  const plot=r.phase==='to work'?r.shop:r.phase==='to market'?r.store:r.phase==='heading home'?r.home:null
  if(plot==null||!parcel(plot-6))return false
@@ -50,7 +80,18 @@ export function commute(s,plan,p,h){
   // other commuters. Wait at the curb instead of backing up in traffic.
   t.retry=(t.retry||0)-h
   if(t.retry>0)return true
-  const dest=bay(plot,t.index),path=groundRoute(s,plan,c,dest,{traffic:true})
+  // Eight households share four bays per destination. Reserve a free
+  // one before leaving and retry from the curb when all four are taken.
+  let dest
+  for(let n=0;n<4;n++){
+   const spot=bay(plot,t.index+n)
+   if(!s.cars.some(o=>o!==c&&distance(o,spot)<4)&&
+      !s.people.some(o=>o.resident?.schedule?.ride&&distance(o.resident.schedule.ride.bay,spot)<4)){
+    dest=spot;break
+   }
+  }
+  if(!dest){t.retry=1;return true}
+  const path=groundRoute(s,plan,c,dest,{traffic:true})
   const occupied=s.people.some(o=>{
    const other=o.resident?.schedule?.ride
    if(!other?.path?.length||other.still>4)return false
@@ -67,6 +108,13 @@ export function commute(s,plan,p,h){
   r.inside="car";p.walking=false
  }
  p.x=c.x;p.z=c.z;p.a=c.a
+ if(c.q||c.spin){
+  t.rest=c.settled?(t.rest||0)+h:0
+  if(t.rest>6&&!s.players.some(o=>o&&distance(o,c)<2.2)){
+   recover(c);t.rest=0;delete t.ride.path
+  }
+  return true
+ }
  const result=steerToPin(s,plan,p,c,p,t.ride,h)
  if(result==='blocked'){
   // Retry a changed route when a driveway is obstructed.

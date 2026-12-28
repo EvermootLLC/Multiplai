@@ -78,7 +78,9 @@ export function chooseStore(w,p,route){
  const offers=[]
  for(const [key,store] of Object.entries(w.economy.firms)){
   const plot=Number(key),product=store.product??products[store.type],price=store.price??product.price
-  if(store.closed||!store.stock||r.cash-r.due<price)continue
+  const t=r.schedule
+  const savings=t?.target&&!(t.shortWalk&&r.shifts===1)?t.price:0
+  if(store.closed||!store.stock||r.cash-r.due-savings<price)continue
   const out=route(w.roads,r.shop,plot),back=route(w.roads,plot,r.home)
   if(!out||!back)continue
   // Stay close to the normal commute but favour variety on later visits.

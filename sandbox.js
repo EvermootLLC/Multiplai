@@ -1,17 +1,17 @@
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=town1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=growth1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=hills1'
-import {walkers} from './people.js?v=town1'
+import {walkers} from './people.js?v=growth1'
 import {populate} from './traffic.js?v=lanes1'
 import {enlist,unassign} from './squad.js?v=hills1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=squadflight1'
 import {forget} from './navigation.js?v=hills1'
-import {assignCar,parkingClear} from './commute.js?v=town1'
+import {planDay,buyCar,parkingClear} from './commute.js?v=growth1'
 import {byMap} from './land.js?v=squadflight1'
-import {hireWorker,route} from './village-life.js?v=town1'
-import {openMarket,cancelShift} from './village-economy.js?v=town1'
+import {hireWorker,route} from './village-life.js?v=growth1'
+import {openMarket,cancelShift} from './village-economy.js?v=growth1'
 import {villageLayout} from './village-layout.js?v=squadflight1'
 import {seedProps,syncSupplies} from './grip.js?v=hills1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
@@ -123,19 +123,7 @@ export function labAction(s,plan,i,m){
   s.minutes+=400-now+(now>=1200?1440:0)
   return 'Morning · 06:40'
  }
- case 'commuters':{
-  let added=0
-  for(const o of s.people){
-   const r=o.resident
-   if(!r||r.schedule||r.phase!=='home'||!parcel(r.home-6)||!parcel(r.shop-6))continue
-   const index=s.people.filter(a=>a.resident?.schedule).length
-   if(index>=4)break
-   assignCar(s,o,index)
-   if(r.schedule)added++
-  }
-  if(added)s.neighborhood="existing"
-  return added?added+' daily drivers added.':'Needs local employees at home with clear parking. Try again when they get back.'
- }
+ case 'commuters':return 'Residents now plan their own commutes automatically.'
  case 'neighborhood':{
   if(s.neighborhood)return 'Neighborhood already active.'
   if(s.people.length>4||s.cars.length>11)return 'Leave space for four residents and four cars.'
@@ -155,7 +143,10 @@ export function labAction(s,plan,i,m){
    const q=lots[j],o=s.people[first+j]??=roster[first+j]
    Object.assign(o,{x:q.x-.6,z:q.z-3.68,resident:{home:q.lot+6,phase:'home',moved:true,timer:0,shifts:0,cash:0}})
    hireWorker(s,o,lots[j<2?4:5].lot+6,false)
-   assignCar(s,o,j)
+   planDay(s,o,j)
+   // The optional starter district includes four pre-funded households.
+   o.resident.cash=o.resident.schedule.price
+   buyCar(s,o)
   }
   s.neighborhood=true
   return 'Four homes, a bakery and a general store · Shifts begin at 07:00.'

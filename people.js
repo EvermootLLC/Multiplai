@@ -1,5 +1,5 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {settle,residentStep,publicResident} from './village-life.js?v=town1'
+import {settle,residentStep,publicResident} from './village-life.js?v=growth1'
 import {ground} from './chassis.js?v=hills1'
 import {specs} from './catalog.js'
 
@@ -23,7 +23,7 @@ function free(plan,x,z,r){
 }
 const clearCar=(s,x,z,r)=>!s.cars.some(c=>Math.abs(c.x-x)<r&&Math.hypot(c.x-x,c.z-z)<r)
 export function walk(s,plan,h){
- settle(s,h)
+ settle(s,h,walkers)
  for(const p of s.people){
   if(p.onFinch||p.boarding)continue
   if(p.resident&&residentStep(s,plan,p,h))continue

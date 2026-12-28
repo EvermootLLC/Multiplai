@@ -1,4 +1,4 @@
-import {products} from './village-economy.js?v=town1'
+import {products} from './village-economy.js?v=growth1'
 import {villageModel} from './village-models.js?v=squadflight1'
 import {roadView} from './village-roads.js?v=squadflight1'
 import {plots,completed,level,structures,syncBuildings,upperStorey} from './plots.js?v=squadflight1'
