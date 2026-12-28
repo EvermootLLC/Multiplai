@@ -1,6 +1,6 @@
 import {terrain} from './terrain.js'
 import {specs} from './catalog.js'
-import {setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=hills1'
+import {ramp,setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=hills1'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
 export function car(model,x,z,a){
@@ -125,6 +125,7 @@ function walls(c,blocks){
  }
 }
 function pair(a,b){
+ if(Math.abs(a.x-b.x)>=3.2||Math.abs(a.z-b.z)>=3.2)return
  const d=Math.hypot(a.x-b.x,a.z-b.z)
  if(d>=3.2||Math.abs(a.y+a.pivot-b.y-b.pivot)>=extent(a)+extent(b))return
  const nx=d?(b.x-a.x)/d:1,nz=d?(b.z-a.z)/d:0
@@ -160,6 +161,13 @@ export function integrate(cars,blocks,h){
     if(c.q)c.spin=0
    }
    if(c.q||c.deck)c.deck=deckAt(c,blocks)
+   // Flat, fully settled cars still participate in collisions and walls.
+   // A change in position, support or impulse wakes suspension immediately.
+   const still=c.driver===-1&&!c.q&&!c.spin&&!c.dx&&!c.dz&&!c.vy&&!c.bankRate&&!c.gradeRate&&
+    !c.roll&&!c.pitch&&!c.y&&!c.deck&&!c.grace&&!c.overload
+   if(still&&c.restX===c.x&&c.restZ===c.z&&c.restA===c.a&&Math.abs(c.z-ramp.z)>ramp.width+3)continue
+   if(still){c.restX=c.x;c.restZ=c.z;c.restA=c.a}
+   else c.restX=null
    if(!c.q)suspension(c,dt)
    if(c.q)flight(c,dt)
    else{

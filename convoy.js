@@ -1,4 +1,4 @@
-import {drive} from './physics.js?v=hills1'
+import {drive} from './physics.js?v=density1'
 import {route} from './road.js?v=squadflight1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

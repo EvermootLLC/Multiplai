@@ -1,3 +1,4 @@
+import {population,vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=squadflight1'
 
 const stamp=m=>[Math.floor(m/60)%24,Math.floor(m)%60].map(v=>String(v).padStart(2,'0')).join(':')
@@ -46,10 +47,10 @@ export function almanac(scene,sun,send,stop){
   const locals=s.people.filter(o=>parcel(o.resident?.home-6))
   const employed=locals.filter(o=>o.resident.shop!=null).length
   const owners=locals.filter(o=>o.resident.schedule?.model).length
-  const summary=locals.length+' residents · '+employed+' employed · '+owners+' car owners'
+  const summary=locals.length+' residents · '+employed+' employed · '+owners+' car owners · '+s.people.length+'/'+population+' people · '+s.cars.length+'/'+vehicles+' vehicles'
   const stats=panel.querySelector('small')
   if(stats.textContent!==summary)stats.textContent=summary
-  panel.querySelector('footer').hidden=s.neighborhood===true||s.people.length>4||
+  panel.querySelector('footer').hidden=s.neighborhood===true||s.people.length>population-4||s.cars.length>vehicles-4||
    s.sites?.some(q=>['B5','E5','B6','C6','D6','E6'].includes(parcel(q.lot)?.code))
   const place=id=>s.work?.estates?.find(q=>q.plot===id)?.estate||'Town'
   const address=id=>place(id)+' '+(parcel(id-6)?.code??'')

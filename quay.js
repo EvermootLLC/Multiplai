@@ -1,33 +1,33 @@
-import {almanac} from './town-clock.js?v=growth1'
+import {almanac} from './town-clock.js?v=density1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=meadow1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=growth1'
-import {flightDeck} from './flight-deck.js?v=growth1'
-import {shell,prefs} from './quay-shell.js?v=growth1'
+import {taxiView} from './taxi-view.js?v=density1'
+import {flightDeck} from './flight-deck.js?v=density1'
+import {shell,prefs} from './quay-shell.js?v=density1'
 import {guides} from './quay-art.js?v=hills1'
-import {counters} from './sandbox.js?v=growth1'
+import {counters} from './sandbox.js?v=density1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=growth1'
+import {firstOrder,coastline} from './quay-life.js?v=density1'
 import {gripView} from './grip-view.js?v=hills1'
 import {workstations} from './workstations.js?v=squadflight1'
-import {registryPanel} from './registry-panel.js?v=growth1'
+import {registryPanel} from './registry-panel.js?v=density1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=growth1'
-import {initial,distance} from './sim.js?v=growth1'
-import {deskPanel} from './desk-panel.js?v=growth1'
+import {initial,distance} from './sim.js?v=density1'
+import {deskPanel} from './desk-panel.js?v=density1'
 import {ground,ramp} from './chassis.js?v=hills1'
-import {models} from './fleet.js?v=lanes1'
-import {session} from './session.js?v=growth1'
-import {target,rows} from './commands.js?v=growth1'
+import {models} from './fleet.js?v=density1'
+import {session} from './session.js?v=density1'
+import {target,rows} from './commands.js?v=density1'
 
-import {figures,robotFall} from './figures.js?v=growth1'
-import {controller} from './controller.js?v=growth1'
+import {figures,robotFall} from './figures.js?v=density1'
+import {controller} from './controller.js?v=density1'
 import {ledge,floorAt} from './traversal.js?v=hills1'
-import {capacity,members} from './squad.js?v=hills1'
-import {buildSite} from './build-site.js?v=growth1'
+import {capacity,members} from './squad.js?v=density1'
+import {buildSite} from './build-site.js?v=density1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -136,7 +136,7 @@ function shadow(g,w,d){
  o.rotation.x=-Math.PI/2;o.scale.set(w,d,1);o.position.y=.04;g.add(o);return o
 }
 const hero=group()
-const drawPeople=figures(scene)
+const drawPeople=figures(scene,cam)
 const hands=gripView(scene,box,batch,m=>link.send(m),canvas,cam)
 const jobs=workstations(scene,box,batch,m=>link.send(m))
 shadow(hero,.52,.41)
@@ -465,7 +465,10 @@ function frame(now){
  while(cars.length<s.cars.length)cars.push(makeCar(s.cars[cars.length]))
  cars.forEach((g,i)=>{
   const c=s.cars[i]
-  place(g,c);g.userData.draw(c,distance(c,p),now,dt,s,i)
+  const d=distance(c,p)
+  g.visible=i===seat||d<190
+  if(!g.visible)return
+  place(g,c);g.userData.draw(c,d,now,dt,s,i)
   if(c.driver!==-1){
    const t=Math.min(.045,Math.max(0,now-lastSnapshot)/1000)
    g.position.x+=(c.velocity?.[0]??Math.sin(c.a+c.slip)*c.v)*t

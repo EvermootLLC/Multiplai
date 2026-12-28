@@ -6,7 +6,7 @@ import {clear,resetMotion} from './traversal.js?v=hills1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {hospitalPad,level} from './floors.js?v=town1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {walkers} from './people.js?v=growth1'
+import {townWalkers as walkers} from './people.js?v=density1'
 import {navigate,forget} from './navigation.js?v=hills1'
 import {plazaPad,hospital} from './air-shuttle.js?v=town1'
 
@@ -74,7 +74,7 @@ export function safeSpot(s,plan,h,n=0,reserved=[]){
  }
 }
 // The sandbox starts empty. Provide real waiting walkers on the first flight
-// without replacing an existing actor or exceeding the eight-person roster.
+// without replacing an existing actor or exceeding the town roster.
 function stand(s,plan){
  if(s.airStop)return
  s.airStop=true

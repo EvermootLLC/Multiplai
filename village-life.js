@@ -1,3 +1,4 @@
+import {population} from './capacity.js?v=density1'
 import {supplyFor,dock} from './grip.js?v=hills1'
 import {ticket,perform,instruction,station} from './shift-tasks.js?v=squadflight1'
 import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=growth1'
@@ -6,7 +7,7 @@ import {front} from './plots.js?v=squadflight1'
 import {forget,navigate,rest} from './navigation.js?v=hills1'
 
 import {groundRoute,bends} from './gps-route.js?v=lanes1'
-import {planDay,buyCar,due,commute} from './commute.js?v=growth1'
+import {planDay,buyCar,due,commute} from './commute.js?v=density1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot){
@@ -75,7 +76,7 @@ export function settle(s,dt,roster){
    .sort((a,b)=>distance(a,door)-distance(b,door))[0]
   // A batch of finished homes may outnumber the applicants created by
   // the building station. Give returning off-site workers first refusal.
-  if(!p&&s.lab&&roster&&parcel(plot-6)&&s.people.length<8&&
+  if(!p&&s.lab&&roster&&parcel(plot-6)&&s.people.length<population&&
      !s.people.some(o=>o.resident?.home===8&&!o.tester)){
    p=roster()[s.people.length]
    if(p){p.x=0;p.z=8;s.people.push(p)}

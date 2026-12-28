@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=hills1'
-import {bones,anchor,spine} from './people.js?v=growth1'
+import {bones,anchor,spine} from './people.js?v=density1'
 import {blockShape} from './quay-art.js?v=hills1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
@@ -35,19 +35,48 @@ export function robotFall(g,b){
  g.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,back))
 }
 // Draw all walkers and players in a single batch, including articulated falls.
-export function figures(scene){
- const mesh=new T.InstancedMesh(blockShape(),new T.MeshLambertMaterial(),1024)
+export function figures(scene,camera=null){
+ const frustum=new T.Frustum(),bounds=new T.Sphere(new T.Vector3(),2.25)
+ const farRotation=new T.Quaternion(),center=vec()
+ const mesh=new T.InstancedMesh(blockShape(),new T.MeshLambertMaterial(),camera?3072:1024)
  mesh.castShadow=true
  mesh.frustumCulled=false;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(mesh)
  const matrix=new T.Matrix4(),color=new T.Color(),scale=vec(),q=new T.Quaternion()
- let count=0
+ let count=0,crowded=false
  function box(pos,rotation,tint,x,y,z){
   matrix.compose(pos,rotation,scale.set(x,y,z))
   mesh.setMatrixAt(count,matrix);mesh.setColorAt(count++,color.set(tint))
  }
  const tracks=new Map()
  function person(p,id,time,key){
+  if(camera&&id){
+   bounds.center.set(p.x,(p.y??ground(p.x,p.z))+.9,p.z)
+   const d2=camera.position.distanceToSquared(bounds.center)
+   if(d2>150*150||d2>4*4&&!frustum.intersectsSphere(bounds))return
+   // Distant pedestrians retain stride and clothing colours without solving
+   // the fingers, face and limb joints that are smaller than one pixel.
+   if((d2>24*24||crowded&&d2>7*7)&&!p.fall&&!p.traverse&&!p.grip){
+    const y=bounds.center.y-.9,a=p.a,cos=Math.cos(a),sin=Math.sin(a)
+    const swing=p.walking?.19*Math.sin(time*.009+id):0
+    farRotation.setFromAxisAngle(axis,-a)
+    box(center.set(p.x,y+1,p.z),farRotation,shirts[id%shirts.length],.77,.72,.43)
+    box(center.set(p.x,y+1.6,p.z),farRotation,faces[id%4],.53,.52,.52)
+    box(center.set(p.x,y+1.84,p.z),farRotation,haircuts[id%haircuts.length],.56,.16,.55)
+    if(d2<24*24){
+     const trim=linings[id%linings.length]
+     box(center.set(p.x,y+1.32,p.z),farRotation,trim,.8,.085,.46)
+     for(const side of [-1,1]){
+      const x=p.x+side*(.47*cos-swing*sin),z=p.z+side*(.47*sin+swing*cos)
+      box(center.set(x,y+1.05,z),farRotation,shirts[id%shirts.length],.19,.53,.22)
+      box(center.set(x,y+.72,z),farRotation,faces[id%4],.18,.19,.2)
+      box(center.set(p.x+side*.11*cos+.26*sin,y+1.62,p.z+side*.11*sin-.26*cos),farRotation,ink,.06,.075,.03)
+     }
+    }
+    for(const side of [-1,1])box(center.set(p.x+side*(.16*cos+swing*sin),y+.35,p.z+side*(.16*sin-swing*cos)),farRotation,ink,.25,.71,.32)
+    return
+   }
+  }
   if(p.resident?.phase==='working'&&!p.walking&&!p.fall&&!p.grip&&!p.atWork){
    const lean=.12+.08*Math.sin(time*.009+id)
    p={...p,atWork:true,jobLean:lean}
@@ -202,9 +231,19 @@ export function figures(scene){
  }
  return (s,time,hidden)=>{
   count=0
+  if(camera){
+   let near=0
+   for(const p of s.people)if(!p.onFinch&&!p.resident?.inside&&!(p.ride>=0)&&p.resident?.phase!=='home'&&
+    (p.x-camera.position.x)**2+(p.z-camera.position.z)**2<24*24)near++
+   crowded=near>12
+   camera.updateMatrixWorld()
+   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  }
   for(const p of s.people)if(!p.onFinch&&!p.resident?.inside&&!(p.ride>=0)&&p.resident?.phase!=="home")person(p,p.id+1,time,10+p.id)
   s.players.forEach((p,i)=>{if(p&&!p.onFinch&&i!==hidden&&p.car<0&&p.ride<0)person(p,0,time,i)})
-  mesh.count=count;mesh.instanceMatrix.needsUpdate=true
-  if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
+  mesh.count=count
+  if(count)for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
+   attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true
+  }
  }
 }

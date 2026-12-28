@@ -49,8 +49,11 @@ function passenger(shell,seat,kind){
 }
 export async function models(cars,group,shadow,factory=false){
  const data=await (await fetch('./parked.json')).json()
+ // Decode each model once. All low-detail cars share immutable geometry.
+ const templates=new Map()
  const make=({model})=>{
-  const g=group(),low=silhouette(data[model])
+  if(!templates.has(model))templates.set(model,silhouette(data[model]))
+  const g=group(),low=templates.get(model).clone()
   const body=new T.Group()
   body.rotation.y=Math.PI
   const pivot=new T.Group(),base=new T.Group()

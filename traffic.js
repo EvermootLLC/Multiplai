@@ -1,5 +1,6 @@
-import {laneFor,planLane} from './lane-traffic.js?v=lanes1'
-import {car,drive,recover} from './physics.js?v=hills1'
+import {vehicles,trafficId} from './capacity.js?v=density1'
+import {laneFor,planLane} from './lane-traffic.js?v=density1'
+import {car,drive,recover} from './physics.js?v=density1'
 import {specs} from './catalog.js'
 import {ramp} from './chassis.js?v=hills1'
 
@@ -27,7 +28,7 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const roster=['Outpost','Comet','Howler']
 const cruise=[3.25,10.8,9.6,3.5,10,9.3]
-export function populate(s){
+export function populate(s,target=6){
  if(!s.lab&&s.cars.some(c=>c.npc))return
  if(s.lab)for(const c of s.cars){
   if(c.npc&&c.npc.direction==null)Object.assign(c.npc,{
@@ -39,17 +40,19 @@ export function populate(s){
     (van.z===20.5||(!van.wheels&&van.z===15))&&
     ![...s.players,...s.cars].some(o=>o&&o!==van&&dist(o,{x:-23,z:22.5})<3.3))van.z=22.5
  const fleet=s.lab?[...roster,'Parcel','Rivet','Anvil']:roster
- fleet.forEach((model,id)=>{
-  if(s.cars.some(c=>c.npc?.id===id)||s.cars.length>=15)return
-  const direction=id>=3?-1:1,course=s.lab?laneFor({direction}):path
-  let index=s.lab?[135,116,355,51,32,327][id]:20+id*Math.floor(course.length/3)
+ if(s.lab&&target>6)fleet.push('Comet','Rivet','Parcel','Howler','Outpost','Anvil')
+ fleet.forEach((model,slot)=>{
+  const id=trafficId(slot)
+  if(s.cars.some(c=>c.npc?.id===id)||s.cars.length>=vehicles)return
+  const direction=slot%6>=3?-1:1,course=s.lab?laneFor({direction}):path
+  let index=s.lab?[135,116,355,51,32,327,35,220,449,142,235,424][slot]:20+id*Math.floor(course.length/3)
   for(let i=0;i<course.length;i++,index++){
    const p=at(course,index)
-   if([...s.cars,...s.players,...s.bots,...s.people,s.crate].some(o=>o&&dist(o,p)<5))continue
+   if([...s.cars,...s.players,...s.bots,...s.people,s.crate].some(o=>o&&dist(o,p)<(slot>=6?10:5)))continue
    const c=car(model,p.x,p.z,p.a)
    c.driver=-4-id
    c.npc={id,index:index%course.length,offset:0,hold:0,think:0,speed:0,rest:0,stuck:0,reverse:0}
-   if(s.lab)Object.assign(c.npc,{direction,cruise:cruise[id]})
+   if(s.lab)Object.assign(c.npc,{direction,cruise:cruise[slot]??8.5+slot%3*.45})
    s.cars.push(c)
    break
   }

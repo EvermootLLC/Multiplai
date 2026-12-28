@@ -1,5 +1,5 @@
 import {projects,plots,available,active,obstruction,level} from './plots.js?v=squadflight1'
-import {projectOrder,requirements} from './workshop.js?v=hills1'
+import {projectOrder,requirements} from './workshop.js?v=density1'
 import {villageLayout} from './village-layout.js?v=squadflight1'
 
 export const styles={

@@ -1,14 +1,14 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {moveInside} from './evermoot.js?v=growth1'
+import {moveInside} from './evermoot.js?v=density1'
 import {walkStep} from './bakehouse.js?v=squadflight1'
-import {car,drive,integrate,recover} from './physics.js?v=hills1'
-import {guideStep} from './guides.js?v=lanes1'
-import {populate,trafficStep} from './traffic.js?v=lanes1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=growth1'
+import {car,drive,integrate,recover} from './physics.js?v=density1'
+import {guideStep} from './guides.js?v=density1'
+import {populate,trafficStep} from './traffic.js?v=density1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=density1'
 import {onFoot,resetMotion} from './traversal.js?v=hills1'
 import {remember,forget} from './navigation.js?v=hills1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=hills1'
-import {workStep,leaveProject} from './workshop.js?v=hills1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=density1'
+import {workStep,leaveProject} from './workshop.js?v=density1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],

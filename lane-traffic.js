@@ -81,7 +81,11 @@ function localGap(lane,n,o){
  return gap
 }
 export function planLane(s,plan,c,n,lane){
- const walkers=[...s.players,...s.bots,...s.people].filter(people)
+ // Broad phase for the 21-sample steering corridor.
+ const nearby=o=>Math.abs(o.x-c.x)<32&&Math.abs(o.z-c.z)<32
+ const walkers=[...s.players,...s.bots,...s.people].filter(o=>people(o)&&nearby(o)&&o.resident?.phase!=='home')
+ const obstacles=s.cars.filter(o=>o!==c&&!o.airborne&&
+  (Math.abs(o.x-c.x)<32+Math.abs(o.v)&&Math.abs(o.z-c.z)<32+Math.abs(o.v)))
  if(!s.crate.hidden&&s.crate.holder===-1)walkers.push(s.crate)
  let speed=n.cruise||9.5,lead=null,gap=Infinity,stop=Infinity
  n.yielding=false
@@ -131,17 +135,17 @@ export function planLane(s,plan,c,n,lane){
   const p=advance(lane,n,k)
   const u=Math.min(1,k/9),off=shift+(n.offset-shift)*u*u*(3-2*u)
   const x=p.x+p.nx*off,z=p.z+p.nz*off
-  if(walkers.some(o=>Math.hypot(x-o.x,z-o.z)<2.55)||
+  if(walkers.some(o=>(x-o.x)**2+(z-o.z)**2<2.55**2)||
      plan.blocks.some(([,a,b,w,d])=>Math.abs(x-a)<w/2+1.48&&Math.abs(z-b)<d/2+1.48)){
    stop=Math.min(stop,k-1.7);break
   }
-  for(const o of s.cars){
-   if(o===c||o.airborne||pass&&o===other)continue
+  for(const o of obstacles){
+   if(pass&&o===other)continue
    if(o.npc&&o.driver===-4-o.npc.id&&!o.q&&!o.spin&&o.npc.passing==null&&
       distance(o,laneFor(o.npc)[o.npc.index])<1.15)continue
    const t=Math.min(.9,k/Math.max(5,c.v))
    const travel=(o.v||0)*t,a=o.a+(o.slip||0)
-   if(Math.hypot(x-o.x-travel*Math.sin(a),z-o.z+travel*Math.cos(a))<3.4)stop=Math.min(stop,k-2)
+   if((x-o.x-travel*Math.sin(a))**2+(z-o.z+travel*Math.cos(a))**2<3.4**2)stop=Math.min(stop,k-2)
   }
  }
  n.speed=Math.min(speed,stopSpeed(stop))

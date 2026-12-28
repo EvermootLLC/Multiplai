@@ -1,5 +1,6 @@
+import {population} from './capacity.js?v=density1'
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {settle,residentStep,publicResident} from './village-life.js?v=growth1'
+import {settle,residentStep,publicResident} from './village-life.js?v=density1'
 import {ground} from './chassis.js?v=hills1'
 import {specs} from './catalog.js'
 
@@ -15,15 +16,19 @@ const routes=[
  [[5,3],[-6,3],[-6,8],[5,8]],
  [[-19,-11.45],[-5,-11.45],[10,-11.45]]
 ]
-export function walkers(){
- return routes.map((route,i)=>({x:route[0][0],z:route[0][1],a:0,id:i,next:1,pace:1.3+.12*(i%4),wait:0,walking:false}))
+export function walkers(size=routes.length){
+ return Array.from({length:size},(_,i)=>{
+  const route=routes[i%routes.length],start=Math.floor(i/routes.length)%route.length
+  return {x:route[start][0],z:route[start][1],a:0,id:i,next:(start+1)%route.length,pace:1.3+.12*(i%4),wait:0,walking:false}
+ })
 }
+export const townWalkers=()=>walkers(population)
 function free(plan,x,z,r){
  return Math.abs(x)<limitX(plan)-r&&Math.abs(z)<limitZ(plan)-r&&!plan.blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+r&&Math.abs(z-bz)<d/2+r)
 }
 const clearCar=(s,x,z,r)=>!s.cars.some(c=>Math.abs(c.x-x)<r&&Math.hypot(c.x-x,c.z-z)<r)
 export function walk(s,plan,h){
- settle(s,h,walkers)
+ settle(s,h,townWalkers)
  for(const p of s.people){
   if(p.onFinch||p.boarding)continue
   if(p.resident&&residentStep(s,plan,p,h))continue
@@ -32,7 +37,7 @@ export function walk(s,plan,h){
   if(p.fall)continue
   if(p.labHold){rest(s,plan,p,h);continue}
   if(p.wait>0){rest(s,plan,p,h);p.wait-=h;continue}
-  const route=routes[p.id],[x,z,cross]=route[p.next]
+  const route=routes[p.id%routes.length],[x,z,cross]=route[p.next]
   const dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)
   if(d<.15&&!p.air&&!p.traverse){forget(p);
    p.next=(p.next+1)%route.length;p.wait=.6+.18*(p.id%3);continue

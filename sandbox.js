@@ -1,16 +1,17 @@
+import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=growth1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=density1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
-import {car} from './physics.js?v=hills1'
-import {walkers} from './people.js?v=growth1'
-import {populate} from './traffic.js?v=lanes1'
-import {enlist,unassign} from './squad.js?v=hills1'
+import {car} from './physics.js?v=density1'
+import {townWalkers as walkers} from './people.js?v=density1'
+import {populate} from './traffic.js?v=density1'
+import {enlist,unassign} from './squad.js?v=density1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=squadflight1'
 import {forget} from './navigation.js?v=hills1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=growth1'
+import {planDay,buyCar,parkingClear} from './commute.js?v=density1'
 import {byMap} from './land.js?v=squadflight1'
-import {hireWorker,route} from './village-life.js?v=growth1'
+import {hireWorker,route} from './village-life.js?v=density1'
 import {openMarket,cancelShift} from './village-economy.js?v=growth1'
 import {villageLayout} from './village-layout.js?v=squadflight1'
 import {seedProps,syncSupplies} from './grip.js?v=hills1'
@@ -32,7 +33,7 @@ function safe(s,plan,x,z,r=.55){
 function spawn(s,plan,p,count,hold){
  const roster=walkers()
  let added=0
- for(let n=0;n<40&&added<count&&s.people.length<roster.length;n++){
+ for(let n=0;n<96&&added<count&&s.people.length<roster.length;n++){
   const a=p.a+(n%8-3.5)*.38,d=2.8+Math.floor(n/8)*1.25,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
   if(!safe(s,plan,x,z,.9))continue
   const o=roster[s.people.length]
@@ -42,7 +43,7 @@ function spawn(s,plan,p,count,hold){
  return added
 }
 export function vehicle(s,plan,p,model,pickup){
- if(!fleet.includes(model)||s.cars.length>=15)return 'Choose another test or reset the sandbox.'
+ if(!fleet.includes(model)||s.cars.length>=vehicles)return 'Choose another test or reset the sandbox.'
  for(const d of [5,9,14,20])for(const turn of [0,1.57,-1.57,3.14]){
   const a=p.a+turn,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
   if(Math.abs(x)>limitX(plan)-4||Math.abs(z)>limitZ(plan)-4||!safe(s,plan,x,z,3.4)||s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<5.5)||plan.blocks.some(([,u,v,w,h])=>Math.abs(x-u)<w/2+2.7&&Math.abs(z-v)<h/2+2.7))continue
@@ -126,14 +127,16 @@ export function labAction(s,plan,i,m){
  case 'commuters':return 'Residents now plan their own commutes automatically.'
  case 'neighborhood':{
   if(s.neighborhood)return 'Neighborhood already active.'
-  if(s.people.length>4||s.cars.length>11)return 'Leave space for four residents and four cars.'
+  if(s.people.length>population-4||s.cars.length>vehicles-4)return 'Leave space for four residents and four cars.'
   const lots=['B6','C6','D6','E6','E5','B5'].map(code=>byMap.find(q=>q.code===code))
   const ids=['House/cottage','House/terrace','House/flats','House/villa','Workshop/bakery','Market/generalStore']
   if(lots.some(q=>s.sites?.some(t=>t.lot===q.lot)))return 'Keep B6–E6, B5 and E5 free for this district.'
   s.sites??=[]
-  if(lots.some((q,i)=>blocked(s,{lot:q.lot,id:ids[i]}))||
-   lots.slice(0,4).some((q,i)=>!parkingClear(s,q.lot+6,i)))return 'Clear buildings and parking areas on B5, E5 and B6–E6 first.'
   const first=s.people.length
+  const taken=new Set(s.people.map(o=>o.resident?.schedule?.index))
+  const slots=Array.from({length:population},(_,i)=>i).filter(i=>!taken.has(i))
+  if(lots.some((q,i)=>blocked(s,{lot:q.lot,id:ids[i]}))||
+   lots.slice(0,4).some((q,i)=>!parkingClear(s,q.lot+6,slots[i])))return 'Clear buildings and parking areas on B5, E5 and B6–E6 first.'
   for(const [j,q] of lots.entries()){
    const result=station(s,plan,p,{op:'blueprint',instant:true,lot:q.lot,value:ids[j]})
    if(!s.sites.some(t=>t.lot===q.lot))return result
@@ -143,13 +146,13 @@ export function labAction(s,plan,i,m){
    const q=lots[j],o=s.people[first+j]??=roster[first+j]
    Object.assign(o,{x:q.x-.6,z:q.z-3.68,resident:{home:q.lot+6,phase:'home',moved:true,timer:0,shifts:0,cash:0}})
    hireWorker(s,o,lots[j<2?4:5].lot+6,false)
-   planDay(s,o,j)
+   planDay(s,o,slots[j])
    // The optional starter district includes four pre-funded households.
    o.resident.cash=o.resident.schedule.price
    buyCar(s,o)
   }
   s.neighborhood=true
-  return 'Four homes, a bakery and a general store · Shifts begin at 07:00.'
+  return 'Four homes, a bakery and a general store · Check the clock for shifts.'
  }
  case 'travel':{
   if(p.room||p.car>=0||p.ride>=0||p.fall||p.air||p.traverse||p.grip||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Travel on foot with empty hands after rides finish.'
@@ -189,11 +192,13 @@ export function labAction(s,plan,i,m){
   return 'Vault and climb west of Motorworks. Jump ramp at the south end.'
  case 'car':return vehicle(s,plan,p,v)
  case 'traffic':{
-  populate(s)
-  return s.cars.filter(c=>c.npc).length===6?'Two-way traffic active · Keep right and watch for passing cars.':
-   'Limited traffic · Clear vehicle space and start again.'
+  const target=v===rush?rush:through
+  populate(s,target)
+  const count=s.cars.filter(c=>c.npc).length
+  return count>=target?'Two-way traffic active · '+count+' drivers · Keep right.':
+   'Limited traffic · '+count+' drivers · Clear vehicle space and start again.'
  }
- case 'spawn':return spawn(s,plan,p,[1,2,4,8].includes(v)?v:1,true)+' added · '+s.people.length+'/8 walkers'
+ case 'spawn':return spawn(s,plan,p,[1,2,4,8,16,32].includes(v)?v:1,true)+' added · '+s.people.length+'/'+population+' walkers'
  case 'workers':return spawn(s,plan,p,2,false)+' residents available.'
  case 'shop':if([0,1,2].includes(v))return market(s,plan,p,v);break
  case 'move':{
@@ -235,7 +240,7 @@ export function prepare(s,plan,i,text){
  if(building)return building
  const create=cmd.match(/^(?:spawn|create|make) (?:a |an )?(comet|outpost|rivet|parcel|anvil|howler|car|van|vehicle)$/)
  if(create)return vehicle(s,plan,p,fleet.find(m=>m.toLowerCase()===create[1])||(create[1]==='van'?'Parcel':'Comet'))
- const n=cmd.match(/^(?:spawn|add) (?:([1-8]) |a )?(?:walkers?|npcs?|pedestrians?)$/)
+ const n=cmd.match(/^(?:spawn|add) (?:([1-9]|[12][0-9]|3[0-2]) |a )?(?:walkers?|npcs?|pedestrians?)$/)
  if(n)return spawn(s,plan,p,Number(n[1]||1),true)+' walkers added.'
  const form=cmd.match(/^(?:form|make|follow in) (?:a )?(wedge|line|column|ring)(?: formation)?$/)
  if(form)return labAction(s,plan,i,{op:'formation',value:form[1]})

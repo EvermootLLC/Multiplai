@@ -1,7 +1,8 @@
+import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=squadflight1'
-import {steerToPin} from './gps-driver.js?v=lanes1'
+import {steerToPin} from './gps-driver.js?v=density1'
 import {groundRoute} from './gps-route.js?v=lanes1'
-import {car,recover} from './physics.js?v=hills1'
+import {car,recover} from './physics.js?v=density1'
 import {navigate,forget} from './navigation.js?v=hills1'
 
 const distance=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)
@@ -19,7 +20,7 @@ const models=['Comet','Outpost','Howler','Rivet']
 export function planDay(s,p,index){
  const r=p.resident
  if(!r.schedule){
-  const start=420+index*60
+  const start=420+index%8*60+Math.floor(index/8)*15
   r.schedule={start,end:start+420,index,day:-1,park:r.home}
  }
  const t=r.schedule
@@ -36,7 +37,7 @@ export function buyCar(s,p){
  const r=p.resident,t=r.schedule
  if(!t?.target||r.phase!=='home'||!r.moved||r.shop==null||s.work.economy.firms[r.shop]?.closed)return
  if((r.cash||0)-(r.due||0)<t.price)return
- t.wait=s.cars.length>=15?'Fleet full':!parkingClear(s,r.home,t.index)?'Parking blocked':null
+ t.wait=s.cars.length>=vehicles?'Fleet full':!parkingClear(s,r.home,t.index)?'Parking blocked':null
  if(t.wait||s.cars.some(c=>c.ownerId===p.id))return
  const spot=bay(r.home,t.index)
  const c=car(t.target,spot.x,spot.z,0)
