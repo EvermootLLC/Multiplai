@@ -95,11 +95,11 @@ export async function models(cars,group,shadow,factory=false){
     riders.get(key).visible=true
    }
    if(c.traffic!=null){
-    driver??=trafficDriver(rig.shell,c.traffic)
+    driver??=trafficDriver(rig.shell,c.traffic%3)
     driver.visible=c.driver===-4-c.traffic
    }
    rig.steering.forEach(({swivel,radius},i)=>{swivel.position.y=radius+(c.wheels?.[i]||0)})
-   rig.animate({speed:c.v,steer:c.steer,slip:c.slip,handbrake:c.drift,brake:c.brake},time/1000,dt)
+   rig.animate({indicator:c.indicator,speed:c.v,steer:c.steer,slip:c.slip,handbrake:c.drift,brake:c.brake},time/1000,dt)
   }
   return g
  }

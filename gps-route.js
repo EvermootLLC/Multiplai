@@ -1,9 +1,9 @@
-import {roadDistance} from './hill-roads.js?v=ridge1'
+import {roadDistance} from './hill-roads.js?v=lanes1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
 
 // The same five avenues and cross streets drawn in scenery.js. Paths may
 // leave a road for the plaza, a driveway, a blocked lane or an open field.
-export const streets=parcels.filter(q=>!q.col).map(q=>[0,q.z-6,width-2,5])
+export const streets=parcels.filter(q=>!q.col).map(q=>q.z===11?[0,6,width-2,8]:[0,q.z-6,width-2,5])
 for(let i=-2;i<=2;i++)for(const [z,d] of [[-78,82],[63,112]])streets.push([44*i,z,5,d])
 
 const span=width+1,count=span*(depth+1),origin=depth/2*span+width/2
@@ -16,7 +16,7 @@ function fill(cost,x,z,w,d,value){
 }
 const land=new Uint8Array(count).fill(21)
 for(const [x,z,w,d] of streets)fill(land,x,z,w,d,10)
-for(const [x,z,w,d] of streets)fill(land,x,z,w===5?1:w,d===5?1:d,9)
+for(const [x,z,w,d] of streets)fill(land,x,z,w===5?1:w,d===5||d===8?1:d,9)
 for(let z=-37;z<=5;z++)for(let x=-130;x<=130;x++){
  const d=roadDistance(x,z)
  if(d<=3.2)land[index(x,z)]=Math.min(land[index(x,z)],d<1?9:d<1.65?11:15)
@@ -56,7 +56,9 @@ export function groundRoute(s,plan,from,to,{walk=false,traffic=false,pickup=fals
   if(s.training)fill(cost,0,15,16,9,0)
  }
  for(const [,x,z,w,d] of plan.blocks)fill(cost,x,z,w+pad*2,d+pad*2,0)
- for(const c of s.cars)if(c!==from&&c!==to)fill(cost,c.x,c.z,walk?3.9:7.6,walk?3.9:7.6,0)
+ // Moving lane traffic is handled by local following and crossing checks.
+ // Routing around a moving car like a permanent wall can redirect an entire tour.
+ for(const c of s.cars)if(c!==from&&c!==to&&!(c.npc&&!c.q&&!c.spin&&c.driver===-4-c.npc.id))fill(cost,c.x,c.z,walk?3.9:7.6,walk?3.9:7.6,0)
  if(traffic)for(const o of [...s.people,...s.bots,...s.players]){
   if(!o||o===to||o.ride>=0||o.car>=0||o.job?.driving||o.onFinch||o.resident?.inside)continue
   fill(cost,o.x,o.z,4.6,4.6,0)

@@ -1,7 +1,7 @@
-import {laneAim} from './hill-roads.js?v=ridge1'
+import {laneAim} from './hill-roads.js?v=lanes1'
 import {drive} from './physics.js?v=hills1'
 import {specs} from './catalog.js'
-import {groundRoute} from './gps-route.js?v=ridge1'
+import {groundRoute} from './gps-route.js?v=lanes1'
 
 const range=(c,[x,z])=>Math.hypot(x-c.x,z-c.z)
 const clamp=x=>Math.max(-1,Math.min(1,x))

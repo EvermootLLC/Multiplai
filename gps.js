@@ -1,12 +1,12 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {width,depth,byMap,parcel} from './land.js?v=squadflight1'
 import {layout} from './evermoot.js?v=hills1'
-import {vehicle,labAction} from './sandbox.js?v=ridge1'
-import {requestCar,rideCar} from './guides.js?v=ridge1'
+import {vehicle,labAction} from './sandbox.js?v=lanes1'
+import {requestCar,rideCar} from './guides.js?v=lanes1'
 import {members} from './squad.js?v=hills1'
 import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=wait1'
-import {ridgeZ} from './hill-roads.js?v=ridge1'
-import {groundRoute,bends} from './gps-route.js?v=ridge1'
+import {ridgeZ} from './hill-roads.js?v=lanes1'
+import {groundRoute,bends} from './gps-route.js?v=lanes1'
 
 const names=['Pip','Bolt']
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

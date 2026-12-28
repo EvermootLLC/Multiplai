@@ -1,4 +1,4 @@
-import {paintHills,roadDistance} from './hill-roads.js?v=ridge1'
+import {paintHills,roadDistance} from './hill-roads.js?v=lanes1'
 import {elevation} from './terrain.js'
 import * as T from './three.module.min.js'
 import {width,depth,parcels} from './land.js?v=squadflight1'
@@ -51,8 +51,9 @@ export function grounds(scene,seed=1729){
    rect(x+side*19.93,z+.12,.14,2,0xffebb7)
   }
   if(!col){
-   rect(0,z-6,width-2,5,curb)
-   rect(0,z-6,width-2,4.48,lane)
+   const main=z===11
+   rect(0,z-(main?5:6),width-2,main?8.4:5,curb)
+   rect(0,z-(main?5:6),width-2,main?7.9:4.48,lane)
   }
  }
  for(let i=-2;i<=2;i++)for(const [z,d] of [[-78,82],[63,112]]){
@@ -200,33 +201,34 @@ function verges(scene,rng,patches){
   dest=paint
  }
  function street(x,z,len,vertical){
+  const main=!vertical&&z===6
   const p=(a,b)=>vertical?[x+b,.002,z+a]:[x+a,.002,z+b]
   const stripe=(a,b,w,d,c)=>quad(c,p(a,b),p(a,b+d),p(a+w,b+d),p(a+w,b))
   let start=0
-  const edges=end=>{if(end>start)for(const s of [-1,1])stripe(start,2.03*s-.035,end-start,.07,0xe9e4cd)}
+  const edges=end=>{if(end>start)for(const s of [-1,1])stripe(start,(main?3.73:2.03)*s-.035,end-start,.07,0xe9e4cd)}
   for(let i=0;i<len;i++){
    const [u,,v]=p(i,0)
-   if(!vertical&&v===5&&roadDistance(u+.5,v)<3.7){edges(i);start=i+1;continue}
-   if(vertical?parcels.some(o=>Math.abs(v-o.z+6)<3):((v>6||v<-37)&&Math.abs(u-44*Math.round(u/44))<3&&Math.abs(u)<100)){edges(i);start=i+1;continue}
-   if(i%4===0&&!(v===5&&u>8&&u<12))stripe(i,0,1,.105,0xffcf6a)
+   if(main&&(roadDistance(u+.5,v)<3.7||Math.abs(u+.5)<3)){edges(i);start=i+1;continue}
+   if(vertical&&v<10&&v>=7|| (vertical?parcels.some(o=>Math.abs(v-o.z+6)<3):((v>6||v<-37)&&Math.abs(u-44*Math.round(u/44))<3&&Math.abs(u)<100))){edges(i);start=i+1;continue}
+   if(i%4===0&&!(main&&u>8&&u<12))stripe(i,0,1,.105,0xffcf6a)
    for(const s of [-1,1]){
-    stripe(i,2.37*s-.124,.962,.248,i%3?0xd9d6c5:0xb8b7ab)
+    stripe(i,(main?4.07:2.37)*s-.124,.962,.248,i%3?0xd9d6c5:0xb8b7ab)
+    if(main)continue
     const [a,,b]=p(i,2.85*s)
     if(rng()<.17&&!(b>1&&b<3&&a>-5&&a<25))patch(a,b,.48)
    }
   }
   edges(len)
  }
- for(const o of parcels)if(!o.col)street(-131,o.z-6,262,false)
+ for(const o of parcels)if(!o.col)street(-131,o.z===11?6:o.z-6,262,false)
  for(let i=-2;i<=2;i++){street(i*44,-119,82,true);street(i*44,7,112,true)}
  for(let i=-4;i<25;i++){
-  if(Math.abs(i-10)>1)patch(i,2.03,1)
   if(i<9||i>11)patch(i,-12.2,1)
  }
  for(let i=-1;i<=1;i++){
   const x=9.51+i
   quad(0xeccfa6,[x,.003,1.65],[x,.003,2.71],[x+.97,.003,2.71],[x+.97,.003,1.65])
-  quad(0xfff4ce,[x+.18,.004,3],[x+.18,.004,7],[x+.76,.004,7],[x+.76,.004,3])
+  quad(0xfff4ce,[x+.18,.004,2.75],[x+.18,.004,9.56],[x+.76,.004,9.56],[x+.76,.004,2.75])
  }
  const leaves=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
  for(const tile of [paint,...tiles.values()]){
@@ -414,7 +416,7 @@ function groves(scene,rng,patches){
  const c=new T.Color(),shadows=[],trees={p:[],rgb:[],root:[]},beds=new Map()
  let batch=trees
  function clump(x,z,h,tree){
-  if(roadDistance(x,z)<(tree?6:5.6))return
+  if(Math.abs(z-6)<5||roadDistance(x,z)<(tree?6:5.6))return
   const key=Math.floor((x+16)/32)+16*Math.floor((z+16)/32)
   if(!tree&&!beds.has(key))beds.set(key,{p:[],rgb:[],root:[]})
   batch=tree?trees:beds.get(key)

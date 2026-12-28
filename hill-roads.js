@@ -17,11 +17,11 @@ for(let i=0;i<=440;i++){
 function turn(sign){
  return Array.from({length:81},(_,i)=>{
   const a=i*Math.PI/80
-  return [sign*(110+12.5*Math.sin(a)),-7.5+sign*12.5*Math.cos(a)]
+  return [sign*(110+13*Math.sin(a)),-7+sign*13*Math.cos(a)]
  })
 }
 const west=turn(-1),east=turn(1)
-export const links=[-88,-44,0,44,88].map(x=>[[x,-37],[x,x===0?ridgeZ(0):5]])
+export const links=[-88,-44,0,44,88].map(x=>[[x,-37],[x,x===0?ridgeZ(0):6]])
 export const ridgeRoad=[...east.slice(0,-1),...ridge,...west.slice(1)]
 export const hillLines=[ridgeRoad,...links]
 export function traceHills(ctx){
@@ -32,7 +32,7 @@ export function traceHills(ctx){
 }
 
 // Uniform arclength keeps the driver's look-ahead and braking distances in metres.
-function circuit(){
+function circuit(reverse=false){
  const points=[],line=[...ridgeRoad,ridgeRoad[0]]
  let next=0
  for(let i=1;i<line.length;i++){
@@ -43,6 +43,8 @@ function circuit(){
   }
   next-=len
  }
+ points.forEach((p,i)=>{p.station=i})
+ if(reverse)points.reverse()
  const at=i=>points[(i+points.length)%points.length]
  points.forEach((p,i)=>{
   const u=at(i-1),v=at(i+1)
@@ -50,14 +52,14 @@ function circuit(){
   p.nx=-Math.cos(p.a);p.nz=-Math.sin(p.a)
  })
  points.forEach((p,i)=>p.curve=Math.cos(at(i-3).a-at(i+3).a)<.979)
- // Keep right past oncoming traffic. Taper into the narrower plaza road.
+ // Right-hand lanes share a centreline station for visibility and passing checks.
  for(const p of points){
-  const shift=Math.min(2.08,1.03+Math.max(0,5-p.z)*.12)
+  const shift=2.08
   p.x-=p.nx*shift;p.z-=p.nz*shift
  }
  return points
 }
-export const hillCircuit=circuit()
+export const hillCircuit=circuit(),returnCircuit=circuit(true)
 
 // Rasterize once for route costs and foliage clearance, never per frame.
 const field=new Float32Array(265*60).fill(99)
@@ -78,6 +80,8 @@ export function roadDistance(x,z){
 // Offset a guide target only on uninterrupted sections of the ridge.
 export function laneAim(c,aim,ahead){
  const [x,z]=aim,sign=Math.sign(ahead[0]-c.x)
+ if(Math.abs(z-6)<2&&Math.abs(ahead[1]-6)<2&&Math.abs(ahead[0]-c.x)>5)
+  return [x,6+2.08*sign]
  if(Math.abs(x)>110||Math.abs(ahead[0])>110||Math.abs(ahead[0]-c.x)<5||
     Math.abs(z-ridgeZ(x))>1.65||Math.abs(ahead[1]-ridgeZ(ahead[0]))>2)return aim
  const slope=(ridgeZ(x+1)-ridgeZ(x-1))*.5

@@ -1,5 +1,5 @@
-import {traceHills} from './hill-roads.js?v=ridge1'
-import {grounds} from './scenery.js?v=ridge1'
+import {traceHills} from './hill-roads.js?v=lanes1'
+import {grounds} from './scenery.js?v=lanes1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
 import {groundsChart} from './chart.js?v=wait1'
 import {marketPanel} from './market-panel.js?v=squadflight1'
@@ -208,7 +208,7 @@ function lesson(plan,target,send,stopDriving){
   if(plan.lab)for(let i=-2;i<=2;i++)for(const [z,d] of [[-78,82],[63,112]])rect(i*44,z,5,d,'#ead49d')
   if(plan.lab)for(const q of parcels){
    rect(q.x,q.z+13,40,30,'#afd29e')
-   rect(q.x,q.z-6,44,5,'#ead49d')
+   rect(q.x,q.z===11?6:q.z-6,44,q.z===11?8:5,'#ead49d')
   }
   if(plan.lab){ctx.beginPath();traceHills(ctx);ctx.strokeStyle='#ead49d';ctx.lineWidth=6;ctx.stroke()}
   if(!plan.lab)for(const s of [-1,1]){rect(0,15*s,80,10,'#526472');rect(36*s,0,8,36,'#526472')}

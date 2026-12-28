@@ -4,7 +4,7 @@ import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=hills1'
 import {walkers} from './people.js?v=hills1'
-import {populate} from './traffic.js?v=ridge1'
+import {populate} from './traffic.js?v=lanes1'
 import {enlist,unassign} from './squad.js?v=hills1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=squadflight1'
 import {forget} from './navigation.js?v=hills1'
@@ -149,7 +149,11 @@ export function labAction(s,plan,i,m){
   p.marker='steps'
   return 'Vault and climb west of Motorworks. Jump ramp at the south end.'
  case 'car':return vehicle(s,plan,p,v)
- case 'traffic':populate(s);return 'Hill circuit active · Follow the winding road north of the plaza.'
+ case 'traffic':{
+  populate(s)
+  return s.cars.filter(c=>c.npc).length===6?'Two-way traffic active · Keep right and watch for passing cars.':
+   'Limited traffic · Clear vehicle space and start again.'
+ }
  case 'spawn':return spawn(s,plan,p,[1,2,4,8].includes(v)?v:1,true)+' added · '+s.people.length+'/8 walkers'
  case 'workers':return spawn(s,plan,p,2,false)+' residents available.'
  case 'shop':if([0,1,2].includes(v))return market(s,plan,p,v);break

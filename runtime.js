@@ -1,16 +1,16 @@
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=ridge1'
-import {gpsRequest,gpsStep} from './gps.js?v=ridge1'
+import {stopRequest} from './stopover.js?v=lanes1'
+import {gpsRequest,gpsStep} from './gps.js?v=lanes1'
 import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=hills1'
 import {rails} from './land.js?v=squadflight1'
 import {restoreSites,siteStep} from './evermoot.js?v=hills1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=ridge1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=lanes1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
 import {register,registryStep,propertyView,transact} from './property-registry.js?v=hills1'
-import {initial,player,advance,release} from './sim.js?v=ridge1'
-import {planner} from './amp-plan.js?v=ridge1'
-import {target} from './commands.js?v=ridge1'
-import {populate} from './traffic.js?v=ridge1'
+import {initial,player,advance,release} from './sim.js?v=lanes1'
+import {planner} from './amp-plan.js?v=lanes1'
+import {target} from './commands.js?v=lanes1'
+import {populate} from './traffic.js?v=lanes1'
 import {walkers,pose} from './people.js?v=hills1'
 import {syncBuildings} from './plots.js?v=squadflight1'
 import {answerAccess} from './work-access.js?v=hills1'
@@ -50,6 +50,9 @@ export function runtime(plan,send,saved=null){
  if(!saved)s.players=[]
  else {
   s.people??=walkers();if(!plan.lab)populate(s)
+  // Upgrade only towns that already opted into traffic. Keep occupied car
+  // indices and active driving state intact when adding the return lane.
+  if(plan.lab&&s.cars.some(c=>c.npc&&c.npc.direction==null))scoped(true,populate)(s)
   s.players.forEach((p,i)=>{if(p?.guide>=0&&s.bots[p.guide].owner===i)s.bots[p.guide].leader=i})
  }
  let nextAccount=0
@@ -159,7 +162,7 @@ export function runtime(plan,send,saved=null){
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
-   return {shuttle:c.shuttle,traffic:c.npc?.id,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+   return {shuttle:c.shuttle,traffic:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}
   })
   inputs.forEach((a,i)=>{
