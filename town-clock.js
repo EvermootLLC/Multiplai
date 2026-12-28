@@ -13,7 +13,7 @@ export function almanac(scene,sun,send,stop){
  panel.innerHTML='<header><strong></strong><button>Close</button></header>'+
  '<p>Town speed · A full day takes six minutes at 1×.</p><section><button>1×</button><button>2×</button><button title="Available from 20:00 until 06:00">Skip night</button></section>'+
  '<details id="transitMenu"><summary>Bus &amp; train</summary><p>Free travel · Followers ride with you. Everyone waits for seats and transfers together.</p><label>Destination <select aria-label="Transit destination"></select></label><p class="party" hidden></p><p class="itinerary"></p><button class="board">Start trip</button><button class="exit">End trip</button><p class="totals"></p><button class="mode"></button></details>'+
- '<h3>Neighborhood</h3><small></small><article></article><footer><p>Build homes and businesses in Stations → Evermoot. Residents move in, find jobs and take transit. Switch to cars to let them save for a vehicle.</p><p>Or add a starter district with four homes, four residents and two shops on B5, E5 and B6–E6.</p><button>Start neighborhood</button></footer>'+
+ '<h3>Neighborhood</h3><small></small><article></article><footer><p>Build homes and businesses in Build → Buildings. Residents move in, find jobs and take transit. Switch to cars to let them save for a vehicle.</p><p>Or add a starter district with four homes, four residents and two shops on B5, E5 and B6–E6.</p><button>Start neighborhood</button></footer>'+
  '<output></output>'
  document.body.append(clock,panel)
  let latest

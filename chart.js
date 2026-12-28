@@ -137,7 +137,7 @@ export function groundsChart(map,send){
    row.hidden=!words.every(w=>entries.get(lot).terms.includes(w))
    if(!row.hidden)matches.add(lot)
   }
-  note.textContent=!entries.size?'Choose Stations → Evermoot to place your first building.':!matches.size?'No matches. Try a lot like D4 or a job.':''
+  note.textContent=!entries.size?'Choose Build → Buildings to place your first building.':!matches.size?'No matches. Try a lot like D4 or a job.':''
   note.hidden=!note.textContent
  }
  search.oninput=filter

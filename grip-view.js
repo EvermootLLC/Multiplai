@@ -88,7 +88,7 @@ export function gripView(scene,box,batch,send,canvas,cam){
   heldView=held;near=choices
   const helper=!working&&props.find(o=>o.leader===id&&o.owner?.startsWith('n'))
   const following=!working&&s.people.some(q=>q.leader===id)
-  const visible=!paused&&(!s.airTaxi||['idle','return'].includes(s.airTaxi.stage))&&p.car<0&&p.ride<0&&!p.fall&&!p.traverse&&s.crate.holder!==id&&(recall||held||choices.length||helper||following)
+  const visible=!paused&&(!s.airTaxi||['idle','return'].includes(s.airTaxi.stage))&&p.car<0&&p.ride<0&&!p.fall&&!p.traverse&&s.crate.holder!==id&&(recall||held||choices.length||helper)
   panel.hidden=!visible
   const sig=[working,recall,supply?.id,held?.id,choices.map(o=>o.id),following,helper?.id].join('|')
   if(sig===signature)return
@@ -119,7 +119,7 @@ export function gripView(scene,box,batch,send,canvas,cam){
   if(!held&&helper){
    for(const [op,name] of [['rotate','Turn'],['up','Lift'],['down','Lower'],['left','←'],['right','→']])button(op,name,helper)
   }
-  if(following||helper)button('helper',helper?'Follower · Drop':'Follower · Grab')
+  if(helper||following&&(held||choices.length))button('helper',helper?'Follower · Drop':'Follower · Grab')
  }
  return {update,key(code){
   if(panel.hidden)return false

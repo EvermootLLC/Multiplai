@@ -2,7 +2,7 @@ import {parcel} from './land.js?v=squadflight1'
 import {villageOrder,villageRequest} from './village.js?v=party1'
 import {projects,active,construction,front,completed} from './plots.js?v=squadflight1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=phase1a'
+import {distance} from './sim.js?v=dock1'
 import {amp} from './catalog.js'
 import {requestCar} from './guides.js?v=party1'
 import {forget} from './navigation.js?v=party1'
@@ -166,7 +166,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
    return name+' · Lot '+lot+' · '+(site.blocked?'Clear people, vehicles and props from the site':site.ticks?'Building '+Math.floor(site.ticks/3.6)+'%':'Walking to site')
   }
   if(['follow','wait','home','come','patrol','fetchCar','pickupRide','escort'].includes(id))
-   return refuse(name+' is building on '+lot+'. To cancel the build, open Stations → Evermoot.')
+   return refuse(name+' is building on '+lot+'. To cancel the build, open Build → Buildings.')
  }
  if(Object.hasOwn(goals,id)||['pauseProject','resumeProject','cancelProject','projectStatus','houseNeeds'].includes(id))return projectOrder(s,i,id,bot,outcome,plan,cmd.builds)
  if(b.building&&['follow','wait','home','come','patrol','fetchCar','pickupRide','escort'].includes(id))return refuse(name+' is working. Pause the project first.')
@@ -185,7 +185,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
  if(['follow','wait','come','home','patrol'].includes(id)&&(b.job||b.owner!=null&&b.owner!==i))return refuse(name+' is busy.')
  if(id==='car'&&!nearestCar(s,p))return refuse('No free cars.')
  const point=target(s,plan,p,id)
- if(s.lab&&!point&&['cafe','workshop','comet','steps','finish','pad','north','parking'].includes(id))return refuse('Not on this field yet. Use Stations or open the original course.')
+ if(s.lab&&!point&&['cafe','workshop','comet','steps','finish','pad','north','parking'].includes(id))return refuse('Not on this field yet. Use Build → Stations or open the original course.')
  if(!point&&['builtHouse','builtShed'].includes(id))return refuse('None built yet. Try building one first.')
  if(point){
   if(id==='houseSite'&&bot>=0)p.siteLead=bot
@@ -261,11 +261,11 @@ export function order(text,s,plan,input,i=0,outcome={}){
   case 'help':return 'Ask me to follow, mark a place, check a task or control your view.'
   case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':p.convoy?.bot===n?'Convoy · '+p.convoy.phase:b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
   case 'clear':p.marker=null;return s.lab?'Marker cleared.':'Course directions restored.'
-  case 'next':return s.lab?'Open Stations or ask Bolt to spawn 4 walkers.':['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
+  case 'next':return s.lab?'Open Build → NPC lab or ask Bolt to spawn 4 walkers.':['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
   case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'
   case 'pickup':
    if(held)return refuse('Already carrying the crate.')
-   if(s.crate.hidden)return refuse('Use Stations → Workshop → Delivery crate first.')
+   if(s.crate.hidden)return refuse('Use Build → Workshop → Delivery crate first.')
    if(car||s.crate.holder!==-1||distance(p,s.crate)>=2.2||p.step===4)return refuse('On foot, stand beside the crate before the driving step.')
    input.action='use';return 'Picking up the crate.'
   case 'drop':

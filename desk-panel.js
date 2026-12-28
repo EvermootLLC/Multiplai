@@ -1,15 +1,15 @@
 import {population,vehicles,rush} from './capacity.js?v=density1'
 import {capacity} from './squad.js?v=party1'
-import {stalls,stallColors} from './quay-stalls.js?v=phase1a'
+import {stalls,stallColors} from './quay-stalls.js?v=dock1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {width,depth} from './land.js?v=squadflight1'
 import {address} from './plots.js?v=squadflight1'
 import {products} from './village-economy.js?v=transit1'
-import {evermootView} from './evermoot-view.js?v=phase1a'
+import {evermootView} from './evermoot-view.js?v=dock1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=transit1'
+import {jump} from './harbor-course.js?v=dock1'
 import {ramp} from './chassis.js?v=hills1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=phase1a'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=dock1'
 // Side profiles also distinguish models when colors look similar.
 function profile(model){
  const [paint,outline,window]={
@@ -194,7 +194,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   const k=pickStall(ray)
   if(k<0||player.room||player.car>=0||player.ride>=0)return false
   show(k);return true
- },preview:buildings.preview,tap:buildings.tap,render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,update(s,p){
+ },preview:buildings.preview,tap:buildings.tap,render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,stationName:()=>desks[close],update(s,p){
   world=s;player=p;buildings.update(s,p)
   if(s.training&&!plan.training){
    plan.training=true;ramp.height=.9

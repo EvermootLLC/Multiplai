@@ -1,0 +1,102 @@
+import {icon} from './quay-icons.js?v=squadflight1'
+import {nearby} from './grip.js?v=hills1'
+
+const $=id=>document.getElementById(id)
+const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')
+export function townHud({stop,desks,registry,send,state}){
+ const bar=document.createElement('div'),panel=document.createElement('dialog')
+ bar.id='townDock';bar.role='navigation';bar.ariaLabel='Town shortcuts'
+ panel.id='townHub'
+ panel.setAttribute('aria-labelledby','hubTitle')
+ panel.innerHTML='<header><div><small>TINY TOWN</small><strong id="hubTitle"></strong></div><button aria-label="Close menu">'+icon('close')+'</button></header><p></p><section></section>'
+ document.body.append(bar,panel)
+ const stations=$('stations')
+ const grid=panel.querySelector('section')
+ panel.querySelector('button').onclick=()=>panel.close()
+ function launch(id,glyph,label,key,run){
+  const b=$(id)||document.createElement('button')
+  b.id=id;b.innerHTML=entry(glyph,label,key);b.ariaLabel=label;b.title=label+' ('+key+')'
+  if(run)b.onclick=run
+  bar.append(b)
+ }
+ function transit(){
+  $('transitMenu').open=true
+  $('townTime').click()
+  $('transitMenu').querySelector('summary').focus()
+ }
+ const routes=document.createElement('button')
+ routes.textContent='Bus & train';routes.id='mapTransit'
+ routes.onclick=()=>{$('quayMap').close();transit()}
+ const map=$('quayMap')
+ map.querySelector('footer').prepend(routes)
+ map.querySelector('footer button:last-child').textContent='Close'
+ function open(name){
+  const {s,p,i}=state()
+  if(!p||p.room)return
+  stop()
+  $('hubTitle').textContent=name
+  grid.replaceChildren()
+  const summary=panel.querySelector('p')
+  const tile=(glyph,title,detail,fn)=>{
+   const b=document.createElement('button')
+   b.innerHTML=icon(glyph)+'<span><b></b><small></small></span>'
+   b.querySelector('b').textContent=title
+   b.querySelector('small').textContent=detail
+   b.ariaLabel=title
+   b.onclick=()=>{panel.close();fn()}
+   grid.append(b)
+  }
+  const station=n=>()=>desks.show(n)
+  const group=text=>{const h=document.createElement('h3');h.textContent=text;grid.append(h)}
+  if(name==='Build'){
+   summary.textContent='Choose a blueprint, give your crew a project or place something nearby.'
+   tile('house','Buildings','Evermoot plans and lots',station(5))
+   tile('tools','Workshop','Houses, villages and props',station(4))
+   tile('car','Motorworks','Vehicles and traffic',station(0))
+   tile('people','NPC lab','Walkers and formations',station(3))
+   tile('shop','Businesses','Shops and housing',station(2))
+   tile('bin','Demolish','Review before removing',station(6))
+   grid.append(stations)
+  }else if(name==='Town'){
+   summary.textContent=(s.sites?.length||0)+' building sites · '+s.people.length+' pedestrians · '+s.cars.length+' vehicles'
+   tile('compass','Bus & train','Plan a free trip together',transit)
+   tile('people','Neighborhood','Clock, residents and routines',()=>$('townTime').click())
+   tile('jobs','Job board','Find a shift or hire staff',station(1))
+   tile('coin','Property registry','Buy, rent and manage',()=>registry.show())
+   tile('shop','Businesses','Open a local shop',station(2))
+   tile('map','Town map','Routes and destinations',()=>$('quayTip').click())
+  }else{
+   const props=s.props||[],held=props.find(o=>o.owner==='p'+i),helper=props.find(o=>o.leader===i&&o.owner?.startsWith('n'))
+   const crate=s.crate.holder===i
+   const hand=(op,o)=>()=>send({type:'grip',op,id:o?.id})
+   summary.textContent=(s.property?.wallet.cash??60)+' credits · '+(held?'Carrying '+held.name:crate?'Carrying the delivery crate':'Hands free')
+   if(held)tile('tools','Place '+held.name,'Put down the held item',hand('place',held))
+   if(crate)tile('tools','Drop crate','Set it down here',()=>send({type:'action',action:'use'}))
+   if(helper)tile('people','Follower · Drop',helper.name,hand('helper',helper))
+   if(!held&&!crate&&p.car<0&&p.ride<0){
+    for(const o of nearby(props,p).filter(o=>!o.kind||o.worker==='p'+i))tile('tools','Grab '+o.name,'Within reach',hand('grab',o))
+   }
+   tile('coin','Wallet & property','Balances and contracts',()=>registry.show())
+   tile('tools','Workshop','Create loose props',station(4))
+   group('Shared building supplies')
+   const stock=Object.entries(s.work?.stock||{}).filter(([,n])=>n>0)
+   const list=document.createElement('div')
+   list.textContent=stock.map(([k,n])=>k+' × '+n).join('   ·   ')||'No supplies yet. Ask a guide to build a house to start gathering.'
+   grid.append(list)
+  }
+  panel.showModal();panel.scrollTop=0
+ }
+ launch('commands','talk','Commands','C')
+ launch('buildMenu','house','Build','B',()=>open('Build'))
+ launch('townMenu','stations','Town','N',()=>open('Town'))
+ launch('inventoryMenu','jobs','Inventory','I',()=>open('Inventory'))
+ launch('mapMenu','map','Map','O',()=>$('quayTip').click())
+ stations.onclick=()=>{panel.close();desks.show()}
+ stations.remove()
+ const shortcuts={KeyB:'buildMenu',KeyN:'townMenu',KeyI:'inventoryMenu'}
+ return {panel,key(code){
+  const target=shortcuts[code]
+  if(!target||!bar.getClientRects().length)return false
+  $(target).click();return true
+ }}
+}

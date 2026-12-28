@@ -1,0 +1,133 @@
+/* Keep navigation clear of the action area and the phone's home gesture. */
+.quay{--dockInset:max(10px,env(safe-area-inset-top));--dockFloor:max(8px,env(safe-area-inset-bottom))}
+#townDock,#townHub header,#townHub section button,#townDock button{display:flex;align-items:center}
+#townDock{position:fixed;top:var(--dockInset);left:50%;translate:-50% 0;z-index:10;gap:3px;background:#0b2535f5;border:var(--line);border-radius:20px;box-shadow:var(--shade);padding:4px}
+#townDock button{background:none;color:var(--chalk);border-radius:14px;gap:7px;min-height:46px;padding:8px 11px;font-size:14px;font-weight:700;justify-content:center}
+#townDock button svg,#townHub section svg{color:var(--mint)}
+#townDock #commands{background:var(--mint);color:#0d3440}
+#townDock #commands svg{color:inherit}
+#townDock #commands kbd{background:#073f4814;border:0;box-shadow:none}
+#townDock #mapMenu svg,#townHub section button:nth-child(2n) svg{color:var(--gold)}
+#townDock button:hover,#townHub section button:hover{background:#27526a}
+#townDock button:active,#townHub section button:active{transform:scale(.96)}
+.quay:is(.indoors,.onShift,.piloting,.airPassenger,.airCall) #townDock,.quay:has(dialog[open],#tripBanner:not([hidden])) #townDock{display:none}
+.quay nav{top:var(--dockInset);right:var(--inset);border-radius:18px}
+.quay #quayTip{top:var(--dockInset);left:var(--inset);height:54px;border-radius:17px;max-width:176px;box-sizing:border-box}
+.quay #quayTip em{display:none}
+.quay #quayTip strong{max-width:126px;font-size:14px}
+.quay #townTime{top:var(--dockInset);border-radius:16px}
+.quay #firstOrder{border-radius:18px;background:linear-gradient(130deg,#102e40fa,#102837f5);box-shadow:var(--shade);border:var(--line)}
+.quay #firstOrder header span{font-size:11px;color:var(--gold);letter-spacing:1.4px}
+.quay #focusAction:not([hidden]){background:#98f3d9;color:#0f3040;box-shadow:0 4px #398774,0 8px 18px #06293830}
+.quay #focusAction kbd{background:#103448;color:#fff}
+.quay #hotkeys{border-radius:32px;gap:14px}
+.quay #townHub{padding:19px;width:min(520px,94vw);box-sizing:border-box;max-height:89dvh;background:linear-gradient(140deg,#163749,#0b2231)}
+#townHub header{justify-content:space-between}
+#townHub header small{display:block;color:var(--gold);font-size:11px;letter-spacing:2px;font-weight:800;margin-bottom:4px}
+#townHub header strong{font-size:26px}
+#townHub header button{border-radius:14px;width:44px;height:44px}
+#townHub p,#townHub section div{color:#c8e1e9;font-size:14px;line-height:1.5;margin:10px 0 16px}
+#townHub section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#townHub section button{padding:15px 13px;gap:11px;background:#214457;color:var(--chalk);text-align:left;line-height:1.25;border-radius:15px;border:var(--line)}
+#townHub section small{display:block;font-size:12px;line-height:1.4;margin-top:4px;color:#c7e0e8;font-weight:500}
+#townHub section b{font-size:15px}
+#townHub :is(#stations,h3,section div){grid-column:1/-1}
+#townHub #stations{justify-content:center;min-height:44px;background:none}
+#townHub h3{margin:10px 0 0;font-size:15px;color:var(--mint)}
+#townHub section div{margin:0}
+.quay #quayMap #mapTransit{white-space:nowrap;background:var(--gold);margin-right:6px;color:#112f3b}
+.quay #quayMap footer{gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.quay #orders header,.quay #lab header:first-child{gap:6px}
+.quay #orders #quickOrders>div:not(.chooseBot){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.quay #orders #quickOrders button{padding:8px;min-height:43px}
+.quay #orders #quickOrders>div:not(.chooseBot) button{color:#ebf7fb;background:#1f465a;border:var(--line);font-size:14px}
+.quay #orders #quickOrders>div:not(.chooseBot) button:hover{background:#2c6479}
+.quay #orders #quickOrders .chooseBot{display:grid;grid-template-columns:repeat(3,1fr)}
+#quickOrders .chooseBot small{grid-column:1/-1;text-align:center;margin:3px 0}
+.quay #orders[open]{overflow-y:auto}
+.quay #orders #ask{position:sticky;top:0;z-index:2;background:#102939;padding:4px 0}
+.quay #orders #examples{overflow:visible}
+.quay #orders #examples:empty{display:none}
+@media(max-width:1340px){
+ #townDock kbd{display:none}
+ #townDock button{padding-inline:9px}
+}
+@media(max-width:1110px){
+ #townDock button{flex-direction:column;gap:3px;min-width:66px;font-size:12px;padding:5px 7px}
+ .quay #quayTip strong{max-width:82px}
+ .quay #quayTip{max-width:135px}
+}
+@media(max-width:920px),(pointer:coarse){
+ .quay #quayTip{left:max(9px,env(safe-area-inset-left));height:48px;padding:8px 10px;width:116px;gap:5px}
+ .quay #quayTip strong{position:static;display:block;clip-path:none;width:auto;height:auto;max-width:78px;font-size:13px}
+ .quay #quayTip .qIcon{width:18px}
+ .quay #townTime{left:calc(max(9px,env(safe-area-inset-left)) + 116px);height:48px;padding:0 9px}
+ .quay nav{right:max(9px,env(safe-area-inset-right));top:var(--dockInset);padding:3px}
+ .quay #firstOrder{top:calc(var(--dockInset) + 56px)}
+}
+@media(max-width:820px) and (orientation:landscape){
+ #townDock button{min-width:0;padding:4px 6px;font-size:11px}
+ .quay #quayTip{width:44px}
+ .quay #quayTip strong{display:none}
+ .quay #townTime{left:54px}
+}
+@media(max-width:700px) and (orientation:landscape){
+ #townDock button span{display:none}
+ #townDock button{width:40px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:540px){
+ #townDock{top:auto;bottom:var(--dockFloor);width:min(96vw,450px);box-sizing:border-box;padding:4px;gap:1px}
+ #townDock button{min-width:0;font-size:clamp(10px,3vw,13px);padding:4px 0;min-height:49px;flex:1}
+ #townDock #commands{flex:1.2}
+ .quay:has(#townDock):not(.indoors,.onShift,.piloting,.airPassenger,.airCall) #touch{bottom:calc(var(--dockFloor) + 72px)}
+ .quay:not(.indoors,.onShift,.airPassenger,.airCall) #minimap{bottom:calc(var(--dockFloor) + 204px);width:clamp(88px,26vw,116px)}
+ .quay:not(.indoors,.onShift) #hands{bottom:calc(var(--dockFloor) + 262px)}
+ .quay:not(.indoors,.onShift,.airPassenger) #notice:not([hidden]){bottom:calc(var(--dockFloor) + 267px);font-size:13px}
+ .quay #touch #jump{bottom:115px}
+ .quay #firstOrder:not(.small){width:min(214px,58vw);padding:12px}
+ .quay #firstOrder .loaf{display:none}
+ .quay #firstOrder strong{max-width:none;margin-top:5px}
+ .quay #firstOrder p{margin:8px 0;line-height:1.4}
+ .quay #firstOrder header button{margin:0}
+ .quay #firstOrder.small{padding:7px 12px}
+ .quay:not(.indoors) #spotHint{display:none!important}
+ .quay #townHub section button:not(#stations){flex-direction:column;gap:8px;align-items:start;padding:12px}
+ .quay #townHub{padding:15px}
+ .quay #orders #quickOrders>div:not(.chooseBot){grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:365px){
+ .quay #quayTip{width:91px}
+ .quay #townTime{left:100px}
+ .quay #quayTip .qIcon{display:none}
+}
+
+.quay #quayMap.grounds footer{align-items:center;gap:6px}
+.quay #quayMap.grounds footer button{font-size:14px;min-height:44px;margin:0}
+.quay #quayMap.grounds footer button:last-child{background:#264b60;color:var(--chalk)}
+#townHub #stations kbd{margin-left:6px}
+@media(pointer:coarse){#townHub kbd{display:none}}
+@media(max-width:700px){
+ .quay #quayMap.grounds footer button{padding:8px 10px}
+ .quay #quayMap.grounds>small{font-size:10px;letter-spacing:.3px}
+ .quay #quayMap.grounds h2{font-size:18px;line-height:1.1}
+}
+@media(max-height:560px){
+ .quay #firstOrder{top:max(78px,calc(var(--dockInset) + 68px))}
+}
+@media(max-width:540px) and (max-height:740px){
+ .quay #firstOrder:not(.small){padding:8px 12px}
+ .quay #firstOrder:not(.small) p{margin:4px 0 8px}
+ .quay:not(.indoors) #touch #stick{width:96px;height:96px}
+ .quay:not(.indoors) #touch button{min-height:44px}
+ .quay:not(.indoors) #touch #jump{bottom:103px}
+ .quay:not(.indoors,.onShift,.airPassenger,.airCall) #minimap{bottom:calc(var(--dockFloor) + 192px);width:84px}
+}
+
+.quay[data-activity=drive] #touch #use:disabled{visibility:visible;font-size:13px;background:#153145de;color:#f5e6bf}
+.quay #townDock button{white-space:nowrap}
+@media(min-width:761px) and (max-width:820px) and (orientation:portrait){
+ #townDock button{min-width:58px;padding:5px}
+}
+@media(max-height:450px){
+ .quay:has(#minimap:not([hidden])) #driveDial{top:78px}
+}

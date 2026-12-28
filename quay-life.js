@@ -1,5 +1,5 @@
 import {parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=phase1a'
+import {layout} from './evermoot.js?v=dock1'
 
 export {shoreline as coastline} from './scenery.js?v=town1'
 
@@ -58,7 +58,7 @@ export function firstOrder(send,view,canvas){
     const follower=s.bots.findIndex(b=>b.leader===0&&!b.job&&!b.building)
     const name=follower===0?'Pip':'Bolt'
     if(follower>=0)state('Gather your crew','Let '+name+' leave your squad to work on the bakery.','Ask '+name+' to wait',()=>send({type:'order',text:name+', wait here'}))
-    else state('Guides busy','Check their progress or use Place now in Stations → Evermoot.','Check guides',()=>document.getElementById('commands').click())
+    else state('Guides busy','Check their progress or use Place now in Build → Buildings.','Check guides',()=>document.getElementById('commands').click())
     return
    }
    guide=n===1?'Bolt':'Pip'

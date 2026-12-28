@@ -1,7 +1,7 @@
 import {requestTransit} from './transit.js?v=party1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=phase1a'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=dock1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=density1'
@@ -161,7 +161,7 @@ export function labAction(s,plan,i,m){
   if(Object.values(s.work?.economy?.firms||{}).some(o=>o.relief?.id===p.account&&o.relief.task))return 'Finish your shift first.'
   if(!Number.isFinite(m.x)||!Number.isFinite(m.z)||!clear(s,plan,m.x,m.z,0))return 'Select open ground.'
   Object.assign(p,{x:m.x,z:m.z,vx:0,vz:0,a:0,marker:null,visitSeq:(p.visitSeq||0)+1})
-  resetMotion(p);return 'Arrived · Open Stations to build here.'
+  resetMotion(p);return 'Arrived · Open Build to choose a blueprint.'
  }
  case 'demolish':return demolish(s,plan,m)
  case 'scrap':{
@@ -179,8 +179,8 @@ export function labAction(s,plan,i,m){
    Object.assign(p,{x:x+dx,z:z+.65,visitSeq:(p.visitSeq||0)+1,vx:0,vz:0,a:0});resetMotion(p)
    const firm=s.work.economy.firms[v]
    if(firm.closed)return 'Closed. Check the Job board for another shop.'
-   if(Object.values(s.work.economy.firms).some(o=>o!==firm&&o.relief?.id===p.account))return 'Quit your current job in Stations → Job board → Apply for jobs first.'
-   if(firm.relief&&!firm.relief.salary||firm.manualHire&&!firm.relief)return 'Check the offer in Stations → Job board → Apply for jobs.'
+   if(Object.values(s.work.economy.firms).some(o=>o!==firm&&o.relief?.id===p.account))return 'Quit your current job in Town → Job board → Apply for jobs first.'
+   if(firm.relief&&!firm.relief.salary||firm.manualHire&&!firm.relief)return 'Check the offer in Town → Job board → Apply for jobs.'
    return 'At the workshop. Take a shift at the posted rate.'
   }
   return 'Clear the workshop entrance.'

@@ -404,7 +404,7 @@ function completeSite(s,plan,t){
   s.bots[t.bot].goal=[door.x+(door.x<0?3:-3),door.z-3]
  }
  t.staff=team.map((_,i)=>({id:8+t.lot*3+i,x:door.x,z:door.z-.7,a:Math.PI,next:0,delay:i*45,done:0}))
- if(t.bot!=null)s.players[0].notice=b.name+' ready on '+parcel(t.lot).code+'. Visit via Stations â†’ Evermoot.'
+ if(t.bot!=null)s.players[0].notice=b.name+' ready on '+parcel(t.lot).code+'. Visit via Build → Buildings.'
 }
 export function moveInside(s,plan,p,input){
  const q=p.room

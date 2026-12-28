@@ -1,6 +1,6 @@
 import {products} from './village-economy.js?v=transit1'
 import {front,address} from './plots.js?v=squadflight1'
-import {label,term,startingCash} from './property-registry.js?v=phase1a'
+import {label,term,startingCash} from './property-registry.js?v=dock1'
 
 const name=t=>t.estate?t.estate+' · '+address(t.plot):(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+address(t.plot)+' '+t.kind
 export function registryPanel(send,stop){
@@ -69,7 +69,7 @@ export function registryPanel(send,stop){
   }
   const empty=el('#emptyRegistry'),hasTitles=!!world?.property?.titles.length
   empty.hidden=!!total
-  empty.textContent=total?'':hasTitles?'No matches. Clear your search or choose Everything.':'No properties yet. Build a village or open Stations → Evermoot to add a building.'
+  empty.textContent=total?'':hasTitles?'No matches. Clear your search or choose Everything.':'No properties yet. Build a village or open Build → Buildings to add a building.'
   el('#registryNews').hidden=!hasTitles||mode!=='all'||!!search.value.trim()
  }
  search.oninput=filter.onchange=()=>{pendingPlot=null;browse();dialog.scrollTop=0}
@@ -175,7 +175,7 @@ export function registryPanel(send,stop){
    }
    const [x,z]=front(t.plot),dx=x-player?.x,dz=z-player?.z
    const distance=Math.hypot(dx,dz)
-   const where=t.estate?(player.room?.plot===t.plot?'Inside':canVisit?'Visit the entrance, then enter':'Enter via Stations → Evermoot'):distance<=2.5?'At entrance':Math.round(distance)+'m · '+(Math.abs(dx)>1?Math.round(Math.abs(dx))+(dx>0?'m east ':'m west '):'')+(Math.abs(dz)>1?Math.round(Math.abs(dz))+(dz>0?'m south':'m north'):'')
+   const where=t.estate?(player.room?.plot===t.plot?'Inside':canVisit?'Visit the entrance, then enter':'Enter via Build → Buildings'):distance<=2.5?'At entrance':Math.round(distance)+'m · '+(Math.abs(dx)>1?Math.round(Math.abs(dx))+(dx>0?'m east ':'m west '):'')+(Math.abs(dz)>1?Math.round(Math.abs(dz))+(dz>0?'m south':'m north'):'')
    card.querySelector('p').textContent=(firm.closed?'Closed · ':'')+(!j?'Starting pay '+money(firm.wage??12)+'/shift':((mine?'You':label(j.id))+' · '+(j.salary?money(j.salary)+'/shift':'Applied')+(j.ask?' · Requested '+money(j.ask):'')+(j.offer?' · Offer '+money(j.offer):'')+(j.expires?' · '+Math.ceil(j.expires-d.now)+'s':'')+(mine&&j.salary?' · '+where+' · '+(j.completed||0)+((j.completed||0)===1?' shift paid':' shifts paid'):'')))
    const staff=people.filter(p=>p.resident.shop===t.plot)
    const applicants=people.filter(p=>p.resident.application?.plot===t.plot)

@@ -1,7 +1,7 @@
 import {traceHills} from './hill-roads.js?v=lanes1'
 import {grounds} from './scenery.js?v=town1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {groundsChart} from './chart.js?v=town1'
+import {groundsChart} from './chart.js?v=dock1'
 import {marketPanel} from './market-panel.js?v=transit1'
 import {plots,address} from './plots.js?v=squadflight1'
 import * as T from './three.module.min.js'
@@ -122,7 +122,7 @@ function lesson(plan,target,send,stopDriving){
   ['Cross the finish stripe','Push forward or hold W. Follow North Street west.'],
   ['Free play','Try the CLIMB steps west of the square or the orange vehicle jump on South Street.']
  ]
- if(plan.lab)stages[6]=['Command sandbox',matchMedia('(pointer:coarse)').matches?'Tap Stations or Commands':'L · Stations   /   C · Commands   /   O · Map']
+ if(plan.lab)stages[6]=['Command sandbox',matchMedia('(pointer:coarse)').matches?'Tap Build or Commands':'L · Stations   /   C · Commands   /   O · Map']
  const style=document.createElement('style')
  style.textContent=`
  #quayTip,#quayMap{font:14px system-ui;color:#f4faf9;background:#102b39f2;border:1px solid #ffffff26;border-radius:14px;box-shadow:0 6px 18px #14233324;text-align:left}

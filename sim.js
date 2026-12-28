@@ -1,5 +1,5 @@
 import {limitX,limitZ} from './land.js?v=squadflight1'
-import {moveInside} from './evermoot.js?v=phase1a'
+import {moveInside} from './evermoot.js?v=dock1'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=density1'
 import {guideStep} from './guides.js?v=party1'
