@@ -114,6 +114,7 @@ export function lighting(world,sky){
    roughness:kind==='bot'?.29:kind==='pavers'?.78:kind==='sea'?.19:.88,
    metalness:kind==='bot'?.32:kind==='pavers'?.055:0
   })
+  if(src.userData.roadPaint)m.onBeforeCompile=src.onBeforeCompile
   m.map=detail.map||src.map
   m.roughnessMap=src.roughnessMap||detail.roughnessMap
   m.normalMap=src.normalMap||detail.normalMap

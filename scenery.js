@@ -1,3 +1,4 @@
+import {paintHills,roadDistance} from './hill-roads.js?v=ridge1'
 import {elevation} from './terrain.js'
 import * as T from './three.module.min.js'
 import {width,depth,parcels} from './land.js?v=squadflight1'
@@ -131,6 +132,7 @@ export function grounds(scene,seed=1729){
  const materials=[false,true].map(paving=>new T.MeshLambertMaterial({
   vertexColors:true,map:grain(random,paving)
  }))
+ if(typeof document!=='undefined')paintHills(materials[0],T)
  const sections=new Map(),point=new T.Vector3()
  for(let layer=0;layer<2;layer++){
   const list=indices[layer]
@@ -180,6 +182,7 @@ function verges(scene,rng,patches){
   idx.push(n,n+1,n+2,n,n+2,n+3)
  }
  function patch(x,z,scale){
+  if(roadDistance(x,z)<4.2)return
   const key=Math.floor((x+16)/32)+16*Math.floor((z+16)/32)
   if(!tiles.has(key))tiles.set(key,{pos:[],colors:[],idx:[]})
   dest=tiles.get(key)
@@ -203,6 +206,7 @@ function verges(scene,rng,patches){
   const edges=end=>{if(end>start)for(const s of [-1,1])stripe(start,2.03*s-.035,end-start,.07,0xe9e4cd)}
   for(let i=0;i<len;i++){
    const [u,,v]=p(i,0)
+   if(!vertical&&v===5&&roadDistance(u+.5,v)<3.7){edges(i);start=i+1;continue}
    if(vertical?parcels.some(o=>Math.abs(v-o.z+6)<3):((v>6||v<-37)&&Math.abs(u-44*Math.round(u/44))<3&&Math.abs(u)<100)){edges(i);start=i+1;continue}
    if(i%4===0&&!(v===5&&u>8&&u<12))stripe(i,0,1,.105,0xffcf6a)
    for(const s of [-1,1]){
@@ -410,6 +414,7 @@ function groves(scene,rng,patches){
  const c=new T.Color(),shadows=[],trees={p:[],rgb:[],root:[]},beds=new Map()
  let batch=trees
  function clump(x,z,h,tree){
+  if(roadDistance(x,z)<(tree?6:5.6))return
   const key=Math.floor((x+16)/32)+16*Math.floor((z+16)/32)
   if(!tree&&!beds.has(key))beds.set(key,{p:[],rgb:[],root:[]})
   batch=tree?trees:beds.get(key)
@@ -460,6 +465,7 @@ function groves(scene,rng,patches){
   }
  }
  function grove(x,z,h){
+  if(roadDistance(x,z)<6)return
   clump(x,z,h,true)
   for(let j=0;j<5;j++)clump(x+3*(rng()-.5),z+1.6*(rng()-.5),.32+rng()*.55,false)
  }

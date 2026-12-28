@@ -1,14 +1,14 @@
 import {capacity} from './squad.js?v=hills1'
-import {stalls,stallColors} from './quay-stalls.js?v=hills1'
+import {stalls,stallColors} from './quay-stalls.js?v=ridge1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {width,depth} from './land.js?v=squadflight1'
 import {address} from './plots.js?v=squadflight1'
 import {products} from './village-economy.js?v=squadflight1'
-import {evermootView} from './evermoot-view.js?v=hills1'
+import {evermootView} from './evermoot-view.js?v=ridge1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=hills1'
+import {jump} from './harbor-course.js?v=ridge1'
 import {ramp} from './chassis.js?v=hills1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=hills1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=ridge1'
 // Side profiles also distinguish models when colors look similar.
 function profile(model){
  const [paint,outline,window]={
@@ -123,7 +123,10 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
     const hint=document.createElement('small');hint.textContent=capacity(model)+' seats';create.append(hint)
    }
    act('Start traffic','traffic')
-   info('Give a guide a driving assignment.')
+   act('Hill tour','hillTour')
+   info('Hill tour adds two GPS stops. Drive yourself or ask a guide on foot. With a guide, say “continue route” after the first stop.')
+   order('Pip, drive the route')
+   order('Bolt, drive the route')
    order('Bolt, get me a car')
   }else if(index===1||index===2){
    info(index===1?'Apply at an existing workshop or create one below. Start shifts at its entrance.':'Create a town listing with road access. The first shop also adds housing. Buy or lease through the registry.')

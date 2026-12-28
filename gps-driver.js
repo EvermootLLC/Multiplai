@@ -1,6 +1,7 @@
+import {laneAim} from './hill-roads.js?v=ridge1'
 import {drive} from './physics.js?v=hills1'
 import {specs} from './catalog.js'
-import {groundRoute} from './gps-route.js?v=gps1'
+import {groundRoute} from './gps-route.js?v=ridge1'
 
 const range=(c,[x,z])=>Math.hypot(x-c.x,z-c.z)
 const clamp=x=>Math.max(-1,Math.min(1,x))
@@ -34,7 +35,8 @@ export function steerToPin(s,plan,b,c,p,j,dt){
   const a=Math.atan2(x-c.x,c.z-z)-c.a
   return Math.atan2(Math.sin(a),Math.cos(a))
  }
- const error=turn(aim)
+ const ahead=path.find(q=>range(c,q)>10)??path.at(-1)
+ const error=turn(d>12&&!j.turn&&!j.reverse?laneAim(c,aim,ahead):aim)
  // Back out on a short arc when facing away from a long leg. Resume
  // forward driving once the turn is within steering range.
  if(d>12&&!j.turn&&Math.abs(error)>2.1&&Math.abs(c.v)<5.1){
@@ -46,7 +48,6 @@ export function steerToPin(s,plan,b,c,p,j,dt){
  j.reverse=!!j.turn||Math.abs(error)>(j.reverse?1.52:2.1)
  const sign=j.reverse?-1:1
  const steer=j.turn?-j.turn:j.reverse?Math.sign(error)*Math.PI-error:error
- const ahead=path.find(q=>range(c,q)>10)??path.at(-1)
  const bend=Math.abs(turn(ahead)-error)
  const speed=Math.min(j.turn?2.8:j.reverse?5:11,Math.abs(steer)>.58?3.3:Math.abs(steer)>.28||bend>.47?5.3:11,
   Math.max(1.35,(d-(pickup?2.3:.75))*1.45),Math.max(1.4,gap*1.7))

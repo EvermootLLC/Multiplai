@@ -1,3 +1,4 @@
+import {hillCircuit} from './hill-roads.js?v=ridge1'
 import {car,drive,recover} from './physics.js?v=hills1'
 import {specs} from './catalog.js'
 import {ramp} from './chassis.js?v=hills1'
@@ -21,31 +22,32 @@ for(const s of [1,-1]){
  segment(-s*X,-s*(Z-radius),a-Math.PI/2,2*(Z-radius))
  segment(-s*X,s*(Z-radius),a-Math.PI/2,radius*Math.PI/2,true)
 }
-const at=i=>path[(i+path.length)%path.length]
+const at=(path,i)=>path[(i+path.length)%path.length]
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const roster=['Outpost','Comet','Howler']
 export function populate(s){
+ const course=s.lab?hillCircuit:path
  if(s.cars.some(c=>c.npc))return
  const van=s.cars[3]
  if(van?.model==='Parcel'&&van.driver===-1&&van.reserved==null&&van.x===-23&&
     (van.z===20.5||(!van.wheels&&van.z===15))&&
     ![...s.players,...s.cars].some(o=>o&&o!==van&&dist(o,{x:-23,z:22.5})<3.3))van.z=22.5
  roster.forEach((model,id)=>{
-  let index=20+id*Math.floor(path.length/3)
-  for(let i=0;i<path.length;i++,index++){
-   const p=at(index)
+  let index=20+id*Math.floor(course.length/3)
+  for(let i=0;i<course.length;i++,index++){
+   const p=at(course,index)
    if([...s.cars,...s.players,...s.bots,...s.people,s.crate].some(o=>o&&dist(o,p)<5))continue
    const c=car(model,p.x,p.z,p.a)
    c.driver=-4-id
-   c.npc={id,index:index%path.length,offset:0,hold:0,think:0,speed:0,rest:0,stuck:0,reverse:0}
+   c.npc={id,index:index%course.length,offset:0,hold:0,think:0,speed:0,rest:0,stuck:0,reverse:0}
    s.cars.push(c)
    break
   }
  })
 }
-function nearest(c,n){
- const far=dist(c,at(n.index))>7
+function nearest(path,c,n){
+ const far=dist(c,at(path,n.index))>7
  let best=Infinity,index=n.index
  for(let k=far?0:-5;k<(far?path.length:6);k++){
   const i=(n.index+k+path.length)%path.length,d=dist(c,path[i])
@@ -54,20 +56,20 @@ function nearest(c,n){
  n.index=index
  return best
 }
-function scan(s,plan,c,n){
+function scan(path,s,plan,c,n){
  const traffic=[]
  for(const o of s.cars)if(o!==c&&!o.airborne&&dist(c,o)<26)
   traffic.push([o,3.4,Math.abs(o.v)>1.2])
  for(const o of [...s.players,...s.bots,...s.people])if(o&&!(o.car>=0||o.ride>=0||o.job?.driving)&&dist(c,o)<25)
   traffic.push([o,2.7,false])
  if(s.crate.holder===-1)traffic.push([s.crate,2.25,false])
- const start=at(n.index),current=(c.x-start.x)*start.nx+(c.z-start.z)*start.nz
+ const start=at(path,n.index),current=(c.x-start.x)*start.nx+(c.z-start.z)*start.nz
  const horizon=22
  function clearance(offset){
   for(let k=1;k<=horizon;k++){
-   const p=at(n.index+k),u=Math.min(1,k/9),shift=current+(offset-current)*u*u*(3-2*u)
+   const p=at(path,n.index+k),u=Math.min(1,k/9),shift=current+(offset-current)*u*u*(3-2*u)
    const x=p.x+p.nx*shift,z=p.z+p.nz*shift
-   if(Math.abs(x-ramp.x)<ramp.run+1&&Math.abs(z-ramp.z)<ramp.width+.15)return k
+   if(ramp.height&&Math.abs(x-ramp.x)<ramp.run+1&&Math.abs(z-ramp.z)<ramp.width+.15)return k
    if(plan.blocks.some(([,bx,bz,w,d])=>Math.abs(x-bx)<w/2+1.72&&Math.abs(z-bz)<d/2+1.72))return k
    for(const [o,r,moving] of traffic){
     const t=moving?Math.min(1,k/Math.max(5,c.v)):0
@@ -82,13 +84,13 @@ function scan(s,plan,c,n){
  if(n.offset&&(n.hold>0||clear<=horizon))room=clearance(n.offset)
  else n.offset=0
  if(room<=horizon){
-  for(const offset of [4.6,6.2,7.85,0]){
+  for(const offset of plan.lab?[3.9,-3.9,5.5,-5.5,0]:[4.6,6.2,7.85,0]){
    const space=clearance(offset)
    if(space>room+2){n.offset=offset;room=space;n.hold=1.65}
   }
  }
  let bend=false
- for(let k=0;k<10;k++)if(at(n.index+k).curve){bend=true;break}
+ for(let k=0;k<10;k++)if(at(path,n.index+k).curve){bend=true;break}
  const cruise=n.offset?5.8:bend?6.9:10.8
  n.speed=Math.min(cruise,Math.sqrt(2*8*Math.max(0,room-2.5)))
 }
@@ -102,10 +104,11 @@ export function trafficStep(s,plan,c,h){
  }
  n.rest=0
  if(c.q||c.spin){n.think=0;return}
- const away=nearest(c,n)
+ const course=plan.lab?hillCircuit:path
+ const away=nearest(course,c,n)
  n.think-=h;n.hold-=h
- if(n.think<=0){scan(s,plan,c,n);n.think=.1}
- const look=Math.round(4+Math.max(0,c.v)*.21),p=at(n.index+look)
+ if(n.think<=0){scan(course,s,plan,c,n);n.think=.1}
+ const look=Math.round(4+Math.max(0,c.v)*.21),p=at(course,n.index+look)
  const dx=p.x+n.offset*p.nx-c.x,dz=p.z+n.offset*p.nz-c.z
  const diff=Math.atan2(dx,-dz)-c.a,error=Math.atan2(Math.sin(diff),Math.cos(diff))
  const spec=specs[c.model],lock=Math.min(.79,spec.lock*1.43)/(1+.006*c.v*c.v)

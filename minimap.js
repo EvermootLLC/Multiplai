@@ -1,8 +1,9 @@
+import {traceHills} from './hill-roads.js?v=ridge1'
 import {drawRoute} from './gps-view.js?v=wait1'
-import {streets} from './gps-route.js?v=gps1'
+import {streets} from './gps-route.js?v=ridge1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=hills1'
-import {deskX} from './sandbox.js?v=hills1'
+import {stallColors} from './quay-stalls.js?v=ridge1'
+import {deskX} from './sandbox.js?v=ridge1'
 import {layout} from './evermoot.js?v=hills1'
 import {hospital,plazaPad} from './air-shuttle.js?v=hills1'
 
@@ -12,12 +13,13 @@ const tau=2*Math.PI
 // Same survey as the outdoor ground mesh. Build these paths just once.
 // World -Z is north. Draw landmarks in metres, symbols in screen pixels.
 function survey(){
- const lots=new Path2D(),roads=new Path2D()
+ const lots=new Path2D(),roads=new Path2D(),hills=new Path2D()
+ traceHills(hills)
  for(const q of parcels){
   lots.rect(q.x-20,q.z-2,40,30)
  }
  for(const [x,z,w,d] of streets)roads.rect(x-w/2,z-d/2,w,d)
- return {lots,roads}
+ return {lots,roads,hills}
 }
 
 export function minimap(plan,open){
@@ -31,7 +33,7 @@ export function minimap(plan,open){
  button.append(canvas,distance)
  document.body.append(button)
  const ctx=canvas.getContext('2d',{alpha:false})
- const {lots,roads}=survey()
+ const {lots,roads,hills}=survey()
  let size=0,last=-Infinity
  new ResizeObserver(([entry])=>{size=entry.contentRect.width}).observe(canvas)
 
@@ -65,6 +67,7 @@ export function minimap(plan,open){
   box(0,0,width,depth,'#60947c',1.4)
   ctx.fillStyle='#94be87';ctx.fill(lots)
   ctx.fillStyle='#f0dbac';ctx.fill(roads)
+  ctx.strokeStyle='#f0dbac';ctx.lineWidth=6;ctx.stroke(hills)
   box(10,-5,29,13,'#efc287',.4)
   for(const {line:[x,z,u,v]} of plan.roads||[]){
    ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(u,v)

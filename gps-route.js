@@ -1,3 +1,4 @@
+import {roadDistance} from './hill-roads.js?v=ridge1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
 
 // The same five avenues and cross streets drawn in scenery.js. Paths may
@@ -16,6 +17,10 @@ function fill(cost,x,z,w,d,value){
 const land=new Uint8Array(count).fill(21)
 for(const [x,z,w,d] of streets)fill(land,x,z,w,d,10)
 for(const [x,z,w,d] of streets)fill(land,x,z,w===5?1:w,d===5?1:d,9)
+for(let z=-37;z<=5;z++)for(let x=-130;x<=130;x++){
+ const d=roadDistance(x,z)
+ if(d<=3.2)land[index(x,z)]=Math.min(land[index(x,z)],d<1?9:d<1.65?11:15)
+}
 const offsets=[1,-1,span,-span,span+1,span-1,1-span,-1-span]
 
 // One synchronous scratch space per worker. Only the resulting list of
