@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=hud7'
+import {minimap} from './minimap.js?v=high1'
 import {icon,loaf} from './quay-icons.js?v=hud7'
 import {parcel,parcels} from './land.js?v=plots1'
 
@@ -154,7 +154,7 @@ export function shell({plan,stop,resize,send,registry,view}){
   const mode=p.room?'inside':p.ride>=0?'passenger':driving?'drive':working?'job':'walk'
   if(mode!==lastMode){
    lastMode=mode;document.body.dataset.activity=mode==='passenger'?'drive':mode
-   const hints={walk:[['WASD','Move'],['Drag','Look'],['Space','Jump'],['Q','Guide'],['B','Build']],
+   const hints={walk:[['WASD','Move'],['Click','Walk'],['Drag','Look'],['Space','Jump'],['Q','Guide'],['B','Build']],
     passenger:[['O','Route'],['Drag','Look'],['E','Exit']],
     drive:[['WASD','Drive'],['Space','Brake'],['Shift','Boost'],['X','Drift']],
     job:[['E','Work'],['G','Release'],['WASD','Take over']],

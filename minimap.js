@@ -1,8 +1,9 @@
-import {drawPaving} from './paving.js?v=hud7'
+import {paintRelief} from './relief-map.js?v=high1'
+import {drawPaving} from './paving.js?v=high1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {width,depth,parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=cozy1'
-import {hospital,plazaPad} from './air-shuttle.js?v=cozy1'
+import {layout} from './evermoot.js?v=high1'
+import {hospital,plazaPad} from './air-shuttle.js?v=high1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
 const tau=2*Math.PI
@@ -49,6 +50,7 @@ export function minimap(plan,open){
   ctx.save()
   ctx.scale(scale,scale);ctx.translate(-p.x,-p.z)
   box(0,0,width,depth,'#60947c',1.4)
+  if(s.freeLand)paintRelief(ctx)
   drawPaving(ctx,s.city)
   for(const {line:[x,z,u,v]} of plan.roads||[]){
    ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(u,v)

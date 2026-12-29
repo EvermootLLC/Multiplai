@@ -1,8 +1,8 @@
-import {colorOf} from './transit-lines.js?v=lines1'
+import {colorOf} from './transit-lines.js?v=high1'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
-import {streets} from './gps-route.js?v=cozy1'
-import {surfaces} from './city.js?v=cozy1'
+import {streets} from './gps-route.js?v=high1'
+import {surfaces,hits} from './city.js?v=high1'
 
 export function trace(ctx,{points,kind}){
  ctx.beginPath()
@@ -192,6 +192,20 @@ export function paving(scene){
  return (city,stamp,boxes=[])=>{
   if(!city||city===last&&stamp===builds)return
   last=city;builds=stamp
+  if(scene.userData.gradeLandscape){
+   const roads=surfaces(city)
+   const clear=(x,z,r)=>{
+    if(roads){
+     const a=Math.ceil(x-r-.6),b=Math.floor(x+r+.6),c=Math.ceil(z-r-.6),d=Math.floor(z+r+.6)
+     for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){
+      const k=roads.index(i,j)
+      if(roads.road[k]||roads.walk[k])return true
+     }
+    }
+    return city.lines?.some(o=>hits(o,[x,z],r+3.6))
+   }
+   scene.userData.gradeLandscape({clear},boxes)
+  }
   if(!ctx&&!city.items.length&&!boxes.length)return
   if(!ctx)prepare()
   ctx.clearRect(-width/2,-depth/2,width,depth)

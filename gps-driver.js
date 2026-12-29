@@ -1,8 +1,8 @@
 import {signalBrake} from './signals.js?v=blank1'
 import {laneAim} from './hill-roads.js?v=lanes1'
-import {drive} from './physics.js?v=density1'
+import {drive} from './physics.js?v=high1'
 import {specs} from './catalog.js'
-import {groundRoute} from './gps-route.js?v=cozy1'
+import {groundRoute} from './gps-route.js?v=high1'
 
 const range=(c,[x,z])=>Math.hypot(x-c.x,z-c.z)
 const clamp=x=>Math.max(-1,Math.min(1,x))

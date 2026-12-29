@@ -1,13 +1,13 @@
 import {kitchen} from './service.js?v=welcome1'
-import {completeWork} from './careers.js?v=cozy1'
-import {paidShift} from './progress.js?v=cozy1'
+import {completeWork} from './careers.js?v=high1'
+import {paidShift} from './progress.js?v=high1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=cozy1'
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=cozy1'
-import {hireWorker} from './village-life.js?v=cozy1'
-import {ticket,perform,station} from './shift-tasks.js?v=cozy1'
-import {front} from './plots.js?v=cozy1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=cozy1'
+import {layout} from './evermoot.js?v=high1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=high1'
+import {hireWorker} from './village-life.js?v=high1'
+import {ticket,perform,station} from './shift-tasks.js?v=high1'
+import {front} from './plots.js?v=high1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=high1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Tiny Town save.

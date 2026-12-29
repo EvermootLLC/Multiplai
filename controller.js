@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=hud7'
-import {ground} from './chassis.js?v=hills1'
+import {prefs} from './quay-shell.js?v=high1'
+import {ground} from './chassis.js?v=high1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
 const ease=(from,to,rate,h)=>from+(to-from)*(1-Math.exp(-rate*h))
@@ -32,8 +32,9 @@ export function clearance(origin,delta,blocks,cars,seat){
   const rx=kind==='tree'?Math.max(w/2,1.78):w/2,rz=kind==='tree'?Math.max(d/2,1.35):d/2
   if(kind==='estate'&&block.length>=10){
    const [dx,dz,nx,nz]=block.slice(6)
-   test(dx+nx,3.14,dz+nz,nx?1:2.59,.54,nx?2.59:1)
-   test(x+nx*.525,h/2,z+nz*.525,rx+Math.abs(nx)*.525,h/2,rz+Math.abs(nz)*.525)
+   const base=ground(x,z)
+   test(dx+nx,base+3.14,dz+nz,nx?1:2.59,.54,nx?2.59:1)
+   test(x+nx*.525,base+h/2,z+nz*.525,rx+Math.abs(nx)*.525,h/2,rz+Math.abs(nz)*.525)
    continue
   }
   const front=kind==='estate'?1.05:0
@@ -104,7 +105,7 @@ export function controller(canvas,cam,plan,tap,notify){
  },{passive:false})
  canvas.onpointerdown=e=>{
   if(e.button===2)aim=true
-  if(locked()){if(e.button===0)tap(innerWidth/2,innerHeight/2);return}
+  if(locked()){if(e.button===0)tap(innerWidth/2,innerHeight/2,true);return}
   if(pointers.size>=2)return
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false,click:e.button===0})
@@ -136,7 +137,7 @@ export function controller(canvas,cam,plan,tap,notify){
    other.startX=other.x;other.startY=other.y;other.drag=false
   }
   if(!p?.click||p.drag||moved(p,e)){lastTap=null;return}
-  if(tap(e.clientX,e.clientY)){lastTap=null;return}
+  if(tap(e.clientX,e.clientY,e.pointerType==='mouse')){lastTap=null;return}
   if(e.pointerType==='touch'){
    if(lastTap&&e.timeStamp-lastTap.time<320&&Math.hypot(lastTap.x-e.clientX,lastTap.y-e.clientY)<42){reset();lastTap=null}
    else lastTap={time:e.timeStamp,x:e.clientX,y:e.clientY}

@@ -1,5 +1,5 @@
-import {runtime,run,version} from './runtime.js?v=cozy1'
-import {ramp} from './chassis.js?v=hills1'
+import {runtime,run,version} from './runtime.js?v=high1'
+import {ramp} from './chassis.js?v=high1'
 let db,game,lab,epoch,resetting=false
 const generation=()=>crypto.getRandomValues(new Uint32Array(4)).join('-')
 function restore(release){

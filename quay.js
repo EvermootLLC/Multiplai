@@ -1,40 +1,42 @@
-import {cityView} from './city-view.js?v=hud7'
-import {townHud} from './town-hud.js?v=hud7'
-import {transportView} from './transport-view.js?v=lines1'
+import {cityView} from './city-view.js?v=high1'
+import {townHud} from './town-hud.js?v=high1'
+import {transportView} from './transport-view.js?v=high1'
 import {almanac} from './town-clock.js?v=hud7'
-import {setTown} from './terrain.js'
+import {landscape} from './highlands.js?v=high1'
+import {setTown} from './terrain.js?v=high1'
 import {film} from './film.js?v=shade1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=cozy1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=cozy1'
-import {flightDeck} from './flight-deck.js?v=cozy1'
-import {shell,prefs} from './quay-shell.js?v=hud7'
-import {guides} from './quay-art.js?v=plots1'
-import {counters} from './sandbox.js?v=cozy1'
+import {taxiView} from './taxi-view.js?v=high1'
+import {flightDeck} from './flight-deck.js?v=high1'
+import {shell,prefs} from './quay-shell.js?v=high1'
+import {guides} from './quay-art.js?v=high1'
+import {counters} from './sandbox.js?v=high1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=hud7'
-import {gripView} from './grip-view.js?v=cozy1'
-import {workstations} from './workstations.js?v=cozy1'
-import {registryPanel} from './registry-panel.js?v=hud7'
+import {firstOrder,coastline} from './quay-life.js?v=high1'
+import {gripView} from './grip-view.js?v=high1'
+import {workstations} from './workstations.js?v=high1'
+import {registryPanel} from './registry-panel.js?v=high1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=hud7'
-import {initial,distance} from './sim.js?v=cozy1'
-import {deskPanel} from './desk-panel.js?v=hud7'
-import {ground,ramp} from './chassis.js?v=hills1'
-import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=cozy1'
-import {target,rows} from './commands.js?v=cozy1'
+import {harborCourse} from './harbor-course.js?v=high1'
+import {initial,distance} from './sim.js?v=high1'
+import {deskPanel} from './desk-panel.js?v=high1'
+import {ground,ramp} from './chassis.js?v=high1'
+import {models} from './fleet.js?v=high1'
+import {session} from './session.js?v=high1'
+import {target,rows} from './commands.js?v=high1'
 
-import {figures,robotFall} from './figures.js?v=cozy1'
-import {controller} from './controller.js?v=hud7'
-import {ledge,floorAt} from './traversal.js?v=plots1'
-import {capacity,members} from './squad.js?v=blank1'
-import {buildSite} from './build-site.js?v=cozy1'
+import {figures,robotFall} from './figures.js?v=high1'
+import {controller} from './controller.js?v=high1'
+import {ledge,floorAt} from './traversal.js?v=high1'
+import {capacity,members} from './squad.js?v=high1'
+import {buildSite} from './build-site.js?v=high1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
-setTown(false)
+const fieldLand=lab?landscape():null
+setTown(fieldLand)
 // The version belongs to the shipped entry module. Bookmarks and query strings
 // on play.html must never choose or reset a world.
 if(lab)plan.worldRelease=new URL(import.meta.url).searchParams.get('v')||'local'
@@ -104,12 +106,30 @@ const input={f:0,r:0,angle:0,bot:-1,action:'',brake:false}
 const keys=new Set()
 const cockpit=lab?flightDeck(m=>link.send(m),stop):null
 let jumpPointer=null,sx=0,sy=0,boost=false,brake=false,stick,sprint=false
-const view=controller(canvas,cam,plan,(x,y)=>{
+const view=controller(canvas,cam,plan,(x,y,mouse)=>{
  const ray=new T.Raycaster()
  ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
  if(p.room)return desks.tap(ray)
  const hit=ray.intersectObjects(bots.filter(g=>g.visible),true)[0]
- if(!hit)return lab&&desks.pick(ray)
+ if(!hit){
+  if(!lab||desks.pick(ray))return lab
+  if(!mouse||!link.ready||p.car>=0||p.ride>=0||p.fall||p.transit||p.onFinch||p.air||p.traverse||jobs.active()||document.querySelector('dialog[open]'))return false
+  const point=ray.intersectObjects(scene.children.filter(m=>m.userData.terrain),false)[0]?.point
+  if(!point)return false
+  // Do not target invisible ground behind an exterior or a parked car.
+  const bounds=new T.Box3(),v=new T.Vector3()
+  const nearer=(x,z,w,d,y,h)=>{
+   bounds.min.set(x-w/2,y,z-d/2);bounds.max.set(x+w/2,y+h,z+d/2)
+   return ray.ray.intersectBox(bounds,v)&&v.distanceToSquared(cam.position)<point.distanceToSquared(cam.position)
+  }
+  for(const site of s.sites||[]){
+   const b=site.placement?.exterior
+   if(b&&nearer(b.x,b.z,b.w,b.d,ground(b.x,b.z),b.h))return false
+  }
+  if(s.cars.some(c=>nearer(c.x,c.z,3,3,c.y,2*c.pivot)))return false
+  link.send({type:'lab',op:'walkTo',x:point.x,z:point.z})
+  return true
+ }
  const index=bots.indexOf(hit.object.parent)
  if(lab){openCommands(index);return true}
  input.bot=index;input.action='guide';return true
@@ -121,6 +141,7 @@ $('sprint').onclick=()=>setSprint(!sprint)
 $('shoulder').onclick=view.swap
 
 function stop(){
+ if(p?.walkTarget)link.send({type:'controls',brake:true})
  jumpPointer=null;view.cancel();setSprint(false)
  cockpit?.clear();keys.clear();sx=sy=0;stick=null;brake=boost=false
  $('stick').firstElementChild.style.transform=''
@@ -175,6 +196,33 @@ if(lab)coastline(scene)
 const obstructionRing=new T.Mesh(new T.RingGeometry(1.08,1.28,40),new T.MeshBasicMaterial({color:0xff962a,depthTest:false,depthWrite:false,transparent:true,opacity:.92,side:T.DoubleSide}))
 obstructionRing.rotation.x=-Math.PI/2;obstructionRing.renderOrder=100;obstructionRing.visible=false
 if(lab)scene.add(obstructionRing)
+const walkRing=new T.Mesh(new T.RingGeometry(.31,.42,40),new T.MeshBasicMaterial({color:0x6affea,side:T.DoubleSide,depthWrite:false}))
+function destinationPin(){
+ const tile=document.createElement('canvas');tile.width=96;tile.height=72
+ const pen=tile.getContext('2d')
+ pen.lineJoin=pen.lineCap='round'
+ pen.beginPath();pen.moveTo(14,17);pen.lineTo(48,51);pen.lineTo(82,17)
+ pen.strokeStyle='#123033';pen.lineWidth=26;pen.stroke()
+ pen.strokeStyle='#75ffe0';pen.lineWidth=14;pen.stroke()
+ const map=new T.CanvasTexture(tile);map.colorSpace=T.SRGBColorSpace
+ return new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,transparent:true}))
+}
+const walkPin=lab?destinationPin():null
+if(lab){walkRing.visible=walkPin.visible=false;scene.add(walkRing,walkPin)}
+const walkNormal=new T.Vector3(),walkAxis=new T.Vector3(0,0,1)
+function showWalkTarget(target,time){
+ if(!walkPin)return
+ walkPin.visible=walkRing.visible=!!target
+ if(!target)return
+ const {x,z}=target
+ walkRing.position.set(x,ground(x,z)+.055,z)
+ walkNormal.set(ground(x-.3,z)-ground(x+.3,z),.6,ground(x,z-.3)-ground(x,z+.3)).normalize()
+ walkRing.quaternion.setFromUnitVectors(walkAxis,walkNormal)
+ const pulse=Math.sin(time*.008),scale=Math.max(1,cam.position.distanceTo(walkRing.position)/13)
+ walkRing.scale.setScalar(1+.12*pulse)
+ walkPin.position.set(x,walkRing.position.y+scale*(.58+.07*pulse),z)
+ walkPin.scale.set(.78*scale,.585*scale,1)
+}
 const builder=lab?cityView({scene,stop,send:m=>link.send(m),state:()=>({s,p}),desks,reply}):null
 const guide=lab?firstOrder(m=>link.send(m),view,canvas,builder,desks):null
 const ui=lab?shell({plan,stop,resize,send:m=>link.send(m),registry,view}):null
@@ -457,6 +505,7 @@ const guests=new Map(),rendered=[]
 let lastSnapshot=0
 const link=session(plan,(world,i)=>{
  if(!lastSnapshot)$('notice').hidden=true
+ fieldLand?.update(world.sites)
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
  town?.update(world,i)
  registry.update(world)
@@ -485,6 +534,7 @@ function frame(now){
  if(paused)input.f=input.r=0
  jobs.update(s,p,input,paused,angle,view)
  hands.update(s,p,local,paused,jobs.active()||!!p.room)
+ showWalkTarget(!paused&&p.walkTarget,now)
  const passenger=p.ride>=0,seat=passenger?p.ride:p.car,car=s.cars[seat],driving=!!car
  if(car&&sprint)setSprint(false)
  // Smooth large changes in body facing and bridge the gap between snapshots.

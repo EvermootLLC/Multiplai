@@ -1,18 +1,19 @@
 import {serviceView} from './service-view.js?v=hud7'
-import {floorView} from './floor-view.js?v=cozy1'
-import {number} from './floors.js?v=cozy1'
-import {plazaPad,nearestHospital} from './air-shuttle.js?v=cozy1'
-import {blueprintPreview} from './blueprint-preview.js?v=cozy1'
-import {prefs} from './quay-shell.js?v=hud7'
-import {browsePlans,planButton,thumbnail,planInfo} from './building-catalog.js?v=hud7'
+import {floorView} from './floor-view.js?v=high1'
+import {number} from './floors.js?v=high1'
+import {plazaPad,nearestHospital} from './air-shuttle.js?v=high1'
+import {blueprintPreview} from './blueprint-preview.js?v=high1'
+import {prefs} from './quay-shell.js?v=high1'
+import {browsePlans,planButton,thumbnail,planInfo} from './building-catalog.js?v=high1'
 import {facade} from './facade.js?v=cozy1'
 import {parcel} from './land.js?v=plots1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
 import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
-import {figures} from './figures.js?v=cozy1'
+import {figures} from './figures.js?v=high1'
+import {terrain} from './terrain.js?v=high1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=cozy1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=high1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -282,6 +283,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    const target=inside?.lot===t.lot?room:scene
    if(base.parent!==target)target.add(base,walls)
    const bounds=(t.placement||layout(t)).exterior,d=Math.hypot(p.x-bounds.x,p.z-bounds.z)
+   if(t.placement)roof.position.y=terrain(bounds.x,bounds.z)
    roof.visible=flying||target!==room&&(d<210||document.body.classList.contains('cityMode'))
    // Interiors are separate instances. Keep their fittings out of the outdoor pass.
    base.visible=walls.visible=target===room&&!here.n

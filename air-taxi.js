@@ -1,19 +1,19 @@
-import {terrain} from './terrain.js'
+import {terrain} from './terrain.js?v=high1'
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
 import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
-import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=cozy1'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=high1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
-import {approach,transform} from './subdivision.js?v=cozy1'
+import {approach,transform} from './subdivision.js?v=high1'
 import {parcel,byMap,limitX,limitZ} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=cozy1'
-import {hospital,plazaPad} from './air-shuttle.js?v=cozy1'
-import {roofPad,level} from './floors.js?v=cozy1'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=cozy1'
+import {layout} from './evermoot.js?v=high1'
+import {hospital,plazaPad} from './air-shuttle.js?v=high1'
+import {roofPad,level} from './floors.js?v=high1'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=high1'
 import {walkPath} from './bakehouse.js?v=squadflight1'
-import {navigate,forget} from './navigation.js?v=plots1'
-import {resetMotion} from './traversal.js?v=plots1'
-import {plots,front} from './plots.js?v=cozy1'
+import {navigate,forget} from './navigation.js?v=high1'
+import {resetMotion} from './traversal.js?v=high1'
+import {plots,front} from './plots.js?v=high1'
 
 const names=['Pip','Bolt']
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

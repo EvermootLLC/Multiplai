@@ -1,4 +1,4 @@
-import {lineView} from './line-view.js?v=lines1'
+import {lineView} from './line-view.js?v=high1'
 import {district} from './districts.js?v=quay4'
 import * as T from './three.module.min.js'
 import {stops,lines,services,train} from './network.js?v=blank1'
@@ -35,10 +35,10 @@ export function transportView(scene,getCity){
  }
  if(getCity)return lineView(scene,batch,box,cutaway,getCity)
  const lights=batch(110,false),cars=batch(640),sections=new Map()
- function box(mesh,tint,x,y,z,w,h,d,angle=0){
+ function box(mesh,tint,x,y,z,w,h,d,angle=0,slope=0){
   if(mesh.count>=mesh.instanceMatrix.count)throw new Error("Transit batch overflow")
   const c=Math.cos(angle),s=Math.sin(angle)
-  matrix.set(c*w,0,-s*d,x,0,h,0,y,s*w,0,c*d,z,0,0,0,1)
+  matrix.set(c*w,0,-s*d,x,slope*w,h,0,y,s*w,0,c*d,z,0,0,0,1)
   mesh.setMatrixAt(mesh.count,matrix);mesh.setColorAt(mesh.count++,color.setHex(tint))
  }
  // Independent street batches let the camera reject whole neighborhoods.

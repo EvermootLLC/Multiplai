@@ -14,11 +14,13 @@ export function floorNames(b,e){
  const name={house:'Bedrooms',clinic:'Patient rooms',healer:'Herb loft',inn:'Guest rooms',church:'Choir gallery',college:'Reading room',school:'Classroom',civic:'Council chamber',office:'Offices',castle:'Guard hall',observatory:'Star charts',lab:'Research lab',mill:'Milling loft',theater:'Balcony',bakery:'Flour store',forge:'Tool store',market:'Stockroom',barn:'Hayloft',prison:'Guard office',fort:'Barracks',arena:'Grandstand'}[k]||'Workshop loft'
  return [k==='house'?'Living area':'Ground floor',name,k==='castle'?'Great hall':k==='observatory'?'Telescope deck':'Archives',k==='castle'?'Keep':'Meeting rooms','Executive suite'].slice(0,count)
 }
+import {terrain} from './terrain.js?v=high1'
 export function roofPad(t,layout){
  const pad=hospitalPad(layout(t).exterior)
+ if(t.placement)pad.y+=terrain(t.placement.x,t.placement.z)
  return t.placement?transform(t.placement,pad):pad
 }
-import {transform} from './subdivision.js?v=cozy1'
+import {transform} from './subdivision.js?v=high1'
 export function hospitalPad(e){
  return {x:e.x-e.w/2+4.8,z:e.z-e.d/2+5.22,y:11.3}
 }

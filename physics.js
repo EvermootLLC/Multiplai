@@ -1,6 +1,6 @@
-import {terrain} from './terrain.js'
+import {terrain} from './terrain.js?v=high1'
 import {specs} from './catalog.js'
-import {ramp,setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=hills1'
+import {ramp,setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=high1'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
 export function car(model,x,z,a){

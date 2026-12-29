@@ -1,6 +1,6 @@
-import {blocked,layout,station} from './evermoot.js?v=cozy1'
+import {blocked,layout,station} from './evermoot.js?v=high1'
 import {parcel,parcels} from './land.js?v=plots1'
-import {forget,navigate,rest} from './navigation.js?v=plots1'
+import {forget,navigate,rest} from './navigation.js?v=high1'
 import {address} from './amp-language.js?v=squadflight1'
 
 const names=['Pip','Bolt']

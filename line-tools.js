@@ -1,4 +1,4 @@
-import {timetable,vehicle,planRide,colorOf} from './transit-lines.js?v=lines1'
+import {timetable,vehicle,planRide,colorOf} from './transit-lines.js?v=high1'
 const gap=([x,z],[u,v])=>Math.hypot(x-u,z-v)
 export function lineTools(panel,state,submit,say,travel,back,svg){
  const bar=document.createElement('div')

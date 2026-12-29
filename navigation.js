@@ -1,5 +1,5 @@
-import {terrain} from './terrain.js'
-import {onFoot,ledge,clear} from './traversal.js?v=plots1'
+import {terrain} from './terrain.js?v=high1'
+import {onFoot,ledge,clear} from './traversal.js?v=high1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const heading=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z)
@@ -93,7 +93,9 @@ export function navigate(s,plan,p,goal,pace,dt,following=false){
   if(mark.kind==='jump'||distance(p,mark)>1.35)target=mark
   else target={x:mark.tx,z:mark.tz}
  }
- const stop=following&&!mark&&Math.abs((goal.y||0)-(p.y||0))<.4?1.42:.09
+ const level=actor=>(actor.y||0)<terrain(actor.x,actor.z)+.1
+ const holdBack=s.freeLand&&!goal.transit&&following&&!mark&&level(p)&&level(goal)
+ const stop=holdBack?3.25:following&&!mark&&Math.abs((goal.y||0)-(p.y||0))<.4?1.42:.09
  if(distance(p,target)<=stop){p.detour=null;return rest(s,plan,p,dt)}
  p.retry=Math.max(0,(p.retry||0)-dt)
  const f=face(s,plan,p,target)
@@ -136,13 +138,16 @@ export function navigate(s,plan,p,goal,pace,dt,following=false){
 export function follow(s,plan,p,owner,dt,index,count){
  const leader=s.players[owner]
  if(!leader||leader.car>=0||leader.ride>=0||leader.fall)return rest(s,plan,p,dt)
+ // Give walkers room to turn and keep the chase camera clear. Regroup
+ // tightly at transit gates and retain the compact legacy course queues.
+ const spread=s.freeLand&&!leader.transit
  if(s.lab&&!leader.transit&&['line','column','wedge','ring'].includes(leader.formation)&&!leader.traverse&&!p.trail?.length){
   const mode=leader.formation,n=index+1,theta=index*2*Math.PI/count
-  let side=0,back=1.8
+  let side=0,back=spread?3.4:1.8
   if(mode==='line')side=(index-(count-1)/2)*1.65
-  if(mode==='column')back=1.55*n
-  if(mode==='wedge'){back=Math.ceil(n/2)*1.45;side=back*(index%2?1:-1)}
-  if(mode==='ring'){side=2.8*Math.sin(theta);back=2.8*Math.cos(theta)}
+  if(mode==='column')back=spread?3.4+1.85*index:1.55*n
+  if(mode==='wedge'){back=Math.ceil(n/2)*1.45;side=back*(index%2?1:-1);if(spread)back+=1.95}
+  if(mode==='ring'){const radius=spread?4:2.8;side=radius*Math.sin(theta);back=radius*Math.cos(theta)}
   const x=leader.x+side*Math.cos(leader.a)-back*Math.sin(leader.a)
   const z=leader.z+side*Math.sin(leader.a)+back*Math.cos(leader.a)
   if(open(s,plan,x,z,0))return navigate(s,plan,p,{x,z},6,dt)
@@ -161,12 +166,13 @@ export function follow(s,plan,p,owner,dt,index,count){
  // the approach when the remaining surface is too small for the group.
  if(!leader.traverse&&!leader.air&&!p.trail?.length&&!p.air&&!p.traverse&&
     (leader.y||0)<terrain(leader.x,leader.z)+.1&&(p.y||0)<terrain(p.x,p.z)+.1){
-  const side=(index%2?1:-1)*(.78+.32*Math.floor(index/2))
-  const back=1.12+1.24*Math.floor(index/2)
+  const row=Math.floor(index/2)
+  const side=(index%2?1:-1)*(spread?1.7+.55*row:.78+.32*row)
+  const back=spread?3.25+1.95*row:1.12+1.24*row
   const x=leader.x+side*Math.cos(leader.a)-back*Math.sin(leader.a)
   const z=leader.z+side*Math.sin(leader.a)+back*Math.cos(leader.a)
-  if(open(s,plan,x,z,0)&&distance(p,leader)<6&&
-     (count>1||distance(p,leader)<.8||distance(p,{x,z})<1.25)){
+  if(open(s,plan,x,z,0)&&distance(p,leader)<(spread?back+5:6)&&
+     (spread||count>1||distance(p,leader)<.8||distance(p,{x,z})<1.25)){
    return navigate(s,plan,p,{x,z},distance(p,{x,z})>2?8.25:5.6,dt)
   }
  }

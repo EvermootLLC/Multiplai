@@ -1,4 +1,4 @@
-import {terrain} from './terrain.js'
+import {terrain} from './terrain.js?v=high1'
 // Vehicle coordinates: +X right, -Z forward, Y up. Store plain data for
 // worker messages, room snapshots and IndexedDB. Distances in metres.
 import {Quaternion,Vector3,Euler} from './three.core.min.js'

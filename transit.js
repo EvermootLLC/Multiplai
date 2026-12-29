@@ -1,9 +1,9 @@
-import {timetable,vehicle,planRide} from './transit-lines.js?v=lines1'
-import {connect} from './careers.js?v=cozy1'
+import {timetable,vehicle,planRide} from './transit-lines.js?v=high1'
+import {connect} from './careers.js?v=high1'
 import {stops,nearestStop,lines,train,journey,service} from './network.js?v=blank1'
-import {forget,navigate} from './navigation.js?v=plots1'
-import {resetMotion,clear} from './traversal.js?v=plots1'
-import {groundRoute,bends} from './gps-route.js?v=cozy1'
+import {forget,navigate} from './navigation.js?v=high1'
+import {resetMotion,clear} from './traversal.js?v=high1'
+import {groundRoute,bends} from './gps-route.js?v=high1'
 
 const followers=(s,p)=>{
  const id=s.players.indexOf(p)

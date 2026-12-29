@@ -1,14 +1,14 @@
-import {forget} from './navigation.js?v=plots1'
+import {forget} from './navigation.js?v=high1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=cozy1'
-import {clear,resetMotion} from './traversal.js?v=plots1'
+import {roofPad,level} from './floors.js?v=high1'
+import {clear,resetMotion} from './traversal.js?v=high1'
 import {parcel} from './land.js?v=plots1'
 
 // -1 is the surveyed plaza pad. Never accept coordinates or altitude from UI.
 export const plazaPad={x:0,y:.14,z:-23}
 export const hospital=t=>t.ready&&t.id==='Medical/hospital'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-import {approach} from './subdivision.js?v=cozy1'
+import {approach} from './subdivision.js?v=high1'
 export function nearestHospital(sites,layout,from=plazaPad){
  return sites.filter(hospital).sort((a,b)=>distance((a.placement||layout(a)).door,from)-distance((b.placement||layout(b)).door,from))[0]
 }

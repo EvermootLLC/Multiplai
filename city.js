@@ -1,4 +1,4 @@
-import {draftLine,timetable} from './transit-lines.js?v=lines1'
+import {draftLine,timetable} from './transit-lines.js?v=high1'
 import {width,depth} from './land.js?v=plots1'
 
 // Coordinates use the same metre grid as the terrain and GPS. Keep brush data

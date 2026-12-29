@@ -1,14 +1,15 @@
-import {timetable,vehicle,locate} from './transit-lines.js?v=lines1'
+import {terrain,landscapeField} from './terrain.js?v=high1'
+import {timetable,vehicle,locate} from './transit-lines.js?v=high1'
 
 // One static batch for guideways and stations and one for vehicles.
 // The worker handles boarding. Mesh positions use the same tick as riders.
 export function lineView(scene,batch,box,cutaway,getCity){
  const ink=0x163347,cream=0xfff2d2,gold=0xffbb36,steel=0x768d94
  const paint=l=>l.rail?0x7841b0:0x018992
- let track,cars,table,last=-1
+ let track,cars,table,last=-1,revision=-1
  function local(mesh,p){
   const c=Math.cos(p.angle),s=Math.sin(p.angle)
-  return (color,u,y,v,w,h,d)=>box(mesh,color,p.x+u*c-v*s,p.y+y,p.z+u*s+v*c,w,h,d,p.angle)
+  return (color,u,y,v,w,h,d)=>box(mesh,color,p.x+u*c-v*s,p.y+y+u*(p.slope||0),p.z+u*s+v*c,w,h,d,p.angle,p.slope)
  }
  function build(){
   for(const m of [track,cars])if(m){scene.remove(m);m.dispose();m.material.dispose()}
@@ -22,7 +23,8 @@ export function lineView(scene,batch,box,cutaway,getCity){
    const tint=paint(l)
    for(let i=1;i<l.track.length;i++){
     const a=l.track[i-1],b=l.track[i],d=b.length-a.length
-    const part=local(track,{...a,y:l.y,angle:Math.atan2(a.uz,a.ux)})
+    const slope=((b.rise||0)-(a.rise||0))/d
+    const part=local(track,{...a,y:l.y+(a.rise||0),slope,angle:Math.atan2(a.uz,a.ux)})
     part(steel,d/2,-.29,0,d+.5,.52,5)
     for(const side of [-1,1]){
      part(tint,d/2,-.03,side*2.45,d+.35,.35,.16)
@@ -31,8 +33,8 @@ export function lineView(scene,batch,box,cutaway,getCity){
     if(!l.rail)for(let u=1.5;u<d;u+=5)part(cream,u,-.01,0,2.6,.05,.13)
    }
    for(const id of l.ids){
-    const q=table.stops[id],y=l.y
-    const b=local(track,{...q,y,angle:Math.atan2(q.uz,q.ux)})
+    const q=table.stops[id],y=q.y-terrain(q.gate.x,q.gate.z)
+    const b=local(track,{...q,angle:Math.atan2(q.uz,q.ux)})
     b(ink,0,-.4,3.91,8,.67,3.4)
     b(gold,0,.01,2.67,8,.09,.22)
     b(steel,0,-y/2,3.57,2.5,y,1.3)
@@ -56,9 +58,10 @@ export function lineView(scene,batch,box,cutaway,getCity){
   const city=getCity()
   if(!city)return
   cutaway.value=p.transit?.aboard?Math.hypot(cam.position.x-p.x,cam.position.y-p.y,cam.position.z-p.z)-.5:
-   follow&&focus&&focus.y<4.3?cam.position.distanceTo(focus)+1:0
+   follow&&focus&&focus.y-terrain(p.x,p.z)<4.3?cam.position.distanceTo(focus)+1:0
   const next=timetable(city)
-  if(next!==table){table=next;build();last=-1}
+  const land=landscapeField()
+  if(next!==table||land?.revision!==revision){revision=land?.revision;table=next;build();last=-1}
   if(!cars||tick===last)return
   last=tick;cars.count=0
   for(const l of Object.values(table.lines))for(let u=0;u<l.units;u++){

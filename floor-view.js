@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=cozy1'
-import {level,number} from './floors.js?v=cozy1'
+import {figures} from './figures.js?v=high1'
+import {level,number} from './floors.js?v=high1'
 import {facade} from './facade.js?v=cozy1'
-import {layout} from './evermoot.js?v=cozy1'
+import {layout} from './evermoot.js?v=high1'
 import {parcel} from './land.js?v=plots1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=cozy1'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=high1'
 
 // Build only the active cutaway and defer legacy lift assets until needed.
 export function floorView(room,scene,box,batch,send){

@@ -1,9 +1,11 @@
-import {lineTools} from './line-tools.js?v=hud7'
-import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=hud7'
+import {lineTools} from './line-tools.js?v=high1'
+import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=high1'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
-import {distance,hits,metrics,segment,widths} from './city.js?v=cozy1'
-import {paving,trace} from './paving.js?v=hud7'
+import {distance,hits,metrics,segment,widths} from './city.js?v=high1'
+import {terrain} from './terrain.js?v=high1'
+import {drawContours} from './relief-map.js?v=high1'
+import {paving,trace} from './paving.js?v=high1'
 
 const glyphs={
  road:'M8 3 3 21M16 3l5 18M12 4v2m0 4v3m0 4v4',
@@ -154,7 +156,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
  field('minus').onclick=()=>zoom(1/1.4)
  field('mode').onclick=()=>{free=false;redrawOptions()}
  field('free').onclick=()=>{free=true;redrawOptions()}
- field('grid').onclick=()=>{snap=!snap;redrawOptions();say(snap?'Snap to 1 m grid':'Free placement')}
+ field('grid').onclick=()=>{snap=!snap;redrawOptions();say(snap?'Snap to 1 m grid · 2 m contours':'Free placement')}
  field('transit').onclick=()=>{cancel();tool=tool==='transit'?'road':'transit';redrawOptions()}
  for(const id in titles){
   field(id).title=label[id]
@@ -295,6 +297,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
   ctx.translate(w/2-x*scale,h/2-z*scale);ctx.scale(scale,scale)
   ctx.strokeStyle='#f3ffdbac';ctx.lineWidth=2/scale
   ctx.strokeRect(-131,-119,262,238)
+  if(snap)drawContours(ctx,scale)
   if(snap&&scale>=3){
    const spacing=scale>17?1:scale>5?5:10
    ctx.lineWidth=1/scale;ctx.strokeStyle='#fffdec37';ctx.beginPath()
@@ -319,7 +322,9 @@ export function cityView({scene,stop,send,state,desks,reply}){
   ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()
   if(stroke&&!box){
    const [a,b]=screen(stroke.at(-1))
-   labelAt(metrics(o).toFixed(1)+(tool==='area'?' m²':' m'),clamp(a,52,w-52),clamp(b-38,72,h-55))
+   const delta=terrain(...o.points.at(-1))-terrain(...o.points[0])
+   const rise=tool==='area'||Math.abs(delta)<.1?'':' · '+(delta>0?'+':'')+delta.toFixed(1)+' m'
+   labelAt(metrics(o).toFixed(1)+(tool==='area'?' m²':' m')+rise,clamp(a,76,w-76),clamp(b-38,72,h-55))
   }else if(hover&&widths[tool]){
    ctx.beginPath();ctx.arc(...screen(snapped(hover)),Math.max(4,size[tool]*scale/2),0,Math.PI*2)
    ctx.strokeStyle='#ffffffcc';ctx.stroke()
@@ -328,6 +333,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
   const barY=w<681&&h>540?125:72
   ctx.fillStyle='#222729ee';ctx.fillRect(15,barY,n*scale,3)
   labelAt(n+' m',15+n*scale/2,barY+17)
+  if(hover&&!stroke&&widths[tool])labelAt('↑ '+terrain(...snapped(hover)).toFixed(1)+' m',56,barY+43)
   return camera
  }
  let footprints=[],stamp=''

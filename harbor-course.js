@@ -1,15 +1,16 @@
-import {drawPaving} from './paving.js?v=hud7'
-import {streets} from './gps-route.js?v=cozy1'
+import {paintRelief} from './relief-map.js?v=high1'
+import {drawPaving} from './paving.js?v=high1'
+import {streets} from './gps-route.js?v=high1'
 import {traceHills} from './hill-roads.js?v=lanes1'
-import {grounds} from './scenery.js?v=hud7'
+import {grounds} from './scenery.js?v=high1'
 import {width,depth} from './land.js?v=plots1'
 import {groundsChart} from './chart.js?v=hud7'
-import {marketPanel} from './market-panel.js?v=cozy1'
-import {plots,address} from './plots.js?v=cozy1'
+import {marketPanel} from './market-panel.js?v=high1'
+import {plots,address} from './plots.js?v=high1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ground,ramp} from './chassis.js?v=hills1'
+import {ground,ramp} from './chassis.js?v=high1'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()
@@ -233,6 +234,7 @@ function lesson(plan,target,send,stopDriving){
   ctx.setTransform(scale,0,0,scale,352,320)
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
   rect(0,0,plan.lab?width:88,plan.lab?depth:80,'#9cbc89')
+  if(plan.freeLand)paintRelief(ctx)
   if(plan.lab&&!plan.freeLand){
    ctx.save()
    ctx.fillStyle='#90bc92';ctx.fillRect(-width/2,-depth/2,width,depth)

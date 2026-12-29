@@ -1,6 +1,6 @@
 // Tiny Town only. Lane samples are steering targets, never vehicle poses.
 import {hillCircuit,returnCircuit} from './hill-roads.js?v=lanes1'
-import {elevation} from './terrain.js'
+import {elevation} from './terrain.js?v=high1'
 const length=hillCircuit.length
 const at=(lane,i)=>lane[(i+length)%length]
 const direction=n=>n.direction===-1?-1:1

@@ -1,16 +1,17 @@
 import {limitX,limitZ} from './land.js?v=plots1'
-import {moveInside} from './evermoot.js?v=cozy1'
+import {moveInside} from './evermoot.js?v=high1'
 import {walkStep} from './bakehouse.js?v=squadflight1'
-import {car,drive,integrate,recover} from './physics.js?v=density1'
-import {helpBuild} from './companions.js?v=cozy1'
-import {guideStep} from './guides.js?v=cozy1'
-import {transitStep} from './transit.js?v=cozy1'
-import {populate,trafficStep} from './traffic.js?v=blank1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=cozy1'
-import {onFoot,resetMotion} from './traversal.js?v=plots1'
-import {remember,forget} from './navigation.js?v=plots1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=blank1'
-import {workStep,leaveProject} from './workshop.js?v=cozy1'
+import {car,drive,integrate,recover} from './physics.js?v=high1'
+import {helpBuild} from './companions.js?v=high1'
+import {guideStep} from './guides.js?v=high1'
+import {transitStep} from './transit.js?v=high1'
+import {populate,trafficStep} from './traffic.js?v=high1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=high1'
+import {onFoot,resetMotion} from './traversal.js?v=high1'
+import {walkInput} from './walk-to.js?v=high1'
+import {remember,forget} from './navigation.js?v=high1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=high1'
+import {workStep,leaveProject} from './workshop.js?v=high1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -149,7 +150,7 @@ function move(s,plan,i,input,dt){
  }else{
   if(p.step===5)p.step=4
   const wasClimbing=p.traverse,wasAir=p.air
-  onFoot(s,plan,p,input,motion,crate.holder===i,dt)
+  onFoot(s,plan,p,input.walk?walkInput(s,plan,p,input,dt):input,motion,crate.holder===i,dt)
   if((p.traverse&&!wasClimbing)||(!wasAir&&p.air&&p.vy>0))remember(s,p,i)
   if(!p.air&&!p.traverse&&p.step===1&&Math.hypot(p.x-plan.pad[0],p.z-plan.pad[1])<2)p.step=2
   if(crate.holder===i){

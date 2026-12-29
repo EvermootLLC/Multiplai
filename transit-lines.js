@@ -1,5 +1,6 @@
 // Only control points and stop indices live in city saves. Compile identical
 // timetables in the worker, map and renderer from the same 60 Hz clock.
+import {naturalHeight} from './highlands.js?v=high1'
 const cache=new WeakMap()
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const colorOf=kind=>kind==='train'?'#8043c7':'#00778b'
@@ -27,7 +28,29 @@ export function draftLine(m,id){
  }
  return {id,kind,points:points.map(([x,z])=>[x,z]),halts:[...halts],size:5}
 }
-function compile(raw,stops){
+// Subdivide long guideways independently of the player's stop count.
+// Use the original survey, since foundations only lower the ground. This
+// keeps vehicles and riders at the same height through later construction.
+function viaduct(track){
+ const path=[]
+ for(let i=1;i<track.length;i++){
+  const a=track[i-1],run=track[i].length-a.length,count=Math.ceil(run/5)
+  for(let j=0;j<count;j++){
+   const d=run*j/count
+   path.push({x:a.x+a.ux*d,z:a.z+a.uz*d,ux:a.ux,uz:a.uz,length:a.length+d})
+  }
+ }
+ path.push(track.at(-1))
+ for(const p of path)p.rise=naturalHeight(p.x,p.z)
+ for(const direction of [1,-1]){
+  for(let i=direction===1?1:path.length-2;path[i];i+=direction){
+   const a=path[i-direction],b=path[i]
+   b.rise=Math.max(b.rise,a.rise-.18*Math.abs(b.length-a.length))
+  }
+ }
+ return path
+}
+function compile(raw,stops,rolling){
  const rail=raw.kind==='train',id=raw.id,track=[],ids=[],legs=[]
  let length=0
  for(const [i,[x,z]] of raw.points.entries()){
@@ -50,12 +73,14 @@ function compile(raw,stops){
   const duration=104+Math.round(Math.abs(a.length-b.length)*60/(rail?21:13))
   legs.push({dir,a,b,start:cycle,duration});cycle+=duration
  }
- return {id,rail,name:(rail?'Train ':'Bus ')+id,track,ids,legs,cycle,units:length>140?4:length>42?2:1,y:rail?10.6:5.4}
+ const line={id,rail,name:(rail?'Train ':'Bus ')+id,track:rolling?viaduct(track):track,ids,legs,cycle,units:length>140?4:length>42?2:1,y:rail?10.6:5.4}
+ for(const id of ids)stops[id].y=locate(line,stops[id].length,1).y
+ return line
 }
 export function timetable(city){
  if(cache.has(city))return cache.get(city)
  const lines=Object.create(null),stops=Object.create(null)
- for(const line of city.lines||[])lines[line.id]=compile(line,stops)
+ for(const line of city.lines||[])lines[line.id]=compile(line,stops,city.blank)
  const all=Object.values(stops)
  for(const a of all)a.links=all.filter(b=>b.line!==a.line&&gap(a.gate,b.gate)<=16).map(b=>b.id)
  const table={lines,stops,all}
@@ -68,7 +93,8 @@ export function locate(line,length,dir){
  while(i<t.length-2&&length>t[i+1].length)i++
  const {x,z,ux,uz,length:start}=t[i],d=length-start
  const offset=dir*1.17
- return {x:x+ux*d-uz*offset,z:z+uz*d+ux*offset,y:line.y,angle:Math.atan2(uz*dir,ux*dir)}
+ const slope=((t[i+1].rise||0)-(t[i].rise||0))/(t[i+1].length-start)
+ return {x:x+ux*d-uz*offset,z:z+uz*d+ux*offset,y:line.y+(t[i].rise||0)+slope*d,slope:slope*dir,angle:Math.atan2(uz*dir,ux*dir)}
 }
 export function vehicle(line,unit,tick){
  const t=(tick+unit*line.cycle/line.units)%line.cycle

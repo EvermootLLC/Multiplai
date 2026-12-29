@@ -1,35 +1,45 @@
-import {startDrivers} from './street-network.js?v=blank1'
-import {subdivision} from './subdivision.js?v=cozy1'
-import {cityEdits} from './city.js?v=cozy1'
+import {startDrivers} from './street-network.js?v=high1'
+import {subdivision} from './subdivision.js?v=high1'
+import {cityEdits} from './city.js?v=high1'
 import {command,kitchenStep} from './service.js?v=welcome1'
 import {manageSignals} from './signals.js?v=blank1'
-import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=cozy1'
-import {gpsRequest,gpsStep} from './gps.js?v=cozy1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=cozy1'
+import {requestWalk} from './walk-to.js?v=high1'
+import {landscape,settleLand} from './highlands.js?v=high1'
+import {scoped,elevation} from './terrain.js?v=high1'
+import {stopRequest} from './stopover.js?v=high1'
+import {gpsRequest,gpsStep} from './gps.js?v=high1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=high1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=cozy1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=cozy1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=cozy1'
-import {initializeCareers,careerAction,resume} from './careers.js?v=cozy1'
-import {companionRequest,observe} from './companions.js?v=cozy1'
-import {startCareer,updateGoals,claimGoals} from './progress.js?v=cozy1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=cozy1'
-import {initial,player,advance,release} from './sim.js?v=cozy1'
-import {planner} from './amp-plan.js?v=cozy1'
-import {target} from './commands.js?v=cozy1'
-import {populate} from './traffic.js?v=blank1'
-import {walkers,pose} from './people.js?v=cozy1'
-import {syncBuildings,plots,active} from './plots.js?v=cozy1'
-import {answerAccess} from './work-access.js?v=cozy1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=high1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=high1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=high1'
+import {initializeCareers,careerAction,resume} from './careers.js?v=high1'
+import {companionRequest,observe} from './companions.js?v=high1'
+import {startCareer,updateGoals,claimGoals} from './progress.js?v=high1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=high1'
+import {initial,player,advance,release} from './sim.js?v=high1'
+import {planner} from './amp-plan.js?v=high1'
+import {target} from './commands.js?v=high1'
+import {populate} from './traffic.js?v=high1'
+import {walkers,pose} from './people.js?v=high1'
+import {syncBuildings,plots,active} from './plots.js?v=high1'
+import {answerAccess} from './work-access.js?v=high1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
+ const field=plan.lab&&plan.freeLand?landscape():null
+ const surface=field||!!plan.lab
+ return scoped(surface,()=>start(plan,send,saved,field,surface))()
+}
+function start(plan,send,saved,field,surface){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(plan.lab&&!saved)blank(s)
  if(plan.lab&&plan.freeLand){
   s.freeLand=true;s.relief=1
+  if(saved&&!s.highlands)settleLand(field,s,true)
+  else field.update(s.sites)
+  s.highlands=1
   s.city??={rev:0,items:[],plots:[],blank:true}
   s.privateCars??=true
  }
@@ -72,7 +82,7 @@ export function runtime(plan,send,saved=null){
   s.people??=walkers();if(!plan.lab)populate(s)
   // Upgrade only towns that already opted into traffic. Keep occupied car
   // indices and active driving state intact when adding the return lane.
-  if(plan.lab&&s.cars.some(c=>c.npc&&c.npc.direction==null))scoped(true,populate)(s)
+  if(plan.lab&&s.cars.some(c=>c.npc&&c.npc.direction==null))scoped(surface,populate)(s)
   s.players.forEach((p,i)=>{if(p?.guide>=0&&s.bots[p.guide].owner===i)s.bots[p.guide].leader=i})
  }
  let nextAccount=0
@@ -104,6 +114,7 @@ export function runtime(plan,send,saved=null){
   if(m.type==='controls'){
    a.lift=axis(m.lift);a.side=axis(m.side);a.f=axis(m.f);a.r=axis(m.r);a.angle=Number.isFinite(m.angle)?Math.atan2(Math.sin(m.angle),Math.cos(m.angle)):0
    a.hold=m.hold===true;a.brake=m.brake===true;a.boost=m.boost===true;a.drift=m.drift===true
+   if(a.walk&&(a.f||a.r||a.brake||a.hold))delete a.walk
    age[i]=0
   }else if(pending[i].length<6){
    if(local&&plan.lab&&m.type==='lab')pending[i].push({lab:m})
@@ -124,6 +135,12 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   if(m&&a.walk)delete a.walk
+   if(local&&s.freeLand&&m?.lab?.op==='walkTo'){
+    const reason=requestWalk(s,plan,s.players[i],a,m.lab)
+    if(reason)send(i,{reply:reason})
+    return
+   }
    const room=s.players[i].room
    if(local&&plan.lab&&room){
     const job=s.work?.economy?.firms[room.plot]?.relief
@@ -203,6 +220,7 @@ export function runtime(plan,send,saved=null){
   })
   if(local&&plan.lab){taxiStep(s,plan,s.players[0]);gpsStep(s,plan,s.players[0])}
   if(plan.lab)siteStep(s,plan)
+  if(field)settleLand(field,s)
   handsStep(s,plan,inputs)
   registryStep(s,1/60)
   if(local&&plan.lab&&s.streetTick%60===0)observe(s,s.players[0])
@@ -226,14 +244,14 @@ export function runtime(plan,send,saved=null){
   })
   inputs.forEach((a,i)=>{
    if(!a)return
-   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
+   const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p),walkTarget:a.walk?.end}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
    send(i,{version,id:i,world:{freeLand:s.freeLand,roadTraffic:s.roadTraffic,city:local&&s.city!==sentCity?s.city:undefined,lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
   sentCity=s.city
  }
- return {join:scoped(plan.lab&&!s.freeLand,join),disconnect:scoped(plan.lab&&!s.freeLand,disconnect),
-  step:scoped(plan.lab&&!s.freeLand,step),snapshot,receive:scoped(plan.lab&&!s.freeLand,receive),s,
-  solo:scoped(plan.lab&&!s.freeLand,()=>{local=true;join(0)})}
+ return {join:scoped(surface,join),disconnect:scoped(surface,disconnect),
+  step:scoped(surface,step),snapshot:scoped(surface,snapshot),receive:scoped(surface,receive),s,
+  solo:scoped(surface,()=>{local=true;join(0)})}
 }
 export function run(game,hz){
  let last=performance.now(),acc=0,count=0

@@ -1,7 +1,7 @@
-import {careerPanel} from './career-panel.js?v=cozy1'
-import {sandboxGoals as goals,rank} from './progress.js?v=cozy1'
+import {careerPanel} from './career-panel.js?v=high1'
+import {sandboxGoals as goals,rank} from './progress.js?v=high1'
 import {icon} from './quay-icons.js?v=hud7'
-import {nearby} from './grip.js?v=cozy1'
+import {nearby} from './grip.js?v=high1'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')

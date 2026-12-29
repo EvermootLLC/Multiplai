@@ -1,14 +1,14 @@
-import {terrain} from './terrain.js'
+import {terrain} from './terrain.js?v=high1'
 // Finch is simulated by the solo worker. Controls are axes and requests only.
 // The exterior model faces +Z. Altitudes are measured at the skids.
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {clear,resetMotion} from './traversal.js?v=plots1'
+import {clear,resetMotion} from './traversal.js?v=high1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=cozy1'
+import {roofPad,level} from './floors.js?v=high1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=cozy1'
-import {navigate,forget} from './navigation.js?v=plots1'
-import {plazaPad,hospital} from './air-shuttle.js?v=cozy1'
+import {townWalkers as walkers} from './people.js?v=high1'
+import {navigate,forget} from './navigation.js?v=high1'
+import {plazaPad,hospital} from './air-shuttle.js?v=high1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -18,7 +18,7 @@ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const openPerson=o=>o&&!o.hidden&&!o.resident?.inside&&o.resident?.phase!=='home'&&!(o.ride>=0)&&!o.onFinch&&!o.room
 export const riderAvailable=o=>openPerson(o)&&!o.fall&&!o.building&&!o.air&&!o.traverse&&!o.grip&&!o.resident?.shiftPay&&(!o.resident||['heading home','to market','shopping','moving in'].includes(o.resident.phase))
 const near=(s,h)=>s.people.filter(o=>riderAvailable(o)&&dist(o,h)<15).sort((a,b)=>dist(a,h)-dist(b,h))
-import {approach,transform} from './subdivision.js?v=cozy1'
+import {approach,transform} from './subdivision.js?v=high1'
 export function pads(s,layout){
  return [{...plazaPad,lot:-1,name:'Plaza'},...s.sites.filter(hospital).map(t=>({
   ...roofPad(t,layout),lot:t.lot,name:'Hospital '+parcel(t.lot).code
@@ -47,17 +47,18 @@ export function danger(s,plan,h,layout,taxi=false){
  }
  for(const site of s.sites||[]){
   const {x,z,w,d,h:height,kind}=(site.placement||layout(site)).exterior
+  const levelY=site.placement?terrain(x,z):0
   if(!site.ready||kind!=='hospital'){
-   roof(x,z,w,d,height+.5,'Building',4.72)
+   roof(x,z,w,d,levelY+height+.5,'Building',4.72)
    continue
   }
   // The west terrace lies below the wards and alongside the lift tower.
   const e=layout(site).exterior,street=e.z-e.d/2,wing=hospitalWing(e.w,e.d)
   function section(z,w,d,h,label){
    const p=site.placement,at=p?transform(p,{x:e.x,z}):{x,z}
-   roof(at.x,at.z,p?.turn%2?d:w,p?.turn%2?w:d,h,label)
+   roof(at.x,at.z,p?.turn%2?d:w,p?.turn%2?w:d,levelY+h,label)
   }
-  roof(x,z,w,d,11.3,'Hospital roof')
+  roof(x,z,w,d,levelY+11.3,'Hospital roof')
   section(street+wing.center,wing.w,wing.d,17.95,'Ward')
   section(street+4.8,9.36,10.2,24.1,'Tower')
  }

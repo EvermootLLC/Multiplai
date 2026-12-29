@@ -1,8 +1,9 @@
-import {sandboxGoals as goals} from './progress.js?v=cozy1'
+import {sandboxGoals as goals} from './progress.js?v=high1'
+import {terrain} from './terrain.js?v=high1'
 import {parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=cozy1'
+import {layout} from './evermoot.js?v=high1'
 
-export {shoreline as coastline} from './scenery.js?v=hud7'
+export {shoreline as coastline} from './scenery.js?v=high1'
 
 export function firstOrder(send,view,canvas,builder,desks){
  document.body.classList.add('quay')
@@ -129,8 +130,9 @@ export function firstOrder(send,view,canvas,builder,desks){
    const vertical=Math.abs(y*cy+along*sy)/(tan*.77)
    distance=Math.max(distance,near+horizontal,near+vertical)
   }
-  camera.position.set(x-distance*sx*cy,height+distance*sy,z-distance*cx*cy)
-  camera.lookAt(x,height,z)
+  const focusY=height+terrain(x,z)
+  camera.position.set(x-distance*sx*cy,focusY+distance*sy,z-distance*cx*cy)
+  camera.lookAt(x,focusY,z)
   return site
  }}
 }

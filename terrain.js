@@ -25,11 +25,12 @@ export function elevation(x,z){
 // Client scenes have one world. A host can step several independent worlds
 // in the same process, so scope the synchronous solver to each invocation.
 let town=false
-export function setTown(value){town=!!value}
-export function terrain(x,z){return town?elevation(x,z):0}
+export function setTown(value){town=value}
+export function landscapeField(){return town?.at?town:null}
+export function terrain(x,z){return !town?0:town===true?elevation(x,z):town.at(x,z)}
 export function scoped(lab,fn){
  return (...args)=>{
   const previous=town
-  try{town=!!lab;return fn(...args)}finally{town=previous}
+  try{town=lab;return fn(...args)}finally{town=previous}
  }
 }
