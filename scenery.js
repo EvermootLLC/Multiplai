@@ -266,7 +266,7 @@ function verges(scene,rng,patches){
   geo.setIndex(idx);geo.computeVertexNormals()
   const mesh=new T.Mesh(geo,leaves)
   mesh.userData.inlay=true;mesh.receiveShadow=true;scene.add(mesh)
-  if(tile!==paint){geo.computeBoundingSphere();patches.push(mesh)}
+  if(tile!==paint){mesh.userData.plants=true;geo.computeBoundingSphere();patches.push(mesh)}
  }
 }
 
@@ -593,15 +593,16 @@ function groves(scene,rng,patches){
  const map=new T.DataTexture(pixels,64,64)
  map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
  // Conform contact shadows to the same triangles as the hillside.
- const shadow=new T.BufferGeometry(),pos=[],uv=[],index=[]
+ const shadow=new T.BufferGeometry(),pos=[],uv=[],index=[],roots=[]
  for(const [x,z,h] of shadows){
   const n=elevation(x,z)>0?8:3
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
    const u=i/n,v=j/n,a=x+h*(1.22*u-.42),b=z+h*(v-.5)*.86,k=pos.length/3
-   pos.push(a,elevation(a,b)+.018,b);uv.push(u,v)
+   pos.push(a,elevation(a,b)+.018,b);uv.push(u,v);roots.push(x,z)
    if(i<n&&j<n)index.push(k,k+n+1,k+n+2,k,k+n+2,k+1)
   }
  }
+ shadow.setAttribute('treeBase',new T.Float32BufferAttribute(roots,2))
  shadow.setAttribute('position',new T.Float32BufferAttribute(pos,3))
  shadow.setAttribute('uv',new T.Float32BufferAttribute(uv,2));shadow.setIndex(index)
  scene.add(new T.Mesh(shadow,new T.MeshBasicMaterial({map,color:0x153928,transparent:true,opacity:.52,depthWrite:false})))

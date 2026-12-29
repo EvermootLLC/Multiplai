@@ -1,4 +1,4 @@
-import {front,plots} from './plots.js?v=squadflight1'
+import {front,plots} from './plots.js?v=city1'
 
 // Evermoot Settlement, Village / Balanced / seed 614. Adapt the six
 // generated patterns to Tiny Town's surveyed entrances and road reserve.

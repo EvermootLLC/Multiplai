@@ -1,14 +1,14 @@
 import {population} from './capacity.js?v=density1'
-import {supplyFor,dock} from './grip.js?v=hills1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=squadflight1'
-import {completeWork,preference} from './careers.js?v=career6'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=transit1'
+import {supplyFor,dock} from './grip.js?v=city1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=city1'
+import {completeWork,preference} from './careers.js?v=city1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=city1'
 import {parcel} from './land.js?v=squadflight1'
-import {front} from './plots.js?v=squadflight1'
+import {front} from './plots.js?v=city1'
 import {forget,navigate,rest} from './navigation.js?v=party1'
 
-import {groundRoute,bends} from './gps-route.js?v=transit1'
-import {planDay,buyCar,due,commute} from './commute.js?v=career6'
+import {groundRoute,bends} from './gps-route.js?v=city1'
+import {planDay,buyCar,due,commute} from './commute.js?v=city1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot){
@@ -171,7 +171,7 @@ export function reviewJobs(s,shops){
 }
 
 function trip(p,phase,steps){
- delete p.resident.walkTrip
+ delete p.resident.walkTrip;delete p.resident.paving
  forget(p)
  Object.assign(p.resident,{phase,steps,stall:0,best:Infinity})
 }
@@ -276,6 +276,15 @@ export function residentStep(s,plan,p,h){
     }else returnHome(p)
    }
    return true
+  }
+ }
+ // Plan once per outdoor walking leg or edit, never once per frame.
+ if(s.city&&r.paving!==s.city.rev&&r.steps?.length){
+  r.paving=s.city.rev
+  const end=r.steps.at(-1)
+  if(distance(p,end)>3){
+   const path=groundRoute(s,plan,p,end,{walk:true})
+   if(path.length)r.steps=[...bends(path).map(([x,z])=>({x,z})),end]
   }
  }
  const next=r.steps[0]

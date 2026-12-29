@@ -6,7 +6,7 @@ import {clear,resetMotion} from './traversal.js?v=hills1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {hospitalPad,level} from './floors.js?v=town1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=career6'
+import {townWalkers as walkers} from './people.js?v=city1'
 import {navigate,forget} from './navigation.js?v=party1'
 import {plazaPad,hospital} from './air-shuttle.js?v=pad2'
 

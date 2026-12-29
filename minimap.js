@@ -1,11 +1,12 @@
+import {drawPaving} from './paving.js?v=city1'
 import {stops,services,train} from './network.js?v=atlas1'
 import {traceHills} from './hill-roads.js?v=lanes1'
 import {drawRoute} from './gps-view.js?v=wait1'
-import {streets} from './gps-route.js?v=transit1'
+import {streets} from './gps-route.js?v=city1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=welcome1'
-import {deskX} from './sandbox.js?v=welcome1'
-import {layout} from './evermoot.js?v=welcome1'
+import {stallColors} from './quay-stalls.js?v=city1'
+import {deskX} from './sandbox.js?v=city1'
+import {layout} from './evermoot.js?v=city1'
 import {hospital,plazaPad} from './air-shuttle.js?v=pad2'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
@@ -70,6 +71,7 @@ export function minimap(plan,open){
   ctx.fillStyle='#fff0cd';ctx.fill(roads)
   ctx.strokeStyle='#fff0cd';ctx.lineWidth=5;ctx.stroke(hills)
   box(10,-5,29.4,13.4,'#f7cf8b',.4)
+  drawPaving(ctx,s.city)
   for(const {line:[x,z,u,v]} of plan.roads||[]){
    ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(u,v)
    ctx.strokeStyle='#936945';ctx.lineWidth=1.8;ctx.stroke()

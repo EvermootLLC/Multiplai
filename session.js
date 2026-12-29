@@ -1,7 +1,7 @@
-import {version} from './runtime.js?v=welcome2'
+import {version} from './runtime.js?v=city1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
- let ready=false,worker,socket,expired=false,latest
+ let ready=false,worker,socket,expired=false,latest,city
  const mode=document.getElementById('mode')
  mode.textContent=shared?'Joining room…':'Solo · On this device'
  function lost(stale=false){
@@ -25,6 +25,11 @@ export function session(plan,receive,reply,stop){
   if(m.reply){reply(m.reply);return}
   if(m.version!==version||!m.world?.players[m.id]){lost();return}
   if(shared)mode.textContent='Room · '+m.world.players.filter(Boolean).length+' / 6'
+  // Retain a changed drawing even if the frame that carried it gets coalesced.
+  if(!shared&&plan.lab){
+   if(m.world.city)city=m.world.city
+   m.world.city=city
+  }
   const initial=!ready
   ready=true
   // Indoor scenes can be slower to draw than the worker's 60 Hz stream.
@@ -45,7 +50,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=welcome2',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=city1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})

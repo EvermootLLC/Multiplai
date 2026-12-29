@@ -1,18 +1,18 @@
 import {serviceView} from './service-view.js?v=welcome1'
-import {floorView} from './floor-view.js?v=welcome1'
+import {floorView} from './floor-view.js?v=city1'
 import {floorNames,number} from './floors.js?v=town1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=pad2'
-import {blueprintPreview} from './blueprint-preview.js?v=welcome1'
-import {prefs} from './quay-shell.js?v=welcome1'
+import {blueprintPreview} from './blueprint-preview.js?v=city1'
+import {prefs} from './quay-shell.js?v=city1'
 import {architecture} from './architecture.js?v=town1'
 import {facade} from './facade.js?v=fresh1'
 import {byMap,parcel} from './land.js?v=squadflight1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
 import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
-import {figures} from './figures.js?v=career6'
+import {figures} from './figures.js?v=city1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=welcome1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=city1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -529,5 +529,5 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   }
   return focus
  }
- return {page,render,update,refresh,watch,preview:cam=>preview?.render(cam),spot:()=>spot,use,tap}
+ return {selectLot(lot){selected=lot},page,render,update,refresh,watch,preview:cam=>preview?.render(cam),spot:()=>spot,use,tap}
 }

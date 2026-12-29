@@ -1,11 +1,11 @@
-import {careerPanel} from './career-panel.js?v=career6'
-import {goals,rank} from './progress.js?v=welcome2'
+import {careerPanel} from './career-panel.js?v=city1'
+import {goals,rank} from './progress.js?v=city1'
 import {icon} from './quay-icons.js?v=squadflight1'
-import {nearby} from './grip.js?v=hills1'
+import {nearby} from './grip.js?v=city1'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')
-export function townHud({stop,desks,registry,send,state}){
+export function townHud({builder,stop,desks,registry,send,state}){
  const bar=document.createElement('div'),panel=document.createElement('dialog')
  bar.id='townDock';bar.role='navigation';bar.ariaLabel='Town shortcuts'
  panel.id='townHub'
@@ -132,11 +132,14 @@ export function townHud({stop,desks,registry,send,state}){
    group('Completed · '+c.claimed+' credits collected')
    for(const g of goals)if(c.done[g.id])note('✓ '+g.name+' · '+reward(g))
   }else if(name==='Build'){
-   summary.textContent='Choose a blueprint, give your crew a project or place something nearby.'
+   summary.textContent='Draw your street layout, pick a lot or ask a guide to build.'
+   tile('map','City builder','Overhead roads, paths, areas and lots',builder.open)
+   tile('house','Buildings','Evermoot plans and lots',station(5))
    const diner=s.sites?.find(t=>t.id.startsWith('Tavern/'))
    const bot=s.bots.findIndex(b=>!b.job&&!b.building&&!b.fall&&b.leader==null&&b.owner==null&&!(b.ride>=0))
    tile('shop','Restaurant',diner?diner.ready?'Visit the door · Enter → Run service':'Construction underway':bot<0?'Search for restaurant in Buildings':(bot?'Bolt':'Pip')+' builds The Crooked Fox',diner?diner.ready?()=>send({type:'lab',op:'visitSite',lot:diner.lot}):station(5):bot<0?station(5):()=>send({type:'lab',op:'blueprint',bot,value:'Tavern/fox'}))
-   tile('house','Buildings','Evermoot plans and lots',station(5))
+   const bakery=s.sites?.find(t=>/bakery/i.test(t.id))
+   tile('shop','Bakery',bakery?bakery.ready?'Visit the bakery':'Construction underway':bot<0?'Find a bakery in Buildings':'Build a bakery for a paid shift',bakery?bakery.ready?()=>send({type:'lab',op:'visitSite',lot:bakery.lot}):station(5):bot<0?station(5):()=>send({type:'order',text:(bot?'Bolt':'Pip')+', build a bakery'}))
    tile('tools','Workshop','Houses, villages and props',station(4))
    tile('car','Motorworks','Vehicles and traffic',station(0))
    tile('people','NPC lab','Walkers and formations',station(3))

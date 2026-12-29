@@ -1,15 +1,15 @@
 import {population,vehicles,rush} from './capacity.js?v=density1'
 import {capacity} from './squad.js?v=party1'
-import {stalls,stallColors} from './quay-stalls.js?v=welcome1'
+import {stalls,stallColors} from './quay-stalls.js?v=city1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {width,depth} from './land.js?v=squadflight1'
-import {address} from './plots.js?v=squadflight1'
-import {products} from './village-economy.js?v=transit1'
-import {evermootView} from './evermoot-view.js?v=welcome1'
+import {address} from './plots.js?v=city1'
+import {products} from './village-economy.js?v=city1'
+import {evermootView} from './evermoot-view.js?v=city1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=welcome1'
+import {jump} from './harbor-course.js?v=city1'
 import {ramp} from './chassis.js?v=hills1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=welcome1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=city1'
 // Side profiles also distinguish models when colors look similar.
 function profile(model){
  const [paint,outline,window]={
@@ -190,7 +190,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  dialog.querySelector('footer button').onclick=()=>{
   if(confirm('Clear only this sandbox, including its projects, properties and wages? Your original course save is separate.'))send({type:'lab',op:'resetLab'})
  }
- return {pick(ray){
+ return {chooseLot(lot){buildings.selectLot(lot);show(5)},pick(ray){
   const k=pickStall(ray)
   if(k<0||player.room||player.car>=0||player.ride>=0)return false
   show(k);return true

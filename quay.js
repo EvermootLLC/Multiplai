@@ -1,35 +1,36 @@
-import {townHud} from './town-hud.js?v=welcome2'
-import {transportView} from './transport-view.js?v=fresh1'
+import {cityView} from './city-view.js?v=city1'
+import {townHud} from './town-hud.js?v=city1'
+import {transportView} from './transport-view.js?v=city1'
 import {almanac} from './town-clock.js?v=welcome1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=shade1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=welcome1'
-import {flightDeck} from './flight-deck.js?v=welcome1'
-import {shell,prefs} from './quay-shell.js?v=welcome1'
+import {taxiView} from './taxi-view.js?v=city1'
+import {flightDeck} from './flight-deck.js?v=city1'
+import {shell,prefs} from './quay-shell.js?v=city1'
 import {guides} from './quay-art.js?v=hills1'
-import {counters} from './sandbox.js?v=welcome1'
+import {counters} from './sandbox.js?v=city1'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=welcome2'
-import {gripView} from './grip-view.js?v=dock1'
-import {workstations} from './workstations.js?v=squadflight1'
-import {registryPanel} from './registry-panel.js?v=welcome2'
+import {firstOrder,coastline} from './quay-life.js?v=city1'
+import {gripView} from './grip-view.js?v=city1'
+import {workstations} from './workstations.js?v=city1'
+import {registryPanel} from './registry-panel.js?v=city1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=welcome1'
-import {initial,distance} from './sim.js?v=welcome1'
-import {deskPanel} from './desk-panel.js?v=welcome1'
+import {harborCourse} from './harbor-course.js?v=city1'
+import {initial,distance} from './sim.js?v=city1'
+import {deskPanel} from './desk-panel.js?v=city1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=welcome2'
-import {target,rows} from './commands.js?v=welcome1'
+import {session} from './session.js?v=city1'
+import {target,rows} from './commands.js?v=city1'
 
-import {figures,robotFall} from './figures.js?v=career6'
-import {controller} from './controller.js?v=welcome1'
+import {figures,robotFall} from './figures.js?v=city1'
+import {controller} from './controller.js?v=city1'
 import {ledge,floorAt} from './traversal.js?v=hills1'
 import {capacity,members} from './squad.js?v=party1'
-import {buildSite} from './build-site.js?v=party1'
+import {buildSite} from './build-site.js?v=city1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -165,7 +166,8 @@ if(lab)coastline(scene)
 const obstructionRing=new T.Mesh(new T.RingGeometry(1.08,1.28,40),new T.MeshBasicMaterial({color:0xff962a,depthTest:false,depthWrite:false,transparent:true,opacity:.92,side:T.DoubleSide}))
 obstructionRing.rotation.x=-Math.PI/2;obstructionRing.renderOrder=100;obstructionRing.visible=false
 if(lab)scene.add(obstructionRing)
-const guide=lab?firstOrder(m=>link.send(m),view,canvas):null
+const builder=lab?cityView({scene,stop,send:m=>link.send(m),state:()=>({s,p}),desks,reply}):null
+const guide=lab?firstOrder(m=>link.send(m),view,canvas,builder,desks):null
 const ui=lab?shell({plan,stop,resize,send:m=>link.send(m),registry,view}):null
 function textJump(label){
  const elem=$('jump')
@@ -209,6 +211,7 @@ function execute(line){
  link.send({type:'order',text:line})
 }
 function reply(result){
+ if(result?.cityEdit){builder?.ack(result);return}
  if(result==='openCompanions'&&hud){orders.close();hud.companions();return}
  town?.reply(result)
  if(lab&&result==='Press E or tap Enter at the door.'){
@@ -350,6 +353,7 @@ $('search').oninput=()=>{quick.hidden=!!$('search').value;examples()}
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(document.querySelector('dialog[open]')||e.repeat||!link.ready)return
+ if(lab&&!p.room&&e.code==='KeyG'&&e.shiftKey){e.preventDefault();builder.open();return}
  if(cockpit?.key(e,keys))return
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&hud?.key(e.code)){e.preventDefault();return}
  if(e.code==='KeyE'&&airRide?.board()){e.preventDefault();return}
@@ -404,12 +408,13 @@ $('brake').onpointerdown=e=>{brake=true;e.target.setPointerCapture(e.pointerId)}
 $('brake').onlostpointercapture=()=>brake=false
 const wire=new T.MeshBasicMaterial({wireframe:true,color:0x63e4d5})
 const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')
+const builderSea=new T.Color(0x075466)
 const night=new T.Color(0x081b29),sky=hdr?panorama():scene.background
 const prepareLight=hdr?lighting(scene,sky):()=>{}
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=.89
 const drawTransit=lab?transportView(scene):null
-const hud=lab?townHud({stop,desks,registry,send:m=>link.send(m),state:()=>({s,p,i:local})}):null
+const hud=lab?townHud({builder,stop,desks,registry,send:m=>link.send(m),state:()=>({s,p,i:local})}):null
 const town=lab?almanac(scene,sun,m=>link.send(m),stop):null
 const develop=film(renderer)
 let prev=performance.now(),sample=prev,frames=0,angle=0,shadowTime=-Infinity
@@ -425,7 +430,7 @@ const link=session(plan,(world,i)=>{
  town?.update(world,i)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
   view.center(p.room?p.room.a+.63:p.a)
  }
@@ -433,7 +438,8 @@ const link=session(plan,(world,i)=>{
 function frame(now){
  if(!link.ready){requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
- const paused=hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const editing=builder?.panel.open
+ const paused=editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
@@ -506,7 +512,7 @@ function frame(now){
  crate.position.set(s.crate.x,ground(s.crate.x,s.crate.z)+(s.crate.holder>=0?2.15:0),s.crate.z)
  const focus=p.room|| (driving?cars[seat].position:hero.position)
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
- const watching=guide?.preview(cam,input)
+ const watching=!editing&&guide?.preview(cam,input)
  const lightFocus=watching?desks.watch(watching):focus
  const obstacle=s.sites?.find(t=>!t.ready&&t.blocked)?.obstruction
  obstructionRing.visible=!!obstacle&&!p.room
@@ -535,7 +541,7 @@ function frame(now){
  const marker=p.marker&&target(s,plan,p,p.marker)
  const chauffeur=s.bots.findIndex(b=>b.job?.gps)
  const driver=chauffeur>=0?(chauffeur?'Bolt':'Pip'):null
- lesson.update({gps:p.gps,riding:driver||(driving?'manual':null),sites:s.sites,course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
+ lesson.update({city:s.city,gps:p.gps,riding:driver||(driving?'manual':null),sites:s.sites,course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=matchMedia('(pointer:coarse)').matches
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
@@ -597,7 +603,7 @@ function frame(now){
   ui.prompt(p,driving,jobs.active(),verb,action,prompt||(p.fall?'Recovering…':blockedExit?[teamStatus,label].filter(Boolean).join(' · '):teamStatus))
  }
  const lines=$('wire').checked
- scene.background=lines?night:sky
+ scene.background=editing?builderSea.setHex(0x03596e):lines?night:sky
  const original=renderer.renderBufferDirect
  if(lines)renderer.renderBufferDirect=function(camera,target,geo,mat,obj,part){
   original.call(this,camera,target,geo,obj.isMesh?wire:mat,obj,part)
@@ -607,7 +613,15 @@ function frame(now){
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)
  prepareLight(activeScene,lightFocus)
- develop(activeScene,cam,prefs.quality,lines,dt)
+ if(activeScene===scene)builder?.paint(s.city)
+ if(editing){
+  const lens=builder.draw(),fog=scene.fog,intensity=sun.intensity
+  scene.fog=null;sun.intensity=Math.max(4.8,intensity)
+  const bridges=scene.children.filter(o=>o.userData.elevatedTransit&&o.visible)
+  for(const o of bridges)o.visible=false
+  try{develop(scene,lens,'balanced',false,dt)}
+  finally{scene.fog=fog;sun.intensity=intensity;for(const o of bridges)o.visible=true}
+ }else develop(activeScene,cam,prefs.quality,lines,dt)
  renderer.renderBufferDirect=original
  frames++
  if(now-sample>500){

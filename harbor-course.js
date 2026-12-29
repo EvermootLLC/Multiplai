@@ -1,10 +1,11 @@
-import {streets} from './gps-route.js?v=transit1'
+import {drawPaving} from './paving.js?v=city1'
+import {streets} from './gps-route.js?v=city1'
 import {traceHills} from './hill-roads.js?v=lanes1'
-import {grounds} from './scenery.js?v=fresh1'
+import {grounds} from './scenery.js?v=city1'
 import {width,depth} from './land.js?v=squadflight1'
-import {groundsChart} from './chart.js?v=welcome1'
-import {marketPanel} from './market-panel.js?v=transit1'
-import {plots,address} from './plots.js?v=squadflight1'
+import {groundsChart} from './chart.js?v=city1'
+import {marketPanel} from './market-panel.js?v=city1'
+import {plots,address} from './plots.js?v=city1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
@@ -179,7 +180,7 @@ function lesson(plan,target,send,stopDriving){
   }
   map.querySelector('.mapGuide').append(toggle)
  }
- let work,sites,rosterKey
+ let work,sites,rosterKey,city
  function village(){
   const buildings=[...(work?.buildings||[]),...(work?.estates||[])].filter(b=>b.style)
   panel.hidden=!buildings.length
@@ -265,7 +266,7 @@ function lesson(plan,target,send,stopDriving){
   }
   if(plan.lab)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
-  chart?.draw(ctx,sites,work?.estates,player,pin,riding)
+  chart?.draw(ctx,sites,work?.estates,player,pin,riding,c=>drawPaving(c,city))
   if(activity)for(const person of people){
    if(person.onTransit||person.onFinch||person.ride>=0||person.resident?.inside||person.resident?.phase==="home")continue
    ctx.beginPath();ctx.arc(person.x,person.z,.72,0,Math.PI*2)
@@ -298,7 +299,7 @@ function lesson(plan,target,send,stopDriving){
  },true)
  return {show,update(s,p){
   work=s.work
-  sites=s.sites;pin=s.gps;riding=s.riding
+  city=s.city;sites=s.sites;pin=s.gps;riding=s.riding
   stage=s.course??0;player=p.pos;cars=s.vehicles||[];people=s.people||[]
   const prop=s.props?.[0],car=s.vehicles?.find(c=>c.id==='Comet'&&c.driver==null)||s.vehicles?.find(c=>c.driver==null)
   point=s.marker||[null,plan.pad,prop?[prop[2],prop[4]]:plan.crate,null,car?.pos||[26,-15],plan.finish,null][stage]

@@ -1,13 +1,14 @@
-import {connect} from './careers.js?v=career6'
+import {underBuilding} from './city.js?v=city1'
+import {connect} from './careers.js?v=city1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=squadflight1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=party1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=pad2'
-import {townWalkers as walkers} from './people.js?v=career6'
-import {openMarket} from './village-economy.js?v=transit1'
-import {endIndoorShift} from './village-life.js?v=career6'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=city1'
+import {townWalkers as walkers} from './people.js?v=city1'
+import {openMarket} from './village-economy.js?v=city1'
+import {endIndoorShift} from './village-life.js?v=city1'
 import {board,fly,plazaPad} from './air-shuttle.js?v=pad2'
 import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=town1'
 import {architecture} from './architecture.js?v=town1'
@@ -71,6 +72,8 @@ export function blocked(s,t){return !!siteBlocker(s,t)}
 function siteBlocker(s,t){
  const hit=(q,label)=>({x:q.x,z:q.z,label})
  const o=layout(t).exterior
+ const drawn=!t.ready&&underBuilding(s.city,o)
+ if(drawn)return hit(o,'a drawn '+(drawn.kind==='area'?'movement area':drawn.kind))
  const parked=['idle','stop'].includes(s.airTaxi?.stage)&&s.airTaxi
  for(const c of [parked,parked?.wing,s.airTaxi?.standby])if(c&&Math.abs(c.x-o.x)<o.w/2+4.5&&Math.abs(c.z-o.z)<o.d/2+4.5)return hit(c,'helicopter')
  for(const a of s.sites)if(a.finch&&Math.abs(a.finch.x-o.x)<o.w/2+4.4&&Math.abs(a.finch.z-o.z)<o.d/2+4.4)return hit(a.finch,'helicopter')
@@ -167,7 +170,7 @@ export function station(s,plan,p,m){
   if(!options.length)return 'Select an available plot.'
   const site={id:b.id,floors:1,compact:false,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
   const chosen=options.find(o=>{site.lot=o.lot;return !blocked(s,site)})
-  if(!chosen)return options.length===1?'Lot '+options[0].code+' blocked by '+siteBlocker(s,site).label+'. Clear it or choose another lot.':'Clear people, vehicles and props from the building area.'
+  if(!chosen)return options.length===1?'Lot '+options[0].code+' blocked by '+siteBlocker(s,site).label+'. Clear it or choose another lot.':'Clear drawings, people, vehicles or props from the building area.'
   if(instant){
    sites.push(site);site.ticks=360;completeSite(s,plan,site);enroll(s,site)
    return b.name+' placed on '+chosen.code+'. Visit entrance to go there.'

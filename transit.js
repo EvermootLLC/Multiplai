@@ -1,8 +1,8 @@
-import {connect} from './careers.js?v=career6'
+import {connect} from './careers.js?v=city1'
 import {stops,nearestStop,lines,train,journey,service} from './network.js?v=atlas1'
 import {forget,navigate} from './navigation.js?v=party1'
 import {resetMotion,clear} from './traversal.js?v=hills1'
-import {groundRoute,bends} from './gps-route.js?v=transit1'
+import {groundRoute,bends} from './gps-route.js?v=city1'
 
 const followers=(s,p)=>{
  const id=s.players.indexOf(p)

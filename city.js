@@ -1,0 +1,145 @@
+import {width,depth} from './land.js?v=squadflight1'
+
+// Coordinates use the same metre grid as the terrain and GPS. Keep brush data
+// as compact strokes. Raster fields and undo stacks never enter a save.
+export const widths={road:[5,7,9],path:[2,3,4],area:[0]}
+const limits=[width/2-1,depth/2-1]
+export const distance=([x,z],[u,v])=>Math.hypot(x-u,z-v)
+export function segment([x,z],[u,v],[a,b]){
+ const dx=a-u,dz=b-v,t=Math.min(1,Math.max(0,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)))
+ return Math.hypot(x-u-t*dx,z-v-t*dz)
+}
+export function metrics({kind,points}){
+ let n=0
+ for(let i=0;i<points.length;i++){
+  const a=points[i],b=points[(i+1)%points.length]
+  if(kind==='area')n+=a[0]*b[1]-b[0]*a[1]
+  else if(i)n+=distance(points[i-1],a)
+ }
+ return kind==='area'?Math.abs(n)/2:n
+}
+function inside([x,z],points){
+ let yes=false
+ for(let i=0,j=points.length-1;i<points.length;j=i++){
+  const [a,b]=points[i],[u,v]=points[j]
+  if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)yes=!yes
+ }
+ return yes
+}
+export function hits(shape,p,extra=0){
+ const {points,kind,size}=shape
+ if(kind==='area'&&inside(p,points))return true
+ for(let i=kind==='area'?0:1;i<points.length;i++)
+  if(segment(p,points.at(i-1),points[i])<=size/2+extra)return true
+ return false
+}
+function bounds({points,size}){
+ const xs=points.map(q=>q[0]),zs=points.map(q=>q[1]),r=size/2
+ return [Math.min(...xs)-r,Math.max(...xs)+r,Math.min(...zs)-r,Math.max(...zs)+r]
+}
+function overlaps(shape,{x,z,w,d}){
+ const [l,r,t,b]=bounds(shape),left=x-w/2,right=x+w/2,top=z-d/2,bottom=z+d/2
+ if(l>=right||r<=left||t>=bottom||b<=top)return false
+ const {points,size,kind}=shape
+ if(kind==='area'&&inside([x,z],points))return true
+ for(let i=kind==='area'?0:1;i<points.length;i++){
+  const a=points.at(i-1),v=points[i]
+  let lo=0,hi=1
+  for(const [j,min,max] of [[0,left,right],[1,top,bottom]]){
+   const delta=v[j]-a[j],p=min-size/2-a[j],q=max+size/2-a[j]
+   if(!delta){if(p>0||q<0)hi=-1;continue}
+   lo=Math.max(lo,Math.min(p/delta,q/delta));hi=Math.min(hi,Math.max(p/delta,q/delta))
+  }
+  if(lo<=hi)return true
+ }
+ return false
+}
+export function underBuilding(city,box){
+ return city?.items.find(o=>overlaps(o,box))
+}
+function obstruction(s,plan,shape,layout,plots,active){
+ for(const work of [s.work,s.work?.parallel])if(active(work)){
+  for(const n of [work.plot,...work.parcels||[]]){
+   if(!plots[n])continue
+   const [x,z]=plots[n]
+   if(overlaps(shape,{x,z,w:5,d:4}))return 'Keep the construction site clear.'
+  }
+ }
+ for(const site of s.sites||[])if(overlaps(shape,layout(site).exterior))return 'Keep the building footprint clear.'
+ for(const [kind,x,z,w,d] of plan.blocks){
+  if(kind==='rail'||kind==='shuttle')continue
+  if(overlaps(shape,{x,z,w,d}))return 'Draw around buildings and obstacles.'
+ }
+ if(overlaps(shape,{x:12.3,z:-9.65,w:26.4,d:2.6}))return 'Draw around the plaza stations.'
+ return ''
+}
+function valid(o){
+ if(!o||typeof o.kind!=='string'||!Object.hasOwn(widths,o.kind)||!widths[o.kind].includes(o.size))return false
+ const a=o.points
+ return Array.isArray(a)&&a.length>=(o.kind==='area'?3:2)&&a.length<=96&&
+  Array.from(a).every(p=>Array.isArray(p)&&p.length===2&&limits.every((lim,i)=>Number.isFinite(p[i])&&Math.abs(p[i])+o.size/2<=lim))&&
+  metrics(o)>=(o.kind==='area'?4:1)
+}
+export function cityEdits(s,plan,layout,plots,active){
+ const undo=[],redo=[]
+ function edit(p,m){
+  const {rev,items}=s.city||{rev:0,items:[]}
+  if(p.room||p.car>=0||p.ride>=0||p.transit||p.onFinch)return 'Return to the ground on foot first.'
+  if(rev!==m.rev)return 'Town changed. Try again.'
+  const back=m.tool==='undo',again=m.tool==='redo'
+  const stack=back?undo:redo
+  let step
+  if(back||again){
+   step=stack.at(-1)
+   if(!step)return 'No more changes.'
+  }else if(m.tool==='erase'){
+   const index=items.findIndex(o=>o.id===m.id)
+   if(index<0)return 'Select a player drawing.'
+   step={add:false,index,shape:items[index]}
+  }else if(m.tool==='draw'&&valid(m.shape)){
+   const {kind,size,points}=m.shape
+   step={add:true,index:items.length,shape:{id:rev+1,kind,size,points:points.map(([x,z])=>[x,z])}}
+  }else return 'Draw a longer line or a larger area inside the boundary.'
+  const list=items.slice(),{shape,index}=step
+  if(step.add!==back){
+   if(items.length>=160)return 'Drawing limit reached. Erase a stroke first.'
+   const error=obstruction(s,plan,shape,layout,plots,active)
+   if(error)return error
+   list.splice(index,0,shape)
+  }else list.splice(index,1)
+  if(back||again)stack.pop()
+  else redo.length=0
+  const dest=back?redo:undo
+  dest.push(step);if(dest.length>60)dest.shift()
+  plan.city=s.city={rev:rev+1,items:list}
+  if(p.gps)p.gps.refresh=0
+  return ''
+ }
+ return (p,m)=>{
+  const error=edit(p,m)
+  return {cityEdit:true,error,undo:!!undo.length,redo:!!redo.length,rev:s.city?.rev||0}
+ }
+}
+const fields=new WeakMap()
+export function surfaces(city){
+ if(!city?.items.length)return null
+ if(fields.has(city))return fields.get(city)
+ const span=width+1,n=span*(depth+1)
+ const road=new Uint8Array(n),walk=new Uint8Array(n)
+ const index=(x,z)=>Math.round(x)+width/2+(Math.round(z)+depth/2)*span
+ for(const o of city.items){
+  const [l,r,t,b]=bounds(o)
+  for(let z=Math.ceil(t);z<=b;z++)for(let x=Math.ceil(l);x<=r;x++){
+   const j=index(x,z)
+   if(o.kind==='area'){
+    if(inside([x,z],o.points))walk[j]=Math.max(1,walk[j])
+   }else if(hits(o,[x,z])){
+    if(o.kind==='path')walk[j]=2
+    else road[j]=Math.max(road[j],hits(o,[x,z],.72-o.size/2)?2:1)
+   }
+  }
+ }
+ const data={road,walk,index}
+ fields.set(city,data)
+ return data
+}

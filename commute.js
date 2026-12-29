@@ -1,8 +1,8 @@
-import {publicTrip} from './transit.js?v=career6'
+import {publicTrip} from './transit.js?v=city1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=squadflight1'
-import {steerToPin} from './gps-driver.js?v=transit1'
-import {groundRoute} from './gps-route.js?v=transit1'
+import {steerToPin} from './gps-driver.js?v=city1'
+import {groundRoute} from './gps-route.js?v=city1'
 import {car,recover} from './physics.js?v=density1'
 import {navigate,forget} from './navigation.js?v=party1'
 

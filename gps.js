@@ -1,12 +1,12 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {width,depth,byMap,parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=welcome1'
-import {vehicle,labAction} from './sandbox.js?v=welcome1'
-import {requestCar,rideCar} from './guides.js?v=party1'
+import {layout} from './evermoot.js?v=city1'
+import {vehicle,labAction} from './sandbox.js?v=city1'
+import {requestCar,rideCar} from './guides.js?v=city1'
 import {members} from './squad.js?v=party1'
 import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=wait1'
 import {ridgeZ} from './hill-roads.js?v=lanes1'
-import {groundRoute,bends} from './gps-route.js?v=transit1'
+import {groundRoute,bends} from './gps-route.js?v=city1'
 
 const names=['Pip','Bolt']
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -171,7 +171,7 @@ export function gpsStep(s,plan,p){
   while(pin.path.length&&Math.hypot(pin.path[0][0]-p.x,pin.path[0][1]-p.z)<2)pin.path.shift()
   return
  }
- const path=groundRoute(s,plan,c||p,pin)
+ const path=groundRoute(s,plan,c||p,pin,{walk:!c&&!!s.city?.items.length})
  pin.path=bends(!path.length&&!c?groundRoute(s,plan,p,pin,{walk:true}):path)
  pin.blocked=!pin.path.length&&distance(p,pin)>4
  pin.ox=p.x;pin.oz=p.z;pin.car=!!c;pin.refresh=120

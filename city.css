@@ -1,0 +1,55 @@
+body.cityMode> :not(#world,#cityBuilder,script,style,link,dialog){display:none!important}
+.quay dialog#cityBuilder[open]{position:fixed;inset:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden;user-select:none;touch-action:none;--mint:#92f5d9;--navy:#102b39f5;--rim:1px solid #c2f2ef40;--edge:max(10px,env(safe-area-inset-bottom))}
+#cityBuilder::backdrop{background:transparent}
+#cityBuilder canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#cityBuilder button{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;border:none;background:none;color:#e8f7f7;padding:6px;border-radius:11px;font-size:14px;line-height:1.1;font-weight:700;touch-action:manipulation}
+#cityBuilder button:disabled{opacity:.36}
+#cityBuilder svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
+#cityBuilder :is(.cityTop,.cityOptions,.cityTools,.cityRail,output){display:flex;align-items:center;gap:4px;background:var(--navy);padding:5px;border:var(--rim);border-radius:17px;box-shadow:0 4px 15px #00192647}
+#cityBuilder [hidden]{display:none!important}
+#cityBuilder .cityTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 24px));box-sizing:border-box;justify-content:space-between}
+#cityBuilder strong{font-size:18px;letter-spacing:-.6px;padding-left:10px;color:#fffaf0}
+#cityBuilder .cityRail{position:absolute;right:max(10px,env(safe-area-inset-right));top:45%;transform:translateY(-50%);flex-direction:column;gap:1px}
+#cityBuilder .cityBottom{position:absolute;bottom:var(--edge);display:flex;flex-direction:column;gap:7px;align-items:center;left:50%;transform:translateX(-50%);width:min(540px,97vw);pointer-events:none}
+#cityBuilder .cityTools,#cityBuilder .cityOptions{pointer-events:auto;box-sizing:border-box}
+#cityBuilder .cityTools{width:100%;display:grid;grid-template-columns:repeat(6,1fr)}
+#cityBuilder .cityTools button{flex-direction:column;padding:9px 3px;gap:6px;font-size:13px}
+#cityBuilder .cityOptions div{display:flex;align-items:center;gap:3px;font-size:13px;padding:0 4px;color:#cce7ed}
+#cityBuilder .cityOptions button{min-width:55px}
+#cityBuilder .cityOptions div{border-left:1px solid #ffffff33;padding-left:6px}
+#cityBuilder .cityOptions{max-width:100%}
+#cityBuilder .cityOptions button{min-width:42px;font-size:13px}
+@media(max-width:365px){
+ #cityBuilder .cityOptions{gap:1px}
+ #cityBuilder .cityOptions button{font-size:12px;min-width:35px;padding:4px}
+ #cityBuilder .cityOptions div{font-size:11px}
+}
+#cityBuilder output{padding:7px 14px;font-size:13px;font-weight:650;max-width:92vw;text-align:center}
+#cityBuilder output.error{background:#812f23;color:#fff}
+@media(hover:hover){#cityBuilder button:hover:not(:disabled){background:#385967}}
+#cityBuilder button[aria-pressed=true]:not(:disabled),#cityBuilder [data-id=check]{color:#0c323c;background:var(--mint)}
+#cityBuilder [data-id=check]{gap:4px;padding:0 14px}
+#cityBuilder [data-id=erase][aria-pressed=true]{background:#ffab88;color:#421811}
+#cityBuilder canvas:focus{outline:none}
+@media(max-width:520px){
+ #cityBuilder .cityTools{gap:1px;padding:4px}
+ #cityBuilder .cityTools button{font-size:11px;min-width:0}
+ #cityBuilder .cityRail{right:7px;padding:3px}
+ #cityBuilder .cityRail button{min-width:39px}
+ #cityBuilder strong{font-size:16px;padding-left:6px}
+ #cityBuilder [data-id=check]{padding:0 9px}
+}
+@media(max-width:530px) and (min-height:690px){
+ #cityBuilder .cityRail{top:max(73px,calc(env(safe-area-inset-top) + 64px));right:10px;transform:none;flex-direction:row;gap:0}
+}
+@media(max-height:540px){
+ #cityBuilder .cityTop{left:10px;transform:none;width:min(355px,69vw);top:5px}
+ #cityBuilder .cityBottom{gap:3px;bottom:5px;width:min(435px,80vw)}
+ #cityBuilder .cityTools button{padding:4px;gap:1px;font-size:11px}
+ #cityBuilder .cityOptions button,#cityBuilder .cityRail button{min-height:34px}
+ #cityBuilder output{font-size:12px;padding:4px 10px}
+}
+#firstOrder.sandbox .loaf{display:none}
+#firstOrder.sandbox strong{max-width:none}
+#firstOrder #chooseSite{width:100%;margin-top:8px;background:#24495a;color:#ffdf98;padding:10px}
+#firstOrder.small #chooseSite{display:none}

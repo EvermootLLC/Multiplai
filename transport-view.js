@@ -28,6 +28,7 @@ export function transportView(scene){
      #include <opaque_fragment>`)
   }
   mesh.frustumCulled=false;mesh.count=0
+  mesh.userData.elevatedTransit=true
   scene.add(mesh)
   return mesh
  }

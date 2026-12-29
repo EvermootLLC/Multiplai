@@ -1,5 +1,5 @@
-import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=squadflight1'
-import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=party1'
+import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=city1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=city1'
 import {navigate,rest,forget} from './navigation.js?v=party1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.

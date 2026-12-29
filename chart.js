@@ -200,7 +200,7 @@ export function groundsChart(map,send){
   }
   filter()
  }
- return {draw(ctx,sites=[],estates=[],player,pin,riding){
+ return {draw(ctx,sites=[],estates=[],player,pin,riding,overlay){
   refresh(sites,estates)
   const flight=!!map.airTrip
   const touring=(!flight||map.airTrip.dest?.gps)&&(pin?.done||pin?.next?.length)
@@ -231,7 +231,14 @@ export function groundsChart(map,send){
    ctx.fill()
    ctx.strokeStyle=selected?'#ffe45a':item?'#143d48':'#8cb18d'
    ctx.lineWidth=selected?2.4:.65;ctx.stroke()
+  }
+  ctx.globalAlpha=1
+  overlay?.(ctx)
+  for(const {x,z,lot,code} of byMap){
+   const item=entries.get(lot)
+   ctx.globalAlpha=matches.size<entries.size&&!matches.has(lot)?.46:1
    ctx.fillStyle=item?'#fffdf2':'#385f50'
+   if(!item){ctx.lineWidth=1.6;ctx.strokeStyle='#cee3bb';ctx.font='bold 10px system-ui';ctx.strokeText(code,x,z+16.5)}
    ctx.font='bold 10px system-ui';ctx.fillText(code,x,z+(item?10:16.5))
    if(item){
     ctx.font='600 8.5px system-ui'

@@ -1,4 +1,4 @@
-import {plots} from './plots.js?v=squadflight1'
+import {plots} from './plots.js?v=city1'
 import {drive} from './physics.js?v=density1'
 import {navigate,forget,rest} from './navigation.js?v=party1'
 

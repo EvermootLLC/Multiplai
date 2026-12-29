@@ -1,24 +1,25 @@
+import {cityEdits} from './city.js?v=city1'
 import {command,kitchenStep} from './service.js?v=welcome1'
 import {manageSignals} from './signals.js?v=transit1'
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=welcome1'
-import {gpsRequest,gpsStep} from './gps.js?v=welcome1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=welcome1'
+import {stopRequest} from './stopover.js?v=city1'
+import {gpsRequest,gpsStep} from './gps.js?v=city1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=city1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=welcome1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=welcome1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
-import {initializeCareers,careerAction,resume} from './careers.js?v=career6'
-import {companionRequest,observe} from './companions.js?v=welcome1'
-import {startCareer,updateGoals,claimGoals} from './progress.js?v=welcome2'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=welcome2'
-import {initial,player,advance,release} from './sim.js?v=welcome1'
-import {planner} from './amp-plan.js?v=welcome1'
-import {target} from './commands.js?v=welcome1'
+import {restoreSites,siteStep,layout} from './evermoot.js?v=city1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=city1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=city1'
+import {initializeCareers,careerAction,resume} from './careers.js?v=city1'
+import {companionRequest,observe} from './companions.js?v=city1'
+import {startCareer,updateGoals,claimGoals} from './progress.js?v=city1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=city1'
+import {initial,player,advance,release} from './sim.js?v=city1'
+import {planner} from './amp-plan.js?v=city1'
+import {target} from './commands.js?v=city1'
 import {populate} from './traffic.js?v=transit1'
-import {walkers,pose} from './people.js?v=career6'
-import {syncBuildings} from './plots.js?v=squadflight1'
-import {answerAccess} from './work-access.js?v=party1'
+import {walkers,pose} from './people.js?v=city1'
+import {syncBuildings,plots,active} from './plots.js?v=city1'
+import {answerAccess} from './work-access.js?v=city1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -87,6 +88,9 @@ export function runtime(plan,send,saved=null){
   for(const o of s.props)if(o.leader===i){delete o.owner;delete o.leader}
   orders.cancel(i);release(s,i,plan);inputs[i]=null;pending[i]=null
  }
+ plan.city=s.city
+ const editCity=cityEdits(s,plan,layout,plots,active)
+ let sentCity
  function receive(i,m){
   const a=inputs[i]
   if(!a||!m||typeof m!=='object')return
@@ -122,6 +126,9 @@ export function runtime(plan,send,saved=null){
      kitchenStep(k,a,1/60)
      return
     }
+   }
+   if(local&&plan.lab&&m?.lab?.op==='city'){
+    send(i,{reply:editCity(s.players[i],m.lab)});return
    }
    if(local&&plan.lab&&m?.lab?.op==='claimGoals'){
     send(i,{reply:claimGoals(s,s.players[i])});return
@@ -208,8 +215,9 @@ export function runtime(plan,send,saved=null){
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{city:local&&s.city!==sentCity?s.city:undefined,lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
+  sentCity=s.city
  }
  return {join:scoped(plan.lab,join),disconnect:scoped(plan.lab,disconnect),
   step:scoped(plan.lab,step),snapshot,receive:scoped(plan.lab,receive),s,

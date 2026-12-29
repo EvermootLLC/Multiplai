@@ -2,17 +2,17 @@ import {terrain} from './terrain.js'
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
 import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
-import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=pad2'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=city1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
 import {byMap,limitX,limitZ} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=welcome1'
+import {layout} from './evermoot.js?v=city1'
 import {hospital,plazaPad} from './air-shuttle.js?v=pad2'
 import {hospitalPad,level} from './floors.js?v=town1'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=pad2'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=city1'
 import {walkPath} from './bakehouse.js?v=squadflight1'
 import {navigate,forget} from './navigation.js?v=party1'
 import {resetMotion} from './traversal.js?v=hills1'
-import {plots,front} from './plots.js?v=squadflight1'
+import {plots,front} from './plots.js?v=city1'
 
 const names=['Pip','Bolt']
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
