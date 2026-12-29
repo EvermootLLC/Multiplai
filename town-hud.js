@@ -53,7 +53,49 @@ export function townHud({stop,desks,registry,send,state}){
   }
   const station=n=>()=>desks.show(n)
   const group=text=>{const h=document.createElement('h3');h.textContent=text;grid.append(h)}
-  if(name==='Goals'){
+  if(name==='Companions'){
+   const c=p.companions
+   if(!c)return
+   summary.textContent=c.mode==='quiet'?'Automatic help and suggestions are off. You can still give commands.':c.summary
+   const note=text=>{const d=document.createElement('div');d.textContent=text;grid.append(d)}
+   const request=(op,idea)=>()=>send({type:'lab',op,key:idea.key,bot:idea.bot})
+   if(c.mode!=='quiet'){
+    for(const [i,b] of s.bots.entries()){
+     const status=b.building?'Building':b.job||b.taxi?'Driving or flying':b.leader!=null?'In your squad':b.support?.working?'Helping on site':b.support?'Heading to help':b.goal?'On the move':b.order==='wait'?'Holding position':'Available'
+     if(i===0)group('On duty')
+     const tag=document.createElement('span')
+     tag.className='crewStatus';tag.textContent=(i?'Bolt':'Pip')+' · '+status;grid.append(tag)
+    }
+    if(!c.ideas.length)note('No new suggestions right now. We’ll keep checking on town.')
+    for(const idea of c.ideas){
+     const {kind}=idea
+     group((idea.who?'Bolt':'Pip')+'  /  '+idea.headline)
+     note(idea.why)
+     const act=()=>{
+      if(kind==='registry')return registry.show()
+      if(kind==='transit')return transit()
+      if(kind==='goals')return open('Goals')
+      if(kind==='town')return $('townTime').click()
+      if(kind==='block'){
+       const card=$('firstOrder')
+       if(card.classList.contains('small'))card.querySelector('button').click()
+       if(card.querySelector('.primary').textContent==='Show blocker')card.querySelector('.primary').click()
+       return
+      }
+      if(kind==='build'&&idea.bot==null)return $('commands').click()
+      request('companionAccept',idea)()
+     }
+     tile(kind==='build'?'house':'compass',idea.action,kind==='build'&&idea.bot!=null?'Start construction':'Open now',act)
+     tile('talk','Later','Snooze for 5 min',request('companionSkip',idea))
+    }
+   }
+   group('Companion settings')
+   for(const [value,title,detail] of [['team','Teamwork','Free guides help with nearby builds.'],['advice','Advice only','Suggest improvements without joining builds.'],['quiet','Quiet','Only respond to direct orders.']]){
+    tile('people',title,detail,()=>send({type:'lab',op:'companionMode',value}))
+    grid.lastChild.setAttribute('aria-pressed',String(c.mode===value))
+   }
+   if(c.log.length){group('Recent teamwork');for(const line of c.log)note(line)}
+  }else if(name==='Goals'){
    const c=p.career
    if(!c)return
    const left=goals.filter(g=>!c.done[g.id])
@@ -93,6 +135,7 @@ export function townHud({stop,desks,registry,send,state}){
    grid.append(stations)
   }else if(name==='Town'){
    summary.textContent=(s.sites?.length||0)+' building sites · '+s.people.length+' pedestrians · '+s.cars.length+' vehicles'
+   if(p.companions)tile('people','Companions','Pip & Bolt · '+(p.companions.mode==='quiet'?'Quiet':p.companions.ideas.length+' suggestion'+(p.companions.ideas.length===1?'':'s')),()=>open('Companions'))
    if(p.career)tile('compass','Goals',p.career.xp+' XP · '+p.career.bank+' cr available',()=>open('Goals'))
    tile('compass','Bus & train','Plan a free trip together',transit)
    tile('people','Neighborhood','Clock, residents and routines',()=>$('townTime').click())
@@ -128,8 +171,12 @@ export function townHud({stop,desks,registry,send,state}){
  launch('mapMenu','map','Map','O',()=>$('quayTip').click())
  stations.onclick=()=>{panel.close();desks.show()}
  stations.remove()
+ const tip=document.createElement('button')
+ tip.id='crewTip';tip.hidden=true;tip.onclick=()=>open('Companions')
+ document.body.append(tip)
  const shortcuts={KeyJ:'goals',KeyB:'buildMenu',KeyN:'townMenu',KeyI:'inventoryMenu'}
- return {panel,key(code){
+ return {panel,companions:()=>open('Companions'),key(code){
+  if(code==='KeyY'&&bar.getClientRects().length){open('Companions');return true}
   const target=shortcuts[code]
   if(!target||!bar.getClientRects().length)return false
   $(target).click();return true

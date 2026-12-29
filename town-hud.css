@@ -139,3 +139,16 @@
 .quay #townHub section #collectGoals{background:#534430;color:var(--gold);border-color:#bc955b}
 .quay #nextGoal{position:fixed;top:calc(var(--dockInset) + 62px);left:var(--inset);z-index:4;min-height:42px;background:var(--deep);color:var(--mint);font-size:13px;border:var(--line);border-radius:14px;box-shadow:var(--shade)}
 @media(max-height:480px),(max-width:355px){#nextGoal{display:none}}
+
+#townHub .crewStatus{background:#183f51;color:var(--chalk);padding:10px;border-radius:12px;font-size:13px}
+#townHub .crewStatus:first-of-type{color:var(--mint)}
+#townHub .crewStatus:nth-of-type(2){color:var(--gold)}
+#townHub section button[aria-pressed=true]{border-color:var(--mint);background:#195a58}
+#townDock .crewReady{position:relative}
+#townDock .crewReady:after{content:'';position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.quay #crewTip{position:fixed;z-index:4;left:var(--inset);top:calc(var(--dockInset) + 126px);max-width:min(275px,72vw);min-height:42px;padding:8px 12px;border-radius:14px;text-align:left;background:#102e40f5;border:var(--line);box-shadow:var(--shade);color:var(--gold);font-size:13px}
+.quay:has(dialog[open],#tripBanner:not([hidden])) #crewTip,.quay #crewTip[hidden],.quay:is(.indoors,.onShift,.piloting,.airPassenger,.airCall) #crewTip{display:none}
+@media(max-height:550px){.quay #crewTip{display:none}}
+
+#firstOrder #askCrew{width:100%;margin-top:8px;padding:8px;min-height:40px;color:var(--gold);font-size:13px;background:#234357}
+#firstOrder #askCrew[hidden],#firstOrder.small #askCrew{display:none}

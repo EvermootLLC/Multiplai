@@ -1,5 +1,5 @@
 import {address,clauses,veto,words} from './amp-language.js?v=squadflight1'
-import {parse,order,rows} from './commands.js?v=quay4'
+import {parse,order,rows} from './commands.js?v=crew5'
 import {goals} from './workshop.js?v=party1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title

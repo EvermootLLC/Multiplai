@@ -7,11 +7,12 @@ import {rails} from './land.js?v=squadflight1'
 import {restoreSites,siteStep} from './evermoot.js?v=quay4'
 import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=quay4'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
+import {companionRequest,observe} from './companions.js?v=crew5'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=goals1'
 import {register,registryStep,propertyView,transact} from './property-registry.js?v=quay4'
-import {initial,player,advance,release} from './sim.js?v=quay4'
-import {planner} from './amp-plan.js?v=quay4'
-import {target} from './commands.js?v=quay4'
+import {initial,player,advance,release} from './sim.js?v=crew5'
+import {planner} from './amp-plan.js?v=crew5'
+import {target} from './commands.js?v=crew5'
 import {populate} from './traffic.js?v=transit1'
 import {walkers,pose} from './people.js?v=goals1'
 import {syncBuildings} from './plots.js?v=squadflight1'
@@ -77,7 +78,7 @@ export function runtime(plan,send,saved=null){
    do{p.account='p'+(++nextAccount)}while(s.registry?.accounts[p.account]||s.players.some(o=>o&&o!==p&&o.account===p.account))
   }
   register(s)
-  if(local&&plan.lab)startCareer(s,p)
+  if(local&&plan.lab){startCareer(s,p);observe(s,p)}
   inputs[i]=neutral();pending[i]=[];age[i]=0
  }
  function disconnect(i){
@@ -139,6 +140,8 @@ export function runtime(plan,send,saved=null){
     return
    }
    if(local&&plan.lab&&(m?.lab||m?.text)){
+    const tip=companionRequest(s,plan,s.players[i],m)
+    if(tip){send(i,{reply:tip});return}
     const reply=m.lab?labAction(s,plan,i,m.lab):prepare(s,plan,i,m.text)
     if(reply){send(i,{reply});return}
    }
@@ -168,6 +171,7 @@ export function runtime(plan,send,saved=null){
   if(plan.lab)siteStep(s,plan)
   handsStep(s,plan,inputs)
   registryStep(s,1/60)
+  if(local&&plan.lab&&s.streetTick%60===0)observe(s,s.players[0])
   if(local&&plan.lab&&(s.streetTick%30===0||s.players[0]?.career?.dirty))updateGoals(s,s.players[0])
   for(const p of s.players)if(p?.marker){
    const point=target(s,plan,p,p.marker)
@@ -178,7 +182,7 @@ export function runtime(plan,send,saved=null){
  let local=false
  function snapshot(){
   const people=s.people.map(p=>({id:p.id,...pose(p)}))
-  const bots=s.bots.map(({job,motor,trail,detour,retry,blocked,...b})=>({...b,...pose(b),job:job?{driving:job.driving,car:job.car,gps:job.gps,waiting:job.waiting,pause:job.pause}:null}))
+  const bots=s.bots.map(({job,motor,trail,detour,retry,blocked,...b})=>({...b,...pose(b),atWork:b.atWork||b.support?.working,job:job?{driving:job.driving,car:job.car,gps:job.gps,waiting:job.waiting,pause:job.pause}:null}))
   // Send only the rendered pose and public interaction state, never solver history.
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,

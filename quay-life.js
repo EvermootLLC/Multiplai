@@ -10,6 +10,10 @@ export function firstOrder(send,view,canvas){
  card.id='firstOrder'
  card.innerHTML='<header><span>FIRST ORDER</span><button aria-label="Minimize guide">−</button></header><strong></strong><p></p><progress max="100"></progress><button class="primary"></button>'
  const [collapse,primary]=card.querySelectorAll('button')
+ const consult=document.createElement('button')
+ consult.hidden=true;consult.id='askCrew'
+ consult.onclick=()=>document.getElementById('crewTip').click()
+ card.append(consult)
  const cancel=document.createElement('button')
  cancel.hidden=true;cancel.textContent='Cancel build'
  cancel.style.cssText='width:100%;margin-top:8px;min-height:40px;color:#ffd6bd;background:#24394a'
@@ -55,6 +59,15 @@ export function firstOrder(send,view,canvas){
     label(next,c.bank?'Collect '+c.bank+' credits  ›':g?g.name+'  '+c.counts[g.id]+'/'+g.target+'  ›':'Trade skills · '+c.xp+' XP  ›')
    }
   }
+  const tip=document.getElementById('crewTip'),crew=p.companions
+  if(tip&&crew){
+   const idea=crew.ideas.find(o=>o.kind!=='goals')
+   tip.hidden=!idea||crew.mode==='quiet'||!!stalled||!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||!!p.transit||(!done&&!small)||(!done&&crew.showUntil<=s.streetTick)
+   consult.hidden=card.hidden||!!stalled||small||!site?.ready||idea?.kind!=='build'
+   if(!consult.hidden)label(consult,(idea.who?'Bolt':'Pip')+' · '+idea.headline+'  ›')
+   if(!tip.hidden)label(tip,(idea.who?'Bolt':'Pip')+' · '+idea.headline+'  ›')
+   document.getElementById('townMenu')?.classList.toggle('crewReady',!!idea&&crew.mode!=='quiet'&&crew.showUntil>s.streetTick)
+  }
   if(stalled&&cancel.hidden)minimize(false)
   cancel.hidden=!stalled
   if(!card.hidden&&!site&&exploring&&!small&&!card.dataset.explored){
@@ -84,7 +97,8 @@ export function firstOrder(send,view,canvas){
   guide=site.bot?'Bolt':'Pip'
   const {door}=layout(site)
   if(!site.ready){
-   state(guide+' is building',site.blocked?'Move people, cars and props off the lot.':site.ticks?(site.ticks<120?'Laying the floor…':site.ticks<240?'Raising the walls…':'Fitting out the bakery…'):'Heading to the construction site…',watch?'Back to player':'Watch build',()=>{watch=!watch},site.ticks/3.6)
+   const helper=s.bots.find(o=>o.support?.lot===site.lot&&o.support.working)
+   state(helper?'Pip & Bolt building':guide+' is building',site.blocked?'Move people, cars and props off the lot.':site.ticks?(site.ticks<120?'Laying the floor…':site.ticks<240?'Raising the walls…':'Fitting out the bakery…'):'Heading to the construction site…',watch?'Back to player':'Watch build',()=>{watch=!watch},site.ticks/3.6)
   }else{
    const near=Math.hypot(p.x-door.x,p.z-door.z)<1.8
    state('Bakery open',near?'Go inside and choose Take shift.':'Travel to the door to start your paid shift.',near?'Enter bakery':'Go to bakery',()=>{

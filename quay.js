@@ -1,4 +1,4 @@
-import {townHud} from './town-hud.js?v=goals1'
+import {townHud} from './town-hud.js?v=crew5'
 import {transportView} from './transport-view.js?v=quay4'
 import {almanac} from './town-clock.js?v=atlas1'
 import {setTown} from './terrain.js'
@@ -12,18 +12,18 @@ import {shell,prefs} from './quay-shell.js?v=quay4'
 import {guides} from './quay-art.js?v=hills1'
 import {counters} from './sandbox.js?v=quay4'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=quay4'
+import {firstOrder,coastline} from './quay-life.js?v=crew5'
 import {gripView} from './grip-view.js?v=dock1'
 import {workstations} from './workstations.js?v=squadflight1'
 import {registryPanel} from './registry-panel.js?v=quay4'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=quay4'
-import {initial,distance} from './sim.js?v=quay4'
+import {initial,distance} from './sim.js?v=crew5'
 import {deskPanel} from './desk-panel.js?v=quay4'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=quay4'
-import {target,rows} from './commands.js?v=quay4'
+import {session} from './session.js?v=crew5'
+import {target,rows} from './commands.js?v=crew5'
 
 import {figures,robotFall} from './figures.js?v=goals1'
 import {controller} from './controller.js?v=quay4'
@@ -206,6 +206,7 @@ function execute(line){
  link.send({type:'order',text:line})
 }
 function reply(result){
+ if(result==='openCompanions'&&hud){orders.close();hud.companions();return}
  town?.reply(result)
  if(lab&&result==='Press E or tap Enter at the door.'){
   clearTimeout(toastTimer);$('notice').hidden=true;return
@@ -258,7 +259,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'Multi-stop GPS',detail:'Tap several map destinations in order. Board once. Get out at stops or say “continue route”. Everyone gets out at the last stop.',lines:['Pip, drive my squad along my route','Bolt, fly us to every waypoint','Get out','Drop off walker 1','Pick up walker 1','Continue route','Next stop','End route']},{group:'Sandbox',title:'GPS navigation',detail:'Tap the town map to pin a destination. Press E or tap Ride when your car arrives. Board a helicopter after it lands.',lines:['Open GPS','Pip, drive me to my waypoint','Bolt, take me there','Bolt, fly me to my map pin','Pip, fly me there','Clear waypoint']},{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to lot F6','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Open Build or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Build → Buildings.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
+ const tests=lab?[{group:'Sandbox',title:'Companions',detail:'Ask for a live report or review a proposal. Teamwork lets a free guide join a nearby build.',lines:['Pip, what does our town need?','Bolt, what should we build next?','Open companions']},{group:'Sandbox',title:'Multi-stop GPS',detail:'Tap several map destinations in order. Board once. Get out at stops or say “continue route”. Everyone gets out at the last stop.',lines:['Pip, drive my squad along my route','Bolt, fly us to every waypoint','Get out','Drop off walker 1','Pick up walker 1','Continue route','Next stop','End route']},{group:'Sandbox',title:'GPS navigation',detail:'Tap the town map to pin a destination. Press E or tap Ride when your car arrives. Board a helicopter after it lands.',lines:['Open GPS','Pip, drive me to my waypoint','Bolt, take me there','Bolt, fly me to my map pin','Pip, fly me there','Clear waypoint']},{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to lot F6','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to F6','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Open Build or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'30 furnished building plots. Visit from Build → Buildings.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(lab&&['delivery','rescue','pad','finish','north','parking'].includes(row.id))continue
   if(lab&&['cafe','workshop'].includes(row.id)&&!target(s,plan,p,row.id))continue

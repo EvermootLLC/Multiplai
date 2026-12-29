@@ -2,6 +2,7 @@ import {limitX,limitZ} from './land.js?v=squadflight1'
 import {moveInside} from './evermoot.js?v=quay4'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=density1'
+import {helpBuild} from './companions.js?v=crew5'
 import {guideStep} from './guides.js?v=party1'
 import {transitStep} from './transit.js?v=goals1'
 import {populate,trafficStep} from './traffic.js?v=transit1'
@@ -41,7 +42,7 @@ export function advance(s,plan,inputs,dt,beforeMove){
  s.players.forEach((p,i)=>{if(p)squadStep(s,plan,i,dt)})
  workStep(s,plan,dt)
  walk(s,plan,dt)
- s.bots.forEach((b,n)=>{if(!b.taxi&&!b.building&&!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
+ s.bots.forEach((b,n)=>{if(!helpBuild(s,plan,b,n,dt)&&!b.taxi&&!b.building&&!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
  for(const c of s.cars)if(c.npc)trafficStep(s,plan,c,dt)
  const before=beforeCars(s)
  integrate(s.cars,plan.blocks,dt)
