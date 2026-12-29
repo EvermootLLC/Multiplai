@@ -172,5 +172,6 @@ export function impacts(s,plan,before,h){
 // Omit integrator history and route decisions from public snapshots.
 export function pose(p){
  const {x,z,a,walking,fall}=p
- return {x,z,a,walking,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ const f=p.fight,fight=f&&{move:f.move,phase:f.phase,side:f.side,contact:f.contact,reach:f.reach}
+ return {x,z,a,walking,fight,hit:p.hit,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

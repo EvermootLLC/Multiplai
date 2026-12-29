@@ -1,12 +1,12 @@
-import {contactPainter,contactData} from './feel-contacts.js?v=orders1'
-import {feelPlayer} from './feel-player.js?v=local1'
-import {feelDesk} from './feel-desk.js?v=feel4'
-import {timelines} from './feel-catalog.js?v=feel4'
-import {localFeedback} from './quay-feel-events.js?v=orders1'
+import {contactPainter,contactData} from './feel-contacts.js?v=brawl1'
+import {feelPlayer} from './feel-player.js?v=brawl1'
+import {feelDesk} from './feel-desk.js?v=brawl1'
+import {timelines} from './feel-catalog.js?v=brawl1'
+import {localFeedback} from './quay-feel-events.js?v=brawl1'
 import {activityReply} from './feel-activities.js?v=feel4'
 import {workRecipes} from './feel-work.js?v=feel4'
 import {vehicleRecipes} from './feel-vehicles.js?v=feel4'
-import {buildingRecipes} from './feel-buildings.js?v=orders1'
+import {buildingRecipes} from './feel-buildings.js?v=brawl1'
 
 const panels='dialog:is(#lab,#townHub,#quayMap,#registry,#timetable,#storeys,#elevation,#routeCrew)'
 const tire=new Set(['driveStart','vehicleLand','brake','drift'])
@@ -59,7 +59,7 @@ export function quayFeel(T,{scene,cam,renderer,stop},lab){
   const count=Math.max(5,Math.floor(c.strength*(['pay','build','crewDone','district'].includes(name)?18:10)))
   const anchor=new T.Vector3(c.x,c.y+(c.preview?0:floor?.055:1.12),c.z)
   const opened=name==='panel'?modal:null
-  if(!c.preview&&(c.material||c.joined||name==='walkPin'||name==='walkArrive'))return {draw(frame){
+  if(!c.preview&&(c.hit||c.material||c.joined||name==='walkPin'||name==='walkArrive'))return {draw(frame){
    if(ctx&&active&&ready&&!modal?.open&&paintContact(c,frame))dirty=true
   }}
   return {draw({t,u,power,reduce}){
@@ -149,6 +149,11 @@ export function quayFeel(T,{scene,cam,renderer,stop},lab){
  let desk,points=[]
  function play(name,data,single){
   if(!active||document.hidden||desk?.menu.open&&!data.preview)return false
+  if(data.hit){
+   if(modal?.open||player.active>=5)return false
+   pos.set(data.x,data.y,data.z).project(cam)
+   if(pos.z< -1||pos.z>1||Math.abs(pos.x)>1||Math.abs(pos.y)>1)return false
+  }
   if(name==='stride'&&!data.preview&&(motion.matches||modal?.open||player.active>=3))return false
   contactData(name,data,live.s)
   if(data.joined)data.label=''

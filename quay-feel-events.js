@@ -1,7 +1,7 @@
 import {trailCues} from './feel-trail.js?v=orders1'
 import {vehicleSample,vehicleCues} from './feel-vehicles.js?v=feel4'
 import {workSample,workCues} from './feel-work.js?v=feel4'
-import {buildingSample,buildingCues} from './feel-buildings.js?v=orders1'
+import {buildingSample,buildingCues} from './feel-buildings.js?v=brawl1'
 import {activitySample,activityCues} from './feel-activities.js?v=feel4'
 
 // Observe authoritative local snapshots only. No writes, RPCs or simulation time changes.
@@ -13,7 +13,7 @@ function sample(s,i){
  const room=p.room?.plot??null
  const vehicle=vehicleSample(s,i)
  return {
-  i,pin:p.walkTarget,account:p.account,seq:p.visitSeq||0,x:point.x??p.x,y:point.y||0,z:point.z??p.z,
+  i,pin:p.walkTarget,account:p.account,seq:p.visitSeq||0,hit:s.field?.hitId||0,x:point.x??p.x,y:point.y||0,z:point.z??p.z,
   air:!!p.air,vy:p.vy||0,fall:!!p.fall,traverse:p.traverse?.kind||'',
   room,floor:p.room?.floor||0,ride:vehicle.ride,seat,vehicle,
   activities:activitySample(s,i),work:workSample(s,i),buildings:buildingSample(s,i),
@@ -23,9 +23,9 @@ function sample(s,i){
  }
 }
 export function localFeedback(emit,clear){
- let previous,last=0,fallSpeed=0,airPeak=-Infinity
+ let previous,last=0,fallSpeed=0,airPeak=-Infinity,lastHit=-Infinity
  function reset(){
-  previous=null;last=0;fallSpeed=0;airPeak=-Infinity;clear()
+  previous=null;last=0;fallSpeed=0;airPeak=-Infinity;lastHit=-Infinity;clear()
  }
  function observe(s,i,now){
   if(!s.players?.[i]){reset();return}
@@ -50,6 +50,28 @@ export function localFeedback(emit,clear){
   workCues(a.work,b.work,cue,now,gap)
   if(!cut&&!displaced){
    trailCues(s,s.players[i],a,b,now,gap,emit)
+   // Group simultaneous contacts into one beat. Ignore old hit reactions,
+   // distant crowds and a player fall already covered by the impact cue.
+   if(b.hit>a.hit&&b.room==null&&!b.ride&&!b.fall&&gap<350){
+    let best,weight=0
+    for(const o of [s.players[i],...s.bots,...(s.people||[])]){
+     const hit=o?.hit
+     if(!hit||hit.id<=a.hit||hit.phase>.84)continue
+     const d=Math.hypot(o.x-b.x,o.z-b.z)
+     if(d>16||now-lastHit<120&&!hit.ko)continue
+     const score=(hit.ko?200:hit.power+3)/(1+d*.16)
+     if(score<=weight)continue
+     best=o;weight=score
+    }
+    if(best){
+     const h=best.hit
+     lastHit=now
+     emit(h.ko?'brawlDown':h.blocked?'brawlBlock':'brawlHit',{
+      hit:h,strength:h.ko?1:Math.min(.92,.48+h.power*.016),
+      x:best.x-h.dx*.32,z:best.z-h.dz*.32,y:(best.y??(best.fall?.points[0][1]??.68)-.68)+(h.move==='kick'?.97:1.35)
+     })
+    }
+   }
    if(!a.fall&&b.fall)cue('impact','',.85)
    if(!a.fall&&!b.fall&&!b.ride&&b.room==null){
     if(!a.traverse&&b.traverse)cue(b.traverse==='vault'?'vault':'climb')

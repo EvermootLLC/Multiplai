@@ -1,9 +1,10 @@
-import {fieldRows} from './field-language.js?v=local1'
-import {battleView} from './field-view.js?v=local1'
-import {fieldPanel} from './field-panel.js?v=local1'
-import {cityView} from './city-view.js?v=orders1'
+import {fieldRows} from './field-language.js?v=brawl1'
+import {phraseControls} from './phrase-book.js?v=brawl1'
+import {battleView} from './field-view.js?v=brawl1'
+import {fieldPanel} from './field-panel.js?v=brawl1'
+import {cityView} from './city-view.js?v=brawl1'
 import {townHud} from './town-hud.js?v=orders1'
-import {quayFeel} from './quay-feel.js?v=local1'
+import {quayFeel} from './quay-feel.js?v=brawl1'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=hud7'
 import {landscape} from './highlands.js?v=high1'
@@ -12,27 +13,27 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=cozy1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=orders1'
-import {flightDeck} from './flight-deck.js?v=orders1'
-import {shell,prefs} from './quay-shell.js?v=orders1'
-import {guides} from './quay-art.js?v=local1'
-import {counters} from './sandbox.js?v=local1'
+import {taxiView} from './taxi-view.js?v=brawl1'
+import {flightDeck} from './flight-deck.js?v=brawl1'
+import {shell,prefs} from './quay-shell.js?v=brawl1'
+import {guides} from './quay-art.js?v=brawl1'
+import {counters} from './sandbox.js?v=brawl1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=orders1'
+import {firstOrder,coastline} from './quay-life.js?v=brawl1'
 import {gripView} from './grip-view.js?v=orders1'
 import {workstations} from './workstations.js?v=orders1'
-import {registryPanel} from './registry-panel.js?v=orders1'
+import {registryPanel} from './registry-panel.js?v=brawl1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=orders1'
-import {initial,distance} from './sim.js?v=local1'
-import {deskPanel} from './desk-panel.js?v=local1'
+import {initial,distance} from './sim.js?v=brawl1'
+import {deskPanel} from './desk-panel.js?v=brawl1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=orders1'
-import {session} from './session.js?v=local1'
-import {target,rows} from './commands.js?v=local1'
+import {session} from './session.js?v=brawl1'
+import {target,rows} from './commands.js?v=brawl1'
 
-import {figures,robotFall} from './figures.js?v=local1'
-import {controller} from './controller.js?v=orders1'
+import {figures,robotFall} from './figures.js?v=brawl1'
+import {controller} from './controller.js?v=brawl1'
 import {ledge,floorAt} from './traversal.js?v=high1'
 import {capacity,members} from './squad.js?v=orders1'
 import {buildSite} from './build-site.js?v=orders1'
@@ -295,11 +296,18 @@ function reply(result){
   review.replaceChildren();review.hidden=false
   const heading=document.createElement('strong')
   heading.textContent=result.question;review.append(heading)
+  let remember
   if(result.localMatch){
    field.value=result.original
+   phrases?.preview()
    const description=document.createElement('p')
    description.textContent='Closest local match'+(result.options.length>1?'es':'')+' for “'+result.original+'”. Nothing has run yet.'
    review.append(description)
+   const toggle=document.createElement('label')
+   remember=document.createElement('input')
+   remember.type='checkbox';remember.checked=true;remember.id='rememberMatch'
+   toggle.append(remember,'Remember and run this wording next time')
+   review.append(toggle)
   }
   if(result.steps){
    const ol=document.createElement('ol')
@@ -311,14 +319,17 @@ function reply(result){
   for(const [i,label] of result.options.entries()){
    const button=document.createElement('button')
    button.textContent=label
-   button.onclick=()=>execute(result.token?(i?'cancel plan':'confirm plan '+result.token):label,!!result.localMatch)
+   button.onclick=()=>{
+    if(remember?.checked)result.remember(label)
+    execute(result.token?(i?'cancel plan':'confirm plan '+result.token):label,!!result.localMatch)
+   }
    review.append(button)
   }
   if(!orders.open)orders.showModal()
   if(result.localMatch){
    const edit=document.createElement('button')
    edit.textContent='Edit request'
-   edit.onclick=()=>{review.hidden=true;quick.hidden=false;field.focus()}
+   edit.onclick=()=>{openCommands();field.value=result.original;field.focus()}
    review.append(edit)
    edit.focus()
   }else review.querySelector('button')?.focus()
@@ -407,7 +418,7 @@ function openCommands(i=-1){
   for(const [k,title] of ['Auto','Pip','Bolt'].entries()){
    const btn=document.createElement('button')
    btn.textContent=title;btn.setAttribute('aria-pressed',String(i===k-1))
-   btn.onclick=()=>{const old=field.value.replace(/^(pip|bolt),?\s*/i,'');openCommands(k-1);field.value+=old}
+   btn.onclick=()=>{const old=field.value.replace(/^(pip|bolt),?\s*/i,'');openCommands(k-1);field.value+=old;phrases?.preview()}
    line.append(btn)
   }
   const b=s.bots[i]
@@ -425,11 +436,12 @@ function openCommands(i=-1){
   quick.append(options)
   if(recent.length){
    const prev=document.createElement('button')
-   prev.textContent='Edit last · '+recent[0];prev.onclick=()=>{field.value=recent[0];field.focus()}
+   prev.textContent='Edit last · '+recent[0];prev.onclick=()=>{field.value=recent[0];phrases?.preview();field.focus()}
    prev.className='recent';quick.append(prev)
   }
  }
  $('phrases').open=false
+ phrases?.show()
  $('examples').replaceChildren()
  orders.scrollTop=0
  if(!orders.open)orders.showModal()
@@ -544,6 +556,17 @@ const link=session(plan,(world,i)=>{
   view.center(p.room?p.room.a+.63:p.a)
  }
 },reply,stop)
+const phrases=phraseControls(link.book,field,quick)
+function nearbyDuel(){
+ if(!s.field||p.room||p.fall||p.transit||p.car>=0||p.ride>=0||p.onFinch||p.aim||p.hit||p.fight)return
+ const fighters=s.bots.filter(o=>o.tactic?.op==='attack')
+ for(const o of s.people)if(o.tactic?.op==='attack')fighters.push(o)
+ if(fighters.length!==2)return
+ const [a,b]=fighters
+ const name=o=>o===s.bots[0]?'pip':o===s.bots[1]?'bolt':'walker '+(o.id+1)
+ if(a.tactic.target!==name(b)||b.tactic.target!==name(a)||distance(a,b)>3.5||distance(p,a)>7||distance(p,b)>7)return
+ return {a,b,cancel:input.f||input.r||input.hold||p.walkTarget||p.air||p.grip||p.traverse||p.walking||jobs.active()}
+}
 function frame(now){
  if(!link.ready){if(lastSnapshot){feel.reset();lastSnapshot=0}requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
@@ -600,9 +623,9 @@ function frame(now){
   const b=s.bots[i];g.visible=!b.onTransit&&!b.onFinch&&!b.job?.driving&&!(b.ride>=0)
   if(g.userData.label)g.userData.label.visible=distance(p,b)<19&&!b.fall
   const working=b.atWork&&!b.fall
-  g.userData.animate(b,now,working)
   if(b.fall||b.traverse)robotFall(g,b)
-  else{place(g,b);g.rotation.set(0,b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
+  else{place(g,b);g.rotation.set(0,b.fight||b.hit||b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
+  g.userData.animate(b,now,working)
  })
  while(cars.length>s.cars.length)recycleCar(cars.pop())
  for(let i=0;i<s.cars.length;i++){
@@ -628,7 +651,9 @@ function frame(now){
  crate.visible=!s.crate.hidden
  crate.position.set(s.crate.x,ground(s.crate.x,s.crate.z)+(s.crate.holder>=0?2.15:0),s.crate.z)
  const focus=p.room|| (driving?cars[seat].position:hero.position)
- angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
+ const duel=nearbyDuel()
+ angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall,feel.reduced?null:duel)
+ const ringside=view.watching||feel.reduced&&duel&&!duel.cancel
  const watching=!editing&&guide?.preview(cam,input)
  const lightFocus=watching?desks.watch(watching):focus
  const obstacle=s.sites?.find(t=>!t.ready&&t.blocked)?.obstruction
@@ -652,8 +677,8 @@ function frame(now){
  }
  link.controls(input,now)
  jobs.animate(rendered[local],now)
- if(p.room||p.onFinch)hero.visible=false
- drawPeople({players:p.room?[]:rendered,people:s.people},now,view.close?local:-1)
+ if(p.room||p.onFinch||ringside)hero.visible=false
+ drawPeople({players:p.room?[]:rendered,people:s.people},now,view.close||ringside?local:-1)
  $('sprint').hidden=$('shoulder').hidden=driving
  const marker=p.marker&&target(s,plan,p,p.marker)
  const chauffeur=s.bots.findIndex(b=>b.job?.gps)
@@ -727,7 +752,7 @@ function frame(now){
  }
  if(!p.room)drawTransit?.(s.streetTick,p,s.lights,cam,focus,!p.transit?.aboard&&!p.onFinch&&!desks?.dialog.open&&cam.position.distanceToSquared(focus)<324)
  airRide?.draw(cam,now)
- drawField?.(s,rendered[local],view.close)
+ drawField?.(s,rendered[local],view.close||ringside)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)
  prepareLight(activeScene,lightFocus)

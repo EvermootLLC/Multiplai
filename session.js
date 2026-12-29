@@ -1,10 +1,12 @@
-import {localIntent} from './local-intent.js?v=local1'
-import {version} from './runtime.js?v=local1'
+import {localIntent} from './local-intent.js?v=brawl1'
+import {version} from './runtime.js?v=brawl1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
  let ready=false,worker,socket,expired=false,latest,city
  const matcher=!shared&&plan.lab&&plan.freeLand?localIntent(reply,text=>{
   if(ready&&!expired)worker.postMessage({type:'order',text})
+ },entries=>{
+  if(ready&&!expired)worker.postMessage({type:'phrases',entries})
  }):null
  const mode=document.getElementById('mode')
  mode.textContent=shared?'Joining room…':'Solo · On this device'
@@ -25,6 +27,7 @@ export function session(plan,receive,reply,stop){
  function update(m){
   if(expired)return
   if(!shared&&m.stale)return lost(true)
+  if(matcher&&m.phrases){matcher.book.restore(m.phrases);return}
   if(!shared&&typeof m.saved==='boolean'){document.dispatchEvent(new CustomEvent('quaysave',{detail:m.saved}));return}
   if(matcher&&m.reply?.localMiss){matcher.resolve(m.reply);return}
   if(m.reply){reply(m.reply);return}
@@ -55,7 +58,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=local1',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=brawl1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})
@@ -86,5 +89,5 @@ export function session(plan,receive,reply,stop){
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  addEventListener('pagehide',pause)
- return {shared,controls,send,cancelMatch:matcher?.cancel,get ready(){return ready}}
+ return {shared,controls,send,book:matcher?.book,cancelMatch:matcher?.cancel,get ready(){return ready}}
 }

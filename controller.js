@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=orders1'
+import {prefs} from './quay-shell.js?v=brawl1'
 import {ground} from './chassis.js?v=high1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -60,6 +60,7 @@ export function controller(canvas,cam,plan,tap,notify){
  let horizon=0
  let vehicle=false,mix=0,ready=false,aim=false,lastTap=null
  let orbit=0,lift=0,hold=0
+ let ring=null,turnAway=false,sideView=0
  const locked=()=>document.pointerLockElement===canvas
  function lock(){
   if(locked()){document.exitPointerLock();return}
@@ -100,10 +101,12 @@ export function controller(canvas,cam,plan,tap,notify){
  }
  canvas.oncontextmenu=e=>e.preventDefault()
  canvas.addEventListener('wheel',e=>{
+  if(ring)turnAway=true
   if(e.ctrlKey||vehicle)return
   e.preventDefault();scale(Math.exp(clamp(e.deltaY*(e.deltaMode?16:1)*.0014,-.5,.5)))
  },{passive:false})
  canvas.onpointerdown=e=>{
+  if(ring)turnAway=true
   if(e.button===2)aim=true
   if(locked()){if(e.button===0)tap(innerWidth/2,innerHeight/2,true);return}
   if(pointers.size>=2)return
@@ -147,9 +150,29 @@ export function controller(canvas,cam,plan,tap,notify){
   if(!pointers.delete(e.pointerId))return
   aim=false;lastTap=null
  }
- function update(h,focus,seat,cars,fall){
+ function update(h,focus,seat,cars,fall,duel=null){
   const car=cars[seat],portrait=cam.aspect<.8
   vehicle=!!car
+  // Stand beside a nearby sparring pair. Only the lens moves. The player
+  // can always take back the normal camera by walking, dragging or zooming.
+  if(duel?.cancel||aim||locked()||pointers.size)turnAway=true
+  if(!duel)turnAway=false
+  if(vehicle||plan.interior||fall){ring=null;sideView=0}
+  else if(duel&&!turnAway){
+   const {a,b}=duel,dx=b.x-a.x,dz=b.z-a.z
+   const center=new T.Vector3((a.x+b.x)*.5,((a.y??ground(a.x,a.z))+(b.y??ground(b.x,b.z)))*.5+1.21,(a.z+b.z)*.5)
+   if(!ring)ring={center,yaw:0}
+   ring.center.lerp(center,1-Math.exp(-9*h))
+   const angle=Math.atan2(dz,dx)-yaw-ring.yaw
+   const deltaAngle=wrap(2*angle)/2
+   ring.yaw+=clamp(deltaAngle*(1-Math.exp(-6*h)),-h*1.85,h*1.85)
+   ring.distance=Math.max(portrait?6.4:4.35,(Math.hypot(dx,dz)+1.75)/cam.aspect)
+   ring.hold=.7
+  }else if(ring)ring.hold=turnAway?0:ring.hold-h
+  if(ring){
+   sideView=ease(sideView,ring.hold>0?1:0,turnAway?16:7,h)
+   if(sideView<.003&&ring.hold<=0){sideView=0;ring=null}
+  }
   if(car){
    yaw=ready?wrap(yaw+wrap(car.a-yaw)*(1-Math.exp(-13*h))):car.a
    aim=false
@@ -172,20 +195,21 @@ export function controller(canvas,cam,plan,tap,notify){
   }
   mix=ready?ease(mix,vehicle?1:0,10,h):Number(vehicle)
   const distance=(aim?zoom*.72:zoom)+(portrait?3.85:0)
-  const ideal=distance+( (portrait?12:10.4)-distance)*mix
-  const shoulder=(portrait?.12:.51)*side*(1-mix)
+  const ideal=ring?distance+(ring.distance-distance)*sideView:distance+( (portrait?12:10.4)-distance)*mix
+  const shoulder=(portrait?.12:.51)*side*(1-mix)*(1-sideView)
   offset=ready?ease(offset,shoulder,14,h):shoulder
   range=ready?ease(range,ideal,13,h):ideal
-  const tilt=pitch+(.42-pitch)*mix+lift*mix
+  const tilt=pitch+(.42-pitch)*mix+lift*mix+(.23-pitch)*sideView
   anchor.copy(focus);anchor.y+=fall?1.08:1.65+.22*mix
+  if(ring)anchor.lerp(ring.center,sideView)
   if(!ready||target.distanceToSquared(anchor)>25)target.copy(anchor)
   else target.lerp(anchor,1-Math.exp(-(vehicle?24:28)*h))
   ready=true
   // Looking around a vehicle rotates only the lens, never the simulation input.
-  let heading=yaw+orbit
+  let heading=yaw+orbit+(ring?ring.yaw*sideView:0)
   // Along a shopfront, swing the lens out over the pavement so the sign
   // doesn't force a close-up. Movement and precision aim keep their heading.
-  if(plan.siteKey&&!vehicle&&!aim&&Math.abs(Math.cos(heading))<.45){
+  if(!ring&&plan.siteKey&&!vehicle&&!aim&&Math.abs(Math.cos(heading))<.45){
    let swing=0
    for(const b of plan.blocks){
     if(b[0]!=='estate'||b.length>=10||!Number.isFinite(b[6]))continue
@@ -205,9 +229,9 @@ export function controller(canvas,cam,plan,tap,notify){
   cam.position.y=Math.max(ground(cam.position.x,cam.position.z)+.28,cam.position.y)
   // Leave room for the skyline once players start building. Keep the default
   // framing for an empty plaza, interiors, precision aim and the driving camera.
-  horizon=ease(horizon,plan.lab&&plan.siteKey&&!vehicle&&!aim&&!fall?.12:0,6,h)
+  horizon=ease(horizon,plan.lab&&plan.siteKey&&!vehicle&&!aim&&!fall&&!ring?.12:0,6,h)
   cam.rotation.set(-tilt+horizon,-heading,0,'YXZ')
   return yaw
  }
- return {update,cancel,lock,locked,swap,reset,setZoom,center(a){reset();yaw=a;ready=false},get close(){return range*fraction<.88}}
+ return {update,cancel,lock,locked,swap,reset,setZoom,center(a){reset();yaw=a;ready=false},get watching(){return sideView>.25},get close(){return range*fraction<.88}}
 }

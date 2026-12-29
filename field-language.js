@@ -95,9 +95,9 @@ function clause(value,last){
  if(/^(?:hold|hold (?:your |this )?(?:ground|position|line)|brace|halt|stand fast|dig in)$/.test(t))return {who,op:'hold'}
  const formation=t.match(/^(?:form|form up in|make|use|follow in) (?:a )?(line|wall|wedge|triangle|column|circle|ring|v|square|diamond|loose|grid|arc)(?: formation)?$/)
  if(formation&&(m||!['line','column','wedge','ring'].includes(formation[1])))return {who,op:'formation',shape:formation[1]}
- const n=t.match(/\b(\d+)(?: ?(?:meters?|metres?|m))?(?: radius)?\b(?=$| (?:around|near|at|here))/)
+ const n=t.match(/(?<!\bwalker |\bnpc |\brecruit |\bpedestrian )\b(\d+)(?: ?(?:meters?|metres?|m))?(?: radius)?\b(?=$| (?:around|near|at|here))/)
  const meters=n?+n[1]:null
- if(n&&!/(?:walker|npc|recruit|pedestrian) $/.test(t.slice(0,n.index)))t=t.replace(n[0],'').replace(/ +/g,' ').trim()
+ if(n)t=(t.slice(0,n.index)+t.slice(n.index+n[0].length)).replace(/ +/g,' ').trim()
  const patrol=t.match(/^(patrol|watch|guard|protect|defend|cover|keep watch over|stand guard)(?: (?:around |near |over |at |in )?(.+))?$/)
  if(patrol)return {who,op:patrol[1]==='patrol'?'patrol':'guard',target:actorKey(patrol[2]||'here'),meters}
  if(/^(advance|push|march|move up|move forward|flank(?: left| right)?|left flank|right flank|retreat|fall back|pull back|withdraw)$/.test(t))return {who,op:'move',direction:t,meters}

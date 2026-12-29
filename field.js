@@ -1,12 +1,13 @@
-import {fieldPlan,weaponFor} from './field-language.js?v=local1'
+import {fieldPlan,weaponFor} from './field-language.js?v=brawl1'
 import {forget,navigate,rest} from './navigation.js?v=orders1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
-import {launch} from './people.js?v=orders1'
+import {launch} from './people.js?v=brawl1'
 import {waypoints} from './walk-to.js?v=orders1'
 import {enlist} from './squad.js?v=orders1'
-import {layout,library} from './evermoot.js?v=orders1'
+import {layout,library} from './evermoot.js?v=brawl1'
 import {parcel} from './land.js?v=plots1'
+import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=brawl1'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const title=v=>v[0].toUpperCase()+v.slice(1)
@@ -65,6 +66,7 @@ export function issue(s,plan,i,text,miss){
   if(assigned.has(k))return false
   assigned.add(k)
   changes.push(()=>{
+   cancelFight(o)
    if(k!=='player'){
     enlist(o,i);forget(o)
     if(names.includes(k)){o.owner=i;o.goal=null;o.patrol=false;p.guide=names.indexOf(k)}
@@ -81,9 +83,9 @@ export function issue(s,plan,i,text,miss){
   if(!group.length)return 'No matching fighters. Spawn walkers or equip a group first.'
   if(op==='cease'){
    changes.push(()=>{
-    for(const k of group){const o=roster.get(k);delete o.tactic;delete o.aim;forget(o)}
+    for(const k of group){const o=roster.get(k);cancelFight(o);delete o.tactic;delete o.aim;forget(o)}
     s.field.shots=s.field.shots.filter(a=>!group.includes(a.from)&&who!=='all')
-    if(who==='all'||who==='player'){delete p.aim;delete p.hostile}
+    if(who==='all'||who==='player'){cancelFight(p);delete p.aim;delete p.hostile}
    })
    notes.push('Standing down');continue
   }
@@ -144,7 +146,12 @@ export function issue(s,plan,i,text,miss){
   notes.push(title(who)+' · '+label+(step.target?' '+(target||step.target):''))
  }
  s.field??={shots:[]}
- for(const [k,kit] of kits)roster.get(k).kit=kit
+ if(request.steps.some(({op})=>['spar','duel','attack'].includes(op)))s.field.round=(s.field.round??0)+1
+ for(const [k,kit] of kits){
+  const o=roster.get(k)
+  if(kit.weapon!==o.kit?.weapon)cancelFight(o)
+  o.kit=kit
+ }
  for(const apply of changes)apply()
  if(p.aim&&assigned.has('player')){
   const message=strike(s,plan,roster,'player',p.aim)
@@ -162,22 +169,44 @@ function sight(s,plan,a,b){
  return true
 }
 const chest=o=>({...xy(o),y:level(o)+1.1})
-function impact(s,roster,from,to,power,origin){
+function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false){
  const o=roster.get(to),p=roster.get('player')
  if(!present(o))return
- o.hp=Math.max(0,(o.hp??100)-power);o.flash=.21;o.heal=4
- if(o.hp>0)return
  const d=dist(o,origin)||1
- launch(o,(o.x-origin.x)/d,(o.z-origin.z)/d,4)
- delete o.tactic;delete o.aim
+ const dx=(o.x-origin.x)/d,dz=(o.z-origin.z)/d
+ o.hp=Math.max(0,(o.hp??100)-power);o.flash=blocked?.08:.21;o.heal=4
+ s.field.hitId=(s.field.hitId??0)+1
+ o.hit={id:s.field.hitId,phase:0,side,move,power,blocked,dx,dz,ko:!o.hp}
+ const impulse=blocked?1.4:Math.min(6.4,2.5+power*.13)
+ if(o.hp>0){
+  if(!o.air&&!o.traverse){o.vx=dx*impulse;o.vz=dz*impulse}
+  if(!blocked&&o.fight&&o.fight.phase<o.fight.contact&&power>=19)delete o.fight
+  return
+ }
+ launch(o,dx,dz,Math.min(9,3.4+power*.11))
+ cancelFight(o);delete o.tactic;delete o.aim
+ if(o===p&&s.crate.holder===0){s.crate.holder=-1;if(p.step===3)p.step=2}
  for(const a of roster.values()){
+  if(a.fight?.target===to||a.tactic?.bout?.target===to)cancelFight(a)
   if(a.tactic?.op==='attack'&&a.tactic.target===to)delete a.tactic
   if(a.aim===to)delete a.aim
  }
  s.field.shots=s.field.shots.filter(q=>q.to!==to&&q.from!==to)
  p.notice=title(from)+' wins · '+title(to)+' is recovering.'
 }
-function strike(s,plan,roster,k,target){
+function contact(s,plan,roster,k,f){
+ const o=roster.get(k),b=roster.get(f.target),w=weaponFor(o)
+ if(!present(b)||w.name!==f.weapon||o.air||o.traverse)return
+ const d=dist(o,b)
+ if(!d||Math.hypot(d,level(o)-level(b))>w.range||!sight(s,plan,chest(o),chest(b)))return
+ const dx=(b.x-o.x)/d,dz=(b.z-o.z)/d
+ if(Math.sin(f.yaw)*dx-Math.cos(f.yaw)*dz<.62)return
+ const guard=defense(b,f,dx,dz)
+ if(guard==='dodge')return
+ const blocked=guard==='block'
+ impact(s,roster,k,f.target,blocked?Math.ceil(f.power*.18):f.power,o,f.move,f.side,blocked)
+}
+function strike(s,plan,roster,k,target,choice){
  const o=roster.get(k),b=roster.get(target)
  if(!present(o)||!present(b)||k===target||o.traverse||o.air)return 'Choose an available target on foot.'
  const w=weaponFor(o),a=chest(o),end=chest(b)
@@ -185,10 +214,12 @@ function strike(s,plan,roster,k,target){
  const d=Math.hypot(dist(a,end),a.y-end.y)
  if(d>w.range)return 'Move within '+w.range+' m of '+title(target)+'.'
  if(!sight(s,plan,a,end))return 'Line of sight blocked.'
- o.a=Math.atan2(b.x-o.x,o.z-b.z);o.cool=w.delay;o.swing=.25
+ o.a=Math.atan2(b.x-o.x,o.z-b.z);o.swing=.25
+ const move=choice?.move||(w.speed?'shoot':w.name!=='fists'?'swing':d>1.4?'kick':o.lastPunch==='jab'?'hook':'jab')
+ windup(o,w,target,d,move,choice?.side??(move==='jab'?-1:1))
+ if(k==='player')o.lastPunch=move
  if(k==='player'){o.lastStrike=target;o.hostile=2}
- if(!w.speed)impact(s,roster,k,target,w.power,o)
- else s.field.shots.push({from:k,to:target,origin:a,end,age:0,time:Math.max(.06,d/w.speed),power:w.power,gun:w.category==='Guns'})
+ if(w.speed)s.field.shots.push({from:k,to:target,origin:a,end,age:0,time:Math.max(.06,d/w.speed),power:w.power,gun:w.category==='Guns'})
 }
 export function useWeapon(s,plan,i){
  const roster=actors(s,i),p=roster.get('player')
@@ -214,13 +245,15 @@ function approach(s,plan,o,dest,pace,dt){
 export function fieldStep(s,plan,dt){
  const f=s.field
  if(!f)return
- const active=o=>o.tactic||o.hp!=null||o.flash>0||o.cool>0||o.swing>0||o.hostile>0
+ const active=o=>o.tactic||o.fight||o.hit||o.hp!=null||o.flash>0||o.cool>0||o.swing>0||o.hostile>0
  if(!s.players[0]||!f.shots.length&&!active(s.players[0])&&!s.bots.some(active)&&!s.people.some(active))return
  const roster=actors(s,0),p=roster.get('player')
- for(const o of roster.values()){
+ for(const [k,o] of roster){
   if(o.cool>0)o.cool-=dt
   if(o.swing>0)o.swing-=dt
   if(o.flash>0)o.flash-=dt
+  if(o.fight&&(!present(o)||o.air||o.traverse||k!=='player'&&(!o.tactic?.bout||o.leader!==0)))cancelFight(o)
+  advanceFight(o,dt,f=>contact(s,plan,roster,k,f))
   if(o.hp!=null&&!o.fall){
    if(o.hp===0)o.hp=100
    else if((o.heal-=dt)<0)o.hp=Math.min(100,o.hp+dt*12)
@@ -256,15 +289,18 @@ export function fieldStep(s,plan,dt){
   }
   if(enemy){
    const b=roster.get(enemy)
-   if(!present(b)){if(t.op==='attack')delete o.tactic;continue}
+   if(!present(b)){cancelFight(o);if(t.op==='attack')delete o.tactic;continue}
    const w=weaponFor(o),d=Math.hypot(dist(o,b),level(o)-level(b))
-   if(d<=w.range&&sight(s,plan,chest(o),chest(b))&&!o.air&&!o.traverse){
-    rest(s,plan,o,dt);o.a=Math.atan2(b.x-o.x,o.z-b.z)
-    strike(s,plan,roster,k,enemy);continue
+   if(d<=Math.max(3.5,w.range)&&sight(s,plan,chest(o),chest(b))&&!o.air&&!o.traverse&&Math.abs(level(o)-level(b))<w.range*.85){
+    const choice=engage(s,plan,o,b,k,enemy,w,d,dt,threats)
+    if(choice)strike(s,plan,roster,k,enemy,choice)
+    continue
    }
    goal=b
   }
+  if(t.bout)cancelFight(o)
   if(dist(o,goal)>.45||o.air||o.traverse)approach(s,plan,o,goal,enemy?6:3.8,dt)
   else rest(s,plan,o,dt)
  }
+ separate(s,plan,threats,dt)
 }

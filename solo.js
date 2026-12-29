@@ -1,4 +1,4 @@
-import {runtime,run,version} from './runtime.js?v=local1'
+import {runtime,run,version} from './runtime.js?v=brawl1'
 import {ramp} from './chassis.js?v=high1'
 let db,game,lab,epoch,resetting=false
 const generation=()=>crypto.getRandomValues(new Uint32Array(4)).join('-')
@@ -91,6 +91,7 @@ onmessage=async e=>{
   if(lab&&saved?.training)ramp.height=.9
   game=runtime(e.data.plan,(_,data)=>postMessage(data),saved)
   game.solo()
+  if(lab&&game.s.freeLand&&saved?.phrases)postMessage({phrases:saved.phrases})
   if(saved){
    for(const c of game.s.cars){
     if(!c.q)c.v=c.dx=c.dz=0
@@ -102,6 +103,11 @@ onmessage=async e=>{
   if(!db)return postMessage({reply:{resetLab:true}})
   clearTimeout(pendingSave)
   save(true)
+ }else if(lab&&game.s.freeLand&&e.data.type==='phrases'){
+  // Private to this world. Use the same generation check and reset as gameplay.
+  if(resetting||!Array.isArray(e.data.entries)||e.data.entries.length>100)return
+  game.s.phrases=e.data.entries
+  save()
  }else if(e.data.type==='save')save()
  else{
   game.receive(0,e.data)

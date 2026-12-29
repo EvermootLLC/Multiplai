@@ -1,5 +1,5 @@
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=local1'
+import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=brawl1'
 
 // A sentence encoder scores meaning. Literal names, quantities and roles
 // come from the player, never from the nearest example's incidental wording.
@@ -11,7 +11,7 @@ const numeral=['zero','one','two','three','four','five','six','seven','eight','n
 const colored=Object.keys(palette)
 const plainActor=k=>k==='guides'?'Pip and Bolt':k==='all'?'Everyone':title(k)
 export function decode(text){
- if(typeof text!=='string'||text.length>180||veto(text)||/[;!?.]\s*\w/.test(text))return
+ if(typeof text!=='string'||text.length>180||veto(text)||/&|[;!?.]\s*\w/.test(text))return
  let q=words(text).replace(/\b(?:volt|bold)\b/g,'bolt')
   .replace(/\b(pip|bolt) and (bolt|pip)\b/g,'$1 $2')
   .replace(/\b(?:squad members|teammates|squad mates)\b/g,'squad')

@@ -85,6 +85,34 @@ export function contactPainter(T,cam,ctx,getWorld){
    ctx.fillStyle=palette[j%3];ctx.fill()
   }
  }
+ function strike(c,t,u,reduce){
+  if(!project(c.x,c.y,c.z))return false
+  const h=c.hit,scale=Math.min(1.2,7/Math.max(3,cam.position.distanceTo(c)))
+  const r=(h.ko?32:20)*scale*c.strength
+  ctx.translate(pos.x,pos.y)
+  if(reduce){
+   ctx.fillStyle=h.blocked?mint:honey
+   for(const side of [-1,1])ctx.fillRect(side*9-2,-3,4,6)
+  }else if(h.blocked){
+   // A short mint chevron curves around the defending forearm.
+   ctx.rotate(h.side*.2)
+   ctx.beginPath()
+   const v=r*(1+u)
+   ctx.moveTo(-v,-v*.45);ctx.lineTo(0,v*.48);ctx.lineTo(v,-v*.45)
+   outline(mint,3)
+  }else{
+   const n=h.ko?10:7
+   ctx.rotate(h.id*1.61)
+   for(let j=0;j<n;j++){
+    ctx.rotate(2*Math.PI/n)
+    const len=r*(j%2?.78:1.32),x=r*(.22+1.06*u),w=(1-t)*r*.21
+    ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+len*.27,-w)
+    ctx.lineTo(x+len*(1.1-.72*u),0);ctx.lineTo(x+len*.27,w)
+    ctx.closePath();ctx.fillStyle=j%2?'#fffbe6':h.ko?'#ff8856':honey;ctx.fill()
+   }
+  }
+  return true
+ }
  return function paint(c,{t,u,power,reduce}){
   const {s,i}=getWorld()
   const p=s?.players[i]
@@ -92,6 +120,7 @@ export function contactPainter(T,cam,ctx,getWorld){
   ctx.save()
   try{
    ctx.globalAlpha=Math.min(1,(1-t)*3)
+   if(c.hit)return strike(c,t,u,reduce)
    if(c.joined)return acknowledge(c,u,reduce)
    const {x,z,name}=c
    if(!project(x,c.y+.08,z))return false

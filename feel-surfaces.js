@@ -1,4 +1,4 @@
-import {effects} from './feel-catalog.js?v=feel4'
+import {effects} from './feel-catalog.js?v=brawl1'
 
 // Dedicated presentation surfaces. A cue never rewrites a wallet, a control
 // or a live message. In the library the two input examples are interactive.

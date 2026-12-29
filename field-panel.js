@@ -1,4 +1,4 @@
-import {arsenal,styles,palette,weaponFor} from './field-language.js?v=local1'
+import {arsenal,styles,palette,weaponFor} from './field-language.js?v=brawl1'
 
 const node=(tag,text,cls)=>{
  const o=document.createElement(tag)
@@ -115,7 +115,7 @@ export function fieldPanel(state,execute,stop,send,orders){
     grid().append(...[['Patrol here','patrol here'],['Patrol GPS','patrol the waypoint'],['Guard GPS','guard the waypoint'],['Flank left','flank left'],['Advance','advance'],['Flank right','flank right'],['Hold','hold position'],['Fall back','fall back'],['Regroup','regroup']].map(([text,verb])=>action(text,prefix+verb)))
     label('Practice')
     grid(2).append(action('Pip vs Bolt','Pip and Bolt fight each other','selected'),action('Cease fire','Everyone cease fire','warn'),action('+ 4 walkers','Spawn 4 walkers'),action('Form squad','Form a squad'))
-    help('Sparring ends in a knockdown. Everyone recovers. Guard orders intercept attackers.')
+    help('Stand still near a duel for a side view. Walk or drag to take back the camera. Everyone recovers after a knockdown.')
    }
   }else if(tab==='Arsenal'){
    const categories=grid()

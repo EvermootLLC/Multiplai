@@ -1,8 +1,9 @@
-import {dye,armed} from './field-view.js?v=local1'
+import {dye,armed} from './field-view.js?v=brawl1'
+import {fightRig,twoBone} from './brawl-rig.js?v=brawl1'
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=high1'
-import {bones,anchor,spine} from './people.js?v=orders1'
-import {blockShape} from './quay-art.js?v=local1'
+import {bones,anchor,spine} from './people.js?v=brawl1'
+import {blockShape} from './quay-art.js?v=brawl1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -57,7 +58,7 @@ export function figures(scene,camera=null){
    if(d2>150*150||d2>4*4&&!frustum.intersectsSphere(bounds))return
    // Distant pedestrians retain stride and clothing colours without solving
    // the fingers, face and limb joints that are smaller than one pixel.
-   if((d2>24*24||crowded&&d2>7*7)&&!p.fall&&!p.traverse&&!p.grip){
+   if((d2>24*24||crowded&&d2>7*7&&!p.fight&&!p.hit)&&!p.fall&&!p.traverse&&!p.grip){
     const y=bounds.center.y-.9,a=p.a,cos=Math.cos(a),sin=Math.sin(a)
     const swing=p.walking?.19*Math.sin(time*.009+id):0
     farRotation.setFromAxisAngle(axis,-a)
@@ -83,12 +84,21 @@ export function figures(scene,camera=null){
    p={...p,atWork:true,jobLean:lean}
   }
   const {hip,up,right,back,w}=pose(p)
+  const combat=fightRig(p,false,time)
+  if(combat){
+   combat.world.extractBasis(right,up,back)
+   hip.set(0,.68,0).applyMatrix4(combat.world)
+  }
   const f=p.fall,shirt=(dye(p)??shirts[id%shirts.length]),face=faces[id%4]
   const rotation=new T.Quaternion().setFromRotationMatrix(matrix.makeBasis(right,up,back))
   const at=(x,y,z)=>hip.clone().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(back,z)
   const hair=haircuts[id%haircuts.length],trim=linings[id%linings.length]
   const uniform=p.onDuty||p.resident?.phase==='working'
-  const part=(tint,x,y,z,w,h,d)=>box(at(x,y,z),rotation,tint,w,h,d)
+  const head=combat&&combat.world.clone().multiply(combat.head)
+  const look=head&&new T.Quaternion().setFromRotationMatrix(head)
+  const part=(tint,x,y,z,w,h,d)=>head&&y>.76
+   ?box(vec(x,y+.68,z).applyMatrix4(head),look,tint,w,h,d)
+   :box(at(x,y,z),rotation,tint,w,h,d)
   part(shirt,0,.345,0,.63,.66,.416)
   part(ink,0,.033,0,.594,.122,.417)
   part(trim,0,.314,-.211,.039,.48,.019)
@@ -96,7 +106,7 @@ export function figures(scene,camera=null){
   part(face,0,spine,0,.52,.5,.508)
   part(hair,0,1.135,.017,.562,.172,.558)
   part(hair,0,.986,.221,.534,.264,.106)
-  const blink=(time+id*709)%4770<116
+  const blink=combat?.flinch>.4||(time+id*709)%4770<116
   for(const side of [-1,1]){
    part(face,side*.262,.902,.013,.065,.111,.101)
    part(ink,side*.109,.961,-.258,.052,blink?.018:.079,.03)
@@ -194,13 +204,7 @@ export function figures(scene,camera=null){
     const handle=grip?vec(Math.cos(grip.a),0,-Math.sin(grip.a)):right
     if(handle.dot(right)<0)handle.negate()
     const goal=holding?vec(grip.x,grip.y,grip.z).addScaledVector(handle,side*grip.width):vec(climb.x+climb.nx*(climb.gap+.035),climb.top+.05,climb.z+climb.nz*(climb.gap+.035)).addScaledVector(right,width)
-    const delta=goal.sub(from),length=Math.max(.03,Math.min(l+m-.0001,delta.length()))
-    if(delta.lengthSq()<1e-8)delta.copy(back).negate()
-    const along=(length*length+l*l-m*m)/(2*length)
-    const normal=delta.normalize()
-    const elbow=vec(0,-1,0).addScaledVector(right,Math.sign(width)*.3).projectOnPlane(normal).normalize()
-    const upper=normal.clone().multiplyScalar(along).addScaledVector(elbow,Math.sqrt(Math.max(0,l*l-along*along)))
-    reach=[upper.clone().normalize(),normal.multiplyScalar(length).sub(upper).normalize()]
+    reach=twoBone(from,goal,l,m,vec(0,-1,0).addScaledVector(right,Math.sign(width)*.3))
    }
    for(let k=0;k<2;k++){
     const angle=bend+(k?Math.abs(stride)*(arm?-.8:1):0)
@@ -217,18 +221,26 @@ export function figures(scene,camera=null){
      const j=2+i*2+k,start=k?f.points[j-1]:anchor(f.points,f.a,i)
      dir.lerp(vec(...f.points[j]).sub(vec(...start)).normalize(),w).normalize()
     }
-    if(holding)dir.copy(reach[k])
+    if(combat)dir.copy(k?combat.joints[i].lower:combat.joints[i].upper).transformDirection(combat.root)
+    else if(holding)dir.copy(reach[k])
     else if(arm&&width>0&&armed(p))dir.copy(back).multiplyScalar(k?-1:-.73).addScaledVector(up,k?.28:-.68).addScaledVector(right,.21).normalize()
     const length=k?m:l
     box(from.clone().addScaledVector(dir,length/2),q.setFromUnitVectors(axis,dir),
      arm?(k?face:shirt):ink,diam,length+.018,diam+.04)
     from.addScaledVector(dir,length)
-    if(arm&&k)box(from,rotation,face,.174,.144,.18)
+    if(arm&&k){
+     if(combat){
+      box(from,rotation,face,.212,.218,.232)
+      box(from.clone().addScaledVector(dir,-.105),q,trim,.208,.069,.222)
+     }else box(from,rotation,face,.174,.144,.18)
+    }
     if(arm&&!k)box(from,rotation,trim,.187,.063,.223)
     if(!arm&&k){
-     const boot=from.clone().addScaledVector(dir,-.082).addScaledVector(back,-.041)
-     box(boot,rotation,0x593c32,.258,.16,.36)
-     box(boot.addScaledVector(up,-.056),rotation,ink,.266,.054,.366)
+     const shoe=combat?q.setFromEuler(new T.Euler(combat.joints[i].boot,-p.a,0,'YXZ')):rotation
+     const sole=combat?axis.clone().applyQuaternion(shoe):up
+     const boot=combat?vec(0,.082,-.041).applyQuaternion(shoe).add(from):from.clone().addScaledVector(dir,-.082).addScaledVector(back,-.041)
+     box(boot,shoe,0x593c32,.258,.16,.36)
+     box(boot.addScaledVector(sole,-.056),shoe,ink,.266,.054,.366)
     }
    }
   })

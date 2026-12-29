@@ -1,6 +1,7 @@
 import * as T from './three.module.min.js'
-import {palette,weaponFor} from './field-language.js?v=local1'
+import {palette,weaponFor} from './field-language.js?v=brawl1'
 import {terrain} from './terrain.js?v=high1'
+import {sockets} from './brawl-rig.js?v=brawl1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const defaults={knight:iron,medic:edge,soldier:0x568053,ranger:0x248166,worker:0xe69436,casual:0x55cabb}
@@ -18,14 +19,14 @@ export function battleView(scene,cam){
   pose.position.set(x,y,z);pose.rotation.set(rx,0,rz);pose.scale.set(w,h,d);pose.updateMatrix()
   batch.setMatrixAt(count,matrix.multiplyMatrices(base,pose.matrix));batch.setColorAt(count++,color.set(c))
  }
- function clothes(o,bot){
+ function clothes(o,bot,head){
   const style=o.kit?.style,tint=dye(o)
   if(!style)return
   const y=bot?1.9:1.84,w=bot?1:.65,d=bot?.81:.63
-  const hat=(c,dy,h,size=1)=>part(c,0,y+dy,0,w*size,h,d*size)
+  const hat=(c,dy,h,size=1)=>part(c,0,y+dy,0,w*size,h,d*size,0,0,head)
   if(style==='knight'){
    hat(iron,-.05,.26,1.1);hat(gold,-.17,.06,1.12)
-   part(tint,0,y+.16,0,.12,.26,d*.82)
+   part(tint,0,y+.16,0,.12,.26,d*.82,0,0,head)
    for(const a of [-1,1])part(iron,a*.45,bot?1:1.2,0,.3,.25,.46)
    part(tint,0,.79,.38,.7,.84,.08,-.16);part(gold,0,.43,.45,.71,.06,.095,-.16);part(gold,0,.9,.427,.16,.16,.045,0,.785)
   }else if(style==='ranger'){
@@ -44,20 +45,23 @@ export function battleView(scene,cam){
     part(0x77ffcf,0,.91,side*.403,.36,.105,.02)
     part(0x77ffcf,0,.91,side*.403,.105,.35,.02)
    }
-   part(tint,0,y-.05,-d*.53,.42,.08,.06)
+   part(tint,0,y-.05,-d*.53,.42,.08,.06,0,0,head)
   }else if(style==='worker'){
    hat(gold,-.08,.07,1.22);hat(gold,.04,.23,1.06);hat(gold,.17,.085,.72)
    for(const x of [-.2,.2])part(gold,x,.88,-.301,.08,.58,.08)
    part(leather,0,.67,-.32,.56,.21,.11)
   }else{
-   hat(tint,0,.18,1.05);part(tint,0,y-.07,-d*.63,w,.062,d*.53)
+   hat(tint,0,.18,1.05);part(tint,0,y-.07,-d*.63,w,.062,d*.53,0,0,head)
   }
  }
- function weapon(o,bot){
+ function weapon(o,bot,socket){
   const w=weaponFor(o),n=w.name,gun=w.category==='Guns',v=Math.max(0,o.swing||0)*4
-  pose.position.set(bot?.464:.53,bot?.99:1.13,bot?-.5:-.51)
-  pose.rotation.set(gun?.38-.5*v:w.speed?-.25*v:-.36-1.21*Math.sin(Math.PI*v),0,gun?0:-.15)
-  pose.scale.setScalar(1);pose.updateMatrix();joint.multiplyMatrices(root,pose.matrix)
+  if(socket)joint.copy(socket)
+  else{
+   pose.position.set(bot?.464:.53,bot?.99:1.13,bot?-.5:-.51)
+   pose.rotation.set(gun?.38-.5*v:w.speed?-.25*v:-.36-1.21*Math.sin(Math.PI*v),0,gun?0:-.15)
+   pose.scale.setScalar(1);pose.updateMatrix();joint.multiplyMatrices(root,pose.matrix)
+  }
   const add=(c,x,y,z,width,height,depth,rx=0,rz=0)=>part(c,x,y,z,width,height,depth,rx,rz,joint)
   if(gun||n==='crossbow'){
    const len=({pistol:.41,revolver:.56,smg:.63,shotgun:1.09,rifle:1.12,sniper:1.42,crossbow:.92})[n]
@@ -97,9 +101,11 @@ export function battleView(scene,cam){
   if(!o||o.room||o.fall||o.onFinch||o.transit?.aboard||o.onTransit||o.ride>=0||o.car>=0||o.job?.driving||o.resident?.inside||o.resident?.phase==='home')return
   const x=o.x,y=o.y??terrain(x,o.z),z=o.z
   if((x-cam.position.x)**2+(z-cam.position.z)**2>55**2)return
-  root.makeRotationY(-o.a).setPosition(x,y,z)
-  if(o.kit?.style&&!o.atWork)clothes(o,bot)
-  if(armed(o))weapon(o,bot)
+  const gear=(o.fight||o.hit)&&sockets.get(o)
+  if(gear)root.copy(gear.torso)
+  else root.makeRotationY(-o.a).setPosition(x,y,z)
+  if(o.kit?.style&&!o.atWork)clothes(o,bot,gear?.hat)
+  if(armed(o))weapon(o,bot,gear?.weapon)
   if(o.hp!=null||o.tactic?.op==='attack'||o.aim){
    root.makeRotationFromQuaternion(cam.quaternion).setPosition(x,y+(bot?2.64:2.38),z)
    const v=(o.hp??100)/100
