@@ -1,6 +1,6 @@
 import {kitchen} from './service.js?v=welcome1'
 import {completeWork} from './careers.js?v=career6'
-import {paidShift} from './progress.js?v=goals1'
+import {paidShift} from './progress.js?v=welcome2'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
 import {layout} from './evermoot.js?v=welcome1'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=hills1'

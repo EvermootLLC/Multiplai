@@ -44,7 +44,8 @@ export function updateGoals(s,p){
  const c=p.career
  const titles=Object.values(s.registry?.titles||{})
  let settled=0,jobs=0
- for(const o of s.people)if(o.resident?.moved){
+ // Home 8 is the commuter pool. Its workers have arrived, but live out of town.
+ for(const o of s.people)if(o.resident?.moved&&o.resident.home!=null&&o.resident.home!==8){
   settled++
   if(o.resident.shop!=null)jobs++
  }

@@ -1,5 +1,5 @@
 import {careerPanel} from './career-panel.js?v=career6'
-import {goals,rank} from './progress.js?v=goals1'
+import {goals,rank} from './progress.js?v=welcome2'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {nearby} from './grip.js?v=hills1'
 

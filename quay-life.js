@@ -1,4 +1,4 @@
-import {goals} from './progress.js?v=goals1'
+import {goals} from './progress.js?v=welcome2'
 import {parcel} from './land.js?v=squadflight1'
 import {layout} from './evermoot.js?v=welcome1'
 
