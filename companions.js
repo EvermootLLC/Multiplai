@@ -1,4 +1,4 @@
-import {blocked,layout,station} from './evermoot.js?v=career6'
+import {blocked,layout,station} from './evermoot.js?v=dine1'
 import {parcel,parcels} from './land.js?v=squadflight1'
 import {forget,navigate,rest} from './navigation.js?v=party1'
 import {address} from './amp-language.js?v=squadflight1'

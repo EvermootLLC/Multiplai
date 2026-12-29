@@ -1,17 +1,18 @@
-import {floorView} from './floor-view.js?v=career6'
+import {serviceView} from './service-view.js?v=dine1'
+import {floorView} from './floor-view.js?v=dine1'
 import {floorNames,number} from './floors.js?v=town1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=town1'
-import {blueprintPreview} from './blueprint-preview.js?v=career6'
-import {prefs} from './quay-shell.js?v=career6'
+import {blueprintPreview} from './blueprint-preview.js?v=dine1'
+import {prefs} from './quay-shell.js?v=dine1'
 import {architecture} from './architecture.js?v=town1'
-import {facade} from './facade.js?v=quay4'
+import {facade} from './facade.js?v=dine1'
 import {byMap,parcel} from './land.js?v=squadflight1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
 import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
 import {figures} from './figures.js?v=career6'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=career6'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=dine1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -19,6 +20,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  room.add(sun,new T.HemisphereLight(0xfff7ed,0xc0d4ea,2.1))
  room.background=new T.Color(0x263841)
  const bakery=bakehouseView(room,box,batch),kit=jobKit(room,box,batch)
+ const service=serviceView(send)
  const levels=floorView(room,scene,box,batch,send)
  let business,here
  const touch=matchMedia('(pointer:coarse)').matches
@@ -120,6 +122,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   dots.count=n;dots.instanceMatrix.needsUpdate=true
  }
  function use(){
+  if(service.active())return service.use()
   if(!result.hidden){result.hidden=true;return true}
   if(!spot)return false
   if(spot.verb==='Floors'){floors.click();return true}
@@ -128,6 +131,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   return true
  }
  function tap(ray){
+  if(service.active())return service.tap(ray)
   if(roomPlayer?.flight?.manual||roomPlayer?.airCall)return true
   if(!inside||!result.hidden)return false
   const hit=ray.ray.intersectPlane(floor,aim)
@@ -144,6 +148,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   return true
  }
  function render(p,time,hidden,cam){
+  if(service.active())return service.draw(cam,time)
   if(goalNow&&!pin.hidden){
    cam.updateMatrixWorld()
    aim.set(goalNow.x,1.65,goalNow.z).project(cam)
@@ -290,6 +295,9 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
 
   inside=sites.find(t=>t.ready&&p.room?.plot===t.lot+6)
   roomPlayer=p.room
+  const contract=s.work?.economy?.firms?.[roomPlayer?.plot]?.relief
+  const k=inside&&contract&&contract.id===p.account&&contract.task?.service
+  service.update(k,roomPlayer?.plot,inside&&layout(inside).b.name,contract?.shiftPay)
   here=levels.update(inside&&layout(inside),sites,roomPlayer)
   const flying=p.room?.flight?.tick>0
   document.body.classList.toggle('inTransit',flying&&!p.room.flight.manual||!!p.room?.trip?.tick)
@@ -300,7 +308,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    roof.visible=flying||target!==room&&d<210
    // Interiors are separate instances. Keep their fittings out of the outdoor pass.
    base.visible=walls.visible=target===room&&!here.n
-   walls.scale.y=.2
+   walls.scale.y=.32
   }
   goalNow=null;pin.hidden=ticket.hidden=true
   panel.classList.remove('working')
@@ -331,6 +339,10 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     hint.hidden=false;hint.textContent=parcel(t.lot).code+' · '+b.name+(touch?' · Tap Enter':' · Enter [E]')
    }
    return
+  }
+  if(k){
+   map.hidden=panel.hidden=floors.hidden=pad.hidden=result.hidden=true
+   previous=contract.completed||0;return
   }
   const l=layout(inside),plot=p.room.plot
   plan.interior=here.interior
@@ -402,6 +414,12 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    result.children[1].textContent='+'+j.lastPay+' credits'
    result.children[2].textContent=(firm.recipe?'Batch ':'Shift ')+j.completed+(p.career?.lastXP?' · +'+p.career.lastXP+' XP':'')+' · Wallet '+s.property.wallet.cash+' cr'
    if(p.profession?.last)result.children[2].textContent+=' · '+p.profession.last
+   if(j.lastService){
+    const d=j.lastService
+    result.children[0].textContent='SERVICE '+d.day+' COMPLETE · '+('★'.repeat(j.lastStars))
+    result.children[1].textContent='+'+(j.lastPay+d.tips)+' credits'
+    result.children[2].textContent=j.lastPay+' wages + '+d.tips+' tips · '+d.served+' meals · '+d.sales+' cr sales · Best streak '+d.best+(p.profession?.last?' · '+p.profession.last:'')
+   }
    sound(true)
   }
   if(!result.hidden){
@@ -422,6 +440,12 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   if(j?.id===p.account&&j.salary&&!shift&&!firm.closed){
    start.hidden=false;label(start,'Start shift')
    start.onclick=()=>send({type:'property',op:'clockIn',plot,rev:title.rev,value:0})
+  }
+  if(l.b.family==='Tavern'&&!shift&&firm&&!firm.closed&&!start.hidden){
+   const pay=j?.salary??firm.wage??12
+   label(start,'Run service · '+pay+' cr + tips')
+   start.onclick=()=>send({type:'property',op:'dine',plot,rev:title.rev,value:pay})
+   info.textContent='Restaurant · Day '+((firm.dining?.days||0)+1)+' · '+(firm.dining?.covers||0)+' guests served'
   }
   if(firm&&!shift&&!firm.closed&&start.hidden){
    info.textContent+=j?.id===p.account?' · Review offer in Registry':j?' · Shift filled':Object.values(s.work.economy.firms).some(o=>o.relief?.id===p.account)?' · Leave your current job in Registry first':' · Apply in Registry'
@@ -485,7 +509,11 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   if(!spot&&multi&&[here.stairs,here.elevator].some(a=>Math.hypot(q.x-a.x,q.z-a.z)<.94)){
    spot={verb:'Floors'};hint.hidden=touch;hint.textContent='Floors [E]'
   }
-  if(!spot&&!start.hidden){spot={verb:'Shift'};active={type:'property',plot,rev:title.rev,op:j?'clockIn':'takeShift',value:j?0:firm.wage??12}}
+  if(!spot&&!start.hidden){
+   const dining=l.b.family==='Tavern'
+   spot={verb:dining?'Run service':'Shift'}
+   active={type:'property',plot,rev:title.rev,op:dining?'dine':j?'clockIn':'takeShift',value:dining?j?.salary??firm.wage??12:j?0:firm.wage??12}
+  }
   if(spot?.u&&result.hidden){
    const {u,t}=spot
    hint.hidden=false

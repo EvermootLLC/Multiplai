@@ -1,19 +1,20 @@
+import {command,kitchenStep} from './service.js?v=dine1'
 import {manageSignals} from './signals.js?v=transit1'
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=career6'
-import {gpsRequest,gpsStep} from './gps.js?v=career6'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=career6'
+import {stopRequest} from './stopover.js?v=dine1'
+import {gpsRequest,gpsStep} from './gps.js?v=dine1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=dine1'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=career6'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=career6'
+import {restoreSites,siteStep} from './evermoot.js?v=dine1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=dine1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
 import {initializeCareers,careerAction,resume} from './careers.js?v=career6'
-import {companionRequest,observe} from './companions.js?v=career6'
+import {companionRequest,observe} from './companions.js?v=dine1'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=goals1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=career6'
-import {initial,player,advance,release} from './sim.js?v=career6'
-import {planner} from './amp-plan.js?v=career6'
-import {target} from './commands.js?v=career6'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=dine1'
+import {initial,player,advance,release} from './sim.js?v=dine1'
+import {planner} from './amp-plan.js?v=dine1'
+import {target} from './commands.js?v=dine1'
 import {populate} from './traffic.js?v=transit1'
 import {walkers,pose} from './people.js?v=career6'
 import {syncBuildings} from './plots.js?v=squadflight1'
@@ -112,6 +113,16 @@ export function runtime(plan,send,saved=null){
    const a=inputs[i]
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
+   const room=s.players[i].room
+   if(local&&plan.lab&&room){
+    const job=s.work?.economy?.firms[room.plot]?.relief
+    const k=job?.task?.service
+    if(k&&job.id===s.players[i].account){
+     if(m?.lab?.op==='kitchen'&&Number.isInteger(m.lab.value)&&m.lab.plot===room.plot)command(k,m.lab.value)
+     kitchenStep(k,a,1/60)
+     return
+    }
+   }
    if(local&&plan.lab&&m?.lab?.op==='claimGoals'){
     send(i,{reply:claimGoals(s,s.players[i])});return
    }

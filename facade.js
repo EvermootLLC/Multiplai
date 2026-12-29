@@ -251,17 +251,73 @@ export function facade(l,t,stage,scene){
    }
    return
   }
-  floor(i%2?0xf1d3a8:0xddbc8f,x,.018,z,w,.036,d)
-  for(let j=1;j<d;j++)floor(0xcdab83,x,.037,z-d/2+j,w,.003,.017)
-  floor(ink,x,.041,z,w*.62,.007,d*.54)
-  floor(i%2?0x518f89:accent,x,.048,z,w*.62-.12,.008,d*.54-.12)
+  // Zone the floor by room contents, even for mirrored or multi-room plans.
+  const kitchen=props.some(p=>Math.abs(p.x-x)<w/2&&Math.abs(p.z-z)<d/2&&/^(range|prep|oven|kettle)$/.test(p.type))
+  const shop=family==='Market',industrial=profile==='shed'||family==='Workshop'
+  const border=(shade,t,y=.044)=>{
+   for(const sign of [-1,1]){
+    floor(shade,x+sign*(w/2-t),y,z,.09,.005,d-2*t)
+    floor(shade,x,y+.001,z+sign*(d/2-t),w-2*t,.005,.09)
+   }
+  }
+  if(kitchen||shop||industrial){
+   floor(industrial?0x949590:kitchen?0xf1dfbb:0xf2c999,x,.018,z,w,.036,d)
+   const nx=Math.ceil(w/1.18),nz=Math.ceil(d/1.18)
+   for(let j=0;j<nz;j++)for(let u=j%2;u<nx;u+=2)
+    floor(industrial?0x8b8c86:kitchen?0x86b7ac:0xe4b27c,x-w/2+(u+.5)*w/nx,.038,z-d/2+(j+.5)*d/nz,w/nx,.003,d/nz)
+   border(industrial?gold:ink,.24)
+   return
+  }
+  const tavern=family==='Tavern',study=['School','Office','Civic'].includes(family)
+  floor(tavern?0x935435:0xce9b6d,x,.018,z,w,.036,d)
+  const rows=Math.ceil(d/.66)
+  for(let j=0;j<rows;j++){
+   const at=z-d/2+(j+.5)*d/rows
+   floor(tavern?[0xb86c46,0xbe7746,0xb56c40][j%3]:[0xf1c997,0xf8d5a5,0xeac69a][j%3],x,.037,at,w,.002,d/rows-.026)
+   for(let u=(j%3)*1.24+.4;u<w;u+=3.72)floor(tavern?wood:oak,x-w/2+u,.039,at,.022,.002,d/rows)
+  }
+  const rw=w*(study?.42:.63),rd=d*(study?.82:.55)
+  if(rw>1&&rd>1){
+   floor(ink,x,.041,z,rw,.005,rd)
+   floor(tavern?0xffcf70:ivory,x,.045,z,rw-.14,.004,rd-.14)
+   floor(tavern?0xa83730:study?0x36677b:i%2?0x518f89:accent,x,.049,z,rw-.23,.004,rd-.23)
+   for(const sign of [-1,1])floor(tavern?gold:plaster,x,.052,z+sign*(rd/2-.31),rw-.4,.003,.045)
+  }
  })
  if(t.ready)for(const {x,z,w,d} of segments){
   wall(plaster,x,1.26,z,w,2.52,d)
+  if(Math.max(w,d)>3&&family!=='Medical'){
+   const wide=w>d
+   wall(accent,x,.66,z,w+.035,.8,d+.035)
+   wall(beam,x,1.09,z,w+.065,.11,d+.065)
+   wall(0x72b6bc,x,1.73,z,wide?2.3:w+.041,.96,wide?d+.041:2.3)
+   for(const a of [-1.1,0,1.1])wall(beam,x+(wide?a:0),1.73,z+(wide?0:a),wide?.08:w+.07,1.04,wide?d+.07:.08)
+  }
   for(const y of [.18,2.38])wall(beam,x,y,z,w+.07,.2,d+.07)
   for(const k of [-.5,.5])wall(beam,x+k*w,1.26,z+k*d,.18,2.52,.18)
  }
- if(t.ready)for(const p of props)fitting(floor,p,accent,family==='Medical')
+ if(t.ready)for(const p of props){
+  const {type,x,z,w,d}=p
+  fitting(floor,p,accent,family==='Medical')
+  if(family==='Medical')continue
+  floor(0x694735,x,.055,z,w*.98,.003,d*.98)
+  if(type==='table'&&family==='Tavern'){
+   floor(0x236960,x,1.034,z,w*.32,.016,d)
+   for(const s of [-1,1]){
+    floor(ivory,x+s*w*.31,1.046,z,w*.24,.042,d*.36)
+    floor(0xffb84b,x+s*w*.31,1.095,z,w*.16,.063,d*.23)
+    floor(0x629446,x+s*w*.26,1.132,z+.02,w*.09,.044,d*.16)
+   }
+   floor(0xffeaab,x,1.17,z,.12,.26,.12)
+   floor(0xff8027,x,1.36,z,.062,.13,.062)
+  }else if(type==='bar'||type==='prep'){
+   for(let n=-2;n<=2;n++){
+    const px=x+(w>d?n*w*.17:0),pz=z+(d>=w?n*d*.17:0)
+    floor(n%2?0xab542c:0x297465,px,1.15,pz,.21,.28,.21)
+    floor(n%2?gold:ivory,px,1.33,pz,.13,.085,.13)
+   }
+  }
+ }
  if(t.ready){
   for(const u of uses){
    floor(ink,u.x,.059,u.z,.57,.012,.57)

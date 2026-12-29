@@ -133,6 +133,9 @@ export function townHud({stop,desks,registry,send,state}){
    for(const g of goals)if(c.done[g.id])note('✓ '+g.name+' · '+reward(g))
   }else if(name==='Build'){
    summary.textContent='Choose a blueprint, give your crew a project or place something nearby.'
+   const diner=s.sites?.find(t=>t.id.startsWith('Tavern/'))
+   const bot=s.bots.findIndex(b=>!b.job&&!b.building&&!b.fall&&b.leader==null&&b.owner==null&&!(b.ride>=0))
+   tile('shop','Restaurant',diner?diner.ready?'Visit the entrance to run service':'Construction underway':bot<0?'Choose a Tavern blueprint':(bot?'Bolt':'Pip')+' builds The Crooked Fox',diner?diner.ready?()=>send({type:'lab',op:'visitSite',lot:diner.lot}):station(5):bot<0?station(5):()=>send({type:'lab',op:'blueprint',bot,value:'Tavern/fox'}))
    tile('house','Buildings','Evermoot plans and lots',station(5))
    tile('tools','Workshop','Houses, villages and props',station(4))
    tile('car','Motorworks','Vehicles and traffic',station(0))

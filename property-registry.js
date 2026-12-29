@@ -1,7 +1,8 @@
+import {kitchen} from './service.js?v=dine1'
 import {completeWork} from './careers.js?v=career6'
 import {paidShift} from './progress.js?v=goals1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=career6'
+import {layout} from './evermoot.js?v=dine1'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=hills1'
 import {hireWorker} from './village-life.js?v=career6'
 import {ticket,perform,station} from './shift-tasks.js?v=squadflight1'
@@ -68,6 +69,16 @@ function employment(s,t,actor,op,value){
  if(!f||!actor.startsWith('p'))return 'Choose a workshop.'
  const j=f.relief,auto=!f.manualHire||operator===actor||!operator.startsWith('p')
  const done=msg=>{t.rev++;note(reg,t,msg,actor,0);return msg}
+ if(op==='dine'){
+  const site=s.sites?.find(o=>o.lot+6===t.plot&&o.ready)
+  if(!s.lab||!site?.id.startsWith('Tavern/')||!present(s,actor,t.plot)||j?.task||j&&j.id!==actor)return 'Enter an open restaurant between shifts.'
+  const response=employment(s,t,actor,j?'clockIn':'takeShift',value)
+  const worker=f.relief
+  if(!worker?.task||worker.id!==actor||worker.shiftPay==null)return response
+  const staff=s.people.find(q=>q.resident?.moved&&q.resident.shop===t.plot&&q.leader==null&&!q.building)
+  worker.task={service:kitchen(f,staff?'Walker '+(staff.id+1):null),indoor:true,stage:-1,wait:0}
+  return ''
+ }
  if(op==='takeShift'){
   if(!present(s,actor,t.plot)||f.closed||j||!auto||value!==(f.wage??12))return 'Check the offer in the registry.'
   if(Object.values(s.work.economy.firms).some(o=>o.relief?.id===actor))return 'You already have a contract. Check the registry.'
@@ -101,6 +112,7 @@ function employment(s,t,actor,op,value){
   cancelShift(f,j);delete f.relief
   return done(j.salary?'Job ended.':'Application withdrawn.')
  }
+ if(j.task?.service)return 'Finish restaurant service first.'
  if(op==='finishPost'){
   const task=j.task,room=s.players.find(o=>o?.account===actor)?.room
   if(!t.estate||f.closed||!task?.indoor||task.batch||task.stage!==value||task.pending!==value||
@@ -213,6 +225,23 @@ function updateShift(s,t,f,dt){
  if(j.shiftPay==null)return
  j.task??=ticket(f)
  delete j.remaining
+ if(j.task.service){
+  const k=j.task.service
+  if(k.mode==='abort'||!present(s,j.id,t.plot)||f.closed){
+   cancelShift(f,j);delete j.task;t.rev++;note(reg,t,'Service ended',j.id,0)
+   return
+  }
+  if(k.mode!=='won'||k.served!==k.target)return
+  j.task.stage=4;j.task.stars=Math.max(1,3-k.lost-Number(k.burns>0))
+  const book=f.dining??={days:0,covers:0,best:0}
+  book.days++;book.covers+=k.served;book.best=Math.max(book.best,k.best)
+  const sales=k.served*(f.price??f.product.price)
+  f.sold+=k.served;f.till+=sales;s.work.economy.sales+=sales;s.work.economy.exports+=sales+k.tips
+  reg.accounts[j.id].cash+=k.tips
+  reg.accounts[j.id].tips=(reg.accounts[j.id].tips||0)+k.tips
+  j.lastService={day:k.day,tips:k.tips,sales,served:k.served,best:k.best}
+  note(reg,t,'Dining tips',j.id,k.tips)
+ }else delete j.lastService
  if(j.task.indoor&&j.task.pending!=null){
   const p=s.players.find(o=>o?.account===j.id),room=p?.room
   const k=j.task.pending,g=(j.task.batch?f.recipe:f.posts)[k]
@@ -290,7 +319,7 @@ export function transact(s,actor,request){
   note(reg,t,'Purchased '+item,actor,value)
   return 'Purchased '+item+' · '+wallet.items[item]+' held.'
  }
- if(['finishPost','takeShift','workHere','walkPost','task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
+ if(['dine','finishPost','takeShift','workHere','walkPost','task','apply','leave','respond','reject','askPay','sign','clockIn'].includes(op)){
   const result=employment(s,t,actor,op,value)
   syncSupplies(s)
   return result

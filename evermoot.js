@@ -225,7 +225,7 @@ export function station(s,plan,p,m){
 export function buildOrder(s,plan,p,line,cmd){
  const match=cmd.match(/^(?:please )?(?:build|construct|make) (?:me )?(?:(?:a|an|the) )?(?:evermoot )?(.+)$/)
  if(!match)return
- const name=match[1],alias={bakery:'compact bakery',school:'village school',tavern:'the crooked fox',clinic:'infirmary'}[name]
+ const name=match[1],alias={bakery:'compact bakery',school:'village school',tavern:'the crooked fox',restaurant:'the crooked fox',diner:'the crooked fox',clinic:'infirmary'}[name]
  const b=library.find(o=>o.name.toLowerCase()===(alias||name))
  if(b)return station(s,plan,p,{op:'blueprint',value:b.id,bot:line.startsWith('bolt')?1:0})
 }
@@ -414,6 +414,8 @@ function completeSite(s,plan,t){
 }
 export function moveInside(s,plan,p,input){
  const q=p.room
+ const worker=s.work?.economy?.firms[q.plot]?.relief
+ if(worker?.task?.service&&worker.id===p.account)return true
  if(q.flight?.manual){
   pilotStep(s,plan,p,input,layout)
   if(q.flight?.tick===1)syncSites(plan,s.sites)

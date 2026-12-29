@@ -1,6 +1,6 @@
 import {goals} from './progress.js?v=goals1'
 import {parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=career6'
+import {layout} from './evermoot.js?v=dine1'
 
 export {shoreline as coastline} from './scenery.js?v=quay4'
 
