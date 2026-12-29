@@ -1,7 +1,8 @@
+import {colorOf} from './transit-lines.js?v=lines1'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
-import {streets} from './gps-route.js?v=blank1'
-import {surfaces} from './city.js?v=blank1'
+import {streets} from './gps-route.js?v=lines1'
+import {surfaces} from './city.js?v=lines1'
 
 export function trace(ctx,{points,kind}){
  ctx.beginPath()
@@ -9,7 +10,7 @@ export function trace(ctx,{points,kind}){
  if(kind==='area')ctx.closePath()
 }
 export function drawPaving(ctx,city,detail=false){
- if(!city?.items.length)return
+ if(!city?.items.length&&!city?.lines?.length)return
  ctx.save()
  ctx.lineCap=ctx.lineJoin='round'
  const stroke=(w,c)=>{ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke()}
@@ -50,6 +51,13 @@ export function drawPaving(ctx,city,detail=false){
   for(const [x,z,w,d] of streets)ctx.rect(x-w/2+.24,z-d/2+.24,w-.48,d-.48)
   ctx.clip()
   for(const o of roads){trace(ctx,o);stroke(o.size,'#475a6b')}
+  }
+ }
+ if(!detail)for(const l of city.lines||[]){
+  trace(ctx,l);stroke(2.2,'#f9f6d9');stroke(1.45,colorOf(l.kind))
+  for(const i of l.halts){
+   ctx.beginPath();ctx.arc(...l.points[i],1.75,0,Math.PI*2)
+   ctx.fillStyle='#fff';ctx.fill();stroke(.86,colorOf(l.kind))
   }
  }
  ctx.restore()

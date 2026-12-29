@@ -1,23 +1,24 @@
+import {lineView} from './line-view.js?v=lines1'
 import {district} from './districts.js?v=quay4'
 import * as T from './three.module.min.js'
 import {stops,lines,services,train} from './network.js?v=blank1'
 import {crossings,aspect} from './signals.js?v=blank1'
 
-export function transportView(scene){
+export function transportView(scene,getCity){
  const ink=0x183647,rail=0x624da7,teal=0x008b93,ivory=0xfff4d8,gold=0xffb829,steel=0x687e88
  const shape=new T.BoxGeometry(),matrix=new T.Matrix4(),color=new T.Color()
  // Cut away only nearby elevated surfaces between the lens and the
  // player. Keep the distant network, supports and signal lamps intact.
  const cutaway={value:0}
- function batch(limit,lit=true){
+ function batch(limit,lit=true,cut=true){
   const mesh=new T.InstancedMesh(shape,lit?new T.MeshPhongMaterial({shininess:8,specular:0x10191e}):new T.MeshBasicMaterial(),limit)
-  if(lit)mesh.material.onBeforeCompile=shader=>{
+  if(lit&&cut)mesh.material.onBeforeCompile=shader=>{
    shader.uniforms.cutaway=cutaway
    shader.fragmentShader='uniform float cutaway;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',`
     #include <clipping_planes_fragment>
     if(cutaway>0.0 && vViewPosition.z<cutaway){
      float y=cameraPosition.y-dot(vViewPosition,viewMatrix[1].xyz);
-     if(y>4.45){
+     if(y>${getCity?'0.2':'4.45'}){
       float edge=clamp((cutaway-vViewPosition.z)*.65,0.,1.);
       if(edge>fract(dot(floor(gl_FragCoord.xy),vec2(.25,.5625))))discard;
      }
@@ -32,10 +33,12 @@ export function transportView(scene){
   scene.add(mesh)
   return mesh
  }
+ if(getCity)return lineView(scene,batch,box,cutaway,getCity)
  const lights=batch(110,false),cars=batch(640),sections=new Map()
- function box(mesh,tint,x,y,z,w,h,d){
+ function box(mesh,tint,x,y,z,w,h,d,angle=0){
   if(mesh.count>=mesh.instanceMatrix.count)throw new Error("Transit batch overflow")
-  matrix.makeScale(w,h,d).setPosition(x,y,z)
+  const c=Math.cos(angle),s=Math.sin(angle)
+  matrix.set(c*w,0,-s*d,x,0,h,0,y,s*w,0,c*d,z,0,0,0,1)
   mesh.setMatrixAt(mesh.count,matrix);mesh.setColorAt(mesh.count++,color.setHex(tint))
  }
  // Independent street batches let the camera reject whole neighborhoods.

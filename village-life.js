@@ -1,15 +1,15 @@
-import {approach} from './subdivision.js?v=blank1'
+import {approach} from './subdivision.js?v=lines1'
 import {population} from './capacity.js?v=density1'
-import {supplyFor,dock} from './grip.js?v=blank1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=blank1'
-import {completeWork,preference} from './careers.js?v=blank1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=blank1'
+import {supplyFor,dock} from './grip.js?v=lines1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=lines1'
+import {completeWork,preference} from './careers.js?v=lines1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=lines1'
 import {parcel} from './land.js?v=plots1'
-import {front} from './plots.js?v=blank1'
+import {front} from './plots.js?v=lines1'
 import {forget,navigate,rest} from './navigation.js?v=plots1'
 
-import {groundRoute,bends} from './gps-route.js?v=blank1'
-import {planDay,buyCar,due,commute} from './commute.js?v=blank1'
+import {groundRoute,bends} from './gps-route.js?v=lines1'
+import {planDay,buyCar,due,commute} from './commute.js?v=lines1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot,sites){

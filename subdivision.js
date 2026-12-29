@@ -1,6 +1,6 @@
-import {plots,active} from './plots.js?v=blank1'
-import {streets} from './gps-route.js?v=blank1'
-import {underBuilding} from './city.js?v=blank1'
+import {plots,active} from './plots.js?v=lines1'
+import {streets} from './gps-route.js?v=lines1'
+import {underBuilding} from './city.js?v=lines1'
 import {width,depth} from './land.js?v=plots1'
 
 // Each instance keeps its interior coordinates. Only the shell, its entrance
@@ -52,8 +52,8 @@ export function checkLand(s,box,layout,door){
   if(!door)return 'Plots cannot overlap.'
   if(!fits(p,box))return 'Fit the whole building inside '+p.id+'.'
  }
- const o=underBuilding(door||!s.city?s.city:{items:s.city.items.filter(o=>o.kind==='road')},box)
- if(o&&(door||o.kind==='road'))return 'Move clear of the drawn '+(o.kind==='area'?'walking area':o.kind)+'.'
+ const o=underBuilding(door||!s.city?s.city:{lines:s.city.lines,items:s.city.items.filter(o=>o.kind==='road')},box)
+ if(o&&(door||o.kind!=='path'&&o.kind!=='area'))return 'Move clear of the drawn '+(o.kind==='area'?'walking area':o.kind)+'.'
  return ''
 }
 export function subdivision(s,plan,p,m,layout,station){

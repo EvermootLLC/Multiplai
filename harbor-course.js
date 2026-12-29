@@ -1,11 +1,11 @@
-import {drawPaving} from './paving.js?v=blank1'
-import {streets} from './gps-route.js?v=blank1'
+import {drawPaving} from './paving.js?v=lines1'
+import {streets} from './gps-route.js?v=lines1'
 import {traceHills} from './hill-roads.js?v=lanes1'
 import {grounds} from './scenery.js?v=blank1'
 import {width,depth} from './land.js?v=plots1'
 import {groundsChart} from './chart.js?v=blank1'
-import {marketPanel} from './market-panel.js?v=blank1'
-import {plots,address} from './plots.js?v=blank1'
+import {marketPanel} from './market-panel.js?v=lines1'
+import {plots,address} from './plots.js?v=lines1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.

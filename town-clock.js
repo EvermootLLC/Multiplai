@@ -11,9 +11,12 @@ export function almanac(scene,sun,send,stop){
  panel.id='timetable'
  panel.innerHTML='<header><strong></strong><button>Close</button></header>'+
  '<p>Town speed · A full day takes six minutes at 1×.</p><section><button>1×</button><button>2×</button><button title="Available from 20:00 until 06:00">Skip night</button></section>'+
- '<button class="mode"></button><h3>Neighborhood</h3><small></small><article></article><p>Place homes and workplaces along your roads. Residents walk until they can afford a car and have a connected route.</p>'+
+ '<button class="mode"></button><h3>Neighborhood</h3><small></small><article></article><p>Place homes and workplaces along your roads. Draw lines in City builder → Transit. Stops within 16 m of each other allow transfers.</p>'+
  '<output></output>'
- document.body.append(clock,panel)
+ const banner=document.createElement('button')
+ banner.id='tripBanner';banner.hidden=true
+ banner.onclick=()=>send({type:'lab',op:'endTransit'})
+ document.body.append(clock,panel,banner)
  let latest
  clock.onclick=()=>{stop();document.exitPointerLock?.();panel.showModal();if(latest)update(...latest)}
  panel.querySelector('header button').onclick=()=>panel.close()
@@ -44,22 +47,28 @@ export function almanac(scene,sun,send,stop){
   hemi.intensity=base*(.52+.48*day)
   const time=stamp(m)
   if(clock.textContent!==time)clock.textContent=time
+  const ride=s.players[i]?.transit
+  banner.hidden=!ride
+  if(ride){
+   const label=ride.phase+(ride.exit?' · Exiting':ride.aboard?' · Get off next':' · Cancel')
+   if(banner.textContent!==label)banner.textContent=label
+  }
   if(!panel.open)return
   privateCars=!!s.privateCars
   const set=(node,text)=>{if(node.textContent!==text)node.textContent=text}
-  set(mode,privateCars?'Residents may drive · Walking only':'Residents walk · Allow cars')
+  set(mode,s.city?.lines?.length?(privateCars?'Driving preferred · Switch to transit':'Transit preferred · Switch to cars'):privateCars?'Residents may drive · Walking only':'Residents walk · Allow cars')
   panel.querySelector('strong').textContent='Day '+(1+Math.floor(m/1440))+' · '+time
   speeds.forEach((b,i)=>b.setAttribute('aria-pressed',(s.clockRate||1)===i+1))
   speeds[2].disabled=now>=360&&now<1200
-  const locals=s.people.filter(o=>parcel(o.resident?.home-6))
+  const locals=s.people.filter(o=>parcel(o.resident?.home-6,s.sites))
   const employed=locals.filter(o=>o.resident.shop!=null).length
   const owners=locals.filter(o=>o.resident.schedule?.model).length
   const commuters=s.people.filter(o=>o.resident?.home===8&&o.resident.shop!=null).length
-  const summary=locals.length+' residents · '+employed+' employed locally · '+commuters+' commuting in · '+owners+' car owners · '+s.people.length+'/'+population+' people · '+s.cars.length+'/'+vehicles+' vehicles'
+  const summary=(s.city?.lines?.length?(s.boardings?.bus||0)+' bus · '+(s.boardings?.train||0)+' train boardings · ':'')+locals.length+' residents · '+employed+' employed locally · '+commuters+' commuting in · '+owners+' car owners · '+s.people.length+'/'+population+' people · '+s.cars.length+'/'+vehicles+' vehicles'
   const stats=panel.querySelector('small')
   if(stats.textContent!==summary)stats.textContent=summary
   const place=id=>s.work?.estates?.find(q=>q.plot===id)?.estate||'Town'
-  const address=id=>place(id)+' '+(parcel(id-6)?.code??'')
+  const address=id=>place(id)+' '+(parcel(id-6,s.sites)?.code??'')
   const rows=locals.map(({id,resident:r})=>{
    const t=r.schedule,work=t?.until>m||r.phase==='working'
    const status=!r.moved?'Moving in':r.shop==null?(r.application?'Applied':'Looking for work'):
@@ -69,7 +78,7 @@ export function almanac(scene,sun,send,stop){
    const mobility=r.transport||(!privateCars&&t?'Walking':t?.model?t.model+(t.paid?' · Paid '+t.paid+' cr':''):
     t?.target?(t.wait||'Saving for '+t.target+' · '+Math.max(0,r.cash-r.due)+'/'+t.price+' cr'):'On foot')
    return '<div><b>Walker '+(id+1)+' · '+status+'</b><br>'+address(r.home)+(r.shop!=null?' → '+address(r.shop):'')+
-    '<br>'+mobility+'<br><button data-lot="'+(plot-6)+'">'+state+(r.store!=null&&!work?' '+place(r.store):'')+' · Visit '+(parcel(plot-6)?.code??'')+'</button></div>'
+    '<br>'+mobility+'<br><button data-lot="'+(plot-6)+'">'+state+(r.store!=null&&!work?' '+place(r.store):'')+' · Visit '+(parcel(plot-6,s.sites)?.code??'')+'</button></div>'
   }).join('')
   if(rows!==last){list.innerHTML=rows;last=rows}
  }

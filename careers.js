@@ -1,5 +1,5 @@
 import {library} from './homes.js?v=town1'
-import {products} from './village-economy.js?v=blank1'
+import {products} from './village-economy.js?v=lines1'
 
 // Stable profession names pool practice across related blueprints and employers.
 const families=new Map(library.map(b=>[b.name,b.family]))

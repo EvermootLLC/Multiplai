@@ -1,5 +1,5 @@
-import {library,layout} from './evermoot.js?v=blank1'
-import {contains,locate,checkLand} from './subdivision.js?v=blank1'
+import {library,layout} from './evermoot.js?v=lines1'
+import {contains,locate,checkLand} from './subdivision.js?v=lines1'
 import {parcel} from './land.js?v=plots1'
 
 export function plotTools(panel,state,submit,say){

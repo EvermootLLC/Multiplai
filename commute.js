@@ -1,9 +1,9 @@
 import {linked} from './street-network.js?v=blank1'
-import {publicTrip} from './transit.js?v=blank1'
+import {publicTrip} from './transit.js?v=lines1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
-import {steerToPin} from './gps-driver.js?v=blank1'
-import {groundRoute} from './gps-route.js?v=blank1'
+import {steerToPin} from './gps-driver.js?v=lines1'
+import {groundRoute} from './gps-route.js?v=lines1'
 import {car,recover} from './physics.js?v=density1'
 import {navigate,forget} from './navigation.js?v=plots1'
 

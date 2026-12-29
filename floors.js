@@ -18,7 +18,7 @@ export function roofPad(t,layout){
  const pad=hospitalPad(layout(t).exterior)
  return t.placement?transform(t.placement,pad):pad
 }
-import {transform} from './subdivision.js?v=blank1'
+import {transform} from './subdivision.js?v=lines1'
 export function hospitalPad(e){
  return {x:e.x-e.w/2+4.8,z:e.z-e.d/2+5.22,y:11.3}
 }

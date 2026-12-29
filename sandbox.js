@@ -1,22 +1,22 @@
 import {startDrivers} from './street-network.js?v=blank1'
-import {requestTransit} from './transit.js?v=blank1'
+import {requestTransit} from './transit.js?v=lines1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=blank1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=lines1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=density1'
-import {townWalkers as walkers} from './people.js?v=blank1'
+import {townWalkers as walkers} from './people.js?v=lines1'
 import {populate} from './traffic.js?v=blank1'
 import {enlist,unassign} from './squad.js?v=blank1'
-import {available,obstruction,syncBuildings,front,active} from './plots.js?v=blank1'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=lines1'
 import {forget} from './navigation.js?v=plots1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=blank1'
+import {planDay,buyCar,parkingClear} from './commute.js?v=lines1'
 import {byMap} from './land.js?v=plots1'
-import {hireWorker,route} from './village-life.js?v=blank1'
-import {openMarket,cancelShift} from './village-economy.js?v=blank1'
-import {villageLayout} from './village-layout.js?v=blank1'
-import {seedProps,syncSupplies} from './grip.js?v=blank1'
+import {hireWorker,route} from './village-life.js?v=lines1'
+import {openMarket,cancelShift} from './village-economy.js?v=lines1'
+import {villageLayout} from './village-layout.js?v=lines1'
+import {seedProps,syncSupplies} from './grip.js?v=lines1'
 import {clear,resetMotion} from './traversal.js?v=plots1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
@@ -116,9 +116,9 @@ export function labAction(s,plan,i,m){
  if(!p||!s.lab)return
  if(s.freeLand&&m.op==='travelMode'){
   s.privateCars=m.value==='car'
-  return s.privateCars?'Residents can buy cars and drive on your roads.':'Residents will walk on their next trip.'
+  return s.privateCars?'Residents can buy cars and drive on your roads.':s.city.lines?.length?'Residents will take public transit when connected.':'Residents will walk on their next trip.'
  }
- if(s.freeLand&&['transit','endTransit','travelMode','hillTour','neighborhood'].includes(m.op))return 'Use City builder to draw streets and place homes and workplaces.'
+ if(s.freeLand&&['hillTour','neighborhood'].includes(m.op))return 'Use City builder to draw streets and place homes and workplaces.'
  const group=s.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0)&&!q.fall)
  if(['blueprint','utility','point','floor','fly','pilot','pickup','unload','land','exitPilot','findUse','cancelBuild','removeSite','visitSite','enterSite','exitSite'].includes(m.op))return station(s,plan,p,m)
  switch(m.op){

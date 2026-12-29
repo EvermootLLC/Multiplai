@@ -1,36 +1,36 @@
-import {cityView} from './city-view.js?v=blank1'
-import {townHud} from './town-hud.js?v=blank1'
-import {transportView} from './transport-view.js?v=blank1'
-import {almanac} from './town-clock.js?v=blank1'
+import {cityView} from './city-view.js?v=lines1'
+import {townHud} from './town-hud.js?v=lines1'
+import {transportView} from './transport-view.js?v=lines1'
+import {almanac} from './town-clock.js?v=lines1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=shade1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=blank1'
-import {flightDeck} from './flight-deck.js?v=blank1'
-import {shell,prefs} from './quay-shell.js?v=blank1'
+import {taxiView} from './taxi-view.js?v=lines1'
+import {flightDeck} from './flight-deck.js?v=lines1'
+import {shell,prefs} from './quay-shell.js?v=lines1'
 import {guides} from './quay-art.js?v=plots1'
-import {counters} from './sandbox.js?v=blank1'
+import {counters} from './sandbox.js?v=lines1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=blank1'
-import {gripView} from './grip-view.js?v=blank1'
-import {workstations} from './workstations.js?v=blank1'
-import {registryPanel} from './registry-panel.js?v=blank1'
+import {firstOrder,coastline} from './quay-life.js?v=lines1'
+import {gripView} from './grip-view.js?v=lines1'
+import {workstations} from './workstations.js?v=lines1'
+import {registryPanel} from './registry-panel.js?v=lines1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=blank1'
-import {initial,distance} from './sim.js?v=blank1'
-import {deskPanel} from './desk-panel.js?v=blank1'
+import {harborCourse} from './harbor-course.js?v=lines1'
+import {initial,distance} from './sim.js?v=lines1'
+import {deskPanel} from './desk-panel.js?v=lines1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=blank1'
-import {target,rows} from './commands.js?v=blank1'
+import {session} from './session.js?v=lines1'
+import {target,rows} from './commands.js?v=lines1'
 
-import {figures,robotFall} from './figures.js?v=blank1'
-import {controller} from './controller.js?v=blank1'
+import {figures,robotFall} from './figures.js?v=lines1'
+import {controller} from './controller.js?v=lines1'
 import {ledge,floorAt} from './traversal.js?v=plots1'
 import {capacity,members} from './squad.js?v=blank1'
-import {buildSite} from './build-site.js?v=blank1'
+import {buildSite} from './build-site.js?v=lines1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -420,7 +420,7 @@ const night=new T.Color(0x081b29),sky=hdr?panorama():scene.background
 const prepareLight=hdr?lighting(scene,sky):()=>{}
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=.89
-const drawTransit=lab&&!plan.freeLand?transportView(scene):null
+const drawTransit=lab?transportView(scene,plan.freeLand?()=>s?.city:null):null
 const hud=lab?townHud({builder,stop,desks,registry,send:m=>link.send(m),state:()=>({s,p,i:local})}):null
 const town=lab?almanac(scene,sun,m=>link.send(m),stop):null
 const develop=film(renderer)

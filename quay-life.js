@@ -1,6 +1,6 @@
-import {sandboxGoals as goals} from './progress.js?v=blank1'
+import {sandboxGoals as goals} from './progress.js?v=lines1'
 import {parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=blank1'
+import {layout} from './evermoot.js?v=lines1'
 
 export {shoreline as coastline} from './scenery.js?v=blank1'
 

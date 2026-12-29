@@ -1,3 +1,4 @@
+import {draftLine,timetable} from './transit-lines.js?v=lines1'
 import {width,depth} from './land.js?v=plots1'
 
 // Coordinates use the same metre grid as the terrain and GPS. Keep brush data
@@ -55,10 +56,20 @@ function overlaps(shape,{x,z,w,d}){
  return false
 }
 export function underBuilding(city,box){
- return city?.items.find(o=>overlaps(o,box))
+ return city?.items.find(o=>overlaps(o,box))||city?.lines?.find(o=>overlaps(o,box))||
+  (city?.lines?.length&&timetable(city).all.some(q=>Math.abs(q.gate.x-box.x)<box.w/2+1.6&&Math.abs(q.gate.z-box.z)<box.d/2+1.6)?{kind:'platform'}:null)
 }
 function obstruction(s,plan,shape,layout,plots,active){
- if(shape.kind==='road'&&s.city?.plots?.some(b=>overlaps(shape,b)))return 'Draw roads around reserved plots.'
+ if(['bus','train'].includes(shape.kind)){
+  for(const q of timetable({lines:[shape]}).all){
+   const gate={kind:'platform',size:3.2,points:[[q.gate.x,q.gate.z],[q.gate.x,q.gate.z]]}
+   if(s.city.lines?.length&&timetable(s.city).all.some(b=>b.line!==shape.id&&Math.hypot(b.gate.x-q.gate.x,b.gate.z-q.gate.z)<3.3))
+    return 'Space the gold boarding markers 4–16 m apart for a transfer.'
+   if(obstruction(s,plan,gate,layout,plots,active))return 'Leave clear ground beside each stop for boarding.'
+   if(s.city.items.some(o=>o.kind==='road'&&hits(o,gate.points[0],.65)))return 'Move the boarding marker off the road.'
+  }
+ }else if(shape.kind==='road'&&s.city?.lines?.length&&timetable(s.city).all.some(q=>hits(shape,[q.gate.x,q.gate.z],.65)))return 'Keep boarding markers clear of traffic.'
+ if((shape.kind==='road'||shape.kind==='platform')&&s.city?.plots?.some(b=>overlaps(shape,b)))return 'Draw roads around reserved plots.'
  for(const work of [s.work,s.work?.parallel])if(active(work)){
   for(const n of [work.plot,...work.parcels||[]]){
    if(!plots[n])continue
@@ -104,6 +115,14 @@ export function cityEdits(s,plan,layout,plots,active,develop){
   if(back||again){
    step=stack.at(-1)
    if(!step)return 'No more changes.'
+  }else if(s.freeLand&&(m.tool==='line'||m.tool==='removeLine')){
+   const lines=s.city.lines||[],old=lines.find(l=>l.id===m.id)
+   if((m.id||m.tool==='removeLine')&&!old)return 'Choose a current line.'
+   const id=old?.id||(m.kind==='train'?'T':'B')+((s.city.lineSerial||0)+1)
+   const next=m.tool==='line'?draftLine(m,id):null
+   if(typeof next==='string')return next
+   if(old&&next&&old.kind!==next.kind)return 'Choose the original service type.'
+   step={line:true,old,next}
   }else if(develop&&(m.tool==='plot'||m.tool==='removePlot')){
    const {x,z,w,d}=m,add=m.tool==='plot'
    const plot=add?{x,z,w,d,id:'P'+((s.city?.serial||0)+1)}:s.city?.plots?.find(o=>o.id===m.id)
@@ -118,7 +137,24 @@ export function cityEdits(s,plan,layout,plots,active,develop){
    step={add:true,index:items.length,shape:{id:rev+1,kind,size,points:points.map(([x,z])=>[x,z])}}
   }else return 'Draw a longer line or a larger area inside the boundary.'
   const list=items.slice(),{shape,index}=step
-  if(step.plot){
+  if(step.line){
+   const [remove,add]=back?[step.next,step.old]:[step.old,step.next]
+   const lines=(s.city.lines||[]).filter(l=>l!==remove)
+   if(add){
+    if(lines.length>=10)return 'Up to 10 lines. Remove a line first.'
+    const error=obstruction(s,plan,add,layout,plots,active)
+    if(error)return error
+    lines.push(add)
+   }
+   // Finish an occupied leg before changing its track. Replan waiting
+   // riders on foot if their pending connection has been removed.
+   const affected=remove?s.people.filter(o=>o.transit?.legs.some(l=>l.line===remove.id)):[]
+   if(affected.some(o=>o.transit.aboard))return 'Passengers aboard. Wait until they step off.'
+   for(const o of affected){delete o.transit;delete o.resident.walkTrip}
+   if(!s.city.lines?.length&&lines.length)s.privateCars=false
+   if(!lines.length)s.privateCars=true
+   plan.city=s.city={...s.city,rev:rev+1,lines,lineSerial:Math.max(s.city.lineSerial||0,Number(add?.id.slice(1)||0))}
+  }else if(step.plot){
    const error=develop(p,{...step.plot,tool:step.add!==back?'plot':'removePlot'})
    if(error)return error
   }else if(step.add!==back){
@@ -131,13 +167,13 @@ export function cityEdits(s,plan,layout,plots,active,develop){
   else redo.length=0
   const dest=back?redo:undo
   dest.push(step);if(dest.length>60)dest.shift()
-  if(!step.plot)plan.city=s.city={...s.city,rev:rev+1,items:list}
+  if(!step.plot&&!step.line)plan.city=s.city={...s.city,rev:rev+1,items:list}
   if(p.gps)p.gps.refresh=0
   return ''
  }
  return (p,m)=>{
   const error=edit(p,m)
-  return {cityEdit:true,error,message:({plot:'Plot saved · Choose Build to place a building',removePlot:'Plot removed',place:m.bot==null?'Placed · Use Lots to visit the entrance':'Construction assigned'})[m.tool],undo:!!undo.length,redo:!!redo.length,rev:s.city?.rev||0}
+  return {cityEdit:true,error,message:({line:'Line open · Residents can ride',removeLine:'Line removed',plot:'Plot saved · Choose Build to place a building',removePlot:'Plot removed',place:m.bot==null?'Placed · Use Visit to visit the entrance':'Construction assigned'})[m.tool],undo:!!undo.length,redo:!!redo.length,rev:s.city?.rev||0}
  }
 }
 const fields=new WeakMap()

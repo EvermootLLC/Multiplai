@@ -1,4 +1,4 @@
-import {products,wage,rent} from './village-economy.js?v=blank1'
+import {products,wage,rent} from './village-economy.js?v=lines1'
 
 export function marketPanel(map){
  const box=document.createElement('details')

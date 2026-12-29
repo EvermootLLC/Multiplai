@@ -73,3 +73,19 @@ body.cityMode> :not(#world,#cityBuilder,script,style,link,dialog){display:none!i
 #cityBuilder .cityInfo{display:flex;align-items:center;gap:6px;max-width:100%}
 #cityBuilder [data-id=traffic]{pointer-events:auto;flex-shrink:0;padding:0 12px;box-shadow:0 3px 10px #102b3940;background:#fee199;color:#102b39;border:1px solid #fff2c1}
 @media(max-width:530px){#cityBuilder .cityInfo output{font-size:12px;padding:8px 10px}}
+
+#cityBuilder [data-id=transit]{background:#ffc968;color:#102b39;font-size:13px;min-width:56px}
+#cityBuilder [data-id=transit][aria-pressed=true]{background:var(--mint)}
+#cityBuilder .lineTools{display:grid;gap:5px;pointer-events:auto;max-width:100%;background:var(--navy);border:var(--rim);border-radius:18px;padding:6px;box-sizing:border-box}
+#cityBuilder .lineTools div{display:flex;gap:4px}
+#cityBuilder .lineTools button,#cityBuilder .lineTools select{flex:auto;font-size:14px;white-space:nowrap;min-width:0;padding:6px 10px}
+#cityBuilder .lineTools select{border:0;background:#264c5e;color:white;border-radius:10px;font-weight:bold}
+#cityBuilder .lineTools [data-id=openLine]{background:#ffda89;color:#162c37}
+#cityBuilder .lineTools [data-id=reset]{color:#ffab98}
+#cityBuilder .lineTools [data-id=train][aria-pressed=true]{background:#d6bbff}
+@media(max-width:460px),(max-height:540px){
+ #cityBuilder .lineTools div{gap:1px}
+ #cityBuilder .lineTools button,#cityBuilder .lineTools select{padding:6px;font-size:13px}
+}
+@media(max-width:360px){#cityBuilder .lineTools :is(button,select){font-size:12px;padding:4px}}
+@media(max-height:540px){#cityBuilder .lineTools button{min-height:33px}}
