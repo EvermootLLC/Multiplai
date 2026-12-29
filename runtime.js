@@ -1,20 +1,21 @@
 import {manageSignals} from './signals.js?v=transit1'
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=quay4'
-import {gpsRequest,gpsStep} from './gps.js?v=quay4'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=quay4'
+import {stopRequest} from './stopover.js?v=career6'
+import {gpsRequest,gpsStep} from './gps.js?v=career6'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=career6'
 import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep} from './evermoot.js?v=quay4'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=quay4'
+import {restoreSites,siteStep} from './evermoot.js?v=career6'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=career6'
 import {seedProps,manipulate,handsStep} from './grip.js?v=hills1'
-import {companionRequest,observe} from './companions.js?v=crew5'
+import {initializeCareers,careerAction,resume} from './careers.js?v=career6'
+import {companionRequest,observe} from './companions.js?v=career6'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=goals1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=quay4'
-import {initial,player,advance,release} from './sim.js?v=crew5'
-import {planner} from './amp-plan.js?v=crew5'
-import {target} from './commands.js?v=crew5'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=career6'
+import {initial,player,advance,release} from './sim.js?v=career6'
+import {planner} from './amp-plan.js?v=career6'
+import {target} from './commands.js?v=career6'
 import {populate} from './traffic.js?v=transit1'
-import {walkers,pose} from './people.js?v=goals1'
+import {walkers,pose} from './people.js?v=career6'
 import {syncBuildings} from './plots.js?v=squadflight1'
 import {answerAccess} from './work-access.js?v=party1'
 export const version=1
@@ -78,7 +79,7 @@ export function runtime(plan,send,saved=null){
    do{p.account='p'+(++nextAccount)}while(s.registry?.accounts[p.account]||s.players.some(o=>o&&o!==p&&o.account===p.account))
   }
   register(s)
-  if(local&&plan.lab){startCareer(s,p);observe(s,p)}
+  if(local&&plan.lab){startCareer(s,p);initializeCareers(s,p);observe(s,p)}
   inputs[i]=neutral();pending[i]=[];age[i]=0
  }
  function disconnect(i){
@@ -140,6 +141,9 @@ export function runtime(plan,send,saved=null){
     return
    }
    if(local&&plan.lab&&(m?.lab||m?.text)){
+    if(m.lab&&['checkIn','specialize'].includes(m.lab.op)){
+     send(i,{reply:careerAction(s,s.players[i],m.lab)});return
+    }
     const tip=companionRequest(s,plan,s.players[i],m)
     if(tip){send(i,{reply:tip});return}
     const reply=m.lab?labAction(s,plan,i,m.lab):prepare(s,plan,i,m.text)
@@ -181,8 +185,8 @@ export function runtime(plan,send,saved=null){
  }
  let local=false
  function snapshot(){
-  const people=s.people.map(p=>({id:p.id,...pose(p)}))
-  const bots=s.bots.map(({job,motor,trail,detour,retry,blocked,...b})=>({...b,...pose(b),atWork:b.atWork||b.support?.working,job:job?{driving:job.driving,car:job.car,gps:job.gps,waiting:job.waiting,pause:job.pause}:null}))
+  const people=s.people.map(p=>({id:p.id,...pose(p),resume:local&&plan.lab?resume(p):undefined}))
+  const bots=s.bots.map(({job,motor,trail,detour,retry,blocked,profession,...b})=>({...b,...pose(b),atWork:b.atWork||b.support?.working,job:job?{driving:job.driving,car:job.car,gps:job.gps,waiting:job.waiting,pause:job.pause}:null}))
   // Send only the rendered pose and public interaction state, never solver history.
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,

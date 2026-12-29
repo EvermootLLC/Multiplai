@@ -1,13 +1,14 @@
 import {population} from './capacity.js?v=density1'
 import {supplyFor,dock} from './grip.js?v=hills1'
 import {ticket,perform,instruction,station} from './shift-tasks.js?v=squadflight1'
+import {completeWork,preference} from './careers.js?v=career6'
 import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=transit1'
 import {parcel} from './land.js?v=squadflight1'
 import {front} from './plots.js?v=squadflight1'
 import {forget,navigate,rest} from './navigation.js?v=party1'
 
 import {groundRoute,bends} from './gps-route.js?v=transit1'
-import {planDay,buyCar,due,commute} from './commute.js?v=goals1'
+import {planDay,buyCar,due,commute} from './commute.js?v=career6'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot){
@@ -144,9 +145,9 @@ export function reviewJobs(s,shops){
    if(staff.length>=2||r.cooldown&&r.skip===plot)continue
    if(current&&!current.closed&&!funded(f,staff,rate))continue
    const trip=route(w.roads,r.home,plot)
-   if(trip)offers.push({plot,rate,count:staff.length,length:trip.length})
+   if(trip)offers.push({plot,rate,count:staff.length,length:trip.length,fit:preference(s,p,f,staff)})
   }
-  const best=offers.sort((a,b)=>b.rate-a.rate||a.count-b.count||a.length-b.length)[0]
+  const best=offers.sort((a,b)=>b.rate-a.rate||b.fit-a.fit||a.count-b.count||a.length-b.length)[0]
   if(!best)delete r.application
   else{
    if(r.application?.plot!==best.plot||r.application.rate!==best.rate){
@@ -266,7 +267,9 @@ export function residentStep(s,plan,p,h){
      if(w.parallel)w.parallel.stock.nails=w.stock.nails
      w.life.nails++
     }
-    const choice=payday(w,p)&&chooseStore(w,p,route)
+    const paid=payday(w,p)
+    if(paid)completeWork(s,p,r.shop)
+    const choice=paid&&chooseStore(w,p,route)
     if(choice){
      r.store=choice.plot;r.fromStore=choice.back
      trip(p,'to market',choice.path)
@@ -315,7 +318,9 @@ export function endIndoorShift(s,p,completed){
    r.schedule.until=r.schedule.day*1440+r.schedule.end
    if(r.schedule.until>s.minutes)r.inside='break'
   }
-  const choice=payday(w,p)&&chooseStore(w,p,route)
+  const paid=payday(w,p)
+  if(paid)completeWork(s,p,r.shop)
+  const choice=paid&&chooseStore(w,p,route)
   if(choice){
    r.store=choice.plot;r.fromStore=choice.back
    trip(p,'to market',choice.path)

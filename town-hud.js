@@ -1,3 +1,4 @@
+import {careerPanel} from './career-panel.js?v=career6'
 import {goals,rank} from './progress.js?v=goals1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {nearby} from './grip.js?v=hills1'
@@ -35,7 +36,7 @@ export function townHud({stop,desks,registry,send,state}){
  const map=$('quayMap')
  map.querySelector('footer').prepend(routes)
  map.querySelector('footer button:last-child').textContent='Close'
- function open(name){
+ function open(name,page){
   const {s,p,i}=state()
   if(!p||p.room)return
   stop()
@@ -53,7 +54,9 @@ export function townHud({stop,desks,registry,send,state}){
   }
   const station=n=>()=>desks.show(n)
   const group=text=>{const h=document.createElement('h3');h.textContent=text;grid.append(h)}
-  if(name==='Companions'){
+  if(name==='Careers'||name==='People'){
+   careerPanel({s,p,grid,summary,tile,group,send,open,station,page:name==='People'?page??0:null})
+  }else if(name==='Companions'){
    const c=p.companions
    if(!c)return
    summary.textContent=c.mode==='quiet'?'Automatic help and suggestions are off. You can still give commands.':c.summary
@@ -117,9 +120,13 @@ export function townHud({stop,desks,registry,send,state}){
     grid.lastChild.id='featuredGoal'
    }
    const shifts=n=>n===1?'1 shift':n+' shifts'
-   group('Trade skills · '+shifts(c.shifts))
+   if(p.profession){
+    const unlocked=Object.values(p.profession.trades).some(t=>t.shifts>=2&&t.points>=6&&!t.path)
+    tile('jobs','Careers',unlocked?'Choose a specialty':'Skills and connections',()=>open('Careers'))
+   }
+   group('Work history · '+shifts(c.shifts))
    note('Earn 6 cr in '+shifts(3-c.shifts%3)+'. Each shift earns 15 XP. Get 10 extra for perfect work and 25 extra every fifth shift in a trade.')
-   for(const [trade,n] of Object.entries(c.skills))note(trade+' · '+(n>=5?'Master':n>=2?'Skilled':'Apprentice')+' · '+shifts(n))
+   for(const [trade,n] of Object.entries(c.skills))note(trade+' · '+shifts(n))
    if(left.length>1)group('Other goals · Choose any order')
    for(const g of left.slice(1))tile('compass',g.name+' · '+c.counts[g.id]+'/'+g.target,g.tip+' '+reward(g)+' → '+g.action,acts[g.action])
    group('Completed · '+c.claimed+' credits collected')
@@ -135,6 +142,7 @@ export function townHud({stop,desks,registry,send,state}){
    grid.append(stations)
   }else if(name==='Town'){
    summary.textContent=(s.sites?.length||0)+' building sites · '+s.people.length+' pedestrians · '+s.cars.length+' vehicles'
+   if(p.profession)tile('jobs','Careers','Specialties and friendships',()=>open('Careers'))
    if(p.companions)tile('people','Companions','Pip & Bolt · '+(p.companions.mode==='quiet'?'Quiet':p.companions.ideas.length+' suggestion'+(p.companions.ideas.length===1?'':'s')),()=>open('Companions'))
    if(p.career)tile('compass','Goals',p.career.xp+' XP · '+p.career.bank+' cr available',()=>open('Goals'))
    tile('compass','Bus & train','Plan a free trip together',transit)
@@ -176,6 +184,7 @@ export function townHud({stop,desks,registry,send,state}){
  document.body.append(tip)
  const shortcuts={KeyJ:'goals',KeyB:'buildMenu',KeyN:'townMenu',KeyI:'inventoryMenu'}
  return {panel,companions:()=>open('Companions'),key(code){
+  if(code==='KeyU'&&state().p?.profession&&bar.getClientRects().length){open('Careers');return true}
   if(code==='KeyY'&&bar.getClientRects().length){open('Companions');return true}
   const target=shortcuts[code]
   if(!target||!bar.getClientRects().length)return false

@@ -1,12 +1,13 @@
+import {connect} from './careers.js?v=career6'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=squadflight1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=party1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
-import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=quay4'
-import {townWalkers as walkers} from './people.js?v=goals1'
+import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=career6'
+import {townWalkers as walkers} from './people.js?v=career6'
 import {openMarket} from './village-economy.js?v=transit1'
-import {endIndoorShift} from './village-life.js?v=goals1'
+import {endIndoorShift} from './village-life.js?v=career6'
 import {board,fly,plazaPad} from './air-shuttle.js?v=town1'
 import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=town1'
 import {architecture} from './architecture.js?v=town1'
@@ -400,6 +401,11 @@ function completeSite(s,plan,t){
  const {door,b,team}=layout(t)
  t.ready=true;syncSites(plan,s.sites)
  if(t.bot!=null){
+  connect(s,s.players[0],s.bots[t.bot],'Built '+b.name)
+  if(t.assisted){
+   connect(s,s.players[0],s.bots[1-t.bot],'Helped build '+b.name)
+   connect(s,s.bots[0],s.bots[1],'Built together')
+  }
   release(s,t)
   s.bots[t.bot].goal=[door.x+(door.x<0?3:-3),door.z-3]
  }

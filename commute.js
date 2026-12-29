@@ -1,4 +1,4 @@
-import {publicTrip} from './transit.js?v=goals1'
+import {publicTrip} from './transit.js?v=career6'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=squadflight1'
 import {steerToPin} from './gps-driver.js?v=transit1'

@@ -1,4 +1,4 @@
-import {blocked,layout,station} from './evermoot.js?v=quay4'
+import {blocked,layout,station} from './evermoot.js?v=career6'
 import {parcel,parcels} from './land.js?v=squadflight1'
 import {forget,navigate,rest} from './navigation.js?v=party1'
 import {address} from './amp-language.js?v=squadflight1'
@@ -150,7 +150,8 @@ export function helpBuild(s,plan,b,n,dt){
  else{
   rest(s,plan,b,dt);b.a=Math.PI
   // Extra effort counts only while the assigned builder is working too.
-  if(s.bots[task.bot].atWork&&task.ticks>0&&task.ticks<359&&a.ticks%2===0){
+  if(s.bots[task.bot].atWork&&task.ticks>0&&task.ticks<359&&
+    (b.profession?.links.player?.trust>=3?a.ticks%3!==0:a.ticks%2===0)){
    task.ticks++
    if(!task.assisted){
     task.assisted=true

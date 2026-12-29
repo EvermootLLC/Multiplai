@@ -1,3 +1,4 @@
+import {connect} from './careers.js?v=career6'
 import {stops,nearestStop,lines,train,journey,service} from './network.js?v=atlas1'
 import {forget,navigate} from './navigation.js?v=party1'
 import {resetMotion,clear} from './traversal.js?v=hills1'
@@ -113,7 +114,7 @@ export function transitStep(s,plan,p,h){
  j.legs.shift();j.aboard=false;j.walk=0
  if(p.resident)delete p.resident.inside
  if(j.exit||!j.legs.length){
-  if(!j.exit&&p.career){p.career.trips++;p.career.dirty=true}
+  if(!j.exit&&p.career){p.career.trips++;p.career.dirty=true;for(const q of team)connect(s,p,q,'Travelled together')}
   delete p.transit
   if(p.resident){p.resident.steps=p.resident.steps.slice(-1);p.resident.walkTrip=true}
   else p.notice=(team.length?'Squad arrived · ':'Arrived · ')+stops[v.station].code
