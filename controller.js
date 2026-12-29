@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=roster1'
+import {prefs} from './quay-shell.js?v=ranks1'
 import {ground} from './chassis.js?v=high1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -158,7 +158,17 @@ export function controller(canvas,cam,plan,tap,notify){
   if(duel?.cancel||aim||locked()||pointers.size)turnAway=true
   if(!duel)turnAway=false
   if(vehicle||plan.interior||fall){ring=null;sideView=0}
-  else if(duel&&!turnAway){
+  else if(duel?.battle&&!turnAway){
+   const b=duel.battle
+   const center=new T.Vector3(b.x,ground(b.x,b.z)+1,b.z)
+   if(!ring)ring={center,yaw:0}
+   ring.center.lerp(center,1-Math.exp(-4*h))
+   ring.yaw+=wrap(b.a-yaw-ring.yaw)*(1-Math.exp(-5*h))
+   ring.tilt=portrait?1.04:.68
+   const needed=Math.max(10,(b.width+2.75)*.94/cam.aspect+b.depth*.32,(b.depth+3)*(portrait?1.29:.99))
+   ring.distance=ease(ring.distance??needed,needed,3.5,h)
+   ring.hold=.35
+  }else if(duel&&!turnAway){
    const {a,b}=duel,dx=b.x-a.x,dz=b.z-a.z
    const center=new T.Vector3((a.x+b.x)*.5,((a.y??ground(a.x,a.z))+(b.y??ground(b.x,b.z)))*.5+1.21,(a.z+b.z)*.5)
    if(!ring)ring={center,yaw:0}
@@ -167,7 +177,7 @@ export function controller(canvas,cam,plan,tap,notify){
    const deltaAngle=wrap(2*angle)/2
    ring.yaw+=clamp(deltaAngle*(1-Math.exp(-6*h)),-h*1.85,h*1.85)
    ring.distance=Math.max(portrait?6.4:4.35,(Math.hypot(dx,dz)+1.75)/cam.aspect)
-   ring.hold=.7
+   ring.tilt=.23;ring.hold=.7
   }else if(ring)ring.hold=turnAway?0:ring.hold-h
   if(ring){
    sideView=ease(sideView,ring.hold>0?1:0,turnAway?16:7,h)
@@ -199,7 +209,7 @@ export function controller(canvas,cam,plan,tap,notify){
   const shoulder=(portrait?.12:.51)*side*(1-mix)*(1-sideView)
   offset=ready?ease(offset,shoulder,14,h):shoulder
   range=ready?ease(range,ideal,13,h):ideal
-  const tilt=pitch+(.42-pitch)*mix+lift*mix+(.23-pitch)*sideView
+  const tilt=pitch+(.42-pitch)*mix+lift*mix+((ring?.tilt??.23)-pitch)*sideView
   anchor.copy(focus);anchor.y+=fall?1.08:1.65+.22*mix
   if(ring)anchor.lerp(ring.center,sideView)
   if(!ready||target.distanceToSquared(anchor)>25)target.copy(anchor)

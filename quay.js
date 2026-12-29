@@ -1,15 +1,16 @@
 import {campRows} from './camp-orders.js?v=camp1'
 import {syncCamp} from './camp.js?v=camp1'
 import {campView} from './camp-view.js?v=camp1'
-import {fieldRows} from './field-language.js?v=roster1'
-import {teamSummary} from './team-orders.js?v=roster1'
-import {phraseControls} from './phrase-book.js?v=roster1'
-import {battleView} from './field-view.js?v=roster1'
-import {rosterView} from './roster-view.js?v=roster1'
-import {fieldPanel} from './field-panel.js?v=roster1'
-import {cityView} from './city-view.js?v=roster1'
+import {fieldRows} from './field-language.js?v=ranks1'
+import {teamSummary} from './team-orders.js?v=ranks1'
+import {phraseControls} from './phrase-book.js?v=ranks1'
+import {battleScore,battleFrame} from './battle-score.js?v=ranks1'
+import {battleView} from './field-view.js?v=ranks1'
+import {rosterView} from './roster-view.js?v=ranks1'
+import {fieldPanel} from './field-panel.js?v=ranks1'
+import {cityView} from './city-view.js?v=ranks1'
 import {townHud} from './town-hud.js?v=roster1'
-import {quayFeel} from './quay-feel.js?v=roster1'
+import {quayFeel} from './quay-feel.js?v=ranks1'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
 import {landscape} from './highlands.js?v=high1'
@@ -18,29 +19,29 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=roster1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=roster1'
-import {flightDeck} from './flight-deck.js?v=roster1'
-import {shell,prefs} from './quay-shell.js?v=roster1'
-import {guides} from './quay-art.js?v=roster1'
-import {counters} from './sandbox.js?v=roster1'
+import {taxiView} from './taxi-view.js?v=ranks1'
+import {flightDeck} from './flight-deck.js?v=ranks1'
+import {shell,prefs} from './quay-shell.js?v=ranks1'
+import {guides} from './quay-art.js?v=ranks1'
+import {counters} from './sandbox.js?v=ranks1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=roster1'
+import {firstOrder,coastline} from './quay-life.js?v=ranks1'
 import {gripView} from './grip-view.js?v=orders1'
 import {workstations} from './workstations.js?v=orders1'
-import {registryPanel} from './registry-panel.js?v=roster1'
+import {registryPanel} from './registry-panel.js?v=ranks1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=roster1'
-import {initial,distance} from './sim.js?v=roster1'
-import {deskPanel} from './desk-panel.js?v=roster1'
+import {initial,distance} from './sim.js?v=ranks1'
+import {deskPanel} from './desk-panel.js?v=ranks1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=orders1'
-import {session} from './session.js?v=roster1'
-import {target,rows} from './commands.js?v=roster1'
+import {session} from './session.js?v=ranks1'
+import {target,rows} from './commands.js?v=ranks1'
 
-import {figures,robotFall} from './figures.js?v=roster1'
-import {controller} from './controller.js?v=roster1'
+import {figures,robotFall} from './figures.js?v=ranks1'
+import {controller} from './controller.js?v=ranks1'
 import {ledge,floorAt} from './traversal.js?v=high1'
-import {capacity,members} from './squad.js?v=camp1'
+import {capacity,members} from './squad.js?v=ranks1'
 import {buildSite} from './build-site.js?v=roster1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
@@ -269,6 +270,7 @@ $('jump').onlostpointercapture=e=>{if(e.pointerId===jumpPointer)jumpPointer=null
 $('inspect').onclick=()=>{$('stats').hidden=!$('stats').hidden}
 const orders=$('orders'),field=$('ask').querySelector('input')
 const fieldUI=lab?fieldPanel(()=>({s,p}),execute,stop,m=>link.send(m),orders):null
+const drawScore=lab?battleScore(execute):null
 const drawField=lab?battleView(scene,cam):null
 const drawNames=lab?rosterView(cam,plan,name=>{
  const single=p.teams&&['Pip','Bolt'].includes(name)
@@ -572,6 +574,8 @@ const link=session(plan,(world,i)=>{
 const phrases=phraseControls(link.book,field,quick)
 function nearbyDuel(){
  if(!s.field||p.room||p.fall||p.transit||p.car>=0||p.ride>=0||p.onFinch||p.aim||p.hit||p.fight)return
+ const battle=p.teams&&battleFrame(s,p,cam.aspect<.8)
+ if(battle)return {battle,cancel:input.f||input.r||input.hold||p.walkTarget||p.air||p.grip||p.traverse||p.walking||jobs.active()}
  const fighters=s.bots.filter(o=>o.tactic?.op==='attack')
  for(const o of s.people)if(o.tactic?.op==='attack')fighters.push(o)
  if(fighters.length!==2)return
@@ -638,7 +642,7 @@ function frame(now){
   if(g.userData.label)g.userData.label.visible=distance(p,b)<19&&!b.fall
   const working=b.atWork&&!b.fall
   if(b.fall||b.traverse)robotFall(g,b)
-  else{place(g,b);g.rotation.set(0,b.fight||b.hit||b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
+  else{place(g,b);g.rotation.set(0,b.leader!=null||b.fight||b.hit||b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
   g.userData.animate(b,now,working)
  })
  while(cars.length>s.cars.length)recycleCar(cars.pop())
@@ -754,7 +758,7 @@ function frame(now){
   const stage=progress(p.gps)
   const rideStatus=aboard<team.length?'Boarding '+aboard+'/'+team.length:pause?'Waiting':p.gps?.label
   const trip=driver&&p.gps&&(passenger?driver+' · '+(stage?stage+' · ':'')+rideStatus:s.bots[chauffeur].job.waiting?driver+' · '+(boarding?(touch?'Tap Ride':'Ride [E]'):'Walk to the car'):driver+' · Picking you up')
-  const teamStatus=trip||(driving?squadInfo.slice(3):p.teams?teamSummary(p.teams,true):team.some(o=>o.tactic)?team.filter(o=>o.tactic).length+' on field orders':team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':team[0].name)+' following':'')
+  const teamStatus=trip||(driving?squadInfo.slice(3):s.field?.battle?'':p.teams?teamSummary(p.teams,true):team.some(o=>o.tactic)?team.filter(o=>o.tactic).length+' on field orders':team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':team[0].name)+' following':'')
   const blockedExit=driving&&!passenger&&$('use').disabled&&!touch
   ui.prompt(p,driving,jobs.active(),verb,action,prompt||(p.fall?.remaining?'Knocked out · '+p.fall.remaining+' s':p.fall?'Recovering…':blockedExit?[teamStatus,label].filter(Boolean).join(' · '):teamStatus))
  }
@@ -769,7 +773,8 @@ function frame(now){
  drawCamp?.(s,p)
  drawField?.(s,rendered[local],view.close||ringside)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
- drawNames?.(s,p,editing||activeScene!==scene||!!watching)
+ drawScore?.(s.field?.battle,s.streetTick,editing||activeScene!==scene||!!watching||p.room||driving)
+ drawNames?.(s,p,editing||activeScene!==scene||!!watching,!!duel?.battle&&ringside)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)
  prepareLight(activeScene,lightFocus)
  try{

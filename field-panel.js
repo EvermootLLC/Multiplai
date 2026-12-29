@@ -1,7 +1,7 @@
 import {citizen} from './character-names.js?v=roster1'
 import {rolePicker} from './role-picker.js?v=roster1'
 import {campPanel} from './camp-panel.js?v=camp1'
-import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=roster1'
+import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=ranks1'
 
 const node=(tag,text,cls)=>{
  const o=document.createElement(tag)
@@ -112,6 +112,25 @@ export function fieldPanel(state,execute,stop,send,orders){
   if(teams&&['Pip','Bolt'].includes(actor))actor=colors[actor==='Pip'?0:1][0]
   if(!teams&&['Both teams','Pip alone','Bolt alone'].includes(actor))actor=actor==='Bolt alone'?'Bolt':'Pip'
   if(tab==='Tactics'){
+   const setup=node('details',null,'battleSetup')
+   setup.open=!teams
+   setup.append(node('summary','Spawn two squads'))
+   const colors=Object.keys(palette).map(k=>[k,cap(k)])
+   const roles=[['Romans','Romans'],['space marines','Space marines'],['hunters','Hunters'],['rangers','Rangers'],['Vietnam soldiers','Vietnam soldiers']]
+   const sides=['Pip','Bolt'].map((name,j)=>{
+    const row=node('div',null,'battleRow'),count=selector(name+' recruits',Array.from({length:31},(_,n)=>[String(n+1),String(n+1)]),'10')
+    const color=selector(name+' team color',colors,j?'blue':'red')
+    const role=selector(name+' squad role',roles,roles[j][0])
+    row.append(node('b',name),count,color,role);setup.append(row)
+    return ()=>name+' lead '+count.value+' '+color.value+' '+role.value
+   })
+   const spawn=wait=>tell(sides.map(f=>f()).join(' and ')+(wait?' and hold':''))
+   setup.append(node('p','Up to 32 recruits and residents combined. Captains are extra.'))
+   const controls=node('div',null,'fieldGrid')
+   controls.style.setProperty('--cols',2)
+   controls.append(button('Form up',()=>spawn(true)),button('Spawn & fight',()=>spawn(false),'selected'))
+   setup.append(controls)
+   content.append(setup)
    if(!teams){
     grid(1).append(action('Split into two teams','Split into two teams','splitTeams'))
     help('Pip leads red and Bolt leads blue. Splits your recruits or adds walkers if needed.')

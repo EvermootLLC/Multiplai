@@ -1,4 +1,4 @@
-import {preferredRange} from './field-brain.js?v=camp1'
+import {preferredRange} from './field-brain.js?v=ranks1'
 import {clear,onFoot} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
 
@@ -114,18 +114,19 @@ export function engage(s,plan,o,b,key,target,w,d,dt,threats){
  brain.age+=dt;brain.rest-=dt;brain.counter-=dt
  const fists=w.name==='fists',ranged=!!w.speed
  o.a=facing(o,b)
- const hurt=o.hit&&!o.hit.blocked&&o.hit.phase<.76
+ const rush=t.rank&&w.name==='gladius'
+ const hurt=o.hit&&!o.hit.blocked&&o.hit.phase<(rush?.35:.76)
  const free=!o.fight||o.fight.move==='stance'
  if(!hurt&&free&&!ranged&&d<3.7)defend(s,plan,o,b,key,brain,d)
  const f=o.fight
  if(hurt||f&&f.move!=='stance'){
   const slip=!hurt&&f?.move==='dodge',lunge=!hurt&&pending(f)&&d>(fists?1.14:w.range*.73)
-  step(s,plan,o,b,dt,slip?-.54:lunge?.82:0,slip?f.side*3.1:0)
+  step(s,plan,o,b,dt,slip?-.54:lunge?(rush?4.5:.82):0,slip?f.side*3.1:0)
   if(f)f.reach=d
   return
  }
  const ready=!(o.cool>0)&&(ranged||!fists||brain.quick||brain.age>.47)
- const range=fists?1.52:w.range*.96
+ const range=fists?1.52:w.range*(rush?.91:.96)
  const spacing=preferredRange(o,w)
  const interval=brain.quick?.77:1.04
  if(Math.floor(brain.age/interval)!==Math.floor((brain.age-dt)/interval))brain.side*=-1
@@ -144,7 +145,7 @@ export function engage(s,plan,o,b,key,target,w,d,dt,threats){
   if(gap<.8)crowded=true
  }
  const fire=ready&&d<=range&&!crowded
- step(s,plan,o,b,dt,fire?0:closing,fire?0:across)
+ step(s,plan,o,b,dt,rush&&d>1.39&&!crowded?4:fire?0:closing,fire?0:across)
  if(!f)o.fight={move:'stance',phase:0,side:brain.side,contact:0,reach:d}
  if(!fire)return
  const move=fists?choose(b,brain,d):ranged?'shoot':'swing'

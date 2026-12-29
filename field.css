@@ -74,3 +74,26 @@ body.cityMode #fieldStrike,body.quay:has(dialog[open]) #fieldStrike{display:none
 @media(max-height:540px){
  body.quay #fieldStrike{bottom:130px;right:105px;max-width:116px}
 }
+
+#battleScore:not([hidden]){position:fixed;top:max(74px,calc(env(safe-area-inset-top) + 70px));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;white-space:pre;z-index:6;background:#10252bf2;border:1px solid #ffffff28;border-radius:18px;padding:5px 6px 5px 14px;font:750 16px system-ui;color:#fff;box-shadow:0 5px 16px #0b1d2433}
+#battleScore span{padding:3px 0;border-bottom:4px solid var(--side)}
+#battleScore strong{color:#fed483;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+#battleScore button{border-radius:13px;padding:6px 13px;background:var(--mint);color:#123032;font:800 14px system-ui;min-height:40px}
+#battleScore:has(button[hidden]){padding:10px 16px}
+#fieldPanel .battleSetup{background:#13292c;border:1px solid #79d1c457;border-radius:15px;padding:0 10px;margin:9px 0}
+#fieldPanel .battleSetup summary{cursor:pointer;color:var(--mint);font-weight:800;font-size:15px;line-height:44px}
+#fieldPanel .battleRow{display:grid;grid-template-columns:36px 54px 1fr 1.7fr;gap:5px;align-items:center;margin-bottom:6px}
+body.quay #fieldPanel .battleRow select{padding:5px 2px;min-width:0;font:650 14px system-ui}
+@media(max-width:460px){
+ #battleScore:not([hidden]){top:max(114px,calc(env(safe-area-inset-top) + 104px));font-size:14px;gap:8px}
+ #battleScore strong{font-size:12px}
+ #battleScore button{font-size:13px;padding:6px 10px}
+ #fieldPanel .battleRow{grid-template-columns:29px 43px 1fr 1.65fr;font-size:13px}
+ body.quay #fieldPanel .battleRow select{font-size:12px}
+}
+@media(max-height:490px){#battleScore:not([hidden]){top:max(6px,env(safe-area-inset-top));font-size:13px}}
+
+@media(max-aspect-ratio:4/5){
+ body.quay:has(#battleScore:not([hidden])) #minimap{scale:.58;transform-origin:bottom left}
+ body.quay:has(#battleScore:not([hidden])):has(#minimap) #notice:not([hidden]){top:max(172px,calc(env(safe-area-inset-top) + 162px));bottom:auto;left:50%;transform:translateX(-50%);height:fit-content;max-width:88vw;padding:5px 11px;font-size:12px}
+}

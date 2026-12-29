@@ -1,6 +1,6 @@
 import {Vector3} from './three.module.min.js'
 import {terrain} from './terrain.js?v=high1'
-import {palette} from './field-language.js?v=roster1'
+import {palette} from './field-language.js?v=ranks1'
 
 // Skip labels behind a building or a palisade. Clip the camera-to-head ray
 // against each footprint before comparing elevations at the nearer face.
@@ -29,7 +29,7 @@ export function rosterView(cam,plan,open){
   b.hidden=true;root.append(b);tags.set(name,b)
   return b
  }
- return (s,p,hide)=>{
+ return (s,p,hide,watching=false)=>{
   const remaining=p.fall?.remaining
   root.hidden=hide||!!p.room||!!p.onFinch||!!p.transit?.aboard
   if(remaining||root.hidden){
@@ -51,7 +51,7 @@ export function rosterView(cam,plan,open){
    candidates.push({o,side,priority:d-(o.fall?40:side?15:j!=null?10:0)})
   }
   s.bots.forEach(offer)
-  for(const o of s.people)offer(o)
+  if(!watching)for(const o of s.people)offer(o)
   candidates.sort((a,b)=>a.priority-b.priority)
   for(const {o,side} of candidates){
    const down=o.fall?.remaining

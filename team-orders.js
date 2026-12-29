@@ -1,5 +1,5 @@
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {palette} from './field-language.js?v=roster1'
+import {palette} from './field-language.js?v=ranks1'
 
 export const captains=['pip','bolt']
 export const title=t=>t[0].toUpperCase()+t.slice(1)
@@ -45,6 +45,7 @@ export function teamRequest(text,teams){
   .replace(sides,'both teams')
   .replace(/\b(?:both(?: of the)?|all|the two|two|2) (?:teams|squads|sides|groups)\b/g,'guides')
   .replace(/^both /,'guides ')
+  .replace(/^(?:(?:have|make|let) them (?:fight|battle|attack|spar)(?: each other| one another)?|(?:start|begin) (?:the )?(?:fight|battle|round))$/,'guides fight each other')
   .replace(/^(?:teams|squads|both|everyone|everybody) (?:fight|battle|duel|spar)(?: each other| one another)?$/,'guides fight each other')
   .replace(/\b(?:the )?(?:other|opposing|enemy|opposite) (?:team|squad|side)\b/g,'opposing team')
   .replace(/\b(pip|bolt) (?:alone|only|by yourself)\b/g,'$1 solo')

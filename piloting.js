@@ -10,7 +10,7 @@ import {hospitalWing} from './architecture.js?v=town1'
 import {townWalkers as walkers} from './people.js?v=roster1'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {plazaPad,hospital} from './air-shuttle.js?v=camp1'
-import {gunStep} from './huey.js?v=roster1'
+import {gunStep} from './huey.js?v=ranks1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

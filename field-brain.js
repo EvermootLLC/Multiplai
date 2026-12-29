@@ -135,8 +135,8 @@ export function wallSlot(s,plan,p,t,ranks){
  return slot(p,t,ranks.get(key))
 }
 export function shieldDamage(o,roster,dx,dz,power){
- if(!o.shieldWall||o.tactic?.op!=='wall'||Math.cos(o.a)*dz-Math.sin(o.a)*dx<.5)return power
- const linked=[...roster.values()].some(n=>n!==o&&n.shieldWall&&n.tactic?.op==='wall'&&n.leader===o.leader&&
+ if(!o.shieldWall||!o.tactic?.rank&&o.tactic?.op!=='wall'||Math.cos(o.a)*dz-Math.sin(o.a)*dx<.5)return power
+ const linked=[...roster.values()].some(n=>n!==o&&n.shieldWall&&(o.tactic.rank?n.tactic?.rank?.j===o.tactic.rank.j:n.tactic?.op==='wall')&&n.leader===o.leader&&
    n.tactic.lane===o.tactic.lane&&gap(o,n)<1.4&&Math.cos(o.a-n.a)>.9)
  return Math.max(1,Math.ceil(power*(linked?.19:.48)))
 }

@@ -78,7 +78,10 @@ export function squadStep(s,plan,id,dt){
   if(lead<0){
    const unit=units?.get(o)
    follow(s,plan,o,id,dt,unit?.index??index,unit?.count??team.length,unit)
-   if(unit?.lane&&!o.walking&&!o.air&&!o.traverse)o.a=unit.rally?.a??p.a
+   // Movement sets the heading toward a slot. Once there, face up the
+   // column with the captain instead of staring back at the last turn.
+   if(unit&&!o.air&&!o.traverse&&!o.trail?.length&&(!o.walking||Math.hypot(o.vx||0,o.vz||0)<1.1))
+    o.a=unit.rally?.a??unit.leader.a
    continue
   }
   const second=crew.indexOf(o)

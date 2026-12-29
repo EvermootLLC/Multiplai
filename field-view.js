@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import {palette,weaponFor} from './field-language.js?v=roster1'
+import {palette,weaponFor} from './field-language.js?v=ranks1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=roster1'
+import {sockets,shielded} from './brawl-rig.js?v=ranks1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
@@ -14,7 +14,7 @@ export function battleView(scene,cam){
  batch.count=0;batch.frustumCulled=false;batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(batch)
  const matrix=new T.Matrix4(),root=new T.Matrix4(),joint=new T.Matrix4(),pose=new T.Object3D(),color=new T.Color()
- let count
+ let count,spectating
  function part(c,x,y,z,w,h,d,rx=0,rz=0,base=root){
   if(count>=batch.instanceMatrix.count)return
   pose.position.set(x,y,z);pose.rotation.set(rx,0,rz);pose.scale.set(w,h,d);pose.updateMatrix()
@@ -211,6 +211,7 @@ export function battleView(scene,cam){
    if(!gear?.shield)joint.copy(root).multiply(matrix.makeTranslation(o.shieldWall?-.19:-.49,o.shieldWall?.964:.806,-.52))
    shield(o,gear?.shield??joint)
   }
+  if(spectating&&side)return
   if(side){
    // The small pip stays with the squad even when the outfit changes.
    root.makeRotationFromQuaternion(cam.quaternion).setPosition(x,y+(bot?2.64:2.38),z)
@@ -226,7 +227,7 @@ export function battleView(scene,cam){
   }
  }
  return (s,p,hidden)=>{
-  count=0
+  count=0;spectating=!!(s.field?.battle&&hidden)
   if(s.field){
    if(!hidden)person(p,false,true)
    for(const [j,o] of s.bots.entries())person(o,true,false,p.teams?.[j])

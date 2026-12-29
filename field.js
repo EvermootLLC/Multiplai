@@ -1,17 +1,18 @@
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ranks1'
 import {rollCall} from './character-names.js?v=roster1'
-import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=roster1'
+import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=ranks1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
 import {launch} from './people.js?v=roster1'
 import {waypoints} from './walk-to.js?v=orders1'
-import {enlist} from './squad.js?v=camp1'
-import {layout,library} from './evermoot.js?v=roster1'
+import {enlist} from './squad.js?v=ranks1'
+import {layout,library} from './evermoot.js?v=ranks1'
 import {parcel} from './land.js?v=plots1'
-import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=camp1'
-import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=camp1'
+import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ranks1'
+import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ranks1'
 import {campStatus,harvestCache} from './camp.js?v=camp1'
-import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=roster1'
+import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=ranks1'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const title=v=>v[0].toUpperCase()+v.slice(1)
@@ -54,6 +55,7 @@ function manage(s,plan,i,request,spawn){
  const original=old?.flatMap(sideKeys).map(k=>roster.get(k)).filter(Boolean)||[]
  if(original.some(o=>!available(o,i)))return 'Wait for your squad to return or recover before changing teams.'
  if(request.op==='assign'){
+  if(s.field?.battle?.ready)return 'Start the battle or say “Both teams cease fire” before moving recruits.'
   const {id,side}=request,unit=old[side],o=s.people[id]
   if(!unit||!o||!available(o,i)||o.leader!==i&&!o.tester)return 'Choose a free recruit and a team, like “Finn join Pip”.'
   if(unit.ids.includes(id))return 'Walker '+(id+1)+' is already with '+title(names[side])+'.'
@@ -66,6 +68,7 @@ function manage(s,plan,i,request,spawn){
   o.kit={...o.kit,color:unit.color}
   if(tactic){
    o.tactic=structuredClone(tactic)
+   delete o.tactic.rank
    if(tactic.op==='guard')o.tactic.angle+=Math.PI/unit.ids.length
    if(tactic.op==='patrol')o.tactic.index=(tactic.index+1)%tactic.path.length
    if(tactic.op==='hold')o.tactic.center=point(s,plan,tactic.center,1.5,unit.ids.length*2.4)||xy(o)
@@ -95,6 +98,7 @@ function manage(s,plan,i,request,spawn){
  }
  const group=request.op==='merge'?original:[...s.bots,...pool]
  s.field??={shots:[]}
+ delete s.field.battle
  const refreshed=actors(s,i)
  s.field.shots=s.field.shots.filter(q=>!group.includes(refreshed.get(q.from))&&!group.includes(refreshed.get(q.to)))
  for(const o of group){cancelFight(o);enlist(o,i);forget(o)}
@@ -130,6 +134,8 @@ export function issue(s,plan,i,text,miss,spawn){
   s.field??={shots:[]}
   return kit.label+' · '+rollCall(recruits)
  }
+ const deployment=formationRequest(text,teams)
+ if(deployment)return deployment.error||deploy(s,plan,i,deployment,available)
  const team=teamRequest(text,teams)
  if(team?.error)return team.error
  if(team?.op)return manage(s,plan,i,team,spawn)
@@ -137,6 +143,12 @@ export function issue(s,plan,i,text,miss,spawn){
  if(!request)return
  if(request.error)return miss&&request.error.startsWith('Choose one outfit')?miss(request.error):request.error
  const p=s.players[i],roster=actors(s,i),keys=[...roster.keys()].slice(1)
+ const arena=s.field?.battle
+ if(arena?.ready&&teams&&request.steps.length===1&&request.steps[0].op==='spar'&&['guides','squad','followers','all'].includes(request.steps[0].who)){
+  if(teams.flatMap(sideKeys).some(k=>!available(roster.get(k),i)||!roster.get(k).tactic?.rank))return 'Wait for both squads to be ready.'
+  startBattle(s,s.players[i])
+  return 'Both squads ready · 3 seconds'
+ }
  const taken=[],caches=new Set()
  for(const a of roster.values()){
   if(a.tactic?.op==='cover')taken.push(a.tactic.center)
@@ -317,6 +329,14 @@ export function issue(s,plan,i,text,miss,spawn){
   o.kit=kit
  }
  for(const apply of changes)apply()
+ if(arena&&request.steps.some(step=>step.op!=='kit')&&teams?.flatMap(sideKeys).some(k=>!roster.get(k)?.tactic?.rank&&!roster.get(k)?.fall)){
+  delete s.field.battle
+  for(const o of roster.values())if(o.tactic?.rank){
+   if(arena.ready||s.streetTick<arena.start)delete o.tactic
+   else delete o.tactic.rank
+   delete o.shieldWall
+  }
+ }
  if(p.aim&&assigned.has('player')){
   const message=strike(s,plan,roster,'player',p.aim)
   if(message)notes.push(message)
@@ -342,6 +362,7 @@ function retireTarget(o,key,roster){
  if(t.target!==key)return
  cancelFight(o)
  if(t.goals?.length)t.target=t.goals.slice().sort((a,b)=>dist(o,roster.get(a))-dist(o,roster.get(b)))[0]
+ else if(t.rank)o.tactic={op:'hold',rank:t.rank,center:xy(o)}
  else delete o.tactic
 }
 function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false){
@@ -370,7 +391,7 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
   if(a.aim===to)delete a.aim
  }
  s.field.shots=s.field.shots.filter(q=>q.to!==to&&q.from!==to)
- p.notice=(roster.get(from)?.name||title(from))+' knocked out '+(o.name||title(to))+' · 10 s'
+ if(!s.field.battle)p.notice=(roster.get(from)?.name||title(from))+' knocked out '+(o.name||title(to))+' · 10 s'
 }
 function contact(s,plan,roster,k,f){
  const o=roster.get(k),b=roster.get(f.target),w=weaponFor(o)
@@ -424,7 +445,7 @@ export function fieldStep(s,plan,dt){
  const f=s.field
  if(!f)return
  const active=o=>o.shieldWall||o.decision||o.tactic||o.fight||o.hit||o.hp!=null||o.flash>0||o.cool>0||o.swing>0||o.hostile>0
- if(!s.players[0]||!f.shots.length&&!active(s.players[0])&&!s.bots.some(active)&&!s.people.some(active))return
+ if(!s.players[0]||!f.battle&&!f.shots.length&&!active(s.players[0])&&!s.bots.some(active)&&!s.people.some(active))return
  const roster=actors(s,0),p=roster.get('player')
  const allies=new Map(),taken=[],ranks=new Map()
  for(const a of roster.values())if(a.tactic?.op==='cover')taken.push(a.tactic.center)
@@ -452,9 +473,14 @@ export function fieldStep(s,plan,dt){
  for(const [k,o] of roster){
   const t=o.tactic
   delete o.decision
-  if(t?.op!=='wall')delete o.shieldWall
+  if(t?.op!=='wall'&&!t?.rank)delete o.shieldWall
   if(!t)continue
   if(o.leader!==0||!present(o)){delete o.tactic;delete o.shieldWall;continue}
+  if(t.rank&&f.battle&&t.op==='hold'){
+   rest(s,plan,o,dt)
+   o.a=t.rank.a;o.shieldWall=o.kit?.style==='legionary';o.decision=o.shieldWall?'Braced':'Formed up'
+   continue
+  }
   if(t.op==='forage'){
    const q=s.camp?.caches.find(c=>c.id===t.id),d=dist(o,t.center)
    if(d<t.best-.25){t.best=d;t.stuck=0}
@@ -505,6 +531,23 @@ export function fieldStep(s,plan,dt){
    if(!present(b)||t.goals&&b.leader!==o.leader){cancelFight(o);retireTarget(o,enemy,roster);continue}
    const w=weaponFor(o),d=Math.hypot(dist(o,b),level(o)-level(b))
    const line=d<=Math.max(3.5,w.range)&&sight(s,plan,chest(o),chest(b))
+   if(t.rank&&f.battle){
+    const order=rankOrder(s,o,d,w)
+    if(order){
+     o.decision=order.name
+     o.shieldWall=o.kit?.style==='legionary'
+     if(order.dest&&dist(o,order.dest)>.105)navigate(s,plan,o,order.dest,5.6,dt)
+     else rest(s,plan,o,dt)
+     if(!o.traverse&&!o.air){
+      o.a=t.rank.a
+      if(order.fire&&line&&!o.fight)strike(s,plan,roster,k,enemy)
+     }
+     continue
+    }
+    // Front-facing legionaries guard between swings. Closing a gap in
+    // the wall restores the linked bonus, turning a flank exposes it.
+    o.shieldWall=o.kit?.style==='legionary'&&w.name==='gladius'&&(!o.fight?.weapon||o.fight.phase>.65)
+   }
    const decision=decide(s,plan,o,b,w,d,line,b.tactic?.target===k||b.aim===k,taken,sight)
    if(decision)o.decision=decision.name
    if(decision?.dest&&!o.fight?.weapon&&!o.traverse&&!o.air){
@@ -527,4 +570,5 @@ export function fieldStep(s,plan,dt){
   else rest(s,plan,o,dt)
  }
  separate(s,plan,threats,dt)
+ if(f.battle)trackBattle(s,p,roster)
 }
