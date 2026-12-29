@@ -1,4 +1,5 @@
 import {motion} from './motion.js?v=harbor2'
+import {feelShader} from './feel-film.js?v=feel4'
 import * as T from './three.module.min.js'
 
 // All passes operate on linear radiance. Only the presentation pass applies
@@ -94,19 +95,32 @@ const extract=common+`
  }
 `
 const present=common+`
+ #ifdef FEEL_FILM
+ ${feelShader}
+ #endif
  void main(){
-  vec3 radiance=texture2D(frame,v).rgb;
+  #ifdef FEEL_FILM
+  vec2 uv=efLens(v);
+  vec3 radiance=efDevelop(texture2D(frame,uv).rgb,uv);
+  #else
+  vec2 uv=v;
+  vec3 radiance=texture2D(frame,uv).rgb;
+  #endif
+  #ifdef DIRECT_FILM
+  gl_FragColor=vec4(radiance,1.);
+  #else
   #ifdef LIGHT_PASS
   vec3 glow=vec3(0.);
   #else
   vec2 u=px*5.;
-  vec3 glow=texture2D(halo,v).rgb*.4;
-  glow+=(texture2D(halo,v+u).rgb+texture2D(halo,v-u).rgb+
-         texture2D(halo,v+vec2(u.x,-u.y)).rgb+texture2D(halo,v+vec2(-u.x,u.y)).rgb)*.15;
+  vec3 glow=texture2D(halo,uv).rgb*.4;
+  glow+=(texture2D(halo,uv+u).rgb+texture2D(halo,uv-u).rgb+
+         texture2D(halo,uv+vec2(u.x,-u.y)).rgb+texture2D(halo,uv+vec2(-u.x,u.y)).rgb)*.15;
   #endif
   vec2 edge=v-.5;
   radiance=mix(vec3(dot(radiance,vec3(.2126,.7152,.0722))),radiance,1.12);
   gl_FragColor=vec4(max(vec3(0.),radiance*(1.-.42*dot(edge,edge))+.115*glow),1.);
+  #endif
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
  }
@@ -143,20 +157,49 @@ export function film(renderer){
  const temporal=pass(resolve),bloom=pass(extract),output=pass(present)
  const leanResolve=pass(resolve),leanOutput=pass(present)
  leanResolve.defines=leanOutput.defines={LIGHT_PASS:1}
+ // The normal and balanced paths reuse the current scene and depth targets.
+ // Direct quality only allocates a buffer on its first filtered frame.
+ u.ef={value:null};u.efTime={value:0};u.efProgress={value:0}
+ const graded=pass(present),leanGraded=pass(present),directGraded=pass(present)
+ graded.defines={FEEL_FILM:1}
+ leanGraded.defines={FEEL_FILM:1,LIGHT_PASS:1}
+ directGraded.defines={FEEL_FILM:1,DIRECT_FILM:1}
+ let direct
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const eye=new T.Vector3(),rotation=new T.Quaternion()
  function draw(material,to){
   quad.material=material;renderer.setRenderTarget(to);renderer.render(quad,ortho)
  }
- return (scene,camera,quality,wire,dt)=>{
+ return (scene,camera,quality,wire,dt,feel)=>{
   renderer.info.autoReset=false;renderer.info.reset()
+  const filtered=!wire&&camera.isPerspectiveCamera&&!!feel?.active.length
+  if(filtered){
+   u.ef.value=feel.weights;u.efTime.value=feel.clock;u.efProgress.value=feel.progress
+  }
   if(!supported||(quality==='low'||quality==='fast')||wire||!camera.isPerspectiveCamera){
    if((quality==='low'||quality==='fast')&&raw.width>1){
     for(const t of [raw,read,write,light])t.setSize(1,1)
     preset=null
    }
-   last=null;renderer.render(scene,camera);return
+   last=null
+   if(!filtered){renderer.render(scene,camera);return}
+   const {width:w,height:h}=renderer.domElement
+   if(!w||!h)return
+   direct??=new T.WebGLRenderTarget(w,h,{
+    type:supported?T.HalfFloatType:T.UnsignedByteType,
+    depthTexture:new T.DepthTexture(w,h,T.UnsignedIntType)
+   })
+   direct.setSize(w,h);px.set(1/w,1/h);clip.set(camera.near,camera.far)
+   try{
+    renderer.setRenderTarget(direct);renderer.render(scene,camera)
+    const {triangles,points,lines}=renderer.info.render
+    u.frame.value=direct.texture;u.depths.value=direct.depthTexture
+    draw(directGraded,null)
+    Object.assign(renderer.info.render,{triangles,lines,points})
+   }finally{renderer.setRenderTarget(null)}
+   return
   }
+  if(direct){direct.dispose();direct=null}
   resolution(quality,dt)
   const w=Math.round(renderer.domElement.width*scale),h=Math.round(renderer.domElement.height*scale)
   if(!w||!h)return
@@ -196,7 +239,7 @@ export function film(renderer){
    draw(bloom,light)
    u.halo.value=light.texture
   }
-  draw(lean?leanOutput:output,null)
+  draw(filtered?(lean?leanGraded:graded):(lean?leanOutput:output),null)
   Object.assign(renderer.info.render,{triangles,lines,points})
   const swap=read;read=write;write=swap;last=scene
  }

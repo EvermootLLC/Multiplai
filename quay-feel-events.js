@@ -1,0 +1,83 @@
+import {trailCues} from './feel-trail.js?v=feel4'
+import {vehicleSample,vehicleCues} from './feel-vehicles.js?v=feel4'
+import {workSample,workCues} from './feel-work.js?v=feel4'
+import {buildingSample,buildingCues} from './feel-buildings.js?v=feel4'
+import {activitySample,activityCues} from './feel-activities.js?v=feel4'
+
+// Observe authoritative local snapshots only. No writes, RPCs or simulation time changes.
+function sample(s,i){
+ const p=s.players[i],seat=p.car>=0?p.car:p.ride>=0?p.ride:-1
+ const car=s.cars?.[seat],flight=p.room?.flight
+ const point=flight?.manual&&flight.tick?flight:p.room||car||p
+ const held=s.props?.find(o=>o.owner==='p'+i&&!o.kind)
+ const room=p.room?.plot??null
+ const vehicle=vehicleSample(s,i)
+ return {
+  i,pin:p.walkTarget,account:p.account,seq:p.visitSeq||0,x:point.x??p.x,y:point.y||0,z:point.z??p.z,
+  air:!!p.air,vy:p.vy||0,fall:!!p.fall,traverse:p.traverse?.kind||'',
+  room,floor:p.room?.floor||0,ride:vehicle.ride,seat,vehicle,
+  activities:activitySample(s,i),work:workSample(s,i),buildings:buildingSample(s,i),
+  crate:s.crate?.holder===i,prop:held?.id??null,
+  guides:(s.bots?.[0]?.leader===i?1:0)|(s.bots?.[1]?.leader===i?2:0),
+  finish:!s.lab&&p.step===6
+ }
+}
+export function localFeedback(emit,clear){
+ let previous,last=0,fallSpeed=0,airPeak=-Infinity
+ function reset(){
+  previous=null;last=0;fallSpeed=0;airPeak=-Infinity;clear()
+ }
+ function observe(s,i,now){
+  if(!s.players?.[i]){reset();return}
+  const a=previous,b=sample(s,i),gap=now-last
+  if(a&&gap<0)return
+  previous=b;last=now
+  if(!a||a.i!==i||a.account!==b.account||gap>1100){
+   fallSpeed=0;airPeak=-Infinity;clear();return
+  }
+  const cue=(name,label='',strength=1,at=b)=>{
+   const data={label,strength,x:at.x,y:at.y,z:at.z}
+   if(s.freeLand&&name==='follow')data.joined=[0,1].filter(j=>b.guides&~a.guides&1<<j)
+   if(s.freeLand&&name==='recruit')data.joined=b.activities.members.filter(id=>!a.activities.members.includes(id)).slice(0,5)
+   emit(name,data)
+  }
+  const cut=a.seq!==b.seq||a.room!==b.room||a.floor!==b.floor||a.ride!==b.ride||a.seat!==b.seat
+  const displaced=Math.hypot(b.x-a.x,b.z-a.z)>3+gap*.05
+  if(cut||displaced){clear();fallSpeed=0;airPeak=-Infinity}
+  activityCues(a,b,cue,now,cut||displaced)
+  vehicleCues(a.vehicle,b.vehicle,cue,now,gap)
+  buildingCues(a.buildings,b.buildings,cue,now,gap)
+  workCues(a.work,b.work,cue,now,gap)
+  if(!cut&&!displaced){
+   trailCues(s,s.players[i],a,b,now,gap,emit)
+   if(!a.fall&&b.fall)cue('impact','',.85)
+   if(!a.fall&&!b.fall&&!b.ride&&b.room==null){
+    if(!a.traverse&&b.traverse)cue(b.traverse==='vault'?'vault':'climb')
+    if(!a.traverse&&!b.traverse){
+     if(!a.air&&b.air&&b.vy>0)cue('jump','',1,a)
+     // Slow draws can skip the last descending frame before contact.
+     if(a.air&&!b.air){
+      const drop=Math.max(0,airPeak-b.y)
+      if(fallSpeed>=2.6||drop>=.4)cue('land','',Math.min(1,Math.max(fallSpeed,Math.sqrt(38*drop))/6.1))
+     }
+    }
+    if(b.crate!==a.crate)cue(b.crate?'grab':'place')
+    if(a.prop!==b.prop){
+     if(b.prop!=null)cue('grab')
+     else if(a.prop!=null){
+      const o=s.props?.find(o=>o.id===a.prop)
+      if(o?.owner?.startsWith('n')&&o.leader===i)cue('handoff','Passed')
+      else if(o&&!o.owner)cue(o.spin>0?'throw':'place')
+     }
+    }
+   }
+   const joined=b.guides&~a.guides
+   if(joined)cue('follow',joined===3?'Pip + Bolt':joined===1?'Pip':'Bolt')
+   if(!a.finish&&b.finish)cue('finish','Course complete')
+  }
+  const airborne=b.air&&!b.traverse&&!b.fall&&!b.ride&&b.room==null
+  fallSpeed=airborne?Math.max(fallSpeed,-b.vy):0
+  airPeak=airborne?Math.max(airPeak,b.y):-Infinity
+ }
+ return {observe,reset}
+}

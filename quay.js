@@ -1,10 +1,11 @@
 import {cityView} from './city-view.js?v=high1'
 import {townHud} from './town-hud.js?v=high1'
+import {quayFeel} from './quay-feel.js?v=feel4'
 import {transportView} from './transport-view.js?v=high1'
 import {almanac} from './town-clock.js?v=hud7'
 import {landscape} from './highlands.js?v=high1'
 import {setTown} from './terrain.js?v=high1'
-import {film} from './film.js?v=shade1'
+import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=cozy1'
 import {progress} from './itinerary.js?v=wait1'
@@ -218,7 +219,7 @@ function showWalkTarget(target,time){
  walkRing.position.set(x,ground(x,z)+.055,z)
  walkNormal.set(ground(x-.3,z)-ground(x+.3,z),.6,ground(x,z-.3)-ground(x,z+.3)).normalize()
  walkRing.quaternion.setFromUnitVectors(walkAxis,walkNormal)
- const pulse=Math.sin(time*.008),scale=Math.max(1,cam.position.distanceTo(walkRing.position)/13)
+ const pulse=feel.reduced?0:Math.sin(time*.008),scale=Math.max(1,cam.position.distanceTo(walkRing.position)/13)
  walkRing.scale.setScalar(1+.12*pulse)
  walkPin.position.set(x,walkRing.position.y+scale*(.58+.07*pulse),z)
  walkPin.scale.set(.78*scale,.585*scale,1)
@@ -226,6 +227,7 @@ function showWalkTarget(target,time){
 const builder=lab?cityView({scene,stop,send:m=>link.send(m),state:()=>({s,p}),desks,reply}):null
 const guide=lab?firstOrder(m=>link.send(m),view,canvas,builder,desks):null
 const ui=lab?shell({plan,stop,resize,send:m=>link.send(m),registry,view}):null
+const feel=quayFeel(T,{scene,cam,renderer,stop},lab)
 function textJump(label){
  const elem=$('jump')
  if(elem.ariaLabel!==label){elem.ariaLabel=label;elem.querySelector('span').textContent=label}
@@ -271,6 +273,7 @@ function reply(result){
  if(builder?.panel.open&&typeof result==='string')return builder.say(result,/^Draw/.test(result))
  if(result?.cityEdit){builder?.ack(result);return}
  if(result==='openCompanions'&&hud){orders.close();hud.companions();return}
+ feel.reply(result)
  town?.reply(result)
  if(lab&&result==='Press E or tap Enter at the door.'){
   clearTimeout(toastTimer);$('notice').hidden=true;return
@@ -432,6 +435,9 @@ $('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(document.querySelector('dialog[open]')||e.repeat||!link.ready)return
+ if(e.code==='KeyV'&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey&&!e.isComposing&&!e.target?.isContentEditable&&!e.target?.matches?.('input,textarea,select')){
+  e.preventDefault();feel.shortcut();return
+ }
  if(lab&&!p.room&&e.code==='KeyG'&&e.shiftKey){e.preventDefault();builder.open();return}
  if(cockpit?.key(e,keys))return
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&hud?.key(e.code)){e.preventDefault();return}
@@ -507,6 +513,7 @@ const link=session(plan,(world,i)=>{
  if(!lastSnapshot)$('notice').hidden=true
  fieldLand?.update(world.sites)
  const first=!lastSnapshot||world.players[i].visitSeq!==p?.visitSeq
+ feel.observe(world,i,performance.now())
  town?.update(world,i)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
@@ -516,10 +523,10 @@ const link=session(plan,(world,i)=>{
  }
 },reply,stop)
 function frame(now){
- if(!link.ready){requestAnimationFrame(frame);return}
+ if(!link.ready){if(lastSnapshot){feel.reset();lastSnapshot=0}requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
  const editing=builder?.panel.open
- const paused=editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const paused=feel.menu.open||editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
@@ -701,16 +708,18 @@ function frame(now){
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)
  prepareLight(activeScene,lightFocus)
+ try{
  if(activeScene===scene)builder?.paint(s.city)
  if(editing){
+  feel.suspend()
   const lens=builder.draw(),fog=scene.fog,intensity=sun.intensity
   scene.fog=null;sun.intensity=Math.max(4.8,intensity)
   const bridges=scene.children.filter(o=>o.userData.elevatedTransit&&o.visible)
   for(const o of bridges)o.visible=false
   try{develop(scene,lens,'balanced',false,dt)}
   finally{scene.fog=fog;sun.intensity=intensity;for(const o of bridges)o.visible=true}
- }else develop(activeScene,cam,prefs.quality,lines,dt)
- renderer.renderBufferDirect=original
+ }else feel.render(dt,()=>develop(activeScene,cam,prefs.quality,lines,dt,feel.film),!lines&&(activeScene===scene||!!p.room),activeScene)
+ }finally{renderer.renderBufferDirect=original}
  frames++
  if(now-sample>500){
   const m=renderer.info.render

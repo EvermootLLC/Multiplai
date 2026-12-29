@@ -1,0 +1,58 @@
+#feelLibrary{padding:9px 12px;background:#204855;color:#abf9dc;font-size:13px;border:1px solid #43817f;border-radius:10px}
+#settings #feelLibrary{width:100%;margin:6px 0}
+#feelDesk{box-sizing:border-box;position:fixed;inset:12px 12px 12px auto;margin:auto 0;max-height:none;max-width:none;width:min(350px,94vw);height:min(720px,100dvh - 24px);padding:15px;color:#f2fbff;background:#102b3af7;border:1px solid #47737e;border-radius:21px;box-shadow:0 12px 42px #03162452;font:500 14px/1.3 system-ui;overflow:visible;--green:#86efd2}
+#feelDesk[open]{display:grid;grid-template-rows:auto auto minmax(54px,1fr) auto;gap:10px}
+#feelDesk::backdrop{background:transparent}
+#feelDesk :is(header,footer,.filters,.caption,.buttons){display:flex;align-items:center;gap:8px}
+#feelDesk header>div,#feelDesk .caption small{flex:1}
+#feelDesk strong{font-size:19px;font-weight:800;letter-spacing:-.5px}
+#feelDesk small{font:600 12px system-ui;color:#b8d5df;display:block}
+#feelDesk :is(button,select,input[type=search]){box-sizing:border-box;border:1px solid #40606f;border-radius:10px;background:#1d3d4d;color:#edfaff;padding:8px 10px;min-width:0;height:36px;font:650 13px system-ui;cursor:pointer;line-height:1.1}
+#feelDesk :is(button,select,input):focus-visible,#feelDesk button:hover{outline:2px solid #83efd2;outline-offset:-2px}
+#feelDesk input[type=search]{cursor:text;background:#091f2c;flex:1}
+#feelDesk input::placeholder{color:#9bbac9}
+#feelDesk .filters select{width:47%}
+#feelDesk .switch{width:54px}
+#feelDesk .switch[aria-pressed=true],#feelDesk .try{background:var(--green);color:#0a2f35;border-color:transparent;font-weight:800}
+#feelDesk .close{width:36px;padding:0;font-size:24px}
+#feelDesk .results{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#48818c transparent;text-align:left}
+#feelDesk .results button{display:flex;align-items:center;width:100%;background:transparent;border-color:transparent;text-align:left;height:35px}
+#feelDesk .results button span{color:#8fafbe;font:600 12px monospace;padding-right:14px}
+#feelDesk .results button[aria-pressed=true]{background:#285657;color:#adffde}
+#feelDesk .results button[aria-pressed=true]::after{content:'▶';font-size:10px;margin-left:auto}
+#feelDesk .detail{border-top:1px solid #365766;padding-top:8px}
+#feelDesk .caption small{color:#ffc86e}
+#feelDesk .caption button{height:29px;width:33px;font-size:20px;padding:0}
+#feelDesk .description{min-height:36px;font:500 13px/1.35 system-ui;color:#c0dce7;margin:3px 0 8px}
+#feelDesk .buttons button{flex:1}
+#feelDesk .routes{width:100%;margin:7px 0 4px;font-weight:500;height:32px;padding:5px 9px}
+#feelDesk footer{min-height:27px;gap:13px}
+#feelDesk label{display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer}
+#feelDesk input[type=checkbox]{accent-color:var(--green);width:15px;height:15px;margin:0}
+#feelDesk .status{margin-left:auto;font-size:11px}
+#efHud{position:fixed;inset:0;pointer-events:none;z-index:12;overflow:hidden;contain:layout paint;font:700 15px system-ui}
+#efHud:popover-open{padding:0;margin:0;border:0;width:100%;height:100dvh;background:none}
+#efHud>video{width:min(275px,50vw)!important;height:auto!important;max-height:24dvh!important;inset:12% 0 auto!important;border-radius:12px}
+#efHud>span{font:700 12px system-ui!important;background:#102b3ae0!important;color:#adffde!important;border-radius:14px!important;white-space:nowrap}
+#efHud .ef-token{position:absolute;box-sizing:border-box;border:1.5px solid #afffdc;color:#abffdf;background-color:#163847;border-radius:12px;font:800 15px/1.15 system-ui;display:grid;place-items:center;text-align:center;min-width:40px;min-height:36px;white-space:pre;padding:7px 12px;box-shadow:0 2px 6px #09232a33}
+#efHud .ef-token::before{display:none}
+#efHud .ef-holder{position:absolute;transform:translate(-50%,-50%);width:max-content;min-width:42px;min-height:40px}
+#efHud .ef-tag{position:absolute;color:#fff;text-shadow:0 1px 7px #0a263b,1px 1px 2px #0a263b;white-space:pre;text-align:center;line-height:1.14;font-size:19px;transform:translate(-50%,-50%)}
+@media(max-width:720px){
+ #feelDesk{inset:auto 7px 7px;margin:0 auto;padding:11px;width:min(480px,100vw - 14px);height:min(54dvh,460px);border-radius:18px}
+ #feelDesk[open]{gap:6px}
+ #feelDesk .detail{position:relative;padding-top:5px}
+ #feelDesk .caption{position:absolute;right:0;top:3px}
+ #feelDesk .caption small,#feelDesk header small{display:none}
+ #feelDesk strong.title{display:block;font-size:15px;max-width:calc(100% - 80px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:25px}
+ #feelDesk .description{font-size:12px;min-height:0;max-height:30px;overflow:auto}
+ #feelDesk .routes{margin:4px 0;height:28px}
+}
+@media(max-height:635px){#feelDesk .description,#feelDesk header small{display:none}#feelDesk .buttons{margin-top:5px}}
+@media(max-height:505px){
+ #feelDesk{width:310px;inset:5px 5px 5px auto;height:calc(100dvh - 10px);margin:0;padding:8px;overflow:auto}
+ #feelDesk[open]{gap:4px}
+ #feelDesk .detail{padding-top:4px}
+ #feelDesk .caption{display:none}
+ #feelDesk strong{font-size:15px}
+}
