@@ -1,10 +1,13 @@
 import {blocked,layout,station,suspendSite} from './evermoot.js?v=guild3'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=settle1'
-import {publicWay,hits} from './city.js?v=settle1'
+import {frontage} from './frontage.js?v=ward1'
+import {streetLinks} from './street-links.js?v=ward1'
+import {districtNumber} from './growth-plan.js?v=ward1'
+import {publicWay,hits,metrics} from './city.js?v=settle1'
 import {plots,active} from './plots.js?v=settle1'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=settle1'
-import {observe} from './companions.js?v=guild3'
+import {observe} from './companions.js?v=ward1'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -20,7 +23,7 @@ const available=(s,n,opening=false)=>{
 }
 export function townOrder(s,plan,p,a,m){
  const c=s.camp.crew,d=c.town,op=m.lab?.op
- const q=m.text&&!veto(m.text)?address(m.text).line.replace(/^(?:pip and |and )?bolt /,''):''
+ const q=m.text&&!veto(m.text)?address(m.text).line.replace(/^and (?:pip|bolt) (?:please )?/,''):''
  if(/^(?:open |show |view )?(?:town growth|town plans|town projects|town development)$/.test(q))return 'openGrowth'
  if(op==='visitGrowth'||/^(?:visit|walk to|go to) (?:the )?(?:town project|building site|new town)$/.test(q)){
   const jobs=[d.current,d.parallel,...d.history]
@@ -41,7 +44,24 @@ export function townOrder(s,plan,p,a,m){
   }
   return 'Walk outdoors on foot with a clear route to the site.'
  }
- const auto=/^(?:(?:recruit|lead|form|start) (?:two |2 |separate )?(?:construction |building )?crews|recruit (?:npc |construction )?builders|build in parallel|automate|automate everything|(?:start |resume )?(?:automating|growing|building|developing) (?:a |the |our |my )?town|(?:grow|start|develop|build|automate|establish) (?:a |the |our |my )?(?:town|city)(?: for me| on your own)?|(?:act on|use|follow|do) your (?:own )?(?:ideas|suggestions))$/.test(q)
+ const neighborhood=/^(?:build|plan|start|develop|grow|add|create|expand) (?:(?:an?|the|our|my|another|one) )?(?:new |entire |more )?(?:neighbou?rhoods?|districts?|suburbs?)(?: along (?:the |my )?(?:roads?|streets?))?$/.test(q)
+ const along=/^(?:build|develop|grow|expand)(?: (?:the |our |my )?(?:city|town))? along (?:the |my |our )?(?:roads?|streets?)$/.test(q)
+ if(/^(?:extend|expand|grow|lengthen|continue|branch|build) (?:(?:the|our|my|a|another|more) )?(?:new |side )?(?:roads?|streets?)(?: network)?$/.test(q)){
+  const roads=roadsIn(s)
+  if(!roads.length)return 'Draw a starter road or let Town growth start the first street.'
+  if(s.city.items.length+1+Number(!!d.current)+Number(!!d.parallel)>160)return 'Erase a drawing to make room for another street.'
+  const links=newStreets(s,plan,roads.slice().reverse(),districtNumber(s),/branch|side /.test(q))
+  for(const link of links)if(canLay(s,plan,link,true)){
+   d.next=0
+   return 'Road extended by '+Math.round(metrics(link))+' m. '+(enabled(c,p)?'Crews will survey the new frontage.':'Town growth is paused.')
+  }
+  return 'No clear route. Leave space beyond a road end or beside an intersection.'
+ }
+ if(neighborhood&&(/another|more/.test(q)||s.sites.length>=8*d.districts)){
+  if(d.districts>=3)return 'All three neighborhoods are planned. Town growth supports up to 24 projects.'
+  d.districts++
+ }
+ const auto=along||neighborhood||/^(?:(?:recruit|lead|form|start) (?:two |2 |separate )?(?:construction |building )?crews|recruit (?:npc |construction )?builders|build in parallel|automate|automate everything|(?:start |resume )?(?:automating|growing|building|developing) (?:a |the |our |my )?town|(?:grow|start|develop|build|automate|establish) (?:a |the |our |my )?(?:town|city)(?: for me| on your own)?|(?:act on|use|follow|do) your (?:own )?(?:ideas|suggestions))$/.test(q)
  const toggle=q.replace(/^turn (?:the )?(?:town )?growth (on|off)$/,'$1 town growth')
   .replace(/^turn (on|off) (?:the )?(?:town )?growth$/,'$1 town growth')
   .match(/^(on|off|pause|stop|disable|resume|start|enable) (?:the )?(?:town growth|town development|town building|town projects|town automation)$/)
@@ -57,81 +77,79 @@ export function townOrder(s,plan,p,a,m){
  s.camp.rev++
  if(!value)return 'Town growth paused. Camp duties continue when the crew is active.'
  if(s.bots.every(o=>o.leader===0))return 'Town growth on. Say “Dismiss squad” to free Pip and Bolt.'
+ if(neighborhood||along)return 'Town growth on. Planning '+d.districts+' neighborhoods along connected streets.'
  return 'Town growth on. Available guides will recruit builders for new projects.'
 }
 
-// Work along one street, facing entrances inwards. Prefer existing road
-// segments, then try clear frontages on both sides of a new avenue.
-function* blocks(s,d,house){
- const directions=house?[0,2]:[2,0]
- // Coalesce straight strokes so sampling is independent of pointer speed.
- // Keep room in the search budget for fallback lanes on crowded maps.
- let budget=60
- frontage:for(const road of s.city.items){
-  if(road.kind!=='road'||road.public)continue
-  const pts=road.points
-  for(let i=1;i<pts.length;i++){
-   const a=pts[i-1],b=pts[i]
-   const axis=Math.abs(a[1]-b[1])<.5?0:Math.abs(a[0]-b[0])<.5?1:-1
-   if(axis<0)continue
-   const sign=Math.sign(b[axis]-a[axis])
-   while(i+1<pts.length&&Math.abs(a[1-axis]-pts[i+1][1-axis])<.5&&
-     (pts[i+1][axis]-pts[i][axis])*sign>0)i++
-   const half=Math.abs(pts[i][axis]-a[axis])/2
-   for(let delta=0;delta<=half-8;delta+=26){
-    for(const gap of delta?[delta,-delta]:[0]){
-     const center=(a[axis]+pts[i][axis])/2+gap
-     const [x,z]=axis?[a[0],center]:[center,a[1]]
-     for(const turn of axis?[1,3]:directions){
-      if(!budget--)break frontage
-      yield {x,z,turn,offset:road.size/2+4.5,existing:true}
-     }
-    }
+// Public roads are appended to the existing network. The only free-standing
+// street is the first one on a blank map. Never reuse a cached, erased link.
+const canLay=(s,plan,shape,commit=false)=>publicWay(s,plan,shape,layout,plots,active,commit)
+const roadsIn=s=>s.city.items.filter(o=>o.kind==='road')
+function* newStreets(s,plan,roads,district,branch){
+ if(!roads.length){
+  for(const z of [8,43,-48])for(const span of [39,13])for(const x of [33,-20,60,-47]){
+   const street={kind:'road',size:5,points:[[x-span,z],[x+span,z]],district}
+   if(canLay(s,plan,street))yield street
+  }
+  return
+ }
+ const links=streetLinks(roads,branch)
+ if(!branch&&district===1){
+  for(const street of links)if(canLay(s,plan,street))yield {...street,district}
+  return
+ }
+ // Prefer roomy branches near the first project in this district. Avoid
+ // scattering a pair of houses at opposite ends of a long player road.
+ const origin=s.sites.find(t=>t.district===district)?.placement||{x:0,z:0}
+ const score=street=>{
+  const [[x,z],[u,v]]=street.points
+  return Math.hypot((x+u)/2-origin.x,(z+v)/2-origin.z)+Math.max(0,68-metrics(street))*1.5
+ }
+ const options=Array.from(links).filter(q=>canLay(s,plan,q))
+ for(const street of options.sort((a,b)=>score(a)-score(b)))yield {...street,district}
+}
+function* blocks(s,plan,l,house,district){
+ const roads=roadsIn(s)
+ // Keep later districts together on a new branch. Use available frontage
+ // on a player street first in the town centre, including both sides.
+ const local=roads.filter(o=>o.district===district)
+ const other=roads.filter(o=>o.district!==district)
+ const primary=district===1?[...other,...local]:local
+ const sources=district===1?roads:[...local.slice().reverse(),...other]
+ function* along(list,build=false){
+  let budget=80
+  for(const road of list){
+   for(const lot of frontage(road,l,house)){
+    if(!budget--)return
+    yield {...lot,street:build?road:null}
    }
   }
  }
- const lane=d.lane??8
- for(const z of [lane,lane+35,lane-35,lane+70,lane-70]){
-  for(const x of [33,7,-20,60,-47,87,-74,-101]){
-   for(const turn of directions)yield {x,z,turn,offset:7}
-  }
- }
-}
-const road=(x,u,z)=>({kind:'road',size:5,points:[[x,z],[u,z]]})
-const canLay=(s,plan,shape,commit=false)=>publicWay(s,plan,shape,layout,plots,active,commit)
-function extension(s,x,z){
- const edges=s.city.items.filter(o=>o.public&&o.kind==='road'&&o.points[0][1]===z).flatMap(o=>o.points.map(q=>q[0]))
- if(!edges.length)return road(x-13,x+13,z)
- const lo=Math.min(...edges),hi=Math.max(...edges)
- if(x<lo)return road(x-13,lo,z)
- if(x>hi)return road(hi,x+13,z)
+ yield* along(primary)
+ yield* along(newStreets(s,plan,sources,district,district>1&&!local.length),true)
+ if(district>1)yield* along(other)
 }
 function location(s,plan,idea,n,d){
  const lot=s.city.nextLot||31,id=idea.id,l=layout({lot,id})
- const camp=s.camp.crew.site
+ const camp=s.camp.crew.site,district=districtNumber(s)
  let attempts=0,exits
  const guide=s.bots[n]
- for(const b of blocks(s,d,id.startsWith('House/'))){
-  if(++attempts>140)break
-  const {turn,offset}=b,k=offset+l.exterior.d/2
-  const x=b.x+[0,-k,0,k][turn],z=b.z+[k,0,-k,0][turn]
+ for(const {x,z,turn,end,street} of blocks(s,plan,l,id.startsWith('House/'),district)){
+  if(s.city.items.length+(street?2:1)+(d.current?1:0)>160)continue
   if(d.bad?.some(o=>o.x===x&&o.z===z&&o.until>s.streetTick))continue
   const a=locate(l,x,z,turn),box=a.exterior
-  if(touches(box,{...camp,w:14,d:14})||touches(box,{x:0,z:-23,w:13,d:13})||
+  // Keep the arrival point for new households and the helipad accessible.
+  if(touches(box,{x:0,z:8,w:6,d:6})||touches(box,{...camp,w:14,d:14})||touches(box,{x:0,z:-23,w:13,d:13})||
      s.city.plots.some(q=>touches(box,q,2))||s.camp.caches.slice(0,3).some(q=>touches(box,{...q,w:5,d:5})))continue
   if(checkLand(s,box,layout,a.door)||blocked(s,{id,lot,placement:a}))continue
-  const start=approach(a.door,.9),end=approach(a.door,offset)
-  const path={kind:'path',size:2,points:[[start.x,start.z],[end.x,end.z]]}
+  const start=approach(a.door,.9)
+  const path={kind:'path',size:2,points:[[start.x,start.z],end]}
   if(!canLay(s,plan,path))continue
-  let street
-  if(!b.existing){
-   street=extension(s,b.x,b.z)
-   if(street&&(!canLay(s,plan,street)||s.city.items.some(o=>!o.public&&o.kind==='road'&&o.points.some(([x,z])=>Math.abs(z-b.z)<4&&x>=street.points[0][0]&&x<=street.points[1][0]))))continue
-  }
+  if(++attempts>10)break
   const goal=approach(a.door,1.9)
   let via
   if(!waypoints(s,plan,guide,goal)){
-   if(!b.existing||Math.hypot(guide.x-camp.x,guide.z-camp.z)>6)continue
+   if(Math.hypot(guide.x-camp.x,guide.z-camp.z)>6)continue
    // The one-metre route grid can miss the footways between the fire,
    // storage and bedrolls. Validate both legs with full collision checks.
    exits??=[-1,1].flatMap(side=>[-1,1].map(end=>({x:camp.x+side*1.35,z:camp.z+end*4.5})))
@@ -142,7 +160,7 @@ function location(s,plan,idea,n,d){
    }
    if(!via)continue
   }
-  return {placement:{lot,x,z,turn},path,street,via}
+  return {placement:{lot,x,z,turn},path,street,via,district}
  }
 }
 function cost(id){
@@ -214,17 +232,9 @@ function finish(s,plan,p,c,d,job,t){
   d.status=job.relocate?'Trying another site':'Cancelled · materials returned'
   return
  }
- // The other crew may already have connected the same frontage.
- const end=job.path.points.at(-1)
- const street=job.street&&!onStreet(s,end)&&extension(s,t.placement.x,job.street.points[0][1])
- // Revalidate before committing either stroke. Never draw a path to a
- // deleted street or replace a shared street the player has just erased.
- const room=s.city.items.length+(street?2:1)<=160
- const paved=room&&canLay(s,plan,job.path)&&(!street||canLay(s,plan,street,true))&&
-  onStreet(s,end)&&canLay(s,plan,job.path,true)
- if(street&&paved)d.lane=street.points[0][1]
- if(d.current?.street&&onStreet(s,d.current.path.points.at(-1)))delete d.current.street
- d.history.unshift({name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
+ // Do not resurrect a road the player removed while the crew was working.
+ const paved=onStreet(s,job.path.points.at(-1))&&canLay(s,plan,job.path,true)
+ d.history.unshift({district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
  d.history.length=Math.min(30,d.history.length)
  d.status=job.name+' ready'
  log(p,names[t.bot]+' finished '+job.name+(paved?' and connected the entrance.':'.'))
@@ -287,7 +297,7 @@ function propose(s,plan,p,c,d,now,spawn){
  const idea=p.companions.ideas.find(o=>o.kind==='build')
  if(!idea){
   if(d.current){clear();return}
-  return pause(s.sites.length>=30?'All 30 sites occupied':s.sites.length?'Watching for new needs':'Waiting for a suggestion')
+  return pause(s.sites.length>=30?'All 30 sites occupied':s.sites.length>=d.districts*8?'Neighborhoods complete':s.sites.length?'Watching for new needs':'Waiting for a suggestion')
  }
  const housing=idea.id==='House/cottage'&&!!d.housingKit
  const kit=housing?d.housingKit:!idea.id.startsWith('House/')&&d.kit
@@ -308,17 +318,21 @@ function propose(s,plan,p,c,d,now,spawn){
  if(now<d.due){d.status='Starting in '+Math.ceil((d.due-now)/60)+' s';return}
  const n=chooseGuide(s,idea.who,true)
  if(n==null){d.status='Waiting for a free guide';return}
+ if(s.city.items.length+(d.current?2:1)>160){d.status='Drawing limit · erase a stroke';d.next=waitFor(s,5);return}
  const q=location(s,plan,idea,n,d)
  if(!q){d.next=waitFor(s,5);d.status='No clear site · retrying';return}
  const msg=station(s,plan,p,{op:'blueprint',value:idea.id,bot:n},q.placement)
  const t=s.sites.find(t=>t.lot===q.placement.lot)
  if(!t){d.status=msg;d.next=waitFor(s,5);return}
- t.founded=true
+ // Reserve the street once, after the site is accepted. The second crew
+ // surveys the committed stroke and its own footprint in this same tick.
+ if(q.street)canLay(s,plan,q.street,true)
+ t.founded=true;t.district=q.district
  if(q.via){t.via=q.via;t.routeRev=s.city.rev}
  const name=layout(t).b.name,supplies=kit||d.cost
  if(kit)delete d[housing?'housingKit':'kit']
  else for(const [k,v] of Object.entries(supplies))c.stock[k]-=v
- d[d.current?'parallel':'current']={...d.idea,lot:t.lot,name,cost:supplies,kit:!!kit,housing,street:q.street,path:q.path}
+ d[d.current?'parallel':'current']={...d.idea,lot:t.lot,name,cost:supplies,kit:!!kit,housing,district:q.district,path:q.path}
  recruit(s,plan,t,spawn)
  clear()
  d.status=names[n]+' walking to site'

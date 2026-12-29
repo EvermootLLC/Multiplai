@@ -1,3 +1,4 @@
+import {districts} from './growth-plan.js?v=ward1'
 import {growthReport} from './growth-hud.js?v=guild3'
 // Update only when the simulation publishes a new camp snapshot. Keep the
 // same buttons, focus and scroll position as the task list changes.
@@ -87,6 +88,9 @@ export function growthPanel({grid,summary,tile,group,send}){
  const dismiss=tile('people','Dismiss squad','Release all followers for town work',()=>send({type:'order',text:'Dismiss squad'}),'primary')
  const mode=tile('clock','Pause growth','Keep camp active',()=>{})
  mode.onclick=()=>send({type:'lab',op:'growth',value:!on})
+ const district=node(grid,'h3')
+ const street=tile('plan','Extend road','Add a connected street',()=>send({type:'order',text:'Extend the road network'}))
+ const more=tile('house','Add neighborhood','Plan eight more sites and resume growth',()=>send({type:'order',text:'Build another neighborhood'}))
  group('Town life')
  const stats=node(grid,'div','growthStats')
  const counters=['Homes','Workplaces','Local residents','Employed'].map(text=>{
@@ -97,7 +101,7 @@ export function growthPanel({grid,summary,tile,group,send}){
  const history=node(grid,'h3'),visits=new Map()
  history.textContent='Completed projects'
  const help=node(grid,'div','crewHelp')
- help.textContent='Pip and Bolt each recruit up to two builders. They use town supplies and leave your plots free. Choose Later in Companions to snooze a suggestion.'
+ help.textContent='Pip and Bolt each recruit up to two builders. They build along your roads, extend streets and leave reserved plots free. Each neighborhood aims for four homes and four workplaces. Choose Later in Companions to snooze a suggestion.'
  return (s,p)=>{
   const c=s.camp?.crew,d=c?.town
   const tick=Math.floor(s.streetTick/12)
@@ -144,6 +148,12 @@ export function growthPanel({grid,summary,tile,group,send}){
   supplies.hidden=!supplies.textContent
   const residents=s.people.filter(o=>o.resident?.moved)
   const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
+  const index=Math.min(d.districts-1,Math.floor(ready.length/8))
+  district.textContent=districts[index]+' · '+Math.min(8,ready.length-index*8)+'/8 built'
+  const roads=s.city?.items.filter(o=>o.kind==='road')||[]
+  street.disabled=!roads.length
+  street.querySelector('small').textContent=roads.length?'Connect to an existing street':'Draw a road or wait for the first street'
+  more.hidden=d.districts>=districts.length
   const numbers=[homes,ready.length-homes,residents.filter(o=>o.resident.home!==8).length,residents.filter(o=>o.resident.shop!=null).length]
   counters.forEach((el,i)=>el.textContent=numbers[i])
   if(!changed)return
@@ -163,7 +173,7 @@ export function growthPanel({grid,summary,tile,group,send}){
     history.after(button);visits.set(lot,button)
    }
    button.disabled=!ready.some(o=>o.lot===lot)
-   button.querySelector('small').textContent=t.by+' · '+(button.disabled?'Removed':t.paved?'Connected':'No road link')
+   button.querySelector('small').textContent=t.by+' · '+(t.district?districts[t.district-1]+' · ':'')+(button.disabled?'Removed':t.paved?'Connected':'No road link')
   }
  }
 }

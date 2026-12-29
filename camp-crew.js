@@ -19,6 +19,7 @@ export function startCrew(s){
  s.camp.crew.town??={enabled:true,history:[],status:'Checking town needs',next:0,
   kit:s.sites?.length?null:{wood:5,stone:3,scrap:1},
   housingKit:s.sites?.length?null:{wood:5,stone:2}}
+ s.camp.crew.town.districts??=2
 }
 export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew

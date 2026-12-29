@@ -1,6 +1,8 @@
 import {blocked,layout,station} from './evermoot.js?v=guild3'
 import {parcel,parcels} from './land.js?v=plots1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
+import {services} from './growth-plan.js?v=ward1'
+import {population} from './capacity.js?v=density1'
 import {address} from './amp-language.js?v=squadflight1'
 
 const names=['Pip','Bolt']
@@ -66,25 +68,37 @@ function readTown(s,p,c){
    const bot=prior!=null&&free(s.bots[prior])?prior:free(s.bots[who])?who:free(s.bots[1-who])?1-who:null
    add(who,'build-'+id+'-'+lot.lot,title+' · '+lot.code,why+(bot==null?' Both guides are busy.':' I checked the lot. It’s clear.'),bot==null?'Check guides':names[bot]+' · Build on '+lot.code,{kind:'build',id,lot:lot.lot,bot})
   }
-  if(!homes&&shops.length||commuters+(incoming?2:0)>beds){
+  const plan=s.freeLand?s.camp?.crew?.town:null
+  const room=!plan||sites.length<plan.districts*8
+  // A home may finish before its partner's workplace. Workers can already
+  // be moving in, so count those reserved beds toward the incoming demand.
+  const short=plan&&homes<shops.length+Number(!!incoming)
+  if(room&&(short||!homes&&shops.length||commuters>beds)){
    const choices=[['cottage','a cottage'],['terrace','a brick townhouse'],['villa','a courtyard villa'],['commoner','a family home']]
    const [id,label]=choices[s.freeLand?homes%choices.length:0]
-   propose(0,'House/'+id,'Build '+label,incoming?'The new '+layout(pending).b.name+' will need housing for its workers.':commuters?count(commuters,'commuter')+' from outside town. Let’s offer local housing.':'People have somewhere to work, but no local homes.')
+   propose(0,'House/'+id,'Build '+label,incoming?'The new '+layout(pending).b.name+' will need housing for its workers.':commuters?count(commuters,'commuter')+' from outside town. Let’s offer local housing.':'We need another home for local workers.')
   }
-  if(!pending&&!shops.length){
+  if(room&&!pending&&!shops.length){
    if(!titles.some(t=>t.kind==='workshop'))propose(1,'Workshop/bakery','Start a bakery',homes?'We have homes but no workplaces. A bakery adds jobs.':'A bakery gives you a paid shift and gets the town hiring.')
    else add(1,'reopen','No open workplaces','Review closed businesses before adding another.','Review businesses',{kind:'registry'})
-  }else if(!pending&&seeking&&shops.every(t=>residents.filter(o=>o.resident.shop===t.plot).length>=2)){
+  }else if(room&&!pending&&seeking&&(!plan||!sites.some(t=>t.id==='Market/generalStore'))&&shops.every(t=>residents.filter(o=>o.resident.shop===t.plot).length>=2)){
    propose(1,'Market/generalStore','Open a market',seeking+' residents have no job and the open workplaces are fully staffed.')
-  }else if(!pending&&homes&&shops.length&&!sites.some(t=>t.id==='Market/generalStore')){
+  }else if(room&&!pending&&homes&&shops.length&&!sites.some(t=>t.id==='Market/generalStore')){
    propose(1,'Market/generalStore','Add a general store','We have homes and work. A market would add another shopping choice.')
   }
   // Grow local services only once there are households to support them.
-  if(!pending&&s.freeLand&&homes&&commuters<=beds&&shops.length&&sites.some(t=>t.id==='Market/generalStore')&&!suggestions.some(i=>i.kind==='build')){
+  if(room&&!pending&&s.freeLand&&homes&&commuters<=beds&&shops.length&&sites.some(t=>t.id==='Market/generalStore')&&!suggestions.some(i=>i.kind==='build')){
    const locals=residents.filter(o=>o.resident.home!==8).length
    const serves=family=>sites.some(t=>t.ready&&t.id.startsWith(family+'/'))
    if(locals>=4&&!serves('Medical'))propose(0,'Medical/healerHut','Open a healer’s hut',locals+' locals have no clinic. We can provide care kits and jobs.')
    else if(locals>=6&&!serves('School'))propose(1,'School/village','Build a village school',locals+' residents live here. A school adds teaching jobs and study kits.')
+   else if(locals>=8&&shops.length>=4&&shops.length<4*plan?.districts&&
+     population-s.people.length+seeking>=2){
+    // Each workplace brings two jobs. The existing housing rule pairs it
+    // with a home, so a shortage of beds always takes priority.
+    const next=services.find(([id])=>!sites.some(t=>t.id===id))
+    if(next)propose(1,...next)
+   }
   }
   const bakery=sites.find(t=>t.ready&&firms[6+t.lot]?.recipe&&!firms[6+t.lot].closed)
   if(!pending&&bakery&&!p.career.shifts)add(0,'shift'+bakery.lot,'Your first shift','The bakery on '+parcel(bakery.lot).code+' is open. I can take you to its door.','Visit bakery',{kind:'visit',lot:bakery.lot})
