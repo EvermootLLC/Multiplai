@@ -36,12 +36,31 @@ export function growthReport(s,p){
  const t=d.current&&s.sites.find(t=>t.lot===d.current.lot)
  const actions=s.bots.slice(0,2).map((b,i)=>guide(s,c,b,i))
  const name=t?short(d.current.name):''
- const percent=t?Math.floor(t.ticks*100/360):0
+ const other=d.parallel&&s.sites.find(o=>o.lot===d.parallel.lot)
+ const percent=other&&t?Math.floor((t.ticks+other.ticks)/7.2):t?Math.floor(t.ticks*100/360):0
  let status=d.status,hold=false
  if(!on){
-  status=!d.enabled?(t?name+' paused · '+percent+'%':'Town projects paused'):!c.enabled?'Crew paused':p.companions.mode==='quiet'?'Quiet mode':'Advice only'
+  status=!d.enabled?(t&&other?'Both projects paused':t?name+' paused · '+percent+'%':'Town projects paused'):!c.enabled?'Crew paused':p.companions.mode==='quiet'?'Quiet mode':'Advice only'
  }else if(p.teams||s.field?.battle?.start){
   status='Squads on duty · Dismiss to build';hold=true
+ }else if(t&&other){
+  const pair=[t,other],blocked=pair.find(q=>q.blocked)
+  const active=pair.filter(q=>!q.suspended&&!q.ready)
+  for(const q of active){
+   const job=q===t?d.current:d.parallel
+   const label=short(job.name).replace('Brick townhouse','Terrace').replace('General store','Market')
+    .replace("Healer's hut",'Clinic').replace('Courtyard villa','Villa').replace('Village school','School').replace("Commoner's house",'House')
+   actions[q.bot]=q.blocked?'Blocked':label+(q.ticks?' '+Math.floor(q.ticks/3.6)+'%':'')
+  }
+  if(blocked){
+   status=blocked.obstruction?.label==='player'?'Step off the building site':'Site blocked by '+(blocked.obstruction?.label||'obstacle')
+   hold=true
+  }else if(pair.some(q=>q.suspended)){
+   status='Waiting for a free guide';hold=true
+  }else{
+   const n=active.reduce((n,q)=>n+(q.crew?.length||0),0)
+   status=active.length===2?'2 crews · '+n+' builder'+(n===1?'':'s'):short(t.ready?d.current.name:d.parallel.name)+' ready'
+  }
  }else if(t?.ready)status=name+' ready'
  else if(t?.blocked){
   const what=t.obstruction?.label

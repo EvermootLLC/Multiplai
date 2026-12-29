@@ -1,5 +1,5 @@
-import {growthHud} from './growth-hud.js?v=sprout1'
-import {crewPanel,growthPanel} from './crew-panel.js?v=sprout1'
+import {growthHud} from './growth-hud.js?v=guild1'
+import {crewPanel,growthPanel} from './crew-panel.js?v=guild1'
 import {careerPanel} from './career-panel.js?v=settle1'
 import {sandboxGoals as goals,rank} from './progress.js?v=settle1'
 import {icon} from './quay-icons.js?v=hud7'

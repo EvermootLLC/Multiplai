@@ -55,17 +55,17 @@ export function figures(scene,camera=null){
   if(camera&&id){
    bounds.center.set(p.x,(p.y??ground(p.x,p.z))+.9,p.z)
    const d2=camera.position.distanceToSquared(bounds.center)
-   if(d2>150*150||d2>4*4&&!frustum.intersectsSphere(bounds))return
+   if(d2>200*200||d2>4*4&&!frustum.intersectsSphere(bounds))return
    // Distant pedestrians retain stride and clothing colours without solving
    // the fingers, face and limb joints that are smaller than one pixel.
-   if((d2>24*24||crowded&&d2>7*7&&!p.fight&&!p.hit)&&!p.fall&&!p.traverse&&!p.grip){
+   if((d2>50*50||crowded&&d2>18*18&&!p.fight&&!p.hit)&&!p.fall&&!p.traverse&&!p.grip){
     const y=bounds.center.y-.9,a=p.a,cos=Math.cos(a),sin=Math.sin(a)
     const swing=p.walking?.19*Math.sin(time*.009+id):0
     farRotation.setFromAxisAngle(axis,-a)
     box(center.set(p.x,y+1,p.z),farRotation,(dye(p)??shirts[id%shirts.length]),.77,.72,.43)
     box(center.set(p.x,y+1.6,p.z),farRotation,faces[id%4],.53,.52,.52)
     box(center.set(p.x,y+1.84,p.z),farRotation,haircuts[id%haircuts.length],.56,.16,.55)
-    if(d2<24*24){
+    if(d2<55*55){
      const trim=linings[id%linings.length]
      box(center.set(p.x,y+1.32,p.z),farRotation,trim,.8,.085,.46)
      for(const side of [-1,1]){

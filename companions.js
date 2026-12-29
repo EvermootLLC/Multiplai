@@ -1,4 +1,4 @@
-import {blocked,layout,station} from './evermoot.js?v=sprout1'
+import {blocked,layout,station} from './evermoot.js?v=guild1'
 import {parcel,parcels} from './land.js?v=plots1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {address} from './amp-language.js?v=squadflight1'
@@ -44,7 +44,11 @@ function readTown(s,p,c){
  const team=1+s.people.filter(o=>o.leader===0).length+s.bots.filter(o=>o.leader===0).length
  if(!s.freeLand&&team>4&&!p.transit&&p.car<0&&p.ride<0&&!p.gps&&!pending)
   add(1,'transit','Travel together',team+' of us won’t fit in a four-seat car. We can use the bus and train together.','Plan a trip',{kind:'transit'})
- if(!pending){
+ // A workplace brings two employees. Reserve housing while the other
+ // captain builds it, using the same capacity and snooze rules as live jobs.
+ const incoming=s.freeLand&&pending?.founded&&!pending.suspended&&!pending.id.startsWith('House/')&&
+  sites.filter(t=>!t.ready).length===1
+ if(!pending||incoming){
   const vacant=s.freeLand?[]:parcels.filter(q=>!sites.some(t=>t.lot===q.lot))
   // Favor a short walk from the need, with a deterministic address tie-break.
   function propose(who,id,title,why){
@@ -62,28 +66,28 @@ function readTown(s,p,c){
    const bot=prior!=null&&free(s.bots[prior])?prior:free(s.bots[who])?who:free(s.bots[1-who])?1-who:null
    add(who,'build-'+id+'-'+lot.lot,title+' · '+lot.code,why+(bot==null?' Both guides are busy.':' I checked the lot. It’s clear.'),bot==null?'Check guides':names[bot]+' · Build on '+lot.code,{kind:'build',id,lot:lot.lot,bot})
   }
-  if(!homes&&shops.length||commuters>beds){
+  if(!homes&&shops.length||commuters+(incoming?2:0)>beds){
    const choices=[['cottage','a cottage'],['terrace','a brick townhouse'],['villa','a courtyard villa'],['commoner','a family home']]
    const [id,label]=choices[s.freeLand?homes%choices.length:0]
-   propose(0,'House/'+id,'Build '+label,commuters?count(commuters,'commuter')+' from outside town. Let’s offer local housing.':'People have somewhere to work, but no local homes.')
+   propose(0,'House/'+id,'Build '+label,incoming?'The new '+layout(pending).b.name+' will need housing for its workers.':commuters?count(commuters,'commuter')+' from outside town. Let’s offer local housing.':'People have somewhere to work, but no local homes.')
   }
-  if(!shops.length){
+  if(!pending&&!shops.length){
    if(!titles.some(t=>t.kind==='workshop'))propose(1,'Workshop/bakery','Start a bakery',homes?'We have homes but no workplaces. A bakery adds jobs.':'A bakery gives you a paid shift and gets the town hiring.')
    else add(1,'reopen','No open workplaces','Review closed businesses before adding another.','Review businesses',{kind:'registry'})
-  }else if(seeking&&shops.every(t=>residents.filter(o=>o.resident.shop===t.plot).length>=2)){
+  }else if(!pending&&seeking&&shops.every(t=>residents.filter(o=>o.resident.shop===t.plot).length>=2)){
    propose(1,'Market/generalStore','Open a market',seeking+' residents have no job and the open workplaces are fully staffed.')
-  }else if(homes&&shops.length&&!sites.some(t=>t.id==='Market/generalStore')){
+  }else if(!pending&&homes&&shops.length&&!sites.some(t=>t.id==='Market/generalStore')){
    propose(1,'Market/generalStore','Add a general store','We have homes and work. A market would add another shopping choice.')
   }
   // Grow local services only once there are households to support them.
-  if(s.freeLand&&homes&&commuters<=beds&&shops.length&&sites.some(t=>t.id==='Market/generalStore')&&!suggestions.some(i=>i.kind==='build')){
+  if(!pending&&s.freeLand&&homes&&commuters<=beds&&shops.length&&sites.some(t=>t.id==='Market/generalStore')&&!suggestions.some(i=>i.kind==='build')){
    const locals=residents.filter(o=>o.resident.home!==8).length
    const serves=family=>sites.some(t=>t.ready&&t.id.startsWith(family+'/'))
    if(locals>=4&&!serves('Medical'))propose(0,'Medical/healerHut','Open a healer’s hut',locals+' locals have no clinic. We can provide care kits and jobs.')
    else if(locals>=6&&!serves('School'))propose(1,'School/village','Build a village school',locals+' residents live here. A school adds teaching jobs and study kits.')
   }
   const bakery=sites.find(t=>t.ready&&firms[6+t.lot]?.recipe&&!firms[6+t.lot].closed)
-  if(bakery&&!p.career.shifts)add(0,'shift'+bakery.lot,'Your first shift','The bakery on '+parcel(bakery.lot).code+' is open. I can take you to its door.','Visit bakery',{kind:'visit',lot:bakery.lot})
+  if(!pending&&bakery&&!p.career.shifts)add(0,'shift'+bakery.lot,'Your first shift','The bakery on '+parcel(bakery.lot).code+' is open. I can take you to its door.','Visit bakery',{kind:'visit',lot:bakery.lot})
   if(s.freeLand?sites.length>=30:vacant.length===0)add(1,'full','Every lot is in use','Check which properties can be improved before clearing land.','Review property',{kind:'registry'})
  }
  if(p.career.bank)add(0,'rewards','Collect '+p.career.bank+' credits','You have town rewards waiting. They’re separate from your wages.','Open Goals',{kind:'goals'})
@@ -141,7 +145,7 @@ export function helpBuild(s,plan,b,n,dt){
  const c=s.players[0]?.companions
  if(!c)return false
  const task=c.mode==='team'&&free(b)&&b.order!=='wait'&&b.order!=='home'&&
-  s.sites.find(t=>!t.ready&&!t.suspended&&t.bot===1-n&&!t.blocked&&(!t.founded||!b.campDuty&&!b.tactic&&!b.fight&&!b.campHold))
+  s.sites.find(t=>!t.ready&&!t.suspended&&t.bot===1-n&&!t.blocked&&!t.founded)
  const door=task&&(task.placement||layout(task)).door
  const target=door&&{x:door.x+(door.nx||0)*1.65-(door.nz??-1)*(n?2:-2),z:door.z+(door.nz??-1)*1.65+(door.nx||0)*(n?2:-2)}
  if(!task||distance(b,target)>35||Math.abs(target.z-b.z)>28){

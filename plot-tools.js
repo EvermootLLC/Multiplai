@@ -1,5 +1,5 @@
-import {browsePlans,planButton,planDrawing,catalog,fitsPlot} from './building-catalog.js?v=sprout1'
-import {library,layout} from './evermoot.js?v=sprout1'
+import {browsePlans,planButton,planDrawing,catalog,fitsPlot} from './building-catalog.js?v=guild1'
+import {library,layout} from './evermoot.js?v=guild1'
 import {contains,locate,checkLand,entranceBox} from './subdivision.js?v=settle1'
 import {parcel} from './land.js?v=plots1'
 

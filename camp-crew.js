@@ -14,10 +14,11 @@ const resources={timber:'timber',salvage:'scrap',forage:'food'}
 const startingDelay=480
 export function startCrew(s){
  s.camp.crew??={enabled:true,stock:empty(),members:{},history:[],next:(s.streetTick||0)+startingDelay,phase:'Finding a campsite'}
- // A new settlement brings one sealed kit. It belongs to the town, not
- // the camp's spendable inventory, and is consumed on site reservation.
+ // The founding crews bring one workplace kit and one housing kit.
+ // They leave the player's supplies untouched.
  s.camp.crew.town??={enabled:true,history:[],status:'Checking town needs',next:0,
-  kit:s.sites?.length?null:{wood:5,stone:3,scrap:1}}
+  kit:s.sites?.length?null:{wood:5,stone:3,scrap:1},
+  housingKit:s.sites?.length?null:{wood:5,stone:2}}
 }
 export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew
@@ -94,7 +95,7 @@ function needs(c,items,crew){
  if(!chest)projects.push('chest')
  const demand={...empty(),wood:3,food:Math.max(2,crew.length)-c.stock.meal}
  for(const k of projects)for(const [r,n] of Object.entries(campCatalog[k].cost))demand[r]+=n
- for(const r of campResources)demand[r]=Math.max(0,demand[r]+(c.town?.cost?.[r]||0)-c.stock[r])
+ for(const r of campResources)demand[r]=Math.max(0,demand[r]+(c.town?.reserve?.[r]||c.town?.cost?.[r]||0)-c.stock[r])
  for(const m of crew){
   const goods=m.blocked?null:m.cargo||m.task?.goods
   if(goods)for(const k in goods)demand[k]=Math.max(0,demand[k]-goods[k])
@@ -131,7 +132,7 @@ function options(s,plan,o,m,situation,claimed){
   const q=plot(s,plan,c,kind)
   if(q)offer('build',(kind==='fire'?101:kind==='bag'&&!beds.length?90:70)+(m.skill==='Builder'?8:0),'Build '+campCatalog[kind].name.toLowerCase(),kind==='fire'?'Heat and cooking':kind==='bag'?'The crew needs rest':'Store spare supplies',q,132,{kind})
  }
- if(chest&&stock.wood>9+(c.town?.cost?.wood||0)&&Object.values(chest.store).reduce((a,b)=>a+b,0)<chest.capacity)
+ if(chest&&stock.wood>9+(c.town?.reserve?.wood||c.town?.cost?.wood||0)&&Object.values(chest.store).reduce((a,b)=>a+b,0)<chest.capacity)
   offer('share',51,'Store spare timber','Leave wood for the player',chest,54,{item:chest.id})
  // Reserve specific pickups, account for goods in transit and leave the
  // three starter caches alone. Unreachable sites are retried on a cooldown.
@@ -220,7 +221,7 @@ function complete(s,plan,c,o,m,t){
  }
  if(t.key==='share'){
   const room=item.capacity-Object.values(item.store).reduce((a,b)=>a+b,0)
-  const n=Math.min(room,bag.wood-8-(c.town?.cost?.wood||0),8)
+  const n=Math.min(room,bag.wood-8-(c.town?.reserve?.wood||c.town?.cost?.wood||0),8)
   if(n<=0)return
   item.store.wood+=n;bag.wood-=n;s.camp.rev++
   return 'stored '+n+' wood for you'
@@ -335,7 +336,11 @@ export function crewStep(s,plan,p,spawn){
    const {o,m}=free[(j+shift)%free.length]
    if(m.task||o.air||o.traverse)continue
    if(m.retry)for(const key of Object.keys(m.retry))if(m.retry[key]<=now)delete m.retry[key]
-   const choices=options(s,plan,o,m,situation,claimed)
+   // Keep the captains close to the first building sites. During a
+   // funded expansion let the other townsfolk handle long supply trips.
+   const lead=m.index<2&&c.town.enabled&&!p.teams&&p.companions?.mode==='team'&&
+    (c.town.kit&&p.companions.ideas.some(q=>q.kind==='build')||c.town.current&&c.town.housingKit||c.town.reserve&&c.stock.wood>=8&&c.stock.stone>=3)
+   const choices=options(s,plan,o,m,situation,claimed).filter(t=>!lead||m.cargo||t.score>=95||!t.cache&&(!t.kind||t.kind==='fire')&&!t.post&&t.key!=='cook')
    // Keep the center and the approach to the fire clear between jobs.
    if(!choices.length&&!m.cargo&&situation.fire&&(o.tester||m.index<2)&&m.index<6&&gap(o,c.site)<7){
     const [x,z]=[[-3.9,-.2],[3.9,-.2],[-1.6,-3.8],[1.6,-3.8],[-4.7,2.8],[4.7,2.8]][m.index]

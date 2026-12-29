@@ -1,9 +1,10 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=sprout1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=guild1'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=settle1'
 import {publicWay} from './city.js?v=settle1'
 import {plots,active} from './plots.js?v=settle1'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=settle1'
+import {observe} from './companions.js?v=guild1'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -22,7 +23,8 @@ export function townOrder(s,plan,p,a,m){
  const q=m.text&&!veto(m.text)?address(m.text).line.replace(/^(?:pip and |and )?bolt /,''):''
  if(/^(?:open |show |view )?(?:town growth|town plans|town projects|town development)$/.test(q))return 'openGrowth'
  if(op==='visitGrowth'||/^(?:visit|walk to|go to) (?:the )?(?:town project|building site|new town)$/.test(q)){
-  const t=s.sites.find(o=>o.lot===(d.current?.lot??d.history[0]?.lot))
+  const choice=[d.current,d.parallel,d.history[0]].find(job=>job&&(m.lab?.lot==null||job.lot===m.lab.lot))
+  const t=choice&&s.sites.find(o=>o.lot===choice.lot)
   if(!t)return 'No town project yet.'
   for(const side of [2,-2,0]){
    const end=approach(t.placement.door,3.5,side)
@@ -34,7 +36,7 @@ export function townOrder(s,plan,p,a,m){
   }
   return 'Walk outdoors on foot with a clear route to the site.'
  }
- const auto=/^(?:automate|automate everything|(?:start |resume )?(?:automating|growing|building|developing) (?:a |the |our |my )?town|(?:grow|start|develop|build|automate|establish) (?:a |the |our |my )?(?:town|city)(?: for me| on your own)?|(?:act on|use|follow|do) your (?:own )?(?:ideas|suggestions))$/.test(q)
+ const auto=/^(?:(?:recruit|lead|form|start) (?:two |2 |separate )?(?:construction |building )?crews|recruit (?:npc |construction )?builders|build in parallel|automate|automate everything|(?:start |resume )?(?:automating|growing|building|developing) (?:a |the |our |my )?town|(?:grow|start|develop|build|automate|establish) (?:a |the |our |my )?(?:town|city)(?: for me| on your own)?|(?:act on|use|follow|do) your (?:own )?(?:ideas|suggestions))$/.test(q)
  const toggle=q.replace(/^turn (?:the )?(?:town )?growth (on|off)$/,'$1 town growth')
   .replace(/^turn (on|off) (?:the )?(?:town )?growth$/,'$1 town growth')
   .match(/^(on|off|pause|stop|disable|resume|start|enable) (?:the )?(?:town growth|town development|town building|town projects|town automation)$/)
@@ -46,9 +48,9 @@ export function townOrder(s,plan,p,a,m){
   c.enabled=true;p.companions.mode='team'
   c.next=s.streetTick;d.next=0
   d.status=d.current?'Resuming project':'Checking town needs'
- }else delete d.cost
+ }else {delete d.cost;delete d.reserve}
  s.camp.rev++
- return value?'Town growth on. Pip and Bolt will act on their suggestions.':'Town growth paused. Camp duties continue when the crew is active.'
+ return value?'Town growth on. Pip and Bolt will recruit builders and lead separate crews.':'Town growth paused. Camp duties continue when the crew is active.'
 }
 
 // Work along one street, facing entrances inwards. Prefer existing road
@@ -72,6 +74,13 @@ function* blocks(s,d,house){
 }
 const road=(x,u,z)=>({kind:'road',size:5,points:[[x,z],[u,z]]})
 const canLay=(s,plan,shape,commit=false)=>publicWay(s,plan,shape,layout,plots,active,commit)
+function extension(s,x,z){
+ const edges=s.city.items.filter(o=>o.public&&o.kind==='road'&&o.points[0][1]===z).flatMap(o=>o.points.map(q=>q[0]))
+ if(!edges.length)return road(x-13,x+13,z)
+ const lo=Math.min(...edges),hi=Math.max(...edges)
+ if(x<lo)return road(x-13,lo,z)
+ if(x>hi)return road(hi,x+13,z)
+}
 function location(s,plan,idea,n,d){
  const lot=s.city.nextLot||31,id=idea.id,l=layout({lot,id})
  const camp=s.camp.crew.site
@@ -90,11 +99,7 @@ function location(s,plan,idea,n,d){
   if(!canLay(s,plan,path))continue
   let street
   if(!b.existing){
-   const edges=s.city.items.filter(o=>o.public&&o.kind==='road'&&o.points[0][1]===b.z).flatMap(o=>o.points.map(q=>q[0]))
-   const lo=edges.length?Math.min(...edges):b.x-13,hi=edges.length?Math.max(...edges):b.x+13
-   if(!edges.length)street=road(lo,hi,b.z)
-   else if(b.x<lo)street=road(b.x-13,lo,b.z)
-   else if(b.x>hi)street=road(hi,b.x+13,b.z)
+   street=extension(s,b.x,b.z)
    if(street&&(!canLay(s,plan,street)||s.city.items.some(o=>!o.public&&o.kind==='road'&&o.points.some(([x,z])=>Math.abs(z-b.z)<4&&x>=street.points[0][0]&&x<=street.points[1][0]))))continue
   }
   if(!waypoints(s,plan,s.bots[n],approach(a.door,1.9)))continue
@@ -107,21 +112,48 @@ function cost(id){
 function chooseGuide(s,who,opening=false){
  return [who,1-who].find(n=>available(s,n,opening))
 }
+// Builders stay ordinary named walkers. Prefer returning partners, then
+// nearby volunteers. Use a bounded roster even after a pause or a reload.
+function recruit(s,plan,t,spawn){
+ const c=s.camp.crew,lead=s.bots[t.bot],crew=t.crew??=[]
+ if(crew.length>=2)return
+ const willing=o=>{
+  const m=c.members[o.name]
+  return !o.resident&&!o.building&&!o.atWork&&!o.fall&&!o.fight&&!o.tactic&&!o.campHold&&
+   !o.patrol&&!o.goal&&o.leader==null&&o.owner==null&&!o.job&&!o.grip&&!o.air&&!o.traverse&&
+   !(o.ride>=0)&&!o.onFinch&&!o.onTransit&&!o.boarding&&!o.transit&&!o.support&&
+   (!m||!m.cargo&&m.hunger<80&&m.energy>22&&(!m.task||m.task.post||o.builder!=null&&m.task.cache))
+ }
+ const score=o=>(o.builder===t.bot?0:o.builder!=null?12:25)+Math.hypot(o.x-lead.x,o.z-lead.z)
+ const free=s.people.filter(willing).filter(o=>Math.hypot(o.x-lead.x,o.z-lead.z)<85)
+  .sort((a,b)=>score(a)-score(b)||a.id-b.id)
+ const room=4-s.people.filter(o=>o.hiredBuilder).length
+ const need=Math.min(room,2-crew.length-free.length)
+ if(need>0){
+  const first=s.people.length
+  spawn(s,plan,lead,need,true)
+  for(const o of s.people.slice(first)){o.hiredBuilder=true;free.push(o)}
+ }
+ for(const o of free.slice(0,2-crew.length)){
+  forget(o);o.building=true;o.builder=t.bot;crew.push(o.id)
+ }
+}
 export function beforeSite(s,p){
  const c=s.camp.crew,d=c.town
  if(!d.current)return
- const t=s.sites.find(t=>t.lot===d.current.lot)
- if(t&&!t.ready&&!t.suspended&&(!enabled(c,p)||s.bots[t.bot].fall||p.teams||s.field?.battle?.start)){
-  suspendSite(s,t)
-  d.status='Construction on hold'
+ for(const t of s.sites){
+  if(t.founded&&!t.ready&&!t.suspended&&(!enabled(c,p)||s.bots[t.bot].fall||p.teams||s.field?.battle?.start)){
+   suspendSite(s,t)
+   d.status='Construction on hold'
+  }
  }
 }
-function finish(s,plan,p,c,d,t){
- const job=d.current
- delete d.current
- d.next=waitFor(s,2)
+function finish(s,plan,p,c,d,job,t){
+ if(job===d.current){d.current=d.parallel;delete d.parallel}
+ else delete d.parallel
+ d.next=waitFor(s,1)
  if(!t){
-  if(job.kit&&job.relocate)d.kit=job.cost
+  if(job.kit&&job.relocate)d[job.housing?'housingKit':'kit']=job.cost
   else for(const [k,v] of Object.entries(job.cost))c.stock[k]+=v
   if(!job.relocate){
    p.companions.snoozed??={}
@@ -130,24 +162,28 @@ function finish(s,plan,p,c,d,t){
   d.status=job.relocate?'Trying another site':'Cancelled · materials returned'
   return
  }
- const paved=(!job.street||canLay(s,plan,job.street,true))&&canLay(s,plan,job.path,true)
+ // The other crew may already have connected the same frontage.
+ const street=job.street&&extension(s,t.placement.x,job.street.points[0][1])
+ const paved=(!street||canLay(s,plan,street,true))&&canLay(s,plan,job.path,true)
  if(job.street&&paved)d.lane=job.street.points[0][1]
  d.history.unshift({name:job.name,lot:t.lot,by:names[t.bot],paved})
  d.history.length=Math.min(30,d.history.length)
  d.status=job.name+' ready'
  log(p,names[t.bot]+' finished '+job.name+(paved?' and connected the entrance.':'.'))
 }
-function manage(s,plan,p,c,d){
- const job=d.current,t=s.sites.find(t=>t.lot===job.lot)
- if(!t||t.ready){finish(s,plan,p,c,d,t);return}
+function manage(s,plan,p,c,d,job,spawn){
+ const t=s.sites.find(t=>t.lot===job.lot)
+ if(!t||t.ready){finish(s,plan,p,c,d,job,t);return}
  if(t.suspended){
+  delete job.stuck
   if(!enabled(c,p)||p.teams||s.field?.battle?.start)return
-  const n=chooseGuide(s,t.bot)
+  const n=chooseGuide(s,t.bot,true)
   if(n==null){d.status='Waiting for a free guide';return}
   t.bot=n;delete t.suspended
   const o=s.bots[n]
   forget(o);o.building=true;t.travel=0
  }
+ recruit(s,plan,t,spawn)
  const lead=names[t.bot]
  d.status=t.blocked?'Blocked by '+t.obstruction.label:t.ticks?lead+' building · '+Math.floor(t.ticks/3.6)+'%':lead+' walking to site'
  if(t.blocked||(!t.ticks&&t.travel>1800)){
@@ -157,44 +193,61 @@ function manage(s,plan,p,c,d){
    d.bad=[{x,z,until:waitFor(s,180)},...(d.bad||[]).slice(0,4)]
    job.relocate=true
    station(s,plan,p,{op:'cancelBuild',value:t.id,lot:t.lot,bot:t.bot})
-   if(!s.sites.includes(t))finish(s,plan,p,c,d,null)
+   if(!s.sites.includes(t))finish(s,plan,p,c,d,job,null)
   }
  }else delete job.stuck
 }
 
-// Called after the same town survey that populates Companions. Ignore
-// personal decisions (leases, purchases, wages, rewards and travel).
-export function grow(s,plan,p){
+// Survey once a second. Each lot owns its crew and its own paid materials.
+// Re-survey after the first reservation so the second sees the updated map.
+export function grow(s,plan,p,spawn){
  const c=s.camp.crew,d=c.town,now=s.streetTick
- if(d.current){manage(s,plan,p,c,d);return}
+ for(const job of [d.current,d.parallel])if(job)manage(s,plan,p,c,d,job,spawn)
+ const paired=!!d.current
+ propose(s,plan,p,c,d,now,spawn)
+ if(!paired&&d.current){
+  observe(s,p)
+  propose(s,plan,p,c,d,now,spawn)
+ }
+}
+function propose(s,plan,p,c,d,now,spawn){
+ const clear=()=>{delete d.cost;delete d.idea;delete d.due}
  const pause=message=>{
-  delete d.cost;delete d.idea;delete d.due
+  clear();delete d.reserve
   d.status=message
  }
  if(!enabled(c,p))return pause('Town growth paused')
  if(p.teams||s.field?.battle?.start)return pause('Squads on duty')
- if(s.sites.some(t=>!t.ready))return pause('Waiting for construction')
+ if(s.sites.some(t=>!t.ready&&!t.founded))return pause('Waiting for construction')
+ // While a crew builds, gather for the next workplace and home together.
+ // Demand is a target only. Subtract actual costs once, on reservation.
+ if(d.current)d.reserve={wood:10,stone:5,scrap:1}
+ else delete d.reserve
+ if(d.parallel){clear();return}
  if(now<d.next)return
  const idea=p.companions.ideas.find(o=>o.kind==='build')
- if(!idea)return pause(s.sites.length>=30?'All 30 sites occupied':s.sites.length?'Watching for new needs':'Waiting for a suggestion')
+ if(!idea){
+  if(d.current){clear();return}
+  return pause(s.sites.length>=30?'All 30 sites occupied':s.sites.length?'Watching for new needs':'Waiting for a suggestion')
+ }
+ const housing=idea.id==='House/cottage'&&!!d.housingKit
+ const kit=housing?d.housingKit:!idea.id.startsWith('House/')&&d.kit
  if(d.idea?.key!==idea.key){
   d.idea={key:idea.key,headline:idea.headline,why:idea.why,who:idea.who,id:idea.id}
-  d.due=waitFor(s,d.kit?2:3)
+  d.due=waitFor(s,d.current?0:2)
  }
  if(!c.site){d.status='Looking for a camp clearing';return}
- // Send one guide on ahead. They may hand off an uncollected cache,
- // never abandon cargo or take a worker away from food, rest or orders.
- const opening=!!d.kit
- if(!opening){
+ if(!kit){
   d.cost=cost(idea.id)
+  if(!idea.id.startsWith('House/'))d.reserve={wood:10,stone:5,scrap:1}
   if(!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit)){
    d.status=c.phase==='Rekindle the fire'?'Rekindling the fire':'Waiting for campfire';return
   }
   const missing=Object.entries(d.cost).filter(([k,n])=>c.stock[k]<n+(k==='wood'?3:0))
   if(missing.length){d.status='Collecting '+missing.map(([k])=>k).join(' and ');return}
- }
+ }else delete d.cost
  if(now<d.due){d.status='Starting in '+Math.ceil((d.due-now)/60)+' s';return}
- const n=chooseGuide(s,idea.who,opening)
+ const n=chooseGuide(s,idea.who,true)
  if(n==null){d.status='Waiting for a free guide';return}
  const q=location(s,plan,idea,n,d)
  if(!q){d.next=waitFor(s,5);d.status='No clear site · retrying';return}
@@ -202,12 +255,12 @@ export function grow(s,plan,p){
  const t=s.sites.find(t=>t.lot===q.placement.lot)
  if(!t){d.status=msg;d.next=waitFor(s,5);return}
  t.founded=true
- const name=layout(t).b.name
- const supplies=d.kit||d.cost
- if(opening)delete d.kit
+ const name=layout(t).b.name,supplies=kit||d.cost
+ if(kit)delete d[housing?'housingKit':'kit']
  else for(const [k,v] of Object.entries(supplies))c.stock[k]-=v
- d.current={...d.idea,lot:t.lot,name,cost:supplies,kit:opening,street:q.street,path:q.path}
- delete d.cost;delete d.idea;delete d.due
+ d[d.current?'parallel':'current']={...d.idea,lot:t.lot,name,cost:supplies,kit:!!kit,housing,street:q.street,path:q.path}
+ recruit(s,plan,t,spawn)
+ clear()
  d.status=names[n]+' walking to site'
- log(p,names[n]+' started '+name+'.')
+ log(p,names[n]+' started '+name+(t.crew.length?' with '+t.crew.map(id=>s.people[id].name).join(' and '):'')+'.')
 }

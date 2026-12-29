@@ -1,4 +1,4 @@
-import {suspendSite} from './evermoot.js?v=sprout1'
+import {suspendSite} from './evermoot.js?v=guild1'
 import {words,veto} from './amp-language.js?v=squadflight1'
 import {actorKey,loadouts,palette} from './field-language.js?v=ranks1'
 import {captains,sideKeys,title} from './team-orders.js?v=ranks1'
@@ -115,7 +115,8 @@ export function deploy(s,plan,i,request,available){
   for(const o of u.members)moving.add(o)
  }
  const spare=previous.filter(o=>!moving.has(o))
- const idle=s.people.filter(o=>o.tester&&o.leader==null&&ready(o)&&!previous.includes(o)&&!o.tactic)
+ const released=new Set(interrupt.flatMap(t=>t.crew||[]))
+ const idle=s.people.filter(o=>o.tester&&o.leader==null&&ready(released.has(o.id)?{...o,building:false,atWork:false}:o)&&!previous.includes(o)&&!o.tactic)
  for(const u of units)while(u.members.length<u.count){
   const fresh=templates[s.people.length+added.length]
   const o=spare.shift()||idle.shift()||fresh

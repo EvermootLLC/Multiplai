@@ -7,7 +7,7 @@ import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=sprout1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=guild1'
 import {townWalkers as walkers} from './people.js?v=settle1'
 import {openMarket} from './village-economy.js?v=settle1'
 import {endIndoorShift} from './village-life.js?v=settle1'
@@ -109,12 +109,12 @@ function release(s,t){
   for(const q of [b,...t.crew.map(n=>s.people[n])]){
    if(!q)continue
    delete q.building;delete q.atWork;delete q.returnToTeam;forget(q)
-   if(side&&(q===b||side.ids.includes(q.id))){
+   if(!t.founded&&side&&(q===b||side.ids.includes(q.id))){
     q.leader=0
     if(q===b)q.owner=0
    }
   }
-  delete t.crew
+  delete t.crew;delete t.routes
  }
 }
 export function nearest(s,p){
@@ -562,6 +562,15 @@ export function siteStep(s,plan){
     if(q.atWork){
      q.vx=q.vz=0;q.walking=false;q.a=Math.PI+(t.placement?.turn||0)*Math.PI/2
      helping++
+    }else if(t.founded){
+     const paths=t.routes??={}
+     let path=paths[id]
+     if(!path||path.rev!==s.city.rev||++path.age>600){
+      const via=bends(groundRoute(s,plan,q,slot,{walk:true})).map(([x,z])=>({x,z}))
+      path=paths[id]={rev:s.city.rev,via,age:0}
+     }
+     while(path.via.length&&dist(q,path.via[0])<.65)path.via.shift()
+     navigate(s,plan,q,path.via[0]||slot,6,1/60)
     }else navigate(s,plan,q,slot,6,1/60)
    }
    if(bot.fall)continue
@@ -582,7 +591,8 @@ export function siteStep(s,plan){
     continue
    }
    bot.vx=bot.vz=0;bot.a=Math.PI+(t.placement?.turn||0)*Math.PI/2;bot.walking=false;bot.atWork=true
-   t.ticks=Math.min(360,t.ticks+1+Math.min(helping,4)*.25)
+   if(t.founded&&helping&&!t.blocked)t.assists=(t.assists||0)+helping
+   t.ticks=Math.min(360,t.ticks+1+Math.min(helping,4)*(t.founded ? .5 : .25))
    if(t.ticks<360)continue
    t.obstruction=siteBlocker(s,t)
    t.blocked=!!t.obstruction

@@ -1,4 +1,4 @@
-import {growthReport} from './growth-hud.js?v=sprout1'
+import {growthReport} from './growth-hud.js?v=guild1'
 // Update only when the simulation publishes a new camp snapshot. Keep the
 // same buttons, focus and scroll position as the task list changes.
 export function crewPanel({grid,summary,tile,group,send}){
@@ -65,20 +65,25 @@ export function crewPanel({grid,summary,tile,group,send}){
 }
 
 export function growthPanel({grid,summary,tile,group,send}){
- let last,on
+ let last,on,lastTick
  const node=(parent,tag,cls)=>{
   const el=document.createElement(tag)
   if(cls)el.className=cls
   parent.append(el)
   return el
  }
- const goal=node(grid,'div','crewGoal')
- const label=node(goal,'strong'),why=node(goal,'small')
- const stage=node(goal,'b'),meter=node(goal,'progress')
- const guides=node(goal,'small')
- meter.max=360;meter.ariaLabel='Construction progress'
- const supplies=node(goal,'small')
- const site=tile('compass','Visit project','Walk to the site',()=>send({type:'lab',op:'visitGrowth'}),'primary')
+ const cards=[0,1].map(()=>{
+  const goal=node(grid,'div','crewGoal')
+  const label=node(goal,'strong'),why=node(goal,'small')
+  const stage=node(goal,'b'),meter=node(goal,'progress')
+  meter.max=360
+  const guides=node(goal,'small')
+  return {goal,label,why,stage,meter,guides}
+ })
+ const supplies=node(grid,'small')
+ for(const card of cards){
+  card.visit=tile('compass','Visit project','Walk to the site',()=>send({type:'lab',op:'visitGrowth',lot:card.lot}),'primary')
+ }
  const mode=tile('clock','Pause growth','Keep camp active',()=>{})
  mode.onclick=()=>send({type:'lab',op:'growth',value:!on})
  group('Town life')
@@ -90,29 +95,48 @@ export function growthPanel({grid,summary,tile,group,send}){
  })
  const history=node(grid,'div','crewLog')
  const help=node(grid,'div','crewHelp')
- help.textContent='Pip and Bolt use crew supplies and leave your plots free. Choose Later in Companions to snooze a suggestion.'
+ help.textContent='Pip and Bolt each recruit up to two builders. They use town supplies and leave your plots free. Choose Later in Companions to snooze a suggestion.'
  return (s,p)=>{
   const c=s.camp?.crew,d=c?.town
-  if(!d||last===d)return
-  last=d
-  const idea=d.current||d.idea
+  const tick=Math.floor(s.streetTick/12)
+  if(!d||last===d&&lastTick===tick)return
+  last=d;lastTick=tick
   const report=growthReport(s,p)
   on=report.on
   const next=on?'Pause growth':'Resume growth'
   mode.querySelector('b').textContent=next;mode.ariaLabel=next
   mode.querySelector('small').textContent=on?'Keep camp active':'Enable Teamwork'
-  const lot=d.current?.lot??d.history[0]?.lot
-  const t=lot&&s.sites.find(o=>o.lot===lot)
-  site.disabled=!t
-  site.querySelector('small').textContent=d.current?.name||d.history[0]?.name||'No site yet'
-  summary.textContent=(on?'Teamwork':'Paused')+' · '+d.history.length+' completed'
-  label.textContent=idea?.headline||(d.history.length?'Town report':'First steps')
-  why.textContent=idea?(idea.who?'Bolt':'Pip')+' · '+idea.why:d.history.length?'The guides check local housing, jobs and services.':'The crew brings a starter kit for the first building while others set up camp.'
-  stage.textContent=report.status
-  guides.textContent='Pip · '+report.actions[0]+'   /   Bolt · '+report.actions[1]
-  meter.hidden=!d.current
-  meter.value=t?.ticks||0
-  supplies.textContent=d.cost?'Crew supplies · '+Object.entries(d.cost).map(([k,n])=>Math.min(n,Math.max(0,c.stock[k]-(k==='wood'?3:0)))+'/'+n+' '+k).join(' · '):d.current?.kit||d.kit?'First build · Town starter kit':d.current?'Materials delivered from camp':''
+  summary.textContent=(on?(d.parallel?'Two crews':'Teamwork'):'Paused')+' · '+d.history.length+' completed'
+  for(const [i,card] of cards.entries()){
+   const {goal,label,why,stage,meter,guides,visit}=card
+   const job=i?d.parallel:d.current
+   goal.hidden=visit.hidden=!!i&&!job
+   if(goal.hidden)continue
+   const lot=card.lot=job?.lot??d.history[0]?.lot
+   const t=lot&&s.sites.find(o=>o.lot===lot)
+   visit.disabled=!t
+   const title=t?'Visit '+(job||d.history[0]).name.replace(/^Compact /,''):'Visit project'
+   visit.querySelector('b').textContent=title;visit.ariaLabel=title
+   visit.querySelector('small').textContent=t?'Walk to entrance':'No site yet'
+   meter.hidden=!job||!t
+   if(job&&t){
+    const captain=t.bot?'Bolt':'Pip',team=(t.crew||[]).map(id=>s.people[id]?.name).filter(Boolean)
+    label.textContent=captain+' · '+job.name
+    why.textContent=job.why
+    meter.value=t.ticks;meter.ariaLabel=job.name+' construction'
+    const state=t.ready?'Complete':t.suspended?on?'Waiting for a guide':'Paused':t.blocked?'Blocked by '+(t.obstruction?.label||'obstacle'):
+     t.ticks?'Building':t.travel>1800?'Route blocked':'Heading to site'
+    stage.textContent=state+' · '+Math.floor(t.ticks/3.6)+'%'
+    guides.textContent=t.ready?'':t.suspended?'Crew released':team.length?'Builders · '+team.join(' & '):'Working solo · seeking builders'
+   }else{
+    label.textContent=d.idea?.headline||(d.history.length?'Town report':'First steps')
+    why.textContent=d.idea?.why||(d.history.length?'The guides check local housing, jobs and services.':'The crews bring kits for a workplace and a home.')
+    stage.textContent=report.status
+    guides.textContent='Pip · '+report.actions[0]+'   /   Bolt · '+report.actions[1]
+   }
+  }
+  supplies.textContent=d.cost?'Next · '+Object.entries(d.cost).map(([k,n])=>Math.min(n,Math.max(0,c.stock[k]-(k==='wood'?3:0)))+'/'+n+' '+k).join(' · '):''
+  supplies.hidden=!supplies.textContent
   const residents=s.people.filter(o=>o.resident?.moved)
   const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
   const numbers=[homes,ready.length-homes,residents.filter(o=>o.resident.home!==8).length,residents.filter(o=>o.resident.shop!=null).length]

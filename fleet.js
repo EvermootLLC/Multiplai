@@ -47,10 +47,44 @@ function passenger(shell,seat,kind){
  }
  return g
 }
+// Bake a parked pose once per model. Preserve the paint, glass, wheels and
+// silhouette out to street distance with just one draw per visible material.
+function streetModel(model){
+ const root=new T.Group(),result=new T.Group(),batches=new Map()
+ const rig=assemble(root,model)
+ root.updateMatrixWorld(true)
+ root.traverseVisible(o=>{
+  if(!o.isMesh)return
+  if(!batches.has(o.material))batches.set(o.material,[])
+  batches.get(o.material).push(o)
+ })
+ for(const [mat,parts] of batches){
+  const geometry=new T.BufferGeometry()
+  const count=parts.reduce((n,p)=>n+p.geometry.attributes.position.count,0)
+  for(const [key,a] of Object.entries(parts[0].geometry.attributes)){
+   const merged=new T.BufferAttribute(new Float32Array(count*a.itemSize),a.itemSize)
+   let offset=0
+   for(const part of parts){
+    const attr=part.geometry.attributes[key].clone()
+    if(key==='position')attr.applyMatrix4(part.matrixWorld)
+    if(key==='normal')attr.applyNormalMatrix(new T.Matrix3().getNormalMatrix(part.matrixWorld))
+    merged.array.set(attr.array,offset)
+    offset+=attr.array.length
+   }
+   geometry.setAttribute(key,merged)
+  }
+  const mesh=new T.Mesh(geometry,mat)
+  mesh.castShadow=parts[0].castShadow;mesh.receiveShadow=parts[0].receiveShadow
+  result.add(mesh)
+ }
+ rig.dispose()
+ result.rotation.y=Math.PI
+ return result
+}
 export async function models(cars,group,shadow,factory=false){
  const data=await (await fetch('./parked.json')).json()
  // Decode each model once. All low-detail cars share immutable geometry.
- const templates=new Map()
+ const templates=new Map(),street=new Map()
  const make=({model})=>{
   if(!templates.has(model))templates.set(model,silhouette(data[model]))
   const g=group(),low=templates.get(model).clone()
@@ -59,7 +93,7 @@ export async function models(cars,group,shadow,factory=false){
   const pivot=new T.Group(),base=new T.Group()
   g.add(pivot);pivot.add(base);base.add(low,body)
   const shade=shadow(g,1.42,2.46)
-  let rig,driver
+  let rig,driver,mid
   const riders=new Map()
   g.userData.draw=(c,d,time,dt,s,i)=>{
    g.rotation.y=0
@@ -76,8 +110,16 @@ export async function models(cars,group,shadow,factory=false){
    }
    shade.position.y=ground(c.x,c.z)+.045-g.position.y
    shade.material.opacity=.22/(1+Math.max(0,-shade.position.y))
-   const show=d<(body.visible?15:11)
-   low.visible=!show;body.visible=show
+   // Separate enter and leave distances prevent flicker on either boundary.
+   const show=d<(rig&&body.visible?46:38)
+   const detailed=!show&&d<(mid?.visible||rig&&body.visible?100:84)
+   if(detailed&&!mid){
+    if(!street.has(model))street.set(model,streetModel(model))
+    mid=street.get(model).clone()
+    base.add(mid)
+   }
+   if(mid)mid.visible=detailed
+   low.visible=!show&&!detailed;body.visible=show
    if(!show)return
    rig??=assemble(body,model)
    for(const g of riders.values())g.visible=false
