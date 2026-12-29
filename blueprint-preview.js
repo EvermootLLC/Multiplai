@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import {facade} from './facade.js?v=fresh1'
-import {layout} from './evermoot.js?v=lines1'
-import {figures} from './figures.js?v=lines1'
+import {facade} from './facade.js?v=cozy1'
+import {layout} from './evermoot.js?v=cozy1'
+import {figures} from './figures.js?v=cozy1'
 
 // A separate display scene shares the game's renderer. No new WebGL context,
 // world object, resident, item or property is created by looking at a plan.
@@ -71,7 +71,7 @@ export function blueprintPreview(){
  }
  return {
   show(b){
-   const t={id:b.id,lot:0,ready:true}
+   const t={id:b.id,lot:31,ready:true}
    const l=layout(t)
    const site=l.exterior
    model=facade(l,t,3,scene)

@@ -7,14 +7,26 @@ const ink=0x213945,glass=0x266482,shine=0x64bed1,white=0xfff9e9,stone=0xd7d2bf,
 const sides=[-1,1]
 const homeEaves={'House/flats':14,'House/terrace':8,'House/villa':6.4}
 
-export function exterior(l,stage,add,palette){
+export function exterior(l,stage,add,palette,placement){
  const {x:cx,w,d,h,kind}=l.exterior
  const {x:dx,z:street}=l.door
  const door=dx-cx
- const row=[-109,-69,11,51,91].indexOf(street)
- const style=district(row,Math.round((cx+110)/44))
- const local=kind==='house'||kind==='market'
- const plaster=local?style.wall:palette[1],roof=local?style.roof:palette[2],trim=local?style.accent:palette[3]
+ // A custom plan is cached at the origin. Pick finishes from the actual
+ // neighborhood, independently of the model's rotation and construction stage.
+ const row=placement?Math.max(0,Math.min(4,Math.floor((placement.z+120)/48))):[-109,-69,11,51,91].indexOf(street)
+ const col=placement?Math.floor((placement.x+132)/15)+Math.floor((placement.z+120)/17):Math.round((cx+110)/44)
+ const style=district(row,col),variant=style.variation
+ const home=kind==='house',local=home||kind==='market',diner=kind==='inn',bakery=kind==='bakery'
+ const restaurant={
+  'Tavern/fox':[0xffdfae,0x943e2d,0xb3432c],
+  'Tavern/fiddle':[0xf6d391,0x385361,0x20776e],
+  'Tavern/wheel':[0xe7b381,0x52506b,0x985235],
+  'Tavern/hart':[0xffefd4,0x376056,0x8e3952],
+  'Entertainment/teaHouse':[0xf5e6c5,0x4c7162,0x538267]
+ }[l.b.id]
+ const plaster=restaurant?.[0]??(local?style.wall:palette[1])
+ const roof=restaurant?.[1]??(local?style.roof:palette[2])
+ const trim=restaurant?.[2]??(local?style.accent:palette[3])
  const box=(c,x,y,z,a,b,t,rx=0,rz=0,ry=0)=>add(c,cx+x,y,street+z,a,b,t,rx,rz,ry)
  const block=(c,x,z,a,t,from,to)=>box(c,x,(from+to)/2,z,a,to-from,t)
  const beam=(c,x1,y1,x2,y2,z,size,depth)=>box(c,(x1+x2)/2,(y1+y2)/2,z,Math.hypot(x2-x1,y2-y1),size,depth,0,Math.atan2(y2-y1,x2-x1))
@@ -86,10 +98,19 @@ export function exterior(l,stage,add,palette){
     box(wood,x,y+b*.5+.2,z+s*.18,Math.min(2.64,p*.88),.18,.56)
     for(const k of sides)box(trim,x+k*Math.min(1.27,p*.38),y,z+s*.12,.25,b+.12,.19)
     box(frame,x,y,z,Math.min(2.3,p*.72),b+.28,.19)
-    box(c,x,y,z+s*.11,Math.min(2,p*.65),b,.09)
+    const lit=(home||diner)&&Math.cos(x*1.8+variant+y+s)>.28
+    box(lit?0xffca77:c,x,y,z+s*.11,Math.min(2,p*.65),b,.09)
     box(frame,x,y,z+s*.17,.1,b,.08)
     box(frame,x,y+.19*b,z+s*.17,Math.min(2,p*.65),.12,.09)
     box(frame,x,y-.56*b,z+s*.11,Math.min(2.5,p*.78),.16,.33)
+    if(s<0&&y<3&&(local||diner||bakery)&&Math.abs(x-door)>3.55){
+     // Window boxes live below the sill, leaving the walk-up to the door open.
+     const shelf=y-b*.5-.29
+     box(wood,x,shelf,-.4,2.14,.32,.58)
+     box(0x438560,x,shelf+.21,-.48,2,.25,.44)
+     const tint=[0xff8061,0xf6ce51,0xfff0db][Math.abs(Math.round(x)+variant)%3]
+     for(const n of [-1,0,1])box(tint,x+n*.61,shelf+(n?.37:.47),-.58,.29,.22,.24,0,n*.22)
+    }
    })
    spans(d-.8,3.65,(z,p)=>{
     box(frame,w/2*s,y,d/2+z,.17,b+.25,Math.min(p*.7,2.36))
@@ -116,12 +137,19 @@ export function exterior(l,stage,add,palette){
   beam(ink,x,y,x+.11*r,y+.76*r,z-.27,.15,.17)
   box(gold,x,y,z-.4,.32,.32,.11)
  }
- function awning(x,z,y,a,c,depth=1.45,side=-1){
-  const n=Math.max(5,Math.ceil(a/.83)|1),k=a/n
+ function awning(x,z,y,a,c,depth=.88,side=-1){
+  const n=Math.max(3,Math.ceil(a/1.12)|1),k=a/n
   for(let i=0;i<n;i++){
    const u=x+k*(i-(n-1)/2),fabric=i%2?white:c
    box(fabric,u,y,z+side*depth/2,k,.14,depth+.06,side*.24)
    box(fabric,u,y-.12*depth-.15,z+side*depth,k,.35,.11)
+  }
+ }
+ function storefront(c){
+  // Keep the middle free for the actual door, which may be off-centre.
+  for(const side of sides){
+   const start=door+side*2.76,end=side*(w/2-.38),a=(end-start)*side
+   if(a>1.35)awning((start+end)/2,-.07,3.27,a,c,1.05)
   }
  }
  function loaf(x,y,z){
@@ -147,26 +175,26 @@ export function exterior(l,stage,add,palette){
  // Side elevations are what players see from the cross streets.
  // Keep projections above head height or tight against the wall.
  if(local||kind==='bakery'||kind==='inn'){
-  const shop=kind!=='house',sail=local?trim:0xc04a30
+  const shop=!home,sail=bakery?0xc04a30:trim
   const eave=kind==='market'?h-2.52:homeEaves[l.b.id]??h-4
   for(const side of sides){
    const x=w/2*side,edge=(c,y,z,width,height,len,offset=.14,tilt=0)=>box(c,x+side*offset,y,z,width,height,len,0,tilt*side)
    for(const z of [.22,d-.22])edge(white,eave/2,z,.32,eave,.46,.02)
    edge(sail,3.19,d/2,.34,.32,d+.24)
    if(shop){
-    const n=Math.ceil(d/1.12)
+    const n=Math.ceil(d/1.45)
     for(let i=0;i<n;i++){
      const z=(i+.5)*d/n,c=i%2?white:sail
-     edge(c,3.13,z,1.53,.15,d/n,.72,-.32)
-     edge(c,2.75,z,.12,.29,d/n,1.41)
+     edge(c,3.13,z,.8,.12,d/n,.34,-.39)
+     edge(c,2.85,z,.09,.28,d/n,.69)
     }
     if(eave>5){
      edge(ink,4.94,d*.5,.43,2.45,3.65)
      edge(gold,4.94,d*.5,.12,2.13,3.32,.41)
      edge(sail,4.94,d*.5,.12,1.88,3.07,.49)
-     // A market basket or loaf in relief.
+     // A cup, basket or loaf in relief.
      edge(white,4.81,d*.5,.13,.59,1.81,.58)
-     for(const k of [-1,0,1])edge(kind==='bakery'?gold:[0xf6633c,0x99cd48,gold][k+1],5.23,d*.5+k*.52,.16,.48,.46,.59)
+     for(const k of [-1,0,1])edge(diner?white:bakery?gold:[0xf6633c,0x99cd48,gold][k+1],diner?5.35:5.23,d*.5+k*.52,.16,diner?.35:.48,diner?.12:.46,.59)
     }
    }else{
     spans(d-.8,3.65,(u,p)=>{
@@ -258,8 +286,8 @@ export function exterior(l,stage,add,palette){
   // At street height the rear ward obscures the tower. The lower stairwells
   // repeat the symbol so a pedestrian approaching from any block can see it.
   const badge=(axis,s,z,y,size)=>{
-   for(const [a,b,u,c] of [[size+.32,size+.32,.08,snow],[size,size,.19,red],
-       [size*.74,size*.23,.3,white],[size*.23,size*.74,.32,white]]){
+  for(const [a,b,u,c] of [[size+.32,size+.32,.05,snow],[size,size,.11,red],
+       [size*.74,size*.23,.18,white],[size*.23,size*.74,.2,white]]){
     if(axis==='x')box(c,s*(w/2+.42+u),y,z,.21,b,a)
     else box(c,0,y,z+u,a,b,.21)
    }
@@ -278,9 +306,16 @@ export function exterior(l,stage,add,palette){
   box(white,hx,11.22,hz,2,.14,.5)
   // A wide emergency canopy and contrasting portal frame the actual entrance.
   for(const s of sides)block(sea,door+s*3.92,-.24,.78,.77,.23,4.26)
-  box(ink,door,3.93,-1.41,9.88,.47,3.3)
-  box(red,door,3.97,-1.49,10,.34,3.35)
-  for(const s of sides)box(white,door+s*2.58,3.69,-1.66,2.2,.08,.44)
+  box(ink,door,3.93,-.81,9.88,.47,1.86)
+  box(red,door,3.97,-.89,10,.34,1.88)
+  for(const s of sides)box(white,door+s*2.58,3.69,-1.36,2.2,.08,.44)
+  // The elevated cross is still visible over the town. A second pair marks
+  // the entrance when approaching on foot beneath the main tower.
+  for(const s of sides){
+   box(red,door+s*3.69,3.04,-.83,1.76,1.76,.24)
+   box(white,door+s*3.69,3.04,-.97,1.28,.4,.1)
+   box(white,door+s*3.69,3.04,-.97,.4,1.28,.1)
+  }
   box(sea,0,13.59,-.52,12.6,2.35,.57)
   return
  }
@@ -419,15 +454,15 @@ export function exterior(l,stage,add,palette){
   ledge(roof,top)
   if(arena){
    for(const s of sides)for(const k of sides){
-    const x=s*(w/2-1.84),z=d/2+k*(d/2-1.8)
+    const x=s*(w/2-2.08),z=d/2+k*(d/2-1.8)
     block(ink,x,z,.42,.42,top,h-.8)
     box(slate,x,h-1,z,5.48,2,.56)
     for(let j=-2;j<=2;j++)for(const a of [-.42,.42])box(0xffef98,x+j,h-1+a,z,.7,.65,.65)
    }
    for(const s of sides)spans(w,3.75,x=>block(white,x,d/2+s*(d/2+.04),.51,.48,3.64,top+.52))
   }else if(market){
-   awning(0,-.18,3.94,w+.16,trim,1.93)
-   awning(0,d,3.43,w,red,1.45,1)
+   storefront(trim)
+   awning(0,d,3.43,w,trim,.65,1)
    if(top>7){
     for(const s of sides){
      box(wood,0,5.11,s>0?d+.19:-.19,w-.36,.5,.44)
@@ -480,7 +515,42 @@ export function exterior(l,stage,add,palette){
    box(ink,len*.41,h-2.94,d/2,.18,3.45,.18)
    box(trim,len*.41,h-4.66,d/2,.8,.52,.8)
    block(ink,-len*.36,d/2,2,2,h-2.72,h)
-  }else if(kind==='water'||kind==='treatment'){
+  }else if(kind==='water'&&l.b.id==='Infrastructure/bridge'){
+   // The bridge hall has a suspended truss profile above the ridge.
+   for(const s of sides){
+    const x=s*w*.35
+    block(brick,x,d/2,2.15,3,top,h-.4)
+    box(white,x,h-.24,d/2,2.76,.48,3.42)
+    beam(ink,x,h-1,0,9.6,d/2,.34,.7)
+    for(const j of [.25,.5,.75])block(white,x*j,d/2,.22,.36,8.32,9.6+j*(h-10.6))
+   }
+   box(ink,0,8.6,d/2,w*.75,.61,1.32)
+  }else if(kind==='water'&&l.b.id==='Infrastructure/gatehouse'){
+   for(const s of sides){
+    const x=s*w*.33
+    block(stone,x,3,5.3,5.3,top,h-3.2)
+    ledge(ink,h-3.35,5.5,5.5,x,3)
+    taper(roof,x,3,5.62,h-3.2,h)
+    box(ink,x,10,.23,.62,2.1,.35)
+   }
+  }else if(kind==='water'&&l.b.id==='Infrastructure/docks'){
+   for(const s of sides){
+    const x=s*w*.22
+    block(wood,x,d*.45,.41,.42,top,h)
+    for(let i=0;i<7;i++){
+     const span=4.5*(1-i/7)
+     box(i%2?white:0xfce4b2,x-span*.5,8.9+i*.77,d*.45,span,.78,.2)
+    }
+    flag(x,d*.45,h-1.8,h,red)
+   }
+  }else if(kind==='water'){
+   block(stone,0,d/2,6,6,top,11)
+   for(const s of sides)block(wood,s*2.4,d/2,.46,.76,10.95,13)
+   box(wood,0,12.33,d/2,5.48,.36,.38)
+   box(ink,0,11.8,d/2,.14,1.18,.16)
+   box(shine,0,11.43,d/2,.92,.77,.76)
+   gable(0,d/2,6.6,6.2,12.86,1.91,roof,white)
+  }else if(kind==='treatment'){
    for(const s of sides){
     const x=s*w*.23
     block(slate,x,d/2,3,3,top,h-4)
@@ -530,7 +600,7 @@ export function exterior(l,stage,add,palette){
    for(const k of sides)box(wood,k*(w/2-.3),top/2,z,.39,top,.29)
    if(top>=6)box(wood,0,3.34,z,w,.32,.33)
   }
-  const r=barn?4.57:2.86
+  const r=barn?4.57:home?[3.34,3.06,3.48][variant]:2.86
   gable(0,d/2,w,d,top,r,roof,c)
   for(const s of sides)beam(wood,0,top+r-.4,s*w*.41,top+.08,-.15,.27,.29)
   if(mill){
@@ -552,17 +622,36 @@ export function exterior(l,stage,add,palette){
   }else{
    stack(w*.32,d*.61,top,h,bake?2:1.24)
    if(bake){
-    awning(0,-.14,3.45,w,0xd35a33,1.39)
-    box(wood,0,7.72,-.5,6.84,3.19,.75)
-    box(0x802f25,0,7.72,-.9,6.41,2.83,.11)
-    loaf(0,7.55,-1.32)
+    storefront(0xd35a33)
+    const x=Math.max(-w/2+3.5,Math.min(w/2-3.5,door))
+    box(wood,x,7.72,-.5,6.84,3.19,.75)
+    box(0x802f25,x,7.72,-.9,6.41,2.83,.11)
+    loaf(x,7.55,-1.32)
    }else if(inn){
-    box(wood,0,6.8,-.76,4.9,4.93,.57)
-    box(gold,0,6.8,-1.1,2.4,3,.31)
-    box(white,0,8.3,-1.25,2.79,.79,.33)
-    box(gold,-1.53,6.72,-1.1,1.12,1.92,.29)
-    box(wood,-1.56,6.72,-1.33,.48,1.14,.2)
-   }else if(top>=6){
+    storefront(trim)
+    // Dining badge over the real entrance. Two warm dormers and a recessed
+    // chimney break up the long roof so the inn reads well from overhead.
+    box(wood,door,6.56,-.66,5.48,5.07,.51)
+    box(gold,door,6.56,-.95,5.22,4.82,.12)
+    box(trim,door,6.56,-1.04,4.91,4.53,.12)
+    box(white,door,6.16,-1.16,3.44,.57,.19)
+    box(white,door,5.71,-1.16,2.77,.44,.19)
+    box(gold,door,5.38,-1.16,2.02,.26,.19)
+    for(let i=-1;i<=1;i++)for(const s of sides)
+     box(white,door+i*.89,7.36+s*.38,-1.16,.22,.87,.19,0,s*.34)
+    stack(-w*.32,d*.7,top,h-.58,1.31)
+   }else if(home){
+    // A sheltered, pitched entry and a small attic light on the cottage.
+    gable(door,.42,4.69,2.46,3.7,1.29,roof,white)
+    box(trim,door,4.08,-.89,.62,.62,.16,0,.785)
+    for(const s of sides)block(wood,door+s*2.21,-.62,.21,.24,.09,3.7)
+    if(top<6){
+     box(wood,0,top+1.65,-.23,1.85,1.41,.42)
+     box(0xffc769,0,top+1.65,-.46,1.48,1.09,.11)
+     box(white,0,top+1.65,-.57,.11,1.11,.13)
+    }
+   }
+   if(!bake&&top>=6){
     for(const s of sides){
      const x=s*w*.26
      box(wood,x,top+.47,.66,2.34,1.71,1.49)

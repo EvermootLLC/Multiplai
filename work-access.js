@@ -1,4 +1,4 @@
-import {plots} from './plots.js?v=lines1'
+import {plots} from './plots.js?v=cozy1'
 import {drive} from './physics.js?v=density1'
 import {navigate,forget,rest} from './navigation.js?v=plots1'
 

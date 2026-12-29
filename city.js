@@ -55,8 +55,21 @@ function overlaps(shape,{x,z,w,d}){
  }
  return false
 }
-export function underBuilding(city,box){
- return city?.items.find(o=>overlaps(o,box))||city?.lines?.find(o=>overlaps(o,box))||
+// Reserve a landing for the player, customers and crew outside each door.
+// This geometry is also used by the builder preview and rotated placement.
+export function entranceBox({x,z,nx=0,nz=-1}){
+ return {x:x+1.35*nx,z:z+1.35*nz,w:nx?2.7:3,d:nx?3:2.7}
+}
+function crossesShell(o,box){
+ if(!overlaps(o,box))return false
+ if(o.kind!=='path')return true
+ // A rounded path end may meet the wall. Its centre line must stay outside.
+ const atWall=([x,z])=>Math.hypot(Math.max(0,Math.abs(x-box.x)-box.w/2),Math.max(0,Math.abs(z-box.z)-box.d/2))<=o.size/2
+ if(!atWall(o.points[0])&&!atWall(o.points.at(-1)))return true
+ return overlaps({...o,size:0},box)
+}
+export function underBuilding(city,box,trafficOnly=false){
+ return city?.items.find(o=>(!trafficOnly||o.kind==='road')&&crossesShell(o,box))||city?.lines?.find(o=>overlaps(o,box))||
   (city?.lines?.length&&timetable(city).all.some(q=>Math.abs(q.gate.x-box.x)<box.w/2+1.6&&Math.abs(q.gate.z-box.z)<box.d/2+1.6)?{kind:'platform'}:null)
 }
 function obstruction(s,plan,shape,layout,plots,active){
@@ -77,9 +90,13 @@ function obstruction(s,plan,shape,layout,plots,active){
    if(overlaps(shape,{x,z,w:5,d:4}))return 'Keep the construction site clear.'
   }
  }
- for(const site of s.sites||[])if(overlaps(shape,(site.placement||layout(site)).exterior))return 'Keep the building footprint clear.'
+ for(const site of s.sites||[]){
+  const {door,exterior}=site.placement||layout(site)
+  if(crossesShell(shape,exterior))return 'Keep the building footprint clear.'
+  if(s.freeLand&&shape.kind!=='path'&&shape.kind!=='area'&&overlaps(shape,entranceBox(door)))return 'Leave the entrance clear for pedestrians.'
+ }
  for(const [kind,x,z,w,d] of plan.blocks){
-  if(kind==='rail'||kind==='shuttle')continue
+  if(kind==='rail'||kind==='shuttle'||kind==='estate')continue // Estates were checked above, including pending sites.
   if(overlaps(shape,{x,z,w,d}))return 'Draw around buildings and obstacles.'
  }
  if(!s.freeLand&&overlaps(shape,{x:12.3,z:-9.65,w:26.4,d:2.6}))return 'Draw around the plaza stations.'

@@ -4,11 +4,11 @@ import {terrain} from './terrain.js'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
 import {clear,resetMotion} from './traversal.js?v=plots1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=lines1'
+import {roofPad,level} from './floors.js?v=cozy1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=lines1'
+import {townWalkers as walkers} from './people.js?v=cozy1'
 import {navigate,forget} from './navigation.js?v=plots1'
-import {plazaPad,hospital} from './air-shuttle.js?v=lines1'
+import {plazaPad,hospital} from './air-shuttle.js?v=cozy1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -18,7 +18,7 @@ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const openPerson=o=>o&&!o.hidden&&!o.resident?.inside&&o.resident?.phase!=='home'&&!(o.ride>=0)&&!o.onFinch&&!o.room
 export const riderAvailable=o=>openPerson(o)&&!o.fall&&!o.building&&!o.air&&!o.traverse&&!o.grip&&!o.resident?.shiftPay&&(!o.resident||['heading home','to market','shopping','moving in'].includes(o.resident.phase))
 const near=(s,h)=>s.people.filter(o=>riderAvailable(o)&&dist(o,h)<15).sort((a,b)=>dist(a,h)-dist(b,h))
-import {approach,transform} from './subdivision.js?v=lines1'
+import {approach,transform} from './subdivision.js?v=cozy1'
 export function pads(s,layout){
  return [{...plazaPad,lot:-1,name:'Plaza'},...s.sites.filter(hospital).map(t=>({
   ...roofPad(t,layout),lot:t.lot,name:'Hospital '+parcel(t.lot).code
@@ -95,7 +95,7 @@ function stand(s,plan){
 }
 function start(s,plan,p,layout){
  const q=p.room,site=s.sites?.find(t=>hospital(t)&&(q?t.lot+6===q.plot:t.finch&&dist(t.finch,p)<4.8||t.docked&&dist(p,plazaPad)<4.3))
- if(!site||p.visit||q?.flight||q?.trip||q&&q.floor!==3)return 'Board on L4 or beside a parked helicopter.'
+ if(!site||p.visit||q?.flight||q?.trip||q&&q.floor!==3)return 'Board on the hospital helipad or beside a parked helicopter.'
  if(p.car>=0||p.ride>=0||p.grip||p.fall||p.air||p.traverse||s.crate.holder>=0||s.bots.some(o=>o.job)
    ||Object.values(s.work.economy.firms).some(o=>o.relief?.id===p.account&&o.relief.task))return 'Finish work and approach on foot with empty hands.'
  const deck=level(layout(site),3)

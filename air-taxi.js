@@ -2,18 +2,18 @@ import {terrain} from './terrain.js'
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
 import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
-import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=lines1'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=cozy1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
-import {approach,transform} from './subdivision.js?v=lines1'
+import {approach,transform} from './subdivision.js?v=cozy1'
 import {parcel,byMap,limitX,limitZ} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=lines1'
-import {hospital,plazaPad} from './air-shuttle.js?v=lines1'
-import {roofPad,level} from './floors.js?v=lines1'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=lines1'
+import {layout} from './evermoot.js?v=cozy1'
+import {hospital,plazaPad} from './air-shuttle.js?v=cozy1'
+import {roofPad,level} from './floors.js?v=cozy1'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=cozy1'
 import {walkPath} from './bakehouse.js?v=squadflight1'
 import {navigate,forget} from './navigation.js?v=plots1'
 import {resetMotion} from './traversal.js?v=plots1'
-import {plots,front} from './plots.js?v=lines1'
+import {plots,front} from './plots.js?v=cozy1'
 
 const names=['Pip','Bolt']
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -199,7 +199,7 @@ export function resumeFlight(s,plan,h,p){
   if(team.length>8||team.length&&!h.wing)return 'Not enough helicopter seats.'
   const roof=h.leg.end.roof
   if(p.room?roof==null||roofSite(s,p)?.lot!==roof||dist(roofSite(s,p).placement?transform(roofSite(s,p).placement,p.room):p.room,h)>7:roof!=null||dist(h,p)>7)
-   return roof!=null?'Return to the L4 helipad.':'Return within 7 m of the lead helicopter.'
+   return roof!=null?'Return to the hospital helipad.':'Return within 7 m of the lead helicopter.'
   if(h.wing)assignSeats(h,team)
   if(p.room){delete p.room;delete plan.interior;p.visitSeq=(p.visitSeq||0)+1}
   p.onFinch=true;p.vx=p.vz=0
@@ -233,7 +233,7 @@ function cancel(s,plan,h,p){
 }
 export function taxiRequest(s,plan,p,m){
  const h=s.airTaxi,busy=active(h),op=m.lab?.op
- if(op==='airCall'&&(![0,1].includes(m.lab.bot)||!roofSite(s,p)))return 'Use the hospital helipad on L4.'
+ if(op==='airCall'&&(![0,1].includes(m.lab.bot)||!roofSite(s,p)))return 'Use the hospital helipad.'
  const text=op==='airCall'?names[m.lab.bot]+', call a helicopter':m.text||''
  const rawOrder=words(text)
  const pair=rawOrder.match(/^(?:hey |hi |hello )?(?:(?:pip|bolt) )?(pip (?:and )?bolt|bolt (?:and )?pip|both guides|both pilots) (.+)$/)

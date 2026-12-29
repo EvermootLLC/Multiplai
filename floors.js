@@ -18,7 +18,7 @@ export function roofPad(t,layout){
  const pad=hospitalPad(layout(t).exterior)
  return t.placement?transform(t.placement,pad):pad
 }
-import {transform} from './subdivision.js?v=lines1'
+import {transform} from './subdivision.js?v=cozy1'
 export function hospitalPad(e){
  return {x:e.x-e.w/2+4.8,z:e.z-e.d/2+5.22,y:11.3}
 }
@@ -42,7 +42,7 @@ function core(l){
 }
 export function groundFloor(l){
  const {door:{x,z},bounds:o}=l
- if(l.names.length>1){
+ if(l.inset){
   const lobby=rect(o.x,z+lobbyDepth/2,o.w,lobbyDepth)
   l.rooms.push(lobby)
   const [,back,left,right]=perimeter(lobby),a=x-o.x+o.w/2-1,b=o.w-a-2
@@ -52,17 +52,31 @@ export function groundFloor(l){
   const u=l.entry.x-o.x+o.w/2-.68,v=o.w-u-1.36
   l.segments.push(horizontal(l.entry.x-.68-u/2,back.z,u),horizontal(l.entry.x+.68+v/2,back.z,v))
   l.gates.push(horizontal(x,z,2))
-  core(l)
+  if(l.names.length>1)core(l)
+  else for(const side of [-1,1]){
+   l.props.push({type:'bench',...rect(o.x+side*(o.w/2-1.84),z+.89,2.2,.86)})
+   l.props.push({type:'plot',...rect(o.x+side*(o.w/2-1.02),z+3.12,.91,.91)})
+  }
  }
  return seal(l)
 }
 const upperCache=new WeakMap()
 export function level(l,n=0){
  if(!n)return l
- if(!Number.isInteger(n)||!l.names[n])throw new RangeError('Invalid floor')
+ if(!Number.isInteger(n)||!l.names[n]&&!(l.roof&&n===3))throw new RangeError('Invalid floor')
  if(!upperCache.has(l))upperCache.set(l,[])
  const floors=upperCache.get(l)
- return floors[n]??=upper(l,n)
+ return floors[n]??=l.roof?terrace(l):upper(l,n)
+}
+// Outdoor aircraft state keeps its saved index. No upper interior, staff
+// rounds, stairs or lift are built on the roof of a custom hospital.
+function terrace(l){
+ const {b,door,exterior:e,names}=l,pad=hospitalPad(e)
+ const w=e.w/2-4.3,d=9.65,board={x:pad.x+2,z:pad.z}
+ const bounds=rect(e.x-e.w/2+w/2,door.z+d/2,w,d)
+ const props=[{type:'aircraft',...rect(pad.x,pad.z,1.94,4.4)}]
+ return seal({b,door,exterior:e,names,n:3,terrace:true,scale:1,rooms:[bounds],bounds,
+  segments:perimeter(bounds),gates:[],props,uses:[],pad,board})
 }
 function upper(l,n){
  const {b,door,exterior:e,names}=l

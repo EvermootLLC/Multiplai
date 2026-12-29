@@ -1,16 +1,16 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=lines1'
-import {level,number} from './floors.js?v=lines1'
-import {facade} from './facade.js?v=fresh1'
-import {layout} from './evermoot.js?v=lines1'
+import {figures} from './figures.js?v=cozy1'
+import {level,number} from './floors.js?v=cozy1'
+import {facade} from './facade.js?v=cozy1'
+import {layout} from './evermoot.js?v=cozy1'
 import {parcel} from './land.js?v=plots1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=lines1'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=cozy1'
 
-// Only build the active cutaway. A full town can have over 100 storeys.
+// Build only the active cutaway and defer legacy lift assets until needed.
 export function floorView(room,scene,box,batch,send){
- const plaza=new T.Group(),cabin=new T.Group(),ship=new T.Group()
- scene.add(plaza);room.add(cabin)
+ const plaza=new T.Group(),ship=new T.Group()
+ scene.add(plaza)
  const paint=(c,x,y,z,w,h,d)=>box(plaza,c,x,y,z,w,h,d)
  paint(0x244655,0,.045,0,8.5,.09,8.5)
  for(let i=0;i<24;i++){
@@ -23,36 +23,40 @@ export function floorView(room,scene,box,batch,send){
  }
  paint(0xffffff,0,.11,0,2,.03,.53)
  plaza.position.set(plazaPad.x,0,plazaPad.z);batch(plaza)
- box(cabin,0x143f51,0,.06,0,1.84,.14,2.03)
- box(cabin,0x49cfbc,0,.139,0,1.65,.04,1.89)
- box(cabin,0x325f72,0,1.18,-.98,1.84,2.3,.12)
- for(const s of [-1,1]){
-  box(cabin,0xffcd6b,s*.84,1.02,0,.07,.07,1.86)
-  for(const v of [-1,1])box(cabin,0xc0f1f3,s*.85,1.15,v*.9,.075,2.24,.075)
- }
- batch(cabin)
- const shaft=new T.Scene(),frame=new T.Group(),liftPeople=figures(shaft)
- shaft.background=new T.Color(0x102532)
- shaft.add(new T.HemisphereLight(0xffffff,0x93b2d4,2.65),frame)
- const lamp=new T.DirectionalLight(0xffecc2,1.65)
- lamp.position.set(2,6,3);shaft.add(lamp)
- for(const s of [-1,1]){
-  box(frame,0x234457,s*1.67,7,0,.48,33,3)
-  box(frame,0x6da6a8,s*1.35,7,-.04,.13,33,2.65)
-  box(frame,0x85ffe1,s*1.31,7,1.31,.11,33,.1)
- }
- for(let i=-2;i<=6;i++){
-  const y=i*3.4
-  box(frame,0x40667d,0,y+1.7,-1.61,7,3.35,.27)
-  box(frame,0x142f40,0,y+1.36,-1.42,2.38,2.71,.21)
+ let cabin,shaft,frame,liftPeople
+ function buildLift(){
+  cabin=new T.Group();room.add(cabin)
+  box(cabin,0x143f51,0,.06,0,1.84,.14,2.03)
+  box(cabin,0x49cfbc,0,.139,0,1.65,.04,1.89)
+  box(cabin,0x325f72,0,1.18,-.98,1.84,2.3,.12)
   for(const s of [-1,1]){
-   box(frame,0x54798c,s*.54,y+1.33,-1.29,1.04,2.59,.12)
-   box(frame,0x23394e,s*3.2,y-.19,.1,3.97,.38,3.4)
-   box(frame,0xffcc6c,s*3.2,y,.1,4,.07,3.4)
+   box(cabin,0xffcd6b,s*.84,1.02,0,.07,.07,1.86)
+   for(const v of [-1,1])box(cabin,0xc0f1f3,s*.85,1.15,v*.9,.075,2.24,.075)
   }
-  box(frame,0xb2fff0,0,y+2.94,-1.36,1.2,.1,.14)
+  batch(cabin)
+  shaft=new T.Scene();frame=new T.Group();liftPeople=figures(shaft)
+  shaft.background=new T.Color(0x102532)
+  shaft.add(new T.HemisphereLight(0xffffff,0x93b2d4,2.65),frame)
+  const lamp=new T.DirectionalLight(0xffecc2,1.65)
+  lamp.position.set(2,6,3);shaft.add(lamp)
+  for(const s of [-1,1]){
+   box(frame,0x234457,s*1.67,7,0,.48,33,3)
+   box(frame,0x6da6a8,s*1.35,7,-.04,.13,33,2.65)
+   box(frame,0x85ffe1,s*1.31,7,1.31,.11,33,.1)
+  }
+  for(let i=-2;i<=6;i++){
+   const y=i*3.4
+   box(frame,0x40667d,0,y+1.7,-1.61,7,3.35,.27)
+   box(frame,0x142f40,0,y+1.36,-1.42,2.38,2.71,.21)
+   for(const s of [-1,1]){
+    box(frame,0x54798c,s*.54,y+1.33,-1.29,1.04,2.59,.12)
+    box(frame,0x23394e,s*3.2,y-.19,.1,3.97,.38,3.4)
+    box(frame,0xffcc6c,s*3.2,y,.1,4,.07,3.4)
+   }
+   box(frame,0xb2fff0,0,y+2.94,-1.36,1.2,.1,.14)
+  }
+  batch(frame)
  }
- batch(frame)
  const aim=new T.Mesh(new T.RingGeometry(3.38,3.53,48),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false}))
  aim.rotation.x=-Math.PI/2;aim.visible=false;scene.add(aim)
  const arrivals=[]
@@ -132,7 +136,8 @@ export function floorView(room,scene,box,batch,send){
   const f=q.flight
   const riders=[q,...crew].filter(a=>a.trip?.tick&&a.trip.via==='elevator')
   const rider=riders[0]
-  cabin.visible=!!rider
+  if(rider&&!cabin)buildLift()
+  if(cabin)cabin.visible=!!rider
   if(rider)cabin.position.set(rider.x,rider.y,rider.z)
   const progress=q.trip?.tick/q.trip?.duration
   if(rider===q&&progress>=1/6&&progress<5/6){
@@ -144,7 +149,7 @@ export function floorView(room,scene,box,batch,send){
    cam.lookAt(q.x,q.y+.98,q.z)
    return shaft
   }
-  if(cabin.parent!==room)room.add(cabin)
+  if(cabin&&cabin.parent!==room)room.add(cabin)
   const flying=f?.tick>0
   if(active.pad){
    rig??=medicalFinch(ship)
@@ -180,9 +185,10 @@ export function floorView(room,scene,box,batch,send){
  menu.id='storeys';menu.setAttribute('aria-label','Floor directory')
  document.body.append(menu)
  function directory(q,sites,flights=false){
-  if(!active||q.trip||q.flight)return
+  if(!active||q.trip||q.flight||!flights&&active.names.length===1)return
   document.exitPointerLock?.()
   menu.innerHTML='<header><b></b><button aria-label="Close directory">×</button></header><p></p><section></section>'
+  menu.ariaLabel=flights?'Hospital helipad':'Floor directory'
   menu.querySelector('header button').onclick=()=>menu.close()
   menu.querySelector('b').textContent=flights?'Hospital helipad':active.b.name
   menu.querySelector('p').textContent=flights?'Fly the Finch or take a shuttle. For your first flight, climb to 25 m and fly straight toward the plaza to pick up walkers.':'Choose a route. You’ll walk to the landing automatically.'

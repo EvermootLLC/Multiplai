@@ -1,6 +1,7 @@
-import {plots,active} from './plots.js?v=lines1'
-import {streets} from './gps-route.js?v=lines1'
-import {underBuilding} from './city.js?v=lines1'
+import {plots,active} from './plots.js?v=cozy1'
+import {streets} from './gps-route.js?v=cozy1'
+import {entranceBox,underBuilding} from './city.js?v=cozy1'
+export {entranceBox}
 import {width,depth} from './land.js?v=plots1'
 
 // Each instance keeps its interior coordinates. Only the shell, its entrance
@@ -24,6 +25,11 @@ export const contains=(a,[x,z])=>Math.abs(x-a.x)<=a.w/2&&Math.abs(z-a.z)<=a.d/2
 const fits=(a,b)=>Math.abs(a.x-b.x)*2+b.w<=a.w+.0001&&Math.abs(a.z-b.z)*2+b.d<=a.d+.0001
 const town={x:0,z:0,w:width-3,d:depth-3}
 const streetscape=streets.map(([x,z,w,d])=>({x,z,w,d}))
+// Allow 0.8 m for eaves on each side and 1.9 m at the front for awnings.
+// Measure along each building's own normal so rotating it rotates the setback.
+function canopy(box,{nx=0,nz=-1}){
+ return {x:box.x+nx*.55,z:box.z+nz*.55,w:box.w+Math.abs(nx)*1.1,d:box.d+Math.abs(nz)*1.1}
+}
 export function checkLand(s,box,layout,door){
  if(![box.x,box.z,box.w,box.d].every(Number.isFinite)||!fits(town,box))return 'Stay inside the town boundary.'
  if(!door&&(box.w<6||box.d<6))return 'Draw a plot at least 6 × 6 m.'
@@ -40,20 +46,23 @@ export function checkLand(s,box,layout,door){
    }
   }
  }
- const entry=d=>({...approach(d,1.35),w:d.nx?2.7:3,d:d.nx?3:2.7})
- if(door&&!fits(town,entry(door)))return 'Leave room for the entrance.'
+ const landing=door&&entranceBox(door)
+ if(landing&&!fits(town,landing))return 'Leave room for the entrance.'
+ const shell=door&&s.freeLand?canopy(box,door):box
  for(const t of s.sites||[]){
   const a=t.placement||layout(t)
-  if(touches(box,a.exterior,door?1.6:0))return 'Leave space around other buildings.'
-  if(door&&(touches(entry(door),a.exterior)||touches(box,entry(a.door))))return 'Leave the entrance clear.'
+  const other=door&&s.freeLand?canopy(a.exterior,a.door):a.exterior
+  if(touches(shell,other,door?1.6:0))return 'Leave space around other buildings.'
+  if(landing&&(touches(landing,a.exterior)||touches(box,entranceBox(a.door))))return 'Leave the entrance clear.'
  }
  for(const p of s.city?.plots||[]){
   if(!touches(p,box))continue
   if(!door)return 'Plots cannot overlap.'
   if(!fits(p,box))return 'Fit the whole building inside '+p.id+'.'
  }
- const o=underBuilding(door||!s.city?s.city:{lines:s.city.lines,items:s.city.items.filter(o=>o.kind==='road')},box)
- if(o&&(door||o.kind!=='path'&&o.kind!=='area'))return 'Move clear of the drawn '+(o.kind==='area'?'walking area':o.kind)+'.'
+ const o=underBuilding(s.city,box,!door)
+ if(o)return 'Move clear of the drawn '+(o.kind==='area'?'walking area':o.kind)+'.'
+ if(s.freeLand&&landing&&underBuilding(s.city,landing,true))return 'Leave the entrance clear of roads and transit.'
  return ''
 }
 export function subdivision(s,plan,p,m,layout,station){

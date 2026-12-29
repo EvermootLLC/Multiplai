@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=hills1'
-import {bones,anchor,spine} from './people.js?v=lines1'
+import {bones,anchor,spine} from './people.js?v=cozy1'
 import {blockShape} from './quay-art.js?v=plots1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]

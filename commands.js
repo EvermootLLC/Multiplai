@@ -1,13 +1,13 @@
 import {parcel} from './land.js?v=plots1'
-import {villageOrder,villageRequest} from './village.js?v=lines1'
-import {projects,active,construction,front,completed} from './plots.js?v=lines1'
+import {villageOrder,villageRequest} from './village.js?v=cozy1'
+import {projects,active,construction,front,completed} from './plots.js?v=cozy1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=lines1'
+import {distance} from './sim.js?v=cozy1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=lines1'
+import {requestCar} from './guides.js?v=cozy1'
 import {forget} from './navigation.js?v=plots1'
 import {members,unassign,enlist,capacity} from './squad.js?v=blank1'
-import {goals,projectOrder} from './workshop.js?v=lines1'
+import {goals,projectOrder} from './workshop.js?v=cozy1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -77,7 +77,7 @@ export const groups=[
   ['cancelCar','Cancel a delivery','The guide releases the car.','Cancel car request'],
   ['patrol','Patrol the square','Send a guide around the practice area.','Patrol the area'],
   ['pickupRide','Ride back to the bay','Wait for the guide. Board with Ride or E within 30 seconds.','Grab a vehicle and come get me|Pick me up'],
-  ['delivery','City transport','Build a Hospital in Evermoot. Visit Air rescue on L4 for flights.','Steal a car|Take me to the hospital']
+  ['delivery','City transport','Build a Hospital in Evermoot. Use Helipad inside for flights.','Steal a car|Take me to the hospital']
  ]],
  ['Course & controls',[
   ['next','Continue the lesson','Reports your next step, including after you finish.','What do I do next|Next step|What is my objective|What now|What is my mission'],

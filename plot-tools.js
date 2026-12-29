@@ -1,26 +1,34 @@
-import {library,layout} from './evermoot.js?v=lines1'
-import {contains,locate,checkLand} from './subdivision.js?v=lines1'
+import {browsePlans,planButton,planDrawing,catalog,fitsPlot} from './building-catalog.js?v=cozy1'
+import {library,layout} from './evermoot.js?v=cozy1'
+import {contains,locate,checkLand,entranceBox} from './subdivision.js?v=cozy1'
 import {parcel} from './land.js?v=plots1'
 
 export function plotTools(panel,state,submit,say){
  const bar=document.createElement('div')
  bar.className='plotBar';bar.hidden=true
- bar.innerHTML='<select aria-label="Building plan"></select><select aria-label="Builder"><option value="">Instant</option><option value="0">Pip</option><option value="1">Bolt</option></select>'+
+ bar.innerHTML='<button data-id="pickPlan"></button><select aria-label="Builder"><option value="">Instant</option><option value="0">Pip</option><option value="1">Bolt</option></select>'+
  '<button data-id="rotate" aria-label="Rotate building" title="Rotate clockwise (R)"></button><button data-id="place">Place</button>'
  panel.querySelector('.cityTools').before(bar)
  const [plan,worker,rotate,place]=bar.children
- const groups=new Map()
- for(const b of [...library].sort((a,b)=>a.family.localeCompare(b.family)||a.name.localeCompare(b.name))){
-  if(!groups.has(b.family)){
-   const g=document.createElement('optgroup')
-   g.label=b.family;groups.set(b.family,g);plan.append(g)
-  }
-  groups.get(b.family).append(new Option(b.name,b.id))
+ let choice=library.find(b=>b.id==='House/cottage')
+ planButton(plan,choice)
+ plan.onclick=()=>{
+  const plot=pos&&plotAt(state().s,pos)
+  browsePlans(choice,b=>{
+   choice=b;planButton(plan,b)
+   if(plot){
+    const l=layout({id:b.id,lot:31}),a=locate(l,plot.x,plot.z,turn)
+    if(a.exterior.w>plot.w||a.exterior.d>plot.d){
+     const next=locate(l,plot.x,plot.z,(turn+1)%4)
+     if(next.exterior.w<=plot.w&&next.exterior.d<=plot.d)turn=(turn+1)%4
+    }
+   }
+   preview()
+  },plot)
  }
- plan.value='House/cottage'
  let turn=0,pos,proposal
  function preview(){
-  const l=layout({id:plan.value,lot:31}),[x,z]=pos||[0,0]
+  const l=layout({id:choice.id,lot:31}),[x,z]=pos||[0,0]
   const a=locate(l,x,z,turn),{w,d}=a.exterior
   const error=pos&&checkLand(state().s,a.exterior,layout,a.door)
   proposal=pos&&{...a,error}
@@ -31,10 +39,10 @@ export function plotTools(panel,state,submit,say){
   say(error||w+' × '+d+' m · '+(pos?'Arrow marks entrance':'Tap or drag to position'),!!error)
  }
  rotate.onclick=()=>{turn=(turn+1)%4;preview()}
- plan.onchange=worker.onchange=preview
+ worker.onchange=preview
  place.onclick=()=>{
   if(!proposal||proposal.error)return
-  submit({tool:'place',value:plan.value,turn,x:pos[0],z:pos[1],bot:worker.value?+worker.value:null})
+  submit({tool:'place',value:choice.id,turn,x:pos[0],z:pos[1],bot:worker.value?+worker.value:null})
  }
  function reset(){
   pos=proposal=null;place.disabled=true
@@ -73,20 +81,32 @@ export function plotTools(panel,state,submit,say){
    if(box){
     const error=checkLand(s,box,layout)
     draw(box,error?'#dd523e63':'#f8bc3866',error?'#ff9178':'#fff0aa',true)
-    label((+box.w.toFixed(1))+' × '+(+box.d.toFixed(1))+' m',...screen([box.x,box.z]))
+    const n=error?0:catalog.reduce((sum,q)=>sum+Number(fitsPlot(q,box)),0)
+    const fit=error?'':n?' · '+n+(n===1?' plan':' plans'):' · No fit'
+    label((+box.w.toFixed(1))+' × '+(+box.d.toFixed(1))+' m'+fit,...screen([box.x,box.z]))
    }
-   if(proposal){
+   if(tool==='build'&&proposal){
     const {error,exterior:b,door}=proposal
     const tint=error?'#ffb599':'#abffdf'
-    draw(b,error?'#c9312b99':'#007764a8',tint)
+    if(b.w*scale>42&&b.d*scale>42){
+     ctx.save();ctx.translate(...screen([b.x,b.z]));ctx.rotate(turn*Math.PI/2);ctx.scale(scale,scale)
+     ctx.globalAlpha=.92
+     planDrawing(ctx,layout({id:choice.id,lot:31}),scale)
+     ctx.restore()
+    }
+    draw(entranceBox(door),error?'#d9453377':'#ffdc7788',tint,true)
+    draw(b,error?'#c9312b99':'#00776436',tint)
     const [x,y]=screen([door.x,door.z])
     ctx.save();ctx.translate(x,y);ctx.rotate(turn*Math.PI/2)
     ctx.beginPath()
     for(const [u,v] of [[0,-22],[12,-9],[5,-9],[5,5],[-5,5],[-5,-9],[-12,-9]])ctx.lineTo(u,v)
     ctx.closePath();ctx.strokeStyle='#163343';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=tint;ctx.fill();ctx.restore()
     ctx.font='700 12px system-ui'
-    const text=plan.selectedOptions[0].text
-    if(b.w*scale>ctx.measureText(text).width+24&&b.d*scale>58)label(text,...screen([b.x,b.z]))
+    const text=choice.name
+    if(b.w*scale>ctx.measureText(text).width+24&&b.d*scale>58){
+     const [sx,sy]=screen([b.x,b.z+(door.nz===1?-1:1)*b.d/2])
+     label(text,sx,sy+(door.nz===1?-32:18))
+    }
    }
   }
  }

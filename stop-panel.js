@@ -40,7 +40,7 @@ export function stopPanel(send,stop){
   if(!vehicle){card.hidden=true;return}
   const d=o=>Math.hypot(o.x-(p.room||p).x,o.z-(p.room||p).z)
   const next=p.gps.next[0]
-  const info=progress(p.gps)+' · '+(hold.bot?'Bolt':'Pip')+' waiting'+(aboard?'':hold.air&&vehicle.leg.end.roof!=null?' · L4 helipad':' · '+Math.ceil(d(vehicle))+' m')
+  const info=progress(p.gps)+' · '+(hold.bot?'Bolt':'Pip')+' waiting'+(aboard?'':hold.air&&vehicle.leg.end.roof!=null?' · hospital helipad':' · '+Math.ceil(d(vehicle))+' m')
   if(card.firstChild.textContent!==info)card.firstChild.textContent=info
   exit.hidden=!aboard
   roster.hidden=!!aboard||!!p.room

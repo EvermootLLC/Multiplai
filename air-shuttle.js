@@ -1,6 +1,6 @@
 import {forget} from './navigation.js?v=plots1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=lines1'
+import {roofPad,level} from './floors.js?v=cozy1'
 import {clear,resetMotion} from './traversal.js?v=plots1'
 import {parcel} from './land.js?v=plots1'
 
@@ -8,7 +8,7 @@ import {parcel} from './land.js?v=plots1'
 export const plazaPad={x:0,y:.14,z:-23}
 export const hospital=t=>t.ready&&t.id==='Medical/hospital'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-import {approach} from './subdivision.js?v=lines1'
+import {approach} from './subdivision.js?v=cozy1'
 export function nearestHospital(sites,layout,from=plazaPad){
  return sites.filter(hospital).sort((a,b)=>distance((a.placement||layout(a)).door,from)-distance((b.placement||layout(b)).door,from))[0]
 }
@@ -54,7 +54,7 @@ export function board(s,plan,p,to,layout){
   p.room={plot:target.lot+6,floor:3,...end.board,y:0,a:0,vx:0,vz:0,car:-1,ride:-1,flight:leg(plazaPad,roofPad(target,layout),to)}
   plan.interior=end.interior
  }else{
-  if(!origin||q.floor!==3)return 'Board from Air rescue on L4.'
+  if(!origin||q.floor!==3)return 'Board from the hospital helipad.'
   const l=level(layout(origin),3)
   const path=walkPath(l.interior,q,l.board)
   if(!path)return 'Move closer to the west terrace.'
@@ -110,7 +110,7 @@ export function fly(s,plan,p,input,layout,safeSpot){
   delete q.flight;delete q.route
   plan.interior=deck.interior
   Object.assign(p,approach(s.sites.find(t=>t.lot===f.to).placement?.door||l.door))
-  p.notice='Hospital '+parcel(f.to).code+' · L4 Air rescue'
+  p.notice='Hospital '+parcel(f.to).code+' · Helipad'
  }
  // Rejoin at the plaza or outside Admissions, where squad navigation runs.
  const origin=f.to===-1?{...plazaPad,yaw:0}:{x:p.x,z:p.z,yaw:0}

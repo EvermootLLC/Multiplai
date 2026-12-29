@@ -1,7 +1,7 @@
-import {careerPanel} from './career-panel.js?v=lines1'
-import {sandboxGoals as goals,rank} from './progress.js?v=lines1'
+import {careerPanel} from './career-panel.js?v=cozy1'
+import {sandboxGoals as goals,rank} from './progress.js?v=cozy1'
 import {icon} from './quay-icons.js?v=squadflight1'
-import {nearby} from './grip.js?v=lines1'
+import {nearby} from './grip.js?v=cozy1'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')
@@ -123,9 +123,9 @@ export function townHud({builder,stop,desks,registry,send,state}){
    group('Completed · '+c.claimed+' credits collected')
    for(const g of goals)if(c.done[g.id])note('✓ '+g.name+' · '+reward(g))
   }else if(name==='Build'){
-   summary.textContent='Draw your street layout, pick a lot or ask a guide to build.'
+   summary.textContent='Draw a street, reserve a plot or ask a guide to build.'
    tile('map','City builder','Draw streets and plots · Place and rotate buildings',builder.open)
-   tile('house','Buildings','Find plans and assign builders',station(5))
+   tile('house','Buildings','Browse by category, compare floor plans and assign builders',station(5))
    const diner=s.sites?.find(t=>t.id.startsWith('Tavern/'))
    const bot=s.bots.findIndex(b=>!b.job&&!b.building&&!b.fall&&b.leader==null&&b.owner==null&&!(b.ride>=0))
    tile('shop','Restaurant',diner?diner.ready?'Visit the door · Enter → Run service':'Construction underway':bot<0?'Search for restaurant in Buildings':(bot?'Bolt':'Pip')+' builds The Crooked Fox',diner?diner.ready?()=>send({type:'lab',op:'visitSite',lot:diner.lot}):station(5):bot<0?station(5):()=>send({type:'lab',op:'blueprint',bot,value:'Tavern/fox'}))

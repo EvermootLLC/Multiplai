@@ -1,0 +1,49 @@
+.houseIcon{display:block;background-image:url("./building-icons.webp");background-size:1200% 1300%;background-repeat:no-repeat;aspect-ratio:4/3;max-width:100%;flex:none}
+#lab .planButton,#cityBuilder .planButton{display:flex;align-items:center;gap:7px;padding:3px 8px 3px 4px;background:#224957;border:1px solid #79b5bc7a;color:#f5fdff;min-width:0;min-height:44px;justify-content:flex-start}
+#lab .planButton{width:100%;margin:4px 0;font-size:17px}
+#lab .planButton .houseIcon{width:80px}
+#cityBuilder .planButton .houseIcon{width:47px}
+#cityBuilder .planButton span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lab .planButton:after,#cityBuilder .planButton:after{content:'▾';margin-left:auto;color:#a0e6d7}
+#lab .planButton:after{content:'Browse  ›';font-size:14px}
+#lab .siteName{display:flex;align-items:center;gap:10px;margin:12px 0 0;border-top:1px solid #ffffff30;padding-top:8px}
+#lab .siteName .houseIcon{width:60px}
+#planGallery[open]{box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:16px;background:#102e3c;border:1px solid #7fbdbe59;width:min(860px,96vw);max-width:none;height:min(790px,94dvh);max-height:96dvh;border-radius:22px;color:#fff9ef;font:600 15px system-ui;overflow:hidden;touch-action:auto}
+#planGallery::backdrop{background:#061c28b8}
+#planGallery header,#planGallery header>div,#planGallery nav,.planFilters{display:flex;gap:8px;align-items:center}
+#planGallery header{justify-content:space-between}
+#planGallery header strong{font-size:22px;letter-spacing:-.6px}
+#planGallery header button{font-size:23px;line-height:1;min-width:42px}
+#planGallery nav{position:static;flex-wrap:nowrap;gap:6px;justify-content:start}
+#planGallery :is(button,select,input){position:static;font:650 14px system-ui;color:#fbfaf6;border:1px solid #ffffff26;border-radius:11px;background:#214552;padding:8px 12px;min-width:0;min-height:40px;touch-action:manipulation}
+#planGallery :is(input,select){height:44px}
+#planGallery input{background:#0a212e;font-size:16px;flex:1}
+#planGallery input::placeholder{color:#afcdd4}
+#planGallery :is(small,footer){color:#bdd8de;font-size:13px}
+#planGallery nav [aria-pressed=true]{background:#98eed6;color:#142d38}
+#planGallery section{display:grid;grid-template-columns:repeat(auto-fill,minmax(144px,1fr));grid-auto-rows:minmax(158px,auto);align-content:start;overflow-y:auto;min-height:0;flex:auto;gap:9px;overscroll-behavior:contain;padding:2px 5px 4px 1px;touch-action:pan-y}
+#planGallery section button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 4px 9px;gap:2px;border-radius:14px;line-height:1.22;touch-action:pan-y}
+#planGallery section :is(.houseIcon,canvas,.floorSlot){width:100%;height:92px;object-fit:contain}
+#planGallery section .houseIcon{width:122.67px;filter:drop-shadow(0 4px 3px #07171966)}
+#planGallery .floorSlot{display:block;flex:none}
+#planGallery section strong{font-size:14px;margin-bottom:auto;padding:3px}
+#planGallery section [aria-pressed=true]{background:#215e63;border-color:#96f7d5;box-shadow:inset 0 0 0 1px #96f7d5}
+#planGallery button:hover,#planGallery :focus-visible{border-color:#feca7b;outline:1px solid #feca7b}
+@media(max-width:580px){
+ #planGallery[open]{padding:11px;gap:8px}
+ #planGallery .planFilters{display:grid;grid-template-columns:1.6fr 1fr;gap:6px}
+ #planGallery input{grid-column:1/-1}
+ #planGallery nav button{font-size:13px;padding:7px 10px}
+ #planGallery section{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #planGallery footer{font-size:12px}
+}
+@media(max-height:510px){
+ #planGallery[open]{padding:8px 12px;gap:4px}
+ #planGallery nav{position:absolute;top:8px;right:70px}
+ #planGallery small[role=status],#planGallery footer{display:none}
+ #planGallery section :is(.houseIcon,canvas,.floorSlot){width:96px;height:72px}
+}
+@media(max-width:405px){#cityBuilder .planButton .houseIcon{width:35px}#cityBuilder .planButton{font-size:12px;padding:2px;gap:2px}}
+
+#lab .buildCount{display:block;margin:8px 0;font-size:14px;color:#bce1e2}
+#lab article:has(.buildCount)>button:not(.planButton){margin:2px;padding:10px 8px;min-height:42px}

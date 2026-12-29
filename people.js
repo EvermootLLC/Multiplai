@@ -1,7 +1,7 @@
 import {population} from './capacity.js?v=density1'
 import {clear as freeStep} from './traversal.js?v=plots1'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {settle,residentStep,publicResident} from './village-life.js?v=lines1'
+import {settle,residentStep,publicResident} from './village-life.js?v=cozy1'
 import {ground} from './chassis.js?v=hills1'
 import {specs} from './catalog.js'
 

@@ -1,18 +1,18 @@
-import {groundRoute,bends} from './gps-route.js?v=lines1'
-import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=lines1'
-import {underBuilding} from './city.js?v=lines1'
-import {connect} from './careers.js?v=lines1'
+import {groundRoute,bends} from './gps-route.js?v=cozy1'
+import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=cozy1'
+import {underBuilding} from './city.js?v=cozy1'
+import {connect} from './careers.js?v=cozy1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=plots1'
 import {clear,resetMotion} from './traversal.js?v=plots1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=lines1'
-import {townWalkers as walkers} from './people.js?v=lines1'
-import {openMarket} from './village-economy.js?v=lines1'
-import {endIndoorShift} from './village-life.js?v=lines1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=lines1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=lines1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=cozy1'
+import {townWalkers as walkers} from './people.js?v=cozy1'
+import {openMarket} from './village-economy.js?v=cozy1'
+import {endIndoorShift} from './village-life.js?v=cozy1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=cozy1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=cozy1'
 import {architecture} from './architecture.js?v=town1'
 export {library}
 const cache=new Map()
@@ -20,9 +20,13 @@ export function layout(site){
  const key=(site.lot>30?"custom":site.lot)+site.id+(site.compact?'@legacy':'')
  if(cache.has(key))return cache.get(key)
  const b=library.find(o=>o.id===site.id),[width,depth]=b.size
- const shell=architecture(b,site.compact),names=floorNames(b,shell)
+ const shell=architecture(b,site.compact),single=site.lot>30
+ const names=single?[shell.kind==='hospital'?'Admissions':'Ground floor']:floorNames(b,shell)
  const {x:cx,z:cz}=site.lot>30?{x:0,z:-shell.d/2}:parcel(site.lot),exterior={...shell,x:cx,z:cz+shell.d/2}
- const inset=names.length>1?lobbyDepth:0
+ // Most custom plans can use the whole shell. Where the blueprint entry is
+ // offset from the centered street door, keep a connecting entrance hall.
+ const center=['hospital','castle'].includes(shell.kind)
+ const inset=names.length>1||single&&center&&b.entry!==width/2?lobbyDepth:0
  const sx=shell.w/width,sz=(shell.d-inset)/depth,scale=Math.min(1,sx,sz)
  const point=([x,z])=>({x:cx+(width/2-x)*sx,z:cz+inset+(depth-z)*sz})
  const rect=([x,z,w,d])=>({...point([x+w/2,z+d/2]),w:w*sx,d:d*sz})
@@ -45,12 +49,11 @@ export function layout(site){
  const segments=walls.map(({axis,fixed,start,end})=>rect(axis==='x'?[start,fixed-.06,end-start,.12]:[fixed-.06,start,.12,end-start]))
  const props=b.props.map(([type,...a])=>({type,...rect(a)}))
  const entry=point([b.entry,depth])
- const center=['hospital','castle'].includes(shell.kind)
  const door={x:center?cx:Math.max(cx-shell.w/2+3.3,Math.min(cx+shell.w/2-3.3,entry.x)),z:cz}
  if(!inset)door.x=entry.x
  const gates=b.exits.filter(([,x,z])=>!inset||x!==b.entry||z!==depth).map(([a,x,z,w])=>rect(a==='x'?[x-w/2,z-.06,w,.12]:[x,z-w/2,.12,w]))
  const approach=inset?[door,{x:door.x,z:cz+3.56},{x:entry.x,z:cz+3.56},entry]:[door]
- const data=groundFloor({b,exterior,door,entry,scale,names,n:0,gates,segments,props,rooms:b.rooms.map(rect),bounds:{x:cx,z:exterior.z,w:shell.w,d:shell.d},
+ const data=groundFloor({b,exterior,door,entry,scale,names,inset,roof:single&&shell.kind==='hospital',n:0,gates,segments,props,rooms:b.rooms.map(rect),bounds:{x:cx,z:exterior.z,w:shell.w,d:shell.d},
   legacy:{x:cx,z:cz+Math.min(depth,26)/2,w:width,d:Math.min(depth,26)},
   uses:b.uses.map(([action,at,worker,result,effect])=>({action,...point(at),worker,result,effect})),
   team:b.team.map(([action,path,yaw])=>({action,path:[...approach,...path.map(point)],a:-yaw}))})
@@ -131,6 +134,7 @@ export function station(s,plan,p,m,placement){
  if(m.op==='findUse'&&q?.floor&&!p.visit){
   const here=level(layout(sites.find(t=>t.lot+6===q.plot)),q.floor)
   const spot=here.uses[0]
+  if(!spot)return 'Use the helipad to fly or return to Admissions.'
   const route=walkPath(here.interior,q,spot)
   if(!route)return 'Move closer to the mint tile.'
   q.route=route
@@ -139,6 +143,15 @@ export function station(s,plan,p,m,placement){
  if(m.op==='floor'&&q){
   const current=sites.find(o=>o.ready&&o.lot+6===q.plot),l=layout(current)
   if(p.visit||s.work.economy.firms[q.plot]?.relief?.task?.indoor&&s.work.economy.firms[q.plot].relief.id===p.account)return 'Finish your work first.'
+  if(l.names.length===1){
+   if(!l.roof)return 'Everything is on the ground floor.'
+   if(q.airCall||m.via!=='helipad'||m.to!==(q.floor===3?0:3))return 'Use the hospital helipad access.'
+   const dest=level(l,m.to)
+   delete q.route
+   Object.assign(q,dest.board||{x:l.door.x,z:l.door.z+.32},{floor:m.to,y:0,vx:0,vz:0,walking:false,a:Math.PI})
+   plan.interior=dest.interior
+   return m.to?'Hospital helipad':'Back in Admissions.'
+  }
   if(!routeFloor(l,q,m.to,m.via))return 'Choose another floor or move closer to the lobby.'
   return 'Taking the '+m.via+' to '+number(m.to)+' · '+l.names[m.to]
  }
@@ -198,7 +211,7 @@ export function station(s,plan,p,m,placement){
   const site={id:b.id,floors:1,compact:false,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
   if(placement){
    const {lot,x,z,turn}=placement
-   site.lot=lot
+   site.lot=lot;site.single=true
    const a=site.placement=locate(layout(site),x,z,turn)
    const error=checkLand(s,a.exterior,layout,a.door)
    if(error)return error
@@ -327,6 +340,30 @@ export function restoreSites(s,plan){
   enroll(s,t)
   const p=s.players[0],l=layout(t)
   const firm=s.work.economy.firms[t.lot+6]
+  if(t.lot>30&&!t.single){
+   // A local pre-update save can contain an upstairs worker or a pending
+   // route through a former lobby. Keep contracts and completed steps.
+   if(firm){
+    firm.posts=l.team.map(j=>({...j.path.at(-1),action:j.action}))
+    firm.recipe=bakery(l)
+    if(firm.relief?.task)delete firm.relief.task.pending
+   }
+   const start={x:l.door.x,z:l.door.z+.32,y:0,floor:0}
+   for(const a of t.staff){
+    delete a.round;delete a.trip;delete a.route
+    Object.assign(a,start,{next:0,posted:false,delay:0})
+   }
+   if(p?.room?.plot===t.lot+6){
+    const q=p.room,deck=l.roof&&q.floor===3
+    if(!q.flight&&!q.airCall){
+     if(deck)Object.assign(q,level(l,3).board,{y:0})
+     else Object.assign(q,start)
+     delete q.route
+    }
+    delete q.trip;delete p.visit
+   }
+   t.single=true;t.floors=1
+  }
   if(!t.floors){
    // Rebase old metre coordinates once. Keep contracts, step numbers, stock,
    // payroll and completed work. Replan walks against the new walls.

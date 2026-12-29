@@ -1,4 +1,4 @@
-import {exterior} from './skyline.js?v=fresh1'
+import {exterior} from './skyline.js?v=cozy1'
 import * as T from './three.module.min.js'
 
 // Roof profile, plaster, roof, trim. A bakery can belong to two families.
@@ -211,7 +211,7 @@ function nameplate(roof,door,name,large=false,marquee=false){
  texture.colorSpace=T.SRGBColorSpace
  const sign=new T.Mesh(new T.PlaneGeometry(marquee?10.2:large?12.36:4.72,marquee?1.77:large?2.06:.79),new T.MeshBasicMaterial({map:texture}))
  sign.rotation.y=Math.PI
- sign.position.set(door.x,marquee?6:large?13.59:3.06,door.z-(marquee?1.26:large?.83:1.84))
+ sign.position.set(door.x,marquee?6:large?13.59:3.06,door.z-(marquee?1.26:large?.83:1.39))
  sign.dispose=()=>{texture.dispose();sign.material.dispose();sign.geometry.dispose()}
  roof.add(sign)
 }
@@ -226,9 +226,9 @@ export function facade(l,t,stage,scene){
  const accent=family==='Workshop'?(/Tailor|Cloth|Dyer|Weaver|Embroiderer/.test(b.name)?0x5776bd:
   /Carpenter|Cabinet|Cooper|Bowyer|Fletcher/.test(b.name)?0x3e977b:trim):trim
  const beam=family==='Medical'?0x346878:profile==='keep'?ink:wood
- if(!l.n)exterior(l,stage,add,[profile,plaster,color,accent])
+ if(!l.n)exterior(l,stage,add,[profile,plaster,color,accent],t.placement)
  if(t.ready)rooms.forEach(({x,z,w,d},i)=>{
-  if(l.pad&&i===2){
+  if(l.pad&&i===(l.terrace?0:2)){
    const pad=l.pad
    floor(0x536b74,x,.02,z,w,.04,d)
    floor(ink,pad.x,.055,pad.z,8.45,.06,8.45)
@@ -353,11 +353,11 @@ export function facade(l,t,stage,scene){
    front(ink,side*1.57,1.95,-.71,.33,.68,.35)
    front(gold,side*1.57,1.95,-.78,.25,.46,.35)
   }
-  front(ink,0,3.06,-.98,4.87,.91,1.66)
-  if(l.exterior.kind!=='hospital')front(frame,0,3.58,-.94,5.17,.18,2.03)
+  front(ink,0,3.06,-.79,4.87,.91,1.13)
+  if(l.exterior.kind!=='hospital')front(frame,0,3.58,-.75,5.17,.18,1.54)
   if(!modern)medallion((c,x,y,z,...args)=>front(c,x,y,z-.84,...args),family)
-  for(const [y,c,w,d] of [[.05,ink,2.5,1.62],[.07,mint,2.39,1.52],[.09,0x278a79,2.18,1.31]])
-   front(c,0,y,-1.33,w,.018,d)
+  for(const [y,c,w,d] of [[.05,ink,2.5,1.1],[.07,mint,2.39,1],[.09,0x278a79,2.18,.8]])
+   front(c,0,y,-1.02,w,.018,d)
  }
  }
  const base=baseLayer.bake(),walls=wallLayer.bake(),roof=roofLayer.bake()

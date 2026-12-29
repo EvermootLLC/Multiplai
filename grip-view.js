@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {nearby} from './grip.js?v=lines1'
+import {nearby} from './grip.js?v=cozy1'
 
 export function gripView(scene,box,batch,send,canvas,cam){
  const models=new Map()

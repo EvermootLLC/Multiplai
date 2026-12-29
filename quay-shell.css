@@ -112,15 +112,9 @@ body.quay{--deep:#112d3df7;--mint:#88efd3;--gold:#ffd27d;--chalk:#fffbef;--muted
 #lab .fleet button{background:#204554;display:flex;justify-content:center;flex-direction:column;gap:5px;font-size:16px}
 #lab .fleet .vehicleIcon{width:min(82px,17vw);height:34px;pointer-events:none}
 #lab .fleet small{color:var(--mint);font-size:12px}
-.quay #lab #findPlan::placeholder,.quay #orders input::placeholder{color:#a4c3d1}
+.quay #orders input::placeholder{color:#a4c3d1}
 .quay #lab output:empty{display:none}
 .quay #lab output:not(:empty){position:sticky;bottom:0;background:#14394a;border:1px solid #68c5ab88;padding:12px;border-radius:12px;box-shadow:0 5px 0 #102938}
-.quay #lab #findPlan{box-sizing:border-box;display:block;width:100%;margin:8px 0;font-size:16px;background:#091f2f;color:white;border:1px solid #7299ac;border-radius:10px;padding:11px}
-#matches:not(:empty){padding:4px 0 10px}
-#lab #matches button{color:var(--mint)}
-.quay #lab #lots button{min-height:38px}
-.quay #lab:has(#lots) article select{font-size:15px;width:48%;margin:2px}
-#lab #lots .built:after{content:' •'}
 .quay #quayMap{width:580px}
 .quay #quayMap h2{font-size:24px}
 .quay #quayMap canvas{cursor:pointer}
@@ -162,10 +156,7 @@ body.quay{--deep:#112d3df7;--mint:#88efd3;--gold:#ffd27d;--chalk:#fffbef;--muted
 @media(max-width:490px){
  .quay nav #commands span,.quay #funds small{display:none}
  .quay #lab .tabs button{font-size:11px}
- .quay #lab #lots button{min-height:35px}
- .quay #lab #lots .built:after{content:''}
  .quay #lab footer button,.quay #lab footer a{font-size:12px}
- .quay #lab:has(#lots) article select{width:100%;font-size:16px}
  #settings label{font-size:14px}
  #settings input[type=range]{width:36%}
  .quay #stats{top:66px;right:9px}
