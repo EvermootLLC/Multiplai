@@ -1,3 +1,4 @@
+import {forget} from './navigation.js?v=party1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {hospitalPad,level} from './floors.js?v=town1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
@@ -10,10 +11,28 @@ const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function nearestHospital(sites,layout,from=plazaPad){
  return sites.filter(hospital).sort((a,b)=>distance(layout(a).door,from)-distance(layout(b).door,from))[0]
 }
-function free(s,plan,p){
+// A squad can use the shuttle together. Save roster indices, never copies of actors.
+function passengers(s,p){
+ const id=s.players.indexOf(p),crew=[]
+ if(id<0)return crew
+ for(const group of ['bots','people'])s[group].forEach((o,index)=>{
+  if(o.leader===id&&distance(o,p)<=9&&!o.hidden&&!o.room&&!o.resident?.inside&&!o.fall&&!o.air&&!o.traverse&&!o.grip&&
+    !o.job&&!o.building&&!o.taxi&&!o.onFinch&&!o.boarding&&!o.onTransit&&!(o.ride>=0))crew.push({group,index})
+ })
+ return crew
+}
+function obstruction(s,plan,p,crew=[]){
  const {x,z}=plazaPad
- return clear(s,plan,x+2,z,0)&&![...s.cars,...s.people,...s.bots,...s.players,...s.props,s.crate].some(o=>
-  o&&o!==p&&!o.hidden&&!o.room&&!o.resident?.inside&&distance(o,plazaPad)<(o.model?6:4.4))
+ const outside=o=>o&&o!==p&&!o.hidden&&!o.room&&!o.onTransit&&!o.onFinch&&!o.resident?.inside&&o.resident?.phase!=='home'
+ if(s.cars.some(o=>outside(o)&&distance(o,plazaPad)<6))return 'Move the vehicle away from the plaza helipad.'
+ if(!clear(s,plan,x+2,z,0))return 'Clear the east exit of the plaza helipad.'
+ const inside=o=>outside(o)&&distance(o,plazaPad)<4.4
+ if(s.props.some(inside)||inside(s.crate))return 'Move the loose cargo off the plaza helipad.'
+ for(const o of [...s.bots,...s.people,...s.players]){
+  if(!inside(o)||crew.some(r=>s[r.group][r.index]===o))continue
+  const bot=s.bots.indexOf(o)
+  return bot>=0?['Pip','Bolt'][bot]+' is on the pad. Ask them to follow you or move away.':'Someone is on the plaza helipad. Wait for them to move.'
+ }
 }
 function leg(start,end,to){
  return {start,end,to,tick:0,duration:360+Math.ceil(distance(start,end)*2.4)}
@@ -23,7 +42,10 @@ export function board(s,plan,p,to,layout){
  const origin=s.sites.find(t=>hospital(t)&&t.lot+6===q?.plot)
  const target=s.sites.find(t=>hospital(t)&&t.lot===to)
  if(!target&&to!==-1||target===origin||p.visit||q?.trip||q?.flight)return 'Choose an available hospital or plaza pad.'
- if(!free(s,plan,p)&&(!origin||!target))return 'Clear the plaza landing pad first.'
+ if(!origin||!target){
+  const problem=obstruction(s,plan,p,q?[]:passengers(s,p))
+  if(problem)return problem
+ }
  if(!q){
   if(Object.values(s.work?.economy?.firms||{}).some(f=>f.relief?.id===p.account&&f.relief?.task))return 'Finish your shift first.'
   if(!target||distance(p,plazaPad)>4.3||p.car>=0||p.ride>=0||p.air||p.fall||p.traverse||p.grip||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Approach the plaza pad on foot with empty hands.'
@@ -48,7 +70,7 @@ export function aircraft(f){
   y:a.y+(36-a.y)*climb+(b.y-36)*descent,
   yaw:Math.atan2(b.x-a.x,b.z-a.z)*climb*(1-descent)}
 }
-export function fly(s,plan,p,input,layout){
+export function fly(s,plan,p,input,layout,safeSpot){
  const q=p.room,f=q.flight
  if(q.route?.length){
   if(Math.hypot(input.f,input.r)>.12||!walkStep(plan.interior,q,1/60)){
@@ -56,9 +78,23 @@ export function fly(s,plan,p,input,layout){
   }
   return
  }
- if(f.to===-1&&f.tick>=f.duration-176&&!free(s,plan,p)){
+ // Start only after the walk to the roof, so cancelling never strands a follower.
+ if(!f.tick&&!f.crew){
+  f.crew=passengers(s,p)
+  for(const {group,index} of f.crew){
+   const o=s[group][index]
+   forget(o)
+   Object.assign(o,{onFinch:true,walking:false,vx:0,vy:0,vz:0})
+  }
+ }
+ const crew=(f.crew||[]).map(r=>s[r.group][r.index]).filter(o=>o?.onFinch)
+ if(crew.length){
+  const {x,y,z}=aircraft(f)
+  for(const o of crew)Object.assign(o,{x,y,z})
+ }
+ if(f.to===-1&&f.tick>=f.duration-176&&obstruction(s,plan,p)){
   const here=aircraft(f)
-  q.flight=leg(here,f.start,q.plot-6)
+  q.flight={...leg(here,f.start,q.plot-6),crew:f.crew}
   p.notice='Plaza pad blocked. Returning to hospital.'
   return
  }
@@ -75,5 +111,16 @@ export function fly(s,plan,p,input,layout){
   p.x=l.door.x;p.z=l.door.z-1.45
   p.notice='Hospital '+parcel(f.to).code+' · L4 Air rescue'
  }
+ // Rejoin at the plaza or outside Admissions, where squad navigation runs.
+ const origin=f.to===-1?{...plazaPad,yaw:0}:{x:p.x,z:p.z,yaw:0}
+ const reserved=[p]
+ for(const o of crew){
+  const pos=safeSpot(s,plan,origin,reserved.length,reserved)||{x:p.x,z:p.z}
+  reserved.push(pos)
+  delete o.onFinch
+  Object.assign(o,pos,{grace:1,walking:false,vx:0,vz:0})
+  resetMotion(o);forget(o)
+ }
+ if(crew.length)p.notice+=' · Squad +'+crew.length
  p.visitSeq=(p.visitSeq||0)+1
 }

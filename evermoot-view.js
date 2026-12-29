@@ -1,9 +1,9 @@
 import {serviceView} from './service-view.js?v=dine1'
-import {floorView} from './floor-view.js?v=dine1'
+import {floorView} from './floor-view.js?v=pad2'
 import {floorNames,number} from './floors.js?v=town1'
-import {plazaPad,nearestHospital} from './air-shuttle.js?v=town1'
-import {blueprintPreview} from './blueprint-preview.js?v=dine1'
-import {prefs} from './quay-shell.js?v=dine1'
+import {plazaPad,nearestHospital} from './air-shuttle.js?v=pad2'
+import {blueprintPreview} from './blueprint-preview.js?v=pad2'
+import {prefs} from './quay-shell.js?v=pad2'
 import {architecture} from './architecture.js?v=town1'
 import {facade} from './facade.js?v=dine1'
 import {byMap,parcel} from './land.js?v=squadflight1'
@@ -12,7 +12,7 @@ import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
 import {figures} from './figures.js?v=career6'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=dine1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=pad2'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -373,7 +373,8 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     const phase=q.flight?(!tick?'Walking to the helicopter':tick<176?'Taking off':tick>duration-176?'Landing':'In flight'):
      (!tick?'Walking to the '+via:via==='stairs'?(to>here.n?'Climbing stairs':'Descending stairs'):'Riding elevator')
     const dest=q.flight?(to===-1?'Central plaza':'Hospital '+parcel(to).code):number(to)+' '+l.names[to]
-    info.textContent=phase+' → '+dest+(tick?' · '+Math.round(100*tick/duration)+'%':'')
+    const riders=travel.crew?.length||0
+    info.textContent=phase+' → '+dest+(tick?' · '+Math.round(100*tick/duration)+'%':'')+(riders?' · Squad +'+riders:'')
     return
    }
    const u=here.uses[0]

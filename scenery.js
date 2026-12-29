@@ -460,12 +460,16 @@ function groves(scene,rng,patches){
  const c=new T.Color(),shadows=[],trees={p:[],rgb:[],root:[]},beds=new Map()
  let batch=trees
  function clump(x,z,h,tree){
+  // Leave the 8.5 m plaza pad, edge lights and rotor approaches clear.
+  // Still consume the same seeded draws so groves elsewhere stay put.
+  const onPad=Math.max(Math.abs(x),Math.abs(z+23))<(tree?7.6:5.9)
   if(Math.abs(z-6)<5||roadDistance(x,z)<(tree?6:5.6))return
   const key=Math.floor((x+16)/32)+16*Math.floor((z+16)/32)
   if(!tree&&!beds.has(key))beds.set(key,{p:[],rgb:[],root:[]})
   batch=tree?trees:beds.get(key)
   const {p,rgb,root}=batch
   function shape(g,tint,u,y,v,w,b,d){
+   if(onPad)return
    const a=g.attributes.position,n=g.attributes.normal
    c.setHex(tint)
    for(let i=0;i<a.count;i++){
@@ -476,7 +480,7 @@ function groves(scene,rng,patches){
    }
   }
   if(tree){
-   shadows.push([x,z,h])
+   if(!onPad)shadows.push([x,z,h])
    shape(stem,0x94523b,0,h*.31,0,h*.042,h*.62,h*.04)
    const colors=[[0x17624e,0x4ba657,0x94cc4c],[0x175b51,0x278165,0x65b872],[0xa44532,0xe76e47,0xffb65a],[0x417d3c,0x85b637,0xd1d857]][Math.floor(rng()*4)]
    const wide=h*(.26+rng()*.13)
@@ -500,6 +504,7 @@ function groves(scene,rng,patches){
    // Blades fan away from the flowers. Their dark bases blend into the clump.
    for(let i=0;i<17;i++){
     const a=i*2.4+x,dx=Math.cos(a),dz=Math.sin(a),r=h*(1.04+.86*Math.sin(i*8.5)**2)
+    if(onPad)continue
     const u=x+dx*r,v=z+dz*r,b=h*(.23+.62*Math.abs(Math.sin(a*6)))
     const w=.048
     p.push(u-w*dz,0,v+w*dx,u+w*dz,0,v-w*dx,u+dx*.14,b,v+dz*.14)

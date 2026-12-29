@@ -4,11 +4,11 @@ import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=party1'
 import {clear,resetMotion} from './traversal.js?v=hills1'
-import {pilotRequest,pilotStep,parkedHull} from './piloting.js?v=career6'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=pad2'
 import {townWalkers as walkers} from './people.js?v=career6'
 import {openMarket} from './village-economy.js?v=transit1'
 import {endIndoorShift} from './village-life.js?v=career6'
-import {board,fly,plazaPad} from './air-shuttle.js?v=town1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=pad2'
 import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=town1'
 import {architecture} from './architecture.js?v=town1'
 export {library}
@@ -422,7 +422,7 @@ export function moveInside(s,plan,p,input){
   return true
  }
  if(q.flight){
-  fly(s,plan,p,input,layout)
+  fly(s,plan,p,input,layout,safeSpot)
   if(!p.room){
    s.sites.find(t=>t.lot+6===q.plot).docked=true
    syncSites(plan,s.sites)

@@ -2,10 +2,10 @@ import * as T from './three.module.min.js'
 import {figures} from './figures.js?v=career6'
 import {level,number} from './floors.js?v=town1'
 import {facade} from './facade.js?v=dine1'
-import {layout} from './evermoot.js?v=dine1'
+import {layout} from './evermoot.js?v=pad2'
 import {parcel} from './land.js?v=squadflight1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=town1'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=pad2'
 
 // Only build the active cutaway. A full town can have over 100 storeys.
 export function floorView(room,scene,box,batch,send){
