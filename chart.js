@@ -1,6 +1,6 @@
 import {district} from './districts.js?v=quay4'
 import {drawRoute,navigationPanel} from './gps-view.js?v=wait1'
-import {byMap,width,depth} from './land.js?v=squadflight1'
+import {byMap,parcel,width,depth} from './land.js?v=plots1'
 import {library} from './homes.js?v=town1'
 
 const plans=new Map(library.map(b=>[b.id,b]))
@@ -23,7 +23,11 @@ const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g
 // A site exists while a guide is still travelling. Only a finished site has a usable door.
 export function directory(sites=[],estates=[]){
  const entries=new Map()
- for(const q of byMap){
+ for(const q of [...byMap,...sites.filter(t=>t.placement).map(t=>{
+  const {x,z}=t.placement
+  const {row}=byMap.reduce((a,b)=>Math.abs(z-b.z-13)<Math.abs(z-a.z-13)?b:a)
+  return {...parcel(t.lot,sites),row,box:t.placement.exterior}
+ })]){
   const site=sites.find(t=>t.lot===q.lot)
   const estate=estates.find(b=>b.plot===6+q.lot)
   if(!site&&!estate)continue
@@ -152,7 +156,7 @@ export function groundsChart(map,send){
   const x=((e.clientX-rect.left)/rect.width-.5)*width,z=((e.clientY-rect.top)/rect.height-.5)*depth
   if(gpsPanel.pick(x,z))return
   const q=byMap.find(p=>Math.abs(p.x-x)<=20&&Math.abs(p.z+13-z)<=15)
-  const item=entries.get(q?.lot)
+  const item=[...entries.values()].find(({q:{box:b}})=>b&&Math.abs(b.x-x)<=b.w/2&&Math.abs(b.z-z)<=b.d/2)||entries.get(q?.lot)
   if(item)visit(item)
   else travel({op:'travel',x,z})
  }
@@ -175,7 +179,7 @@ export function groundsChart(map,send){
   key=next
   entries=directory(sites,estates)
   const ready=[...entries.values()].filter(o=>o.ready).length
-  panel.querySelector('header span').textContent=ready+' built · '+(entries.size>ready?(entries.size-ready)+' active · ':'')+(byMap.length-entries.size)+' free'
+  panel.querySelector('header span').textContent=ready+' built · '+(entries.size>ready?(entries.size-ready)+' active · ':'')+(byMap.length-entries.size)+' slots left'
   search.hidden=!entries.size
   list.replaceChildren()
   for(const entry of entries.values()){
@@ -244,6 +248,14 @@ export function groundsChart(map,send){
     ctx.font='600 8.5px system-ui'
     ctx.fillText(item.label,x,z+21,36)
    }
+  }
+  ctx.globalAlpha=1
+  for(const {q:{box:b,code,lot},color,ready} of entries.values())if(b){
+   ctx.globalAlpha=matches.has(lot)?1:.46
+   ctx.fillStyle=ready?color:'#955425'
+   ctx.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+   ctx.font='bold 7px system-ui';ctx.fillStyle='#fffdf2'
+   ctx.fillText(code,b.x,b.z+2,b.w-1)
   }
   ctx.globalAlpha=1
   ctx.fillStyle='#1a4052';ctx.font='bold 8px system-ui'

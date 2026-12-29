@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {floorAt} from './traversal.js?v=hills1'
+import {floorAt} from './traversal.js?v=plots1'
 
 // A small chamfer catches the light without a texture or extra material.
 // Share the same flat-shaded stamp across the two robots and the human rigs.

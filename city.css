@@ -2,7 +2,7 @@ body.cityMode> :not(#world,#cityBuilder,script,style,link,dialog){display:none!i
 .quay dialog#cityBuilder[open]{position:fixed;inset:0;padding:0;margin:0;width:100vw;height:100dvh;max-width:none;max-height:none;border:0;border-radius:0;background:none;box-shadow:none;overflow:hidden;user-select:none;touch-action:none;--mint:#92f5d9;--navy:#102b39f5;--rim:1px solid #c2f2ef40;--edge:max(10px,env(safe-area-inset-bottom))}
 #cityBuilder::backdrop{background:transparent}
 #cityBuilder canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#cityBuilder button{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;border:none;background:none;color:#e8f7f7;padding:6px;border-radius:11px;font-size:14px;line-height:1.1;font-weight:700;touch-action:manipulation}
+#cityBuilder button{transition:none;display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;border:none;background:none;color:#e8f7f7;padding:6px;border-radius:11px;font-size:14px;line-height:1.1;font-weight:700;touch-action:manipulation}
 #cityBuilder button:disabled{opacity:.36}
 #cityBuilder svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.8}
 #cityBuilder :is(.cityTop,.cityOptions,.cityTools,.cityRail,output){display:flex;align-items:center;gap:4px;background:var(--navy);padding:5px;border:var(--rim);border-radius:17px;box-shadow:0 4px 15px #00192647}
@@ -10,9 +10,9 @@ body.cityMode> :not(#world,#cityBuilder,script,style,link,dialog){display:none!i
 #cityBuilder .cityTop{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(480px,calc(100vw - 24px));box-sizing:border-box;justify-content:space-between}
 #cityBuilder strong{font-size:18px;letter-spacing:-.6px;padding-left:10px;color:#fffaf0}
 #cityBuilder .cityRail{position:absolute;right:max(10px,env(safe-area-inset-right));top:45%;transform:translateY(-50%);flex-direction:column;gap:1px}
-#cityBuilder .cityBottom{position:absolute;bottom:var(--edge);display:flex;flex-direction:column;gap:7px;align-items:center;left:50%;transform:translateX(-50%);width:min(540px,97vw);pointer-events:none}
+#cityBuilder .cityBottom{position:absolute;bottom:var(--edge);display:flex;flex-direction:column;gap:7px;align-items:center;left:50%;transform:translateX(-50%);width:min(624px,97vw);pointer-events:none}
 #cityBuilder .cityTools,#cityBuilder .cityOptions{pointer-events:auto;box-sizing:border-box}
-#cityBuilder .cityTools{width:100%;display:grid;grid-template-columns:repeat(6,1fr)}
+#cityBuilder .cityTools{width:100%;display:grid;grid-template-columns:repeat(8,1fr)}
 #cityBuilder .cityTools button{flex-direction:column;padding:9px 3px;gap:6px;font-size:13px}
 #cityBuilder .cityOptions div{display:flex;align-items:center;gap:3px;font-size:13px;padding:0 4px;color:#cce7ed}
 #cityBuilder .cityOptions button{min-width:55px}
@@ -53,3 +53,19 @@ body.cityMode> :not(#world,#cityBuilder,script,style,link,dialog){display:none!i
 #firstOrder.sandbox strong{max-width:none}
 #firstOrder #chooseSite{width:100%;margin-top:8px;background:#24495a;color:#ffdf98;padding:10px}
 #firstOrder.small #chooseSite{display:none}
+
+#cityBuilder .plotBar{pointer-events:auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(82px,1fr) auto auto;align-items:center;gap:5px;background:var(--navy);padding:5px;border:var(--rim);border-radius:16px;box-sizing:border-box;width:min(100%,512px)}
+#cityBuilder .plotBar select{box-sizing:border-box;width:100%;min-width:0;border:1px solid #507380;background:#234858;color:#fff;min-height:42px;border-radius:10px;padding:0 5px;font:600 14px system-ui;text-overflow:ellipsis}
+#cityBuilder [data-id=rotate]{background:#31596b;font-size:16px;color:#ffe093;min-width:53px}
+#cityBuilder [data-id=place]{background:var(--mint);color:#122f36;min-width:65px}
+#cityBuilder output{color:#fff}
+@media(max-width:380px){
+ #cityBuilder .plotBar{grid-template-columns:minmax(0,1fr) 75px auto auto;gap:3px}
+ #cityBuilder .plotBar select{padding:0 2px;font-size:12px}
+ #cityBuilder [data-id=rotate]{min-width:45px;font-size:14px}
+ #cityBuilder [data-id=place]{min-width:55px;font-size:12px}
+}
+@media(max-height:540px){
+ #cityBuilder .plotBar :is(button,select){min-height:34px}
+ #cityBuilder .cityBottom{width:min(490px,78vw)}
+}

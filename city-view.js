@@ -1,12 +1,15 @@
+import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=plots1'
 import * as T from './three.module.min.js'
-import {width,depth,byMap} from './land.js?v=squadflight1'
-import {distance,hits,metrics,segment,widths} from './city.js?v=city1'
-import {paving,trace} from './paving.js?v=city1'
+import {width,depth,byMap} from './land.js?v=plots1'
+import {distance,hits,metrics,segment,widths} from './city.js?v=plots1'
+import {paving,trace} from './paving.js?v=plots1'
 
 const glyphs={
  road:'M8 3 3 21M16 3l5 18M12 4v2m0 4v3m0 4v4',
  path:'M4 19h5c9 0-3-13 7-13h4M4 17a2 2 0 1 0 0 4 2 2 0 1 0 0-4M20 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4',
  area:'M4 4h16v16H4zM4 11l7-7M4 18 18 4M10 20l10-10M17 20l3-3',
+ plot:'M4 4h5m5 0h6v5m0 5v6h-6m-5 0H4v-6M4 9V4M9 15l6-6',
+ build:'M3 11l9-8 9 8M5 10v11h14V10M12 11v7m-3.5-3.5h7',
  lots:'M3 11l9-8 9 8M5 10v11h14V10M10 21v-7h4v7',
  pan:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
  erase:'M4 16l10-12 7 6-9 11H9zM8 11l7 6m-3 4h9',
@@ -20,8 +23,8 @@ const glyphs={
 }
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const titles={road:'Road',path:'Path',area:'Area',lots:'Lots',pan:'Pan',erase:'Erase'}
-const label={road:'Draw a road for cars',path:'Draw a footpath',area:'Mark a walking area',lots:'Choose a lot to build or visit',pan:'Drag to explore',erase:'Tap a drawing to remove it'}
+const titles={road:'Road',path:'Path',area:'Area',plot:'Plot',build:'Build',lots:'Lots',pan:'Pan',erase:'Erase'}
+const label={road:'Draw a road for cars',path:'Draw a footpath',area:'Mark a walking area',plot:'Drag a rectangle to reserve land',build:'Tap or drag to position · R to rotate',lots:'Tap a building to visit or a numbered lot to build',pan:'Drag to explore',erase:'Tap a drawing or empty plot to remove it'}
 function simplify(points){
  let max=.32,at=-1
  for(let i=1;i<points.length-1;i++){
@@ -37,7 +40,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
  panel.id='cityBuilder';panel.ariaLabel='City builder'
  const button=(id,name,inline=false)=>'<button data-id="'+id+'" title="'+name+'" aria-label="'+name+'">'+svg(id)+(inline?'<span>'+name+'</span>':'')+'</button>'
  panel.innerHTML='<canvas aria-label="Overhead town drawing surface"></canvas>'+
- '<div class="cityTop"><strong>City builder</strong><div>'+button('undo','Undo')+button('redo','Redo')+'</div>'+button('check','Done',true)+'</div>'+
+ '<div class="cityTop"><strong>City builder</strong><div>'+button('undo','Undo drawing')+button('redo','Redo drawing')+'</div>'+button('check','Done',true)+'</div>'+
  '<div class="cityRail">'+button('plus','Zoom in')+button('minus','Zoom out')+button('home','Find player')+button('fit','Show town')+button('grid','Snap to grid')+'</div>'+
  '<div class="cityBottom"><output role="status"></output><div class="cityOptions"><button data-id="mode"></button><button data-id="free">Freehand</button><div></div></div>'+
  '<div class="cityTools">'+Object.entries(titles).map(([k,v])=>button(k,v,true)).join('')+'</div></div>'
@@ -48,6 +51,9 @@ export function cityView({scene,stop,send,state,desks,reply}){
  let x=10,z=21,scale=9,w=0,h=0,tool='road',snap=true,free=false
  let stroke,previous,hover,pinch,drag,space=false,initialized=false,timer,busy=false
  let city={items:[],rev:0},pending=0
+ const tools=plotTools(panel,state,submit,(message,error)=>{
+  clearTimeout(timer);status.textContent=message;status.classList.toggle('error',!!error)
+ })
  const pointers=new Map(),size={road:7,path:2,area:0}
  const point=(a,b)=>[x+(a-w/2)/scale,z+(b-h/2)/scale]
  const screen=([u,v])=>[w/2+(u-x)*scale,h/2+(v-z)*scale]
@@ -75,7 +81,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
    sizes.append(b)
   }
   canvas.style.cursor=tool==='pan'?'grab':tool==='lots'?'pointer':'crosshair'
-  clearTimeout(timer);hint()
+  clearTimeout(timer);hint();tools.show(tool)
  }
  function cancel(){
   pointers.clear();stroke=drag=pinch=previous=hover=null;space=false
@@ -112,7 +118,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
   redrawOptions()
  }
  function close(){
-  cancel();stop();document.body.classList.remove('cityMode');panel.close()
+  cancel();tools.reset();stop();document.body.classList.remove('cityMode');panel.close()
  }
  panel.oncancel=e=>{e.preventDefault();if(stroke){cancel();hint()}else close()}
  window.addEventListener('blur',cancel)
@@ -139,7 +145,9 @@ export function cityView({scene,stop,send,state,desks,reply}){
    if(e.code==='KeyZ'){e.preventDefault();field(e.shiftKey?'redo':'undo').click()}
    return
   }
+  if(e.target.tagName==='SELECT')return
   const key=e.code
+  if(key==='KeyR'&&tool==='build'&&!e.repeat)tools.rotate()
   if(key==='Space'){e.preventDefault();space=true}
   if(key==='ArrowLeft'||key==='KeyA')x-=50/scale
   if(key==='ArrowRight'||key==='KeyD')x+=50/scale
@@ -181,11 +189,12 @@ export function cityView({scene,stop,send,state,desks,reply}){
   previous=v;hover=point(...v)
   if(Math.abs(hover[0])>width/2||Math.abs(hover[1])>depth/2){drag=true;return}
   if(space||e.button!==0||tool==='pan')drag=true
-  else if(widths[tool]&&!busy)stroke=[snapped(hover)]
+  else if(tool==='build')tools.move(snapped(hover))
+  else if(tool==='plot'||widths[tool]&&!busy)stroke=[snapped(hover)]
  }
  function extend(pos){
   const v=snapped(pos)
-  if(!free)stroke[1]=v
+  if(!free||tool==='plot')stroke[1]=v
   else if(distance(v,stroke.at(-1))>=.45&&stroke.length<550)stroke.push(v)
  }
  canvas.onpointermove=e=>{
@@ -200,6 +209,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
   }else if(drag){
    x-=(v[0]-previous[0])/scale;z-=(v[1]-previous[1])/scale;previous=v;bound()
   }else if(stroke)extend(hover)
+  else if(tool==='build')tools.move(snapped(hover))
  }
  canvas.onpointercancel=cancel
  canvas.onlostpointercapture=e=>{if(pointers.has(e.pointerId))cancel()}
@@ -208,7 +218,10 @@ export function cityView({scene,stop,send,state,desks,reply}){
   if(!pointers.delete(e.pointerId))return
   if(pointers.size){drag=true;previous=[...pointers.values()][0];return}
   const v=[e.clientX,e.clientY],pos=point(...v)
-  if(stroke){
+  if(tool==='build'&&!drag&&!pinch)tools.move(snapped(pos))
+  if(stroke&&tool==='plot'){
+   submit({tool:'plot',...rectangle(stroke[0],snapped(pos))})
+  }else if(stroke){
    extend(pos)
    const o=shape()
    if(o.points.length>96)say('Too many bends. Draw in shorter sections.',true)
@@ -218,10 +231,16 @@ export function cityView({scene,stop,send,state,desks,reply}){
    if(tool==='erase'){
     const item=selected(pos)
     if(item)submit({tool:'erase',id:item.id})
-    else say('Only your own drawings can be erased.')
+    else if(plotAt(state().s,pos))submit({tool:'removePlot',id:plotAt(state().s,pos).id})
+    else say('Only drawings and empty plots can be erased.')
    }
    if(tool==='lots'){
-    const lot=lotAt(pos)
+    const custom=customAt(state().s,pos)
+    if(!custom&&plotAt(state().s,pos)){
+     tool='build';redrawOptions();const q=plotAt(state().s,pos)
+     tools.move([q.x,q.z]);cancel();return
+    }
+    const lot=custom||lotAt(pos)
     if(!lot)say('Choose a numbered lot.')
     else{
      const site=state().s.sites?.find(t=>t.lot===lot.lot)
@@ -263,7 +282,8 @@ export function cityView({scene,stop,send,state,desks,reply}){
    ctx.strokeStyle='#feffdfbc';ctx.lineWidth=1.5/scale
    ctx.fillRect(q.x-20,q.z-1,40,28);ctx.strokeRect(q.x-20,q.z-1,40,28)
   }
-  const o=stroke?shape():tool==='erase'&&hover?selected(hover):null
+  const box=stroke&&tool==='plot'?rectangle(stroke[0],stroke.at(-1)):null
+  const o=stroke&&!box?shape():tool==='erase'&&hover?selected(hover):null
   if(o){
    ctx.lineJoin=ctx.lineCap='round';trace(ctx,o)
    ctx.strokeStyle=ctx.fillStyle=stroke?'#77ffdaaa':'#ff6348aa'
@@ -274,12 +294,14 @@ export function cityView({scene,stop,send,state,desks,reply}){
   ctx.restore()
   if(tool==='lots')for(const q of byMap){
    const site=s.sites?.find(t=>t.lot===q.lot)
+   if(!site&&(customAt(s,[q.x,q.z+13])||plotAt(s,[q.x,q.z+13])))continue
    labelAt(q.code,...screen([q.x,q.z+13]),site?(site.ready?'#007060':'#945a29'):undefined)
   }
+  tools.paint(ctx,screen,labelAt,scale,tool,box)
   const [u,v]=screen([p.x,p.z])
   ctx.beginPath();ctx.arc(u,v,6,0,Math.PI*2);ctx.fillStyle='#258fef';ctx.fill()
   ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()
-  if(stroke){
+  if(stroke&&!box){
    const [a,b]=screen(stroke.at(-1))
    labelAt(metrics(o).toFixed(1)+(tool==='area'?' m²':' m'),clamp(a,52,w-52),clamp(b-38,72,h-55))
   }else if(hover&&widths[tool]){
@@ -291,12 +313,18 @@ export function cityView({scene,stop,send,state,desks,reply}){
   labelAt(n+' m',15+n*scale/2,93)
   return camera
  }
- return {open,panel,draw,paint,update(s){
+ let footprints=[],stamp=''
+ return {open,panel,draw,paint:city=>paint(city,stamp,footprints),update(s){
+  if(s.city?.nextLot){
+   const key=s.sites.map(t=>t.lot).join()
+   if(key!==stamp){stamp=key;footprints=s.sites.filter(t=>t.placement).map(t=>t.placement.exterior)}
+  }
   if(s.city)city=s.city
   if(pending&&city.rev>=pending){pending=0;busy=false}
  },ack(result){
   field('undo').disabled=!result.undo;field('redo').disabled=!result.redo
   pending=result.rev;busy=city.rev<pending
-  say(result.error||'Applied to town',!!result.error)
+  if(result.message&&!result.error)tools.reset()
+  say(result.error||result.message||'Applied to town',!!result.error)
  }}
 }

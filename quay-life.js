@@ -1,8 +1,8 @@
-import {goals} from './progress.js?v=city1'
-import {parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=city1'
+import {goals} from './progress.js?v=plots1'
+import {parcel} from './land.js?v=plots1'
+import {layout} from './evermoot.js?v=plots1'
 
-export {shoreline as coastline} from './scenery.js?v=city1'
+export {shoreline as coastline} from './scenery.js?v=plots1'
 
 export function firstOrder(send,view,canvas,builder,desks){
  document.body.classList.add('quay')
@@ -96,11 +96,11 @@ export function firstOrder(send,view,canvas,builder,desks){
   }
   if(card.hidden){watch=false;return}
   if(!site){
-   state('Shape your town','Draw roads and walking areas or pick a lot to build on.','City builder',builder.open)
+   state('Shape your town','Draw streets and plots, then place and rotate buildings.','City builder',builder.open)
    return
   }
   guide=site.bot?'Bolt':'Pip'
-  const {door}=layout(site)
+  const {door}=site.placement||layout(site)
   if(!site.ready){
    const helper=s.bots.find(o=>o.support?.lot===site.lot&&o.support.working)
    state(helper?'Pip & Bolt building':guide+' is building',site.blocked?'Move people, cars and props off the lot.':site.ticks?(site.ticks<120?'Laying the floor…':site.ticks<240?'Raising the walls…':dining?'Setting up the kitchen…':'Fitting out the bakery…'):'Heading to the construction site…',watch?'Back to player':'Watch build',()=>{watch=!watch},site.ticks/3.6)
@@ -116,7 +116,7 @@ export function firstOrder(send,view,canvas,builder,desks){
  },preview(camera,input){
   if(input.f||input.r||site?.ready)watch=false
   if(!watch||!site||card.hidden)return
-  const {x,z,w,h,d}=layout(site).exterior
+  const {x,z,w,h,d}=(site.placement||layout(site)).exterior
   // Fit all eight corners in perspective. Leave space for the eaves,
   // entrance marker and HUD even on narrow phones and off-centre doors.
   const sx=Math.sin(.39),cx=Math.cos(.39),sy=Math.sin(.69),cy=Math.cos(.69)

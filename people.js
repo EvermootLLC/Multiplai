@@ -1,11 +1,11 @@
 import {population} from './capacity.js?v=density1'
-import {clear as freeStep} from './traversal.js?v=hills1'
-import {limitX,limitZ} from './land.js?v=squadflight1'
-import {settle,residentStep,publicResident} from './village-life.js?v=city1'
+import {clear as freeStep} from './traversal.js?v=plots1'
+import {limitX,limitZ} from './land.js?v=plots1'
+import {settle,residentStep,publicResident} from './village-life.js?v=plots1'
 import {ground} from './chassis.js?v=hills1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=party1'
+import {navigate,rest,forget} from './navigation.js?v=plots1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],

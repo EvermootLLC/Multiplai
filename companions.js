@@ -1,6 +1,6 @@
-import {blocked,layout,station} from './evermoot.js?v=city1'
-import {parcel,parcels} from './land.js?v=squadflight1'
-import {forget,navigate,rest} from './navigation.js?v=party1'
+import {blocked,layout,station} from './evermoot.js?v=plots1'
+import {parcel,parcels} from './land.js?v=plots1'
+import {forget,navigate,rest} from './navigation.js?v=plots1'
 import {address} from './amp-language.js?v=squadflight1'
 
 const names=['Pip','Bolt']
@@ -49,7 +49,7 @@ function readTown(s,p,c){
   // Favor a short walk from the need, with a deterministic address tie-break.
   function propose(who,id,title,why){
    const anchor=sites.find(t=>t.ready&&(layout(t).b.family==='House')===(who===1))
-   const origin=anchor?parcel(anchor.lot):{x:10,z:11}
+   const origin=anchor?parcel(anchor.lot,sites):{x:10,z:11}
    const options=vacant.slice().sort((a,b)=>distance(a,origin)-distance(b,origin)||a.lot-b.lot)
    const lot=options.find(q=>!blocked(s,{lot:q.lot,id}))
    if(!lot)return
@@ -126,8 +126,8 @@ export function helpBuild(s,plan,b,n,dt){
  if(!c)return false
  const task=c.mode==='team'&&free(b)&&b.order!=='wait'&&b.order!=='home'&&
   s.sites.find(t=>!t.ready&&t.bot===1-n&&!t.blocked)
- const door=task&&layout(task).door
- const target=door&&{x:door.x+(n?2:-2),z:door.z-1.65}
+ const door=task&&(task.placement||layout(task)).door
+ const target=door&&{x:door.x+(door.nx||0)*1.65-(door.nz??-1)*(n?2:-2),z:door.z+(door.nz??-1)*1.65+(door.nx||0)*(n?2:-2)}
  if(!task||distance(b,target)>35||Math.abs(target.z-b.z)>28){
   if(b.support){
    if(free(b)&&b.order!=='wait'&&b.order!=='home'&&c.mode==='team'&&s.sites.some(t=>t.lot===b.support.lot&&t.ready)){

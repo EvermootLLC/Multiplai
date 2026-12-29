@@ -1,13 +1,13 @@
 import {kitchen} from './service.js?v=welcome1'
-import {completeWork} from './careers.js?v=city1'
-import {paidShift} from './progress.js?v=city1'
+import {completeWork} from './careers.js?v=plots1'
+import {paidShift} from './progress.js?v=plots1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=city1'
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=city1'
-import {hireWorker} from './village-life.js?v=city1'
-import {ticket,perform,station} from './shift-tasks.js?v=city1'
-import {front} from './plots.js?v=city1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=city1'
+import {layout} from './evermoot.js?v=plots1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=plots1'
+import {hireWorker} from './village-life.js?v=plots1'
+import {ticket,perform,station} from './shift-tasks.js?v=plots1'
+import {front} from './plots.js?v=plots1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=plots1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Tiny Town save.
@@ -61,7 +61,7 @@ export function register(s){
 }
 function present(s,id,plot){
  if(plot>=6)return s.players.some(p=>p?.account===id&&p.room?.plot===plot&&!p.room.floor&&!p.room.trip&&!p.room.flight)
- const [x,z]=front(plot)
+ const [x,z]=front(plot,s.sites)
  return s.players.some(p=>p?.account===id&&p.car<0&&p.ride<0&&s.crate.holder!==s.players.indexOf(p)&&!p.fall&&!p.air&&!p.traverse&&Math.hypot(p.x-x,p.z-z)<=2.95)
 }
 function employment(s,t,actor,op,value){

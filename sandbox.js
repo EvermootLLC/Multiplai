@@ -1,22 +1,22 @@
-import {requestTransit} from './transit.js?v=city1'
+import {requestTransit} from './transit.js?v=plots1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
-import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=city1'
+import {limitX,limitZ,parcel} from './land.js?v=plots1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=plots1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {car} from './physics.js?v=density1'
-import {townWalkers as walkers} from './people.js?v=city1'
+import {townWalkers as walkers} from './people.js?v=plots1'
 import {populate} from './traffic.js?v=transit1'
-import {enlist,unassign} from './squad.js?v=party1'
-import {available,obstruction,syncBuildings,front,active} from './plots.js?v=city1'
-import {forget} from './navigation.js?v=party1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=city1'
-import {byMap} from './land.js?v=squadflight1'
-import {hireWorker,route} from './village-life.js?v=city1'
-import {openMarket,cancelShift} from './village-economy.js?v=city1'
-import {villageLayout} from './village-layout.js?v=city1'
-import {seedProps,syncSupplies} from './grip.js?v=city1'
-import {clear,resetMotion} from './traversal.js?v=hills1'
+import {enlist,unassign} from './squad.js?v=plots1'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=plots1'
+import {forget} from './navigation.js?v=plots1'
+import {planDay,buyCar,parkingClear} from './commute.js?v=plots1'
+import {byMap} from './land.js?v=plots1'
+import {hireWorker,route} from './village-life.js?v=plots1'
+import {openMarket,cancelShift} from './village-economy.js?v=plots1'
+import {villageLayout} from './village-layout.js?v=plots1'
+import {seedProps,syncSupplies} from './grip.js?v=plots1'
+import {clear,resetMotion} from './traversal.js?v=plots1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
 export const fleet=['Comet','Outpost','Rivet','Parcel','Anvil','Howler']
@@ -75,7 +75,7 @@ function market(s,plan,p,n){
 // its ownership, occupancy and lease checks.
 function demolish(s,plan,m){
  const w=s.work,plot=m.plot
- if(!Number.isInteger(plot)||plot<0||plot>=6&&!parcel(plot-6)||!w)return 'Select a building.'
+ if(!Number.isInteger(plot)||plot<0||plot>=6&&!parcel(plot-6,s.sites)||!w)return 'Select a building.'
  const site=s.sites?.find(t=>t.lot+6===plot&&t.ready)
  const list=site?w.estates:w.buildings,b=list?.find(o=>o.plot===plot)
  const title=s.registry?.titles[plot]
@@ -90,8 +90,8 @@ function demolish(s,plan,m){
   if(r.application?.plot===plot)delete r.application
   if(r.home===plot){
    r.home=8;r.moved=true;r.due=0
-   if(r.shop!=null)r.path=route(w.roads,8,r.shop).path
-   if(r.phase==='to market')r.fromStore=route(w.roads,r.store,8).path
+   if(r.shop!=null)r.path=route(w.roads,8,r.shop,s.sites).path
+   if(r.phase==='to market')r.fromStore=route(w.roads,r.store,8,s.sites).path
    if(['moving in','heading home','home'].includes(r.phase)){r.phase='away';forget(o)}
   }
   if(r.shop===plot||r.store===plot){

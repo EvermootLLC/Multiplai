@@ -1,25 +1,26 @@
+import {approach} from './subdivision.js?v=plots1'
 import {population} from './capacity.js?v=density1'
-import {supplyFor,dock} from './grip.js?v=city1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=city1'
-import {completeWork,preference} from './careers.js?v=city1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=city1'
-import {parcel} from './land.js?v=squadflight1'
-import {front} from './plots.js?v=city1'
-import {forget,navigate,rest} from './navigation.js?v=party1'
+import {supplyFor,dock} from './grip.js?v=plots1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=plots1'
+import {completeWork,preference} from './careers.js?v=plots1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=plots1'
+import {parcel} from './land.js?v=plots1'
+import {front} from './plots.js?v=plots1'
+import {forget,navigate,rest} from './navigation.js?v=plots1'
 
-import {groundRoute,bends} from './gps-route.js?v=city1'
-import {planDay,buyCar,due,commute} from './commute.js?v=city1'
+import {groundRoute,bends} from './gps-route.js?v=plots1'
+import {planDay,buyCar,due,commute} from './commute.js?v=plots1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-function entrance(plot){
- const [x,z]=front(plot)
+function entrance(plot,sites){
+ const [x,z]=front(plot,sites)
  return {x,z}
 }
 // Shortest walk over completed pavement only. The road generator shares
 // exact endpoints at junctions, including the two branches of the ring.
-export function route(roads,from,to){
+export function route(roads,from,to,sites){
  if(from>=6||to>=6){
-  const a=entrance(from),b=entrance(to)
+  const a=entrance(from,sites),b=entrance(to,sites)
   const za=from<6?8:a.z,zb=to<6?8:b.z
   const nodes=[a,{x:a.x,z:za},...(za===zb?[]:[{x:0,z:za},{x:0,z:zb}]),{x:b.x,z:zb},b]
   const path=nodes.filter((o,i)=>!i||distance(o,nodes[i-1])>.01)
@@ -72,7 +73,7 @@ export function settle(s,dt,roster){
   if(round&&s.neighborhood===true&&['B6','C6','D6','E6'].includes(parcel(plot-6)?.code))continue
   const title=s.registry?.titles[plot]
   if(s.lab&&plot>=6&&(title?.lease||title&&title.owner!=='town'&&!title.rate))continue
-  const door=entrance(plot)
+  const door=entrance(plot,s.sites)
   let p=s.people.filter(o=>!o.tester&&(!o.resident||o.resident.home===8&&o.resident.phase==='home')&&!busy(o)&&!o.air&&!o.traverse)
    .sort((a,b)=>distance(a,door)-distance(b,door))[0]
   // A batch of finished homes may outnumber the applicants created by
@@ -83,8 +84,8 @@ export function settle(s,dt,roster){
    if(p){p.x=0;p.z=8;s.people.push(p)}
   }
   if(!p)continue
-  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:plot>8&&distance(p,door)>20?[...route(w.roads,8,plot).path,doorstep({home:plot})]:[door,doorstep({home:plot})]}
-  if(p.resident.shop!=null)p.resident.path=route(w.roads,plot,p.resident.shop)?.path||p.resident.path
+  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:plot>8&&distance(p,door)>20?[...route(w.roads,8,plot,s.sites).path,doorstep({home:plot},s)]:[door,doorstep({home:plot},s)]}
+  if(p.resident.shop!=null)p.resident.path=route(w.roads,plot,p.resident.shop,s.sites)?.path||p.resident.path
   p.wait=0;forget(p)
  }
  reviewJobs(s,shops)
@@ -115,7 +116,7 @@ export function hireWorker(s,p,plot,manual=true){
     (!w.economy.firms[old].closed&&rate<=(r.salary??12))))return false
  if(old!=null&&!w.economy.firms[old].closed&&!funded(f,staff,rate))return false
  if(manual&&r.application?.plot===plot&&r.application.rate!==rate)return false
- const path=route(w.roads,r.home,plot)?.path
+ const path=route(w.roads,r.home,plot,s.sites)?.path
  if(!path)return false
  Object.assign(r,{salary:rate,shop:plot,path,slot:staff.some(o=>!o.resident.slot)?1:0,timer:2+p.id*.8,nextReview:r.shifts+3})
  delete r.counterPay;delete r.application;delete r.raise
@@ -144,7 +145,7 @@ export function reviewJobs(s,shops){
    const staff=s.people.filter(q=>q.resident?.shop===plot)
    if(staff.length>=2||r.cooldown&&r.skip===plot)continue
    if(current&&!current.closed&&!funded(f,staff,rate))continue
-   const trip=route(w.roads,r.home,plot)
+   const trip=route(w.roads,r.home,plot,s.sites)
    if(trip)offers.push({plot,rate,count:staff.length,length:trip.length,fit:preference(s,p,f,staff)})
   }
   const best=offers.sort((a,b)=>b.rate-a.rate||b.fit-a.fit||a.count-b.count||a.length-b.length)[0]
@@ -175,19 +176,19 @@ function trip(p,phase,steps){
  forget(p)
  Object.assign(p.resident,{phase,steps,stall:0,best:Infinity})
 }
-function doorstep(r){
- const {x,z}=entrance(r.home)
- return {x:x-.6,z:z-.68}
+function doorstep(r,s){
+ const {x,z}=entrance(r.home,s.sites)
+ return r.home>36?{x,z}:{x:x-.6,z:z-.68}
 }
-function bench(r){
- const {x,z}=entrance(r.shop)
- return {x:x+(r.slot?1.45:-1.45),z:z-.61}
+function bench(r,s){
+ const {x,z}=entrance(r.shop,s.sites)
+ return r.shop>36?{x,z}:{x:x+(r.slot?1.45:-1.45),z:z-.61}
 }
-function returnHome(p){
+function returnHome(p,s){
  const r=p.resident
  const path=r.fromStore||r.path.slice().reverse()
  delete r.fromStore;delete r.store
- trip(p,'heading home',[...path,doorstep(r)])
+ trip(p,'heading home',[...path,doorstep(r,s)])
 }
 export function residentStep(s,plan,p,h){
  const r=p.resident
@@ -208,8 +209,8 @@ export function residentStep(s,plan,p,h){
   delete r.store;delete r.fromStore
   // Rejoin the closest part of the homebound route after a squad or job
   // interruption. Keep the same bed and work slot.
-  const steps=back?back.slice(back.reduce((best,q,i)=>distance(p,q)<distance(p,back[best])?i:best,0)):[entrance(r.home)]
-  trip(p,r.moved?'heading home':'moving in',[...steps,doorstep(r)])
+  const steps=back?back.slice(back.reduce((best,q,i)=>distance(p,q)<distance(p,back[best])?i:best,0)):[entrance(r.home,s.sites)]
+  trip(p,r.moved?'heading home':'moving in',[...steps,doorstep(r,s)])
  }
  if(r.phase==='home'){
   if(s.lab&&parcel(r.home-6)&&parcel(r.shop-6)&&!r.schedule)return true
@@ -220,20 +221,20 @@ export function residentStep(s,plan,p,h){
    r.byCar=!!s.privateCars
   }
   const door=s.work.economy.firms[r.shop].door
-  const target=door?{x:door.x,z:door.z-.75}:bench(r)
+  const target=door?approach(door,.75):bench(r,s)
   trip(p,'to work',[...r.path,target])
  }
  if(r.phase==='shopping'){
   rest(s,plan,p,h);p.a=0
   if((r.timer-=h)<=0){
    purchase(s.work,p)
-   returnHome(p)
+   returnHome(p,s)
   }
   return true
  }
  if(r.phase==='working'){
   if(p.air||p.traverse){
-   trip(p,'to work',[bench(r)])
+   trip(p,'to work',[bench(r,s)])
   }else{
    const firm=s.work.economy.firms[r.shop]
    const task=r.task??=ticket(firm)
@@ -269,11 +270,11 @@ export function residentStep(s,plan,p,h){
     }
     const paid=payday(w,p)
     if(paid)completeWork(s,p,r.shop)
-    const choice=paid&&chooseStore(w,p,route)
+    const choice=paid&&chooseStore(w,p,(...a)=>route(...a,s.sites))
     if(choice){
      r.store=choice.plot;r.fromStore=choice.back
      trip(p,'to market',choice.path)
-    }else returnHome(p)
+    }else returnHome(p,s)
    }
    return true
   }
@@ -329,14 +330,14 @@ export function endIndoorShift(s,p,completed){
   }
   const paid=payday(w,p)
   if(paid)completeWork(s,p,r.shop)
-  const choice=paid&&chooseStore(w,p,route)
+  const choice=paid&&chooseStore(w,p,(...a)=>route(...a,s.sites))
   if(choice){
    r.store=choice.plot;r.fromStore=choice.back
    trip(p,'to market',choice.path)
    return
   }
  }else cancelShift(w.economy.firms[r.shop],r)
- returnHome(p)
+ returnHome(p,s)
 }
 export function publicResident(p){
  if(!p.resident)return

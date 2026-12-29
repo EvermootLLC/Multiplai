@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import {width,depth} from './land.js?v=squadflight1'
-import {streets} from './gps-route.js?v=city1'
-import {surfaces} from './city.js?v=city1'
+import {width,depth} from './land.js?v=plots1'
+import {streets} from './gps-route.js?v=plots1'
+import {surfaces} from './city.js?v=plots1'
 
 export function trace(ctx,{points,kind}){
  ctx.beginPath()
@@ -56,7 +56,7 @@ export function drawPaving(ctx,city,detail=false){
 // Sample the drawing in terrain coordinates before lighting. Both painted
 // and unpainted ground retain the original geometry, normals and shadows.
 export function paving(scene){
- let ctx,atlas,last
+ let ctx,atlas,last,builds
  const foliage=[]
  function prepare(){
   const c=document.createElement('canvas')
@@ -98,20 +98,28 @@ export function paving(scene){
    foliage.push({pos:a.position,root:a.root||a.treeBase||m.userData.plants,original:a.position.array.slice()})
   }
  }
- return city=>{
-  if(!city||city===last)return
-  last=city
-  if(!ctx&&!city.items.length)return
+ return (city,stamp,boxes=[])=>{
+  if(!city||city===last&&stamp===builds)return
+  last=city;builds=stamp
+  if(!ctx&&!city.items.length&&!boxes.length)return
   if(!ctx)prepare()
   ctx.clearRect(-width/2,-depth/2,width,depth)
   drawPaving(ctx,city,true)
   atlas.needsUpdate=true
   const field=surfaces(city)
+  const span=width+1
+  const occupied=boxes.length&&new Uint8Array(span*(depth+1))
+  for(const {x,z,w,d} of boxes){
+   const left=Math.max(0,Math.floor(x+width/2-w/2-1.6)),right=Math.min(width,Math.ceil(x+width/2+w/2+1.6))
+   for(let j=Math.floor(z+depth/2-d/2-1.6);j<=z+depth/2+d/2+1.6;j++)if(j>=0&&j<=depth)
+    occupied.fill(1,j*span+left,j*span+right+1)
+  }
   for(const {pos,root,original} of foliage){
    pos.array.set(original)
-   if(field)for(let i=0;i<pos.count;i++){
-    const j=root===true?field.index(original[i*3],original[i*3+2]):field.index(root.getX(i),root.getY(i))
-    if(field.road[j]||field.walk[j])pos.setY(i,-4)
+   if(field||occupied)for(let i=0;i<pos.count;i++){
+    const x=root===true?original[i*3]:root.getX(i),z=root===true?original[i*3+2]:root.getY(i)
+    const j=Math.round(x)+width/2+(Math.round(z)+depth/2)*span
+    if(occupied[j]||field&&(field.road[j]||field.walk[j]))pos.setY(i,-4)
    }
    pos.needsUpdate=true
   }

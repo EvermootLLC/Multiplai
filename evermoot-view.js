@@ -1,18 +1,18 @@
 import {serviceView} from './service-view.js?v=welcome1'
-import {floorView} from './floor-view.js?v=city1'
-import {floorNames,number} from './floors.js?v=town1'
-import {plazaPad,nearestHospital} from './air-shuttle.js?v=pad2'
-import {blueprintPreview} from './blueprint-preview.js?v=city1'
-import {prefs} from './quay-shell.js?v=city1'
+import {floorView} from './floor-view.js?v=plots1'
+import {floorNames,number} from './floors.js?v=plots1'
+import {plazaPad,nearestHospital} from './air-shuttle.js?v=plots1'
+import {blueprintPreview} from './blueprint-preview.js?v=plots1'
+import {prefs} from './quay-shell.js?v=plots1'
 import {architecture} from './architecture.js?v=town1'
 import {facade} from './facade.js?v=fresh1'
-import {byMap,parcel} from './land.js?v=squadflight1'
+import {byMap,parcel} from './land.js?v=plots1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
 import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
-import {figures} from './figures.js?v=city1'
+import {figures} from './figures.js?v=plots1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=city1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=plots1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -168,13 +168,21 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  hint.style.cssText='position:fixed;top:34%;left:50%;transform:translateX(-50%);background:#102938ed;color:#a4ffe1;border-radius:12px;padding:9px 14px;font:600 14px system-ui;text-align:center;max-width:70vw'
  document.body.append(hint)
  let spot,records,last='',choice=library.find(b=>b.name==='Compact Bakery'),sites=[],groups=[]
- function model(t,stage){return facade(layout(t),t,stage,scene)}
+ function model(t,stage){
+  const pair=facade(layout(t),t,stage,scene)
+  if(t.placement){
+   const {x,z,turn}=t.placement
+   pair.roof.rotation.y=-turn*Math.PI/2
+   pair.roof.position.set(x,0,z)
+  }
+  return pair
+ }
  let selected,grid,captionLot,preview
  function paintLots(){
   if(!grid)return
   if(sites.some(t=>t.lot===selected))selected=undefined
   const free=byMap.length-sites.length
-  captionLot.textContent=(selected==null?'Auto placement':'Lot '+parcel(selected).code)+'  ·  '+free+' of 30 open'
+  captionLot.textContent=(selected==null?'Auto placement':'Lot '+parcel(selected).code)+'  ·  '+free+' of 30 builds left'
   for(const el of grid.querySelectorAll('[data-lot]')){
    const lot=Number(el.dataset.lot),site=sites.find(t=>t.lot===lot),code=parcel(lot).code
    el.className=site?site.ready?'built':'building':lot===selected?'chosen':''
@@ -304,8 +312,8 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   for(const {base,walls,roof,t} of groups){
    const target=inside?.lot===t.lot?room:scene
    if(base.parent!==target)target.add(base,walls)
-   const bounds=layout(t).exterior,d=Math.hypot(p.x-bounds.x,p.z-bounds.z)
-   roof.visible=flying||target!==room&&d<210
+   const bounds=(t.placement||layout(t)).exterior,d=Math.hypot(p.x-bounds.x,p.z-bounds.z)
+   roof.visible=flying||target!==room&&(d<210||document.body.classList.contains('cityMode'))
    // Interiors are separate instances. Keep their fittings out of the outdoor pass.
    base.visible=walls.visible=target===room&&!here.n
    walls.scale.y=.32
@@ -333,7 +341,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     }
    }
    if(p.car<0&&p.ride<0&&!p.fall&&!p.air)for(const t of sites)if(t.ready){
-    const {door,b}=layout(t)
+    const {b}=layout(t),{door}=t.placement||layout(t)
     if(Math.hypot(p.x-door.x,p.z-door.z)>1.8)continue
     spot={verb:'Enter',lot:t.lot}
     hint.hidden=false;hint.textContent=parcel(t.lot).code+' · '+b.name+(touch?' · Tap Enter':' · Enter [E]')
@@ -522,9 +530,9 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   }
  }
  function watch(site){
-  const focus=layout(site).exterior
+  const focus=(site.placement||layout(site)).exterior
   for(const {roof,t} of groups){
-   const b=layout(t).exterior
+   const b=(t.placement||layout(t)).exterior
    if(Math.hypot(b.x-focus.x,b.z-focus.z)<210)roof.visible=true
   }
   return focus

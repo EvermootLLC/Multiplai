@@ -1,15 +1,16 @@
-import {forget} from './navigation.js?v=party1'
+import {forget} from './navigation.js?v=plots1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {hospitalPad,level} from './floors.js?v=town1'
-import {clear,resetMotion} from './traversal.js?v=hills1'
-import {parcel} from './land.js?v=squadflight1'
+import {roofPad,level} from './floors.js?v=plots1'
+import {clear,resetMotion} from './traversal.js?v=plots1'
+import {parcel} from './land.js?v=plots1'
 
 // -1 is the surveyed plaza pad. Never accept coordinates or altitude from UI.
 export const plazaPad={x:0,y:.14,z:-23}
 export const hospital=t=>t.ready&&t.id==='Medical/hospital'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+import {approach} from './subdivision.js?v=plots1'
 export function nearestHospital(sites,layout,from=plazaPad){
- return sites.filter(hospital).sort((a,b)=>distance(layout(a).door,from)-distance(layout(b).door,from))[0]
+ return sites.filter(hospital).sort((a,b)=>distance((a.placement||layout(a)).door,from)-distance((b.placement||layout(b)).door,from))[0]
 }
 // A squad can use the shuttle together. Save roster indices, never copies of actors.
 function passengers(s,p){
@@ -50,7 +51,7 @@ export function board(s,plan,p,to,layout){
   if(Object.values(s.work?.economy?.firms||{}).some(f=>f.relief?.id===p.account&&f.relief?.task))return 'Finish your shift first.'
   if(!target||distance(p,plazaPad)>4.3||p.car>=0||p.ride>=0||p.air||p.fall||p.traverse||p.grip||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Approach the plaza pad on foot with empty hands.'
   const end=level(layout(target),3)
-  p.room={plot:target.lot+6,floor:3,...end.board,y:0,a:0,vx:0,vz:0,car:-1,ride:-1,flight:leg(plazaPad,end.pad,to)}
+  p.room={plot:target.lot+6,floor:3,...end.board,y:0,a:0,vx:0,vz:0,car:-1,ride:-1,flight:leg(plazaPad,roofPad(target,layout),to)}
   plan.interior=end.interior
  }else{
   if(!origin||q.floor!==3)return 'Board from Air rescue on L4.'
@@ -58,7 +59,7 @@ export function board(s,plan,p,to,layout){
   const path=walkPath(l.interior,q,l.board)
   if(!path)return 'Move closer to the west terrace.'
   q.route=[...path,l.board]
-  q.flight=leg(l.pad,target?hospitalPad(layout(target).exterior):plazaPad,to)
+  q.flight=leg(roofPad(origin,layout),target?roofPad(target,layout):plazaPad,to)
  }
  return target?'Flight to Hospital · '+parcel(to).code:'Flight to Central plaza'
 }
@@ -108,7 +109,7 @@ export function fly(s,plan,p,input,layout,safeSpot){
   Object.assign(q,deck.board,{plot:f.to+6,floor:3,y:0,a:Math.PI,vx:0,vz:0,walking:false})
   delete q.flight;delete q.route
   plan.interior=deck.interior
-  p.x=l.door.x;p.z=l.door.z-1.45
+  Object.assign(p,approach(s.sites.find(t=>t.lot===f.to).placement?.door||l.door))
   p.notice='Hospital '+parcel(f.to).code+' · L4 Air rescue'
  }
  // Rejoin at the plaza or outside Admissions, where squad navigation runs.

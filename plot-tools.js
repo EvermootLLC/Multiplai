@@ -1,0 +1,98 @@
+import {library,layout} from './evermoot.js?v=plots1'
+import {contains,locate,checkLand} from './subdivision.js?v=plots1'
+import {parcel} from './land.js?v=plots1'
+
+export function plotTools(panel,state,submit,say){
+ const bar=document.createElement('div')
+ bar.className='plotBar';bar.hidden=true
+ bar.innerHTML='<select aria-label="Building plan"></select><select aria-label="Builder"><option value="">Instant</option><option value="0">Pip</option><option value="1">Bolt</option></select>'+
+ '<button data-id="rotate" aria-label="Rotate building" title="Rotate clockwise (R)"></button><button data-id="place">Place</button>'
+ panel.querySelector('.cityTools').before(bar)
+ const [plan,worker,rotate,place]=bar.children
+ const groups=new Map()
+ for(const b of [...library].sort((a,b)=>a.family.localeCompare(b.family)||a.name.localeCompare(b.name))){
+  if(!groups.has(b.family)){
+   const g=document.createElement('optgroup')
+   g.label=b.family;groups.set(b.family,g);plan.append(g)
+  }
+  groups.get(b.family).append(new Option(b.name,b.id))
+ }
+ plan.value='House/cottage'
+ let turn=0,pos,proposal
+ function preview(){
+  const l=layout({id:plan.value,lot:31}),[x,z]=pos||[0,0]
+  const a=locate(l,x,z,turn),{w,d}=a.exterior
+  const error=pos&&checkLand(state().s,a.exterior,layout,a.door)
+  proposal=pos&&{...a,error}
+  const face=['N','E','S','W'][turn]
+  rotate.textContent='↻ '+face
+  place.textContent=worker.value?'Assign':'Place'
+  place.disabled=!pos||!!error
+  say(error||w+' × '+d+' m · '+(pos?'Arrow marks entrance':'Tap or drag to position'),!!error)
+ }
+ rotate.onclick=()=>{turn=(turn+1)%4;preview()}
+ plan.onchange=worker.onchange=preview
+ place.onclick=()=>{
+  if(!proposal||proposal.error)return
+  submit({tool:'place',value:plan.value,turn,x:pos[0],z:pos[1],bot:worker.value?+worker.value:null})
+ }
+ function reset(){
+  pos=proposal=null;place.disabled=true
+ }
+ return {
+  show(tool){
+   bar.hidden=tool!=='build'
+   if(!bar.hidden)preview()
+   else reset()
+  },
+  reset,
+  move(p){pos=p;preview()},
+  rotate(){rotate.click()},
+  paint(ctx,screen,label,scale,tool,box){
+   const s=state().s
+   function draw(b,fill,color,dashed=false){
+    const [x,z]=screen([b.x,b.z]),w=b.w*scale,d=b.d*scale
+    ctx.fillStyle=fill;ctx.strokeStyle=color;ctx.lineWidth=2
+    ctx.setLineDash(dashed?[6,4]:[])
+    ctx.fillRect(x-w/2,z-d/2,w,d);ctx.strokeRect(x-w/2,z-d/2,w,d)
+    ctx.setLineDash([])
+   }
+   for(const b of s.city?.plots||[]){
+    draw(b,'#ffc04a25','#ffe29b',true)
+    const [x,y]=screen([b.x,b.z-b.d/2])
+    if(tool==='plot'||tool==='build'||tool==='erase'||tool==='lots')label(b.id+(scale>=4?' · '+(+b.w.toFixed(1))+' × '+(+b.d.toFixed(1))+' m':''),x,y,'#75430af5')
+   }
+   if(tool==='lots'||tool==='build')for(const t of s.sites||[]){
+    const a=t.placement||layout(t),b=a.exterior
+    draw(b,'#0c40551a','#ebfffbcc')
+    if(tool==='lots'&&t.placement)label(parcel(t.lot).code,...screen([b.x,b.z]),t.ready?'#007060':'#945a29')
+    const [x,y]=screen([a.door.x,a.door.z])
+    ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2)
+    ctx.fillStyle='#83ffdc';ctx.fill();ctx.strokeStyle='#123742';ctx.stroke()
+   }
+   if(box){
+    const error=checkLand(s,box,layout)
+    draw(box,error?'#dd523e63':'#f8bc3866',error?'#ff9178':'#fff0aa',true)
+    label((+box.w.toFixed(1))+' × '+(+box.d.toFixed(1))+' m',...screen([box.x,box.z]))
+   }
+   if(proposal){
+    const {error,exterior:b,door}=proposal
+    const tint=error?'#ffb599':'#abffdf'
+    draw(b,error?'#c9312b99':'#007764a8',tint)
+    const [x,y]=screen([door.x,door.z])
+    ctx.save();ctx.translate(x,y);ctx.rotate(turn*Math.PI/2)
+    ctx.beginPath()
+    for(const [u,v] of [[0,-22],[12,-9],[5,-9],[5,5],[-5,5],[-5,-9],[-12,-9]])ctx.lineTo(u,v)
+    ctx.closePath();ctx.strokeStyle='#163343';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=tint;ctx.fill();ctx.restore()
+    ctx.font='700 12px system-ui'
+    const text=plan.selectedOptions[0].text
+    if(b.w*scale>ctx.measureText(text).width+24&&b.d*scale>58)label(text,...screen([b.x,b.z]))
+   }
+  }
+ }
+}
+export function rectangle([x,z],[u,v]){
+ return {x:(x+u)/2,z:(z+v)/2,w:Math.abs(x-u),d:Math.abs(z-v)}
+}
+export const plotAt=(s,pos)=>s.city?.plots?.find(q=>contains(q,pos))
+export const customAt=(s,pos)=>s.sites?.find(t=>t.placement&&contains(t.placement.exterior,pos))

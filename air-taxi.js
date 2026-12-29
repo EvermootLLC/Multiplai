@@ -2,28 +2,29 @@ import {terrain} from './terrain.js'
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
 import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
-import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=city1'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=plots1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
-import {byMap,limitX,limitZ} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=city1'
-import {hospital,plazaPad} from './air-shuttle.js?v=pad2'
-import {hospitalPad,level} from './floors.js?v=town1'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=city1'
+import {approach,transform} from './subdivision.js?v=plots1'
+import {parcel,byMap,limitX,limitZ} from './land.js?v=plots1'
+import {layout} from './evermoot.js?v=plots1'
+import {hospital,plazaPad} from './air-shuttle.js?v=plots1'
+import {roofPad,level} from './floors.js?v=plots1'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=plots1'
 import {walkPath} from './bakehouse.js?v=squadflight1'
-import {navigate,forget} from './navigation.js?v=party1'
-import {resetMotion} from './traversal.js?v=hills1'
-import {plots,front} from './plots.js?v=city1'
+import {navigate,forget} from './navigation.js?v=plots1'
+import {resetMotion} from './traversal.js?v=plots1'
+import {plots,front} from './plots.js?v=plots1'
 
 const names=['Pip','Bolt']
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const pose=o=>({x:o.x,y:o.y||0,z:o.z})
 const active=h=>h&&h.stage!=='idle'&&h.stage!=='return'
-const lotName=n=>byMap.find(o=>o.lot===n)?.code
+const lotName=n=>parcel(n)?.code
 const codeOf=text=>text.replace(/\b([a-f]) (?:([1-6])|(one|two|three|four|five|six))\b/g,
  (_,c,n,w)=>c+(n||['','one','two','three','four','five','six'].indexOf(w)))
 function siteTarget(t){
  const l=layout(t),label=l.b.name+' '+lotName(t.lot)
- return hospital(t)?{...hospitalPad(l.exterior),label,roof:t.lot}:{...l.door,z:l.door.z-4,label}
+ return hospital(t)?{...roofPad(t,layout),label,roof:t.lot}:{...approach((t.placement||l).door,4),label}
 }
 function destination(s,plan,p,raw,m){
  const sites=s.sites||[]
@@ -39,10 +40,11 @@ function destination(s,plan,p,raw,m){
  }
  let line=codeOf(raw).replace(/^(?:the |a |an )/,'').replace(/^(?:closest|nearest) /,'')
  if(/^(?:central |town |main )?(?:plaza|square|spawn|start|starting point|town center|town centre|base|downtown)$/.test(line))return {...plazaPad,label:'Central plaza'}
- const lot=byMap.find(q=>q.code.toLowerCase()===line.split(' ').at(-1))
+ const code=line.split(' ').at(-1)
+ const lot=/^u[1-9]\d*$/.test(code)?parcel(30+Number(code.slice(1)),sites):byMap.find(q=>q.code.toLowerCase()===code)
  if(lot){
   const t=sites.find(o=>o.lot===lot.lot)
-  const label=line.slice(0,-2).replace(/\b(?:on|at|in|to|lot|plot)\b/g,'').trim()
+  const label=line.slice(0,-lot.code.length).replace(/\b(?:on|at|in|to|lot|plot)\b/g,'').trim()
   if(label&&(!t||!words(layout(t).b.name).includes(label)))return 'No '+label+' on '+lot.code+'. Choose another destination.'
   return t?.ready?siteTarget(t):{x:lot.x,z:lot.z+11,label:'Lot '+lot.code}
  }
@@ -93,8 +95,8 @@ function landing(s,plan,h,target,p){
 // one pad, so the other pilot uses an open spot beside Admissions.
 function admissions(s,end){
  if(end?.roof==null)return
- const l=layout(s.sites.find(t=>t.lot===end.roof))
- return {x:l.door.x,z:l.door.z-1.45}
+ const t=s.sites.find(t=>t.lot===end.roof)
+ return approach((t.placement||layout(t)).door)
 }
 function partnerSpot(s,plan,h,lead,p,returning){
  const door=admissions(s,lead)
@@ -196,7 +198,7 @@ export function resumeFlight(s,plan,h,p){
   const team=followers(s)
   if(team.length>8||team.length&&!h.wing)return 'Not enough helicopter seats.'
   const roof=h.leg.end.roof
-  if(p.room?roof==null||roofSite(s,p)?.lot!==roof||dist(p.room,h)>7:roof!=null||dist(h,p)>7)
+  if(p.room?roof==null||roofSite(s,p)?.lot!==roof||dist(roofSite(s,p).placement?transform(roofSite(s,p).placement,p.room):p.room,h)>7:roof!=null||dist(h,p)>7)
    return roof!=null?'Return to the L4 helipad.':'Return within 7 m of the lead helicopter.'
   if(h.wing)assignSeats(h,team)
   if(p.room){delete p.room;delete plan.interior;p.visitSeq=(p.visitSeq||0)+1}
@@ -261,7 +263,7 @@ export function taxiRequest(s,plan,p,m){
  if(!airTarget&&!/^(?:squad flight|i (?:want|need|would like)|send|call|hail|summon|come|pick|bring|take|go|grab|use|pilot|fetch|get|fly|give|airlift|air taxi|helicopters?|heli|chopper|flight|drop|head|to|land|request)\b/.test(line))return
  if(/\b(?:or|except|before|after|pip|bolt)\b/.test(line))return 'Choose one pilot and one destination.'
  let dest
- const lot=op==='airLot'&&byMap.find(q=>q.lot===m.lab.lot)
+ const lot=op==='airLot'&&parcel(m.lab.lot,s.sites)
  if(op==='airLot'&&!lot)return 'Choose a valid lot.'
  const raw=itinerary?'my waypoint':op==='airPlaza'?'plaza':lot?lot.code.toLowerCase():target?.replace(/ (?:by|in|with|using|via|on) (?:the |a |your |two |2 |both |separate )?(?:helicopters?|choppers?|helis?|finch|air taxi)$/,'')
  if(airTarget||raw&&!/^(?:(?:a|the|your) )?(?:pick up (?:my |our |the )?(?:(?:whole|entire) )?(?:squad|team|group)|pick us up|come get us|helicopter|heli|chopper|finch|air taxi|(?:two |separate |2 |both )?(?:helicopters|choppers|helis)|my location|me|pick me up|come get me|come pick me up)$/.test(raw)){

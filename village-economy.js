@@ -1,4 +1,4 @@
-import {front} from './plots.js?v=city1'
+import {front} from './plots.js?v=plots1'
 
 export const wage=12,rent=4
 export const products=[
@@ -6,7 +6,11 @@ export const products=[
  {name:'Greengrocer',item:'fruit',price:6,color:0x287b59},
  {name:'Café',item:'lunch',price:7,color:0x35649a}
 ]
-export function counter(plot){
+export function counter(plot,store){
+ if(store?.door?.nx!=null){
+  const {x,z,nx,nz}=store.door
+  return {x:x+nx*1.3,z:z+nz*1.3}
+ }
  const [x,z]=front(plot)
  return {x:x+.53,z:z-.4}
 }
@@ -85,7 +89,7 @@ export function chooseStore(w,p,route){
   if(!out||!back)continue
   // Stay close to the normal commute but favour variety on later visits.
   const cost=(r.schedule&&r.shop===plot?1000:0)+out.length+back.length+price+(plot===r.lastStore?55:0)
-  offers.push({plot,cost,path:[...out.path,counter(plot)],back:back.path})
+  offers.push({plot,cost,path:[...out.path,counter(plot,store)],back:back.path})
  }
  return offers.sort((a,b)=>a.cost-b.cost)[0]
 }
@@ -93,7 +97,7 @@ export function purchase(w,p){
  const r=p.resident,e=w.economy,plot=r.store
  const store=e.firms[plot]
  if(!store||store.closed||!store.stock||r.boughtShift===r.paidShift||r.phase!=='shopping')return false
- const {x,z}=counter(plot),product=store.product??products[store.type],price=store.price??product.price
+ const {x,z}=counter(plot,store),product=store.product??products[store.type],price=store.price??product.price
  if(Math.hypot(p.x-x,p.z-z)>.45||r.cash-r.due<price)return false
  if(!sell(e,store,r))return false
  r.spent=(r.spent||0)+price

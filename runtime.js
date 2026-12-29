@@ -1,25 +1,26 @@
-import {cityEdits} from './city.js?v=city1'
+import {subdivision} from './subdivision.js?v=plots1'
+import {cityEdits} from './city.js?v=plots1'
 import {command,kitchenStep} from './service.js?v=welcome1'
 import {manageSignals} from './signals.js?v=transit1'
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=city1'
-import {gpsRequest,gpsStep} from './gps.js?v=city1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=city1'
-import {rails} from './land.js?v=squadflight1'
-import {restoreSites,siteStep,layout} from './evermoot.js?v=city1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=city1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=city1'
-import {initializeCareers,careerAction,resume} from './careers.js?v=city1'
-import {companionRequest,observe} from './companions.js?v=city1'
-import {startCareer,updateGoals,claimGoals} from './progress.js?v=city1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=city1'
-import {initial,player,advance,release} from './sim.js?v=city1'
-import {planner} from './amp-plan.js?v=city1'
-import {target} from './commands.js?v=city1'
+import {stopRequest} from './stopover.js?v=plots1'
+import {gpsRequest,gpsStep} from './gps.js?v=plots1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=plots1'
+import {rails} from './land.js?v=plots1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=plots1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=plots1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=plots1'
+import {initializeCareers,careerAction,resume} from './careers.js?v=plots1'
+import {companionRequest,observe} from './companions.js?v=plots1'
+import {startCareer,updateGoals,claimGoals} from './progress.js?v=plots1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=plots1'
+import {initial,player,advance,release} from './sim.js?v=plots1'
+import {planner} from './amp-plan.js?v=plots1'
+import {target} from './commands.js?v=plots1'
 import {populate} from './traffic.js?v=transit1'
-import {walkers,pose} from './people.js?v=city1'
-import {syncBuildings,plots,active} from './plots.js?v=city1'
-import {answerAccess} from './work-access.js?v=city1'
+import {walkers,pose} from './people.js?v=plots1'
+import {syncBuildings,plots,active} from './plots.js?v=plots1'
+import {answerAccess} from './work-access.js?v=plots1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -89,7 +90,7 @@ export function runtime(plan,send,saved=null){
   orders.cancel(i);release(s,i,plan);inputs[i]=null;pending[i]=null
  }
  plan.city=s.city
- const editCity=cityEdits(s,plan,layout,plots,active)
+ const editCity=cityEdits(s,plan,layout,plots,active,(p,m)=>subdivision(s,plan,p,m,layout,station))
  let sentCity
  function receive(i,m){
   const a=inputs[i]

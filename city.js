@@ -1,4 +1,4 @@
-import {width,depth} from './land.js?v=squadflight1'
+import {width,depth} from './land.js?v=plots1'
 
 // Coordinates use the same metre grid as the terrain and GPS. Keep brush data
 // as compact strokes. Raster fields and undo stacks never enter a save.
@@ -58,6 +58,7 @@ export function underBuilding(city,box){
  return city?.items.find(o=>overlaps(o,box))
 }
 function obstruction(s,plan,shape,layout,plots,active){
+ if(shape.kind==='road'&&s.city?.plots?.some(b=>overlaps(shape,b)))return 'Draw roads around reserved plots.'
  for(const work of [s.work,s.work?.parallel])if(active(work)){
   for(const n of [work.plot,...work.parcels||[]]){
    if(!plots[n])continue
@@ -65,7 +66,7 @@ function obstruction(s,plan,shape,layout,plots,active){
    if(overlaps(shape,{x,z,w:5,d:4}))return 'Keep the construction site clear.'
   }
  }
- for(const site of s.sites||[])if(overlaps(shape,layout(site).exterior))return 'Keep the building footprint clear.'
+ for(const site of s.sites||[])if(overlaps(shape,(site.placement||layout(site)).exterior))return 'Keep the building footprint clear.'
  for(const [kind,x,z,w,d] of plan.blocks){
   if(kind==='rail'||kind==='shuttle')continue
   if(overlaps(shape,{x,z,w,d}))return 'Draw around buildings and obstacles.'
@@ -80,18 +81,34 @@ function valid(o){
   Array.from(a).every(p=>Array.isArray(p)&&p.length===2&&limits.every((lim,i)=>Number.isFinite(p[i])&&Math.abs(p[i])+o.size/2<=lim))&&
   metrics(o)>=(o.kind==='area'?4:1)
 }
-export function cityEdits(s,plan,layout,plots,active){
+export function cityEdits(s,plan,layout,plots,active,develop){
  const undo=[],redo=[]
  function edit(p,m){
   const {rev,items}=s.city||{rev:0,items:[]}
   if(p.room||p.car>=0||p.ride>=0||p.transit||p.onFinch)return 'Return to the ground on foot first.'
   if(rev!==m.rev)return 'Town changed. Try again.'
+  if(develop&&m.tool==='place'){
+   const err=develop(p,m)
+   if(!err){
+    // A building creates property and employment contracts. Never undo
+    // those through a drawing edit or remove the land underneath it.
+    const id=s.sites.at(-1).placement.plot
+    if(id)for(let i=undo.length-1;i>=0;i--)if(undo[i].plot?.id===id)undo.splice(i,1)
+    redo.length=0
+   }
+   return err
+  }
   const back=m.tool==='undo',again=m.tool==='redo'
   const stack=back?undo:redo
   let step
   if(back||again){
    step=stack.at(-1)
    if(!step)return 'No more changes.'
+  }else if(develop&&(m.tool==='plot'||m.tool==='removePlot')){
+   const {x,z,w,d}=m,add=m.tool==='plot'
+   const plot=add?{x,z,w,d,id:'P'+((s.city?.serial||0)+1)}:s.city?.plots?.find(o=>o.id===m.id)
+   if(!plot)return 'Select a plot.'
+   step={add,plot}
   }else if(m.tool==='erase'){
    const index=items.findIndex(o=>o.id===m.id)
    if(index<0)return 'Select a player drawing.'
@@ -101,7 +118,10 @@ export function cityEdits(s,plan,layout,plots,active){
    step={add:true,index:items.length,shape:{id:rev+1,kind,size,points:points.map(([x,z])=>[x,z])}}
   }else return 'Draw a longer line or a larger area inside the boundary.'
   const list=items.slice(),{shape,index}=step
-  if(step.add!==back){
+  if(step.plot){
+   const error=develop(p,{...step.plot,tool:step.add!==back?'plot':'removePlot'})
+   if(error)return error
+  }else if(step.add!==back){
    if(items.length>=160)return 'Drawing limit reached. Erase a stroke first.'
    const error=obstruction(s,plan,shape,layout,plots,active)
    if(error)return error
@@ -111,13 +131,13 @@ export function cityEdits(s,plan,layout,plots,active){
   else redo.length=0
   const dest=back?redo:undo
   dest.push(step);if(dest.length>60)dest.shift()
-  plan.city=s.city={rev:rev+1,items:list}
+  if(!step.plot)plan.city=s.city={...s.city,rev:rev+1,items:list}
   if(p.gps)p.gps.refresh=0
   return ''
  }
  return (p,m)=>{
   const error=edit(p,m)
-  return {cityEdit:true,error,undo:!!undo.length,redo:!!redo.length,rev:s.city?.rev||0}
+  return {cityEdit:true,error,message:({plot:'Plot saved · Choose Build to place a building',removePlot:'Plot removed',place:m.bot==null?'Placed · Use Lots to visit the entrance':'Construction assigned'})[m.tool],undo:!!undo.length,redo:!!redo.length,rev:s.city?.rev||0}
  }
 }
 const fields=new WeakMap()

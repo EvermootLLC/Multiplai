@@ -1,6 +1,6 @@
 import {district} from './districts.js?v=quay4'
 import * as T from './three.module.min.js'
-import {stops,lines,services,train} from './network.js?v=atlas1'
+import {stops,lines,services,train} from './network.js?v=plots1'
 import {crossings,aspect} from './signals.js?v=transit1'
 
 export function transportView(scene){

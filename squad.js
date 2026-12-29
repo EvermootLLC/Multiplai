@@ -1,7 +1,7 @@
 import {reserve,convoyStep} from './convoy.js?v=transit1'
 export {endConvoy} from './convoy.js?v=transit1'
-import {clear,resetMotion} from './traversal.js?v=hills1'
-import {follow,navigate,rest,forget} from './navigation.js?v=party1'
+import {clear,resetMotion} from './traversal.js?v=plots1'
+import {follow,navigate,rest,forget} from './navigation.js?v=plots1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Tiny Town fits two extra two-person rows in the Parcel cargo bay.

@@ -1,6 +1,6 @@
-import {stops,nearestStop,journey,lines} from './network.js?v=atlas1'
+import {stops,nearestStop,journey,lines} from './network.js?v=plots1'
 import {population,vehicles} from './capacity.js?v=density1'
-import {parcel} from './land.js?v=squadflight1'
+import {parcel} from './land.js?v=plots1'
 
 const stamp=m=>[Math.floor(m/60)%24,Math.floor(m)%60].map(v=>String(v).padStart(2,'0')).join(':')
 export function almanac(scene,sun,send,stop){

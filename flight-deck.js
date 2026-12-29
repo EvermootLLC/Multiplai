@@ -1,7 +1,7 @@
-import {pads,riderAvailable} from './piloting.js?v=city1'
-import {plazaPad} from './air-shuttle.js?v=pad2'
-import {layout} from './evermoot.js?v=city1'
-import {width,depth} from './land.js?v=squadflight1'
+import {pads,riderAvailable} from './piloting.js?v=plots1'
+import {plazaPad} from './air-shuttle.js?v=plots1'
+import {layout} from './evermoot.js?v=plots1'
+import {width,depth} from './land.js?v=plots1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const actions={KeyH:'land',KeyP:'pickup',KeyG:'unload',KeyF:'exitPilot'}
@@ -59,7 +59,7 @@ export function flightDeck(send,stop){
   }
   ctx.fillStyle='#83aabb'
   for(const t of s.sites){
-   const {x,z,w,d}=layout(t).exterior
+   const {x,z,w,d}=(t.placement||layout(t)).exterior
    ctx.fillRect(x-w/2,z-d/2,w,d)
   }
   const dot=(o,r,color)=>{

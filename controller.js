@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=city1'
+import {prefs} from './quay-shell.js?v=plots1'
 import {ground} from './chassis.js?v=hills1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -30,6 +30,12 @@ export function clearance(origin,delta,blocks,cars,seat){
  for(const block of blocks){
   const kind=block[0],x=block[1],z=block[2],w=block[3],d=block[4],h=block[5]
   const rx=kind==='tree'?Math.max(w/2,1.78):w/2,rz=kind==='tree'?Math.max(d/2,1.35):d/2
+  if(kind==='estate'&&block.length>=10){
+   const [dx,dz,nx,nz]=block.slice(6)
+   test(dx+nx,3.14,dz+nz,nx?1:2.59,.54,nx?2.59:1)
+   test(x+nx*.525,h/2,z+nz*.525,rx+Math.abs(nx)*.525,h/2,rz+Math.abs(nz)*.525)
+   continue
+  }
   const front=kind==='estate'?1.05:0
   if(x+rx<minX||x-rx>maxX||z+rz<minZ||z-rz-2*front>maxZ)continue
   if(front&&Number.isFinite(block[6]))test(block[6],3.14,z-rz-1,2.59,.54,1)
@@ -181,7 +187,7 @@ export function controller(canvas,cam,plan,tap,notify){
   if(plan.siteKey&&!vehicle&&!aim&&Math.abs(Math.cos(heading))<.45){
    let swing=0
    for(const b of plan.blocks){
-    if(b[0]!=='estate'||!Number.isFinite(b[6]))continue
+    if(b[0]!=='estate'||b.length>=10||!Number.isFinite(b[6]))continue
     const gap=b[2]-b[4]/2-target.z
     if(gap<0||gap>3.6)continue
     const weight=clamp((3.6-gap)/1.5,0,1)*clamp((7-Math.abs(target.x-b[6]))/3,0,1)

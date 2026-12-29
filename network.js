@@ -1,5 +1,5 @@
 import {roads} from './signals.js?v=transit1'
-import {byMap} from './land.js?v=squadflight1'
+import {byMap} from './land.js?v=plots1'
 
 // Stop indices and service ticks are stable across saves. Local platforms
 // face the pavement. The west interchange links all five bus corridors.

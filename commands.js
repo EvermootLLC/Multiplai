@@ -1,13 +1,13 @@
-import {parcel} from './land.js?v=squadflight1'
-import {villageOrder,villageRequest} from './village.js?v=city1'
-import {projects,active,construction,front,completed} from './plots.js?v=city1'
+import {parcel} from './land.js?v=plots1'
+import {villageOrder,villageRequest} from './village.js?v=plots1'
+import {projects,active,construction,front,completed} from './plots.js?v=plots1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=city1'
+import {distance} from './sim.js?v=plots1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=city1'
-import {forget} from './navigation.js?v=party1'
-import {members,unassign,enlist,capacity} from './squad.js?v=party1'
-import {goals,projectOrder} from './workshop.js?v=city1'
+import {requestCar} from './guides.js?v=plots1'
+import {forget} from './navigation.js?v=plots1'
+import {members,unassign,enlist,capacity} from './squad.js?v=plots1'
+import {goals,projectOrder} from './workshop.js?v=plots1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -134,7 +134,7 @@ export function target(s,plan,p,id){
  if(id==='cafe'||id==='workshop'){
   if(s.lab){
    const shop=Object.entries(s.work?.economy?.firms||{}).find(([,f])=>id!=='cafe'||f.type===2)
-   return shop?front(+shop[0]):null
+   return shop?front(+shop[0],s.sites):null
   }
   const [,x,z,,d]=plan.blocks.find(([kind,x,z])=>z<0&&(id==='cafe'?kind==='cafe':kind==='shop'&&x>0))
   return [x,z+d/2+1]

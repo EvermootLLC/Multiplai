@@ -1,5 +1,5 @@
-import {underBuilding} from './city.js?v=city1'
-import {parcel} from './land.js?v=squadflight1'
+import {underBuilding} from './city.js?v=plots1'
+import {parcel} from './land.js?v=plots1'
 // Surveyed level ground inside the road loop, with south-facing work aprons.
 export const plots=[
  [0,-2.5,'Commons'],[-6,-2.6,'Steps'],[15,2.5,'East green'],
@@ -8,7 +8,7 @@ export const plots=[
 export const structures=['house','workshop','shed']
 export const estateNames=['East site','West site','Commuter']
 export const address=n=>plots[n]?.[2]??(parcel(n-6)?'Lot '+parcel(n-6).code:estateNames[n-6])
-export const front=index=>{if(index>=6){const q=parcel(index-6);return q?[q.x,q.z-3]:[0,8]}const [x,z]=plots[index??0];return [x,z+3.3]}
+export const front=(index,sites)=>{if(index>=6){const q=parcel(index-6,sites);if(q?.door){const {x,z,nx,nz}=q.door;return [x+nx*1.5,z+nz*1.5]}return Number.isFinite(q?.x)?[q.x,q.z-3]:[0,8]}const [x,z]=plots[index??0];return [x,z+3.3]}
 export const level=w=>w?.stock?.frame?2:w?.stock?.foundation?1:0
 export const completed=w=>w?.buildings??(w?.stock?.house?[{plot:0,kind:'house'}]:[])
 export function construction(line){

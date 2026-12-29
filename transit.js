@@ -1,8 +1,8 @@
-import {connect} from './careers.js?v=city1'
-import {stops,nearestStop,lines,train,journey,service} from './network.js?v=atlas1'
-import {forget,navigate} from './navigation.js?v=party1'
-import {resetMotion,clear} from './traversal.js?v=hills1'
-import {groundRoute,bends} from './gps-route.js?v=city1'
+import {connect} from './careers.js?v=plots1'
+import {stops,nearestStop,lines,train,journey,service} from './network.js?v=plots1'
+import {forget,navigate} from './navigation.js?v=plots1'
+import {resetMotion,clear} from './traversal.js?v=plots1'
+import {groundRoute,bends} from './gps-route.js?v=plots1'
 
 const followers=(s,p)=>{
  const id=s.players.indexOf(p)
@@ -127,7 +127,8 @@ export function publicTrip(s,plan,p,plot,h){
  // Finish an outing using the original mode, keeping a private car with
  // its owner until they return home even if the preference changes.
  if(r.byCar)return false
- const end=stops.find(o=>o.lot===plot-6)
+ const custom=plot>36&&s.sites?.find(o=>o.lot===plot-6)?.placement
+ const end=custom?nearestStop(custom.door):stops.find(o=>o.lot===plot-6)
  if(!end)return false
  const start=nearestStop(p)
  if(start.id===end.id)return false

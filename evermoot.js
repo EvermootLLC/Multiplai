@@ -1,25 +1,27 @@
-import {underBuilding} from './city.js?v=city1'
-import {connect} from './careers.js?v=city1'
-import {limitX,limitZ,parcel,parcels} from './land.js?v=squadflight1'
+import {groundRoute,bends} from './gps-route.js?v=plots1'
+import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=plots1'
+import {underBuilding} from './city.js?v=plots1'
+import {connect} from './careers.js?v=plots1'
+import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
-import {navigate,forget} from './navigation.js?v=party1'
-import {clear,resetMotion} from './traversal.js?v=hills1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=city1'
-import {townWalkers as walkers} from './people.js?v=city1'
-import {openMarket} from './village-economy.js?v=city1'
-import {endIndoorShift} from './village-life.js?v=city1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=pad2'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=town1'
+import {navigate,forget} from './navigation.js?v=plots1'
+import {clear,resetMotion} from './traversal.js?v=plots1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=plots1'
+import {townWalkers as walkers} from './people.js?v=plots1'
+import {openMarket} from './village-economy.js?v=plots1'
+import {endIndoorShift} from './village-life.js?v=plots1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=plots1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=plots1'
 import {architecture} from './architecture.js?v=town1'
 export {library}
 const cache=new Map()
 export function layout(site){
- const key=site.lot+site.id+(site.compact?'@legacy':'')
+ const key=(site.lot>30?"custom":site.lot)+site.id+(site.compact?'@legacy':'')
  if(cache.has(key))return cache.get(key)
  const b=library.find(o=>o.id===site.id),[width,depth]=b.size
  const shell=architecture(b,site.compact),names=floorNames(b,shell)
- const {x:cx,z:cz}=parcel(site.lot),exterior={...shell,x:cx,z:cz+shell.d/2}
+ const {x:cx,z:cz}=site.lot>30?{x:0,z:-shell.d/2}:parcel(site.lot),exterior={...shell,x:cx,z:cz+shell.d/2}
  const inset=names.length>1?lobbyDepth:0
  const sx=shell.w/width,sz=(shell.d-inset)/depth,scale=Math.min(1,sx,sz)
  const point=([x,z])=>({x:cx+(width/2-x)*sx,z:cz+inset+(depth-z)*sz})
@@ -55,14 +57,15 @@ export function layout(site){
  cache.set(key,data)
  return data
 }
+export const outside=t=>t.placement||layout(t)
 export function syncSites(plan,sites=[]){
  const key=sites.filter(t=>t.ready).map(t=>t.lot+t.id+!!t.compact+!!t.docked+!!t.finch).join('|')
  if((plan.siteKey||'')===key)return
  plan.siteKey=key
  for(let i=plan.blocks.length-1;i>=0;i--)if(['estate','shuttle'].includes(plan.blocks[i][0]))plan.blocks.splice(i,1)
  for(const t of sites)if(t.ready){
-  const {x,z,w,d,h}=layout(t).exterior
-  plan.blocks.push(['estate',x,z,w,d,h,layout(t).door.x])
+  const {exterior:{x,z,w,d,h},door}=outside(t)
+  plan.blocks.push(['estate',x,z,w,d,h,door.x,...(t.placement?[door.z,door.nx,door.nz]:[])])
   if(t.finch)plan.blocks.push(...parkedHull(t.finch))
   if(t.docked)plan.blocks.push(...parkedHull({...plazaPad,yaw:t.parkYaw||0}))
  }
@@ -71,7 +74,11 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function blocked(s,t){return !!siteBlocker(s,t)}
 function siteBlocker(s,t){
  const hit=(q,label)=>({x:q.x,z:q.z,label})
- const o=layout(t).exterior
+ const o=outside(t).exterior
+ if(!t.ready&&!t.placement){
+  for(const a of s.sites)if(a.placement&&touches(o,a.placement.exterior,2.8))return hit(o,'a custom building')
+  for(const a of s.city?.plots||[])if(touches(o,a))return hit(o,'plot '+a.id)
+ }
  const drawn=!t.ready&&underBuilding(s.city,o)
  if(drawn)return hit(o,'a drawn '+(drawn.kind==='area'?'movement area':drawn.kind))
  const parked=['idle','stop'].includes(s.airTaxi?.stage)&&s.airTaxi
@@ -103,7 +110,7 @@ export function nearest(s,p){
  }
  return hit
 }
-export function station(s,plan,p,m){
+export function station(s,plan,p,m,placement){
  const sites=s.sites??=[],t=sites.find(o=>o.lot===m.lot)
  const q=p.room
  if(['pilot','pickup','unload','land','exitPilot'].includes(m.op)){
@@ -138,10 +145,11 @@ export function station(s,plan,p,m){
  if(m.op==='exitSite'&&p.room){
   if(q.floor)return 'Return to the ground floor to exit.'
   for(const offset of [0,2,-2,4,-4,6,-6,8,-8])for(const dz of [0,-1,-2,-3,-5]){
-   const x=p.x+offset,z=p.z+dz
+   const custom=sites.find(o=>o.lot+6===q.plot)?.placement
+   const {x,z}=custom?approach(custom.door,1.45-dz,offset):{x:p.x+offset,z:p.z+dz}
    if(!clear(s,plan,x,z,0))continue
    delete p.room;delete p.visit;delete plan.interior
-   Object.assign(p,{x,z,a:x>10?-Math.PI/2:Math.PI/2,vx:0,vz:0,visitSeq:(p.visitSeq||0)+1});resetMotion(p)
+   Object.assign(p,{x,z,a:custom?custom.turn*Math.PI/2:x>10?-Math.PI/2:Math.PI/2,vx:0,vz:0,visitSeq:(p.visitSeq||0)+1});resetMotion(p)
    return 'Back in Tiny Town.'
   }
   return 'The entrance is blocked.'
@@ -166,9 +174,17 @@ export function station(s,plan,p,m){
   if(sites.length>=parcels.length)return 'All 30 sites are occupied. Demolish a building first.'
   const bot=s.bots[m.bot]
   if(!instant&&(bot.building||bot.job||bot.fall||bot.leader!=null||bot.ride>=0||bot.owner!=null))return 'Guide busy. Ask them to wait or choose the other guide.'
-  const options=parcels.filter(o=>(m.lot==null||m.lot===o.lot)&&!sites.some(t=>t.lot===o.lot))
+  const options=placement?[parcel(placement.lot)]:parcels.filter(o=>(m.lot==null||m.lot===o.lot)&&!sites.some(t=>t.lot===o.lot))
   if(!options.length)return 'Select an available plot.'
   const site={id:b.id,floors:1,compact:false,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
+  if(placement){
+   const {lot,x,z,turn}=placement
+   site.lot=lot
+   const a=site.placement=locate(layout(site),x,z,turn)
+   const error=checkLand(s,a.exterior,layout,a.door)
+   if(error)return error
+   a.plot=s.city?.plots?.find(o=>contains(o,[x,z]))?.id
+  }
   const chosen=options.find(o=>{site.lot=o.lot;return !blocked(s,site)})
   if(!chosen)return options.length===1?'Lot '+options[0].code+' blocked by '+siteBlocker(s,site).label+'. Clear it or choose another lot.':'Clear drawings, people, vehicles or props from the building area.'
   if(instant){
@@ -212,16 +228,16 @@ export function station(s,plan,p,m){
  }
  if(m.op==='enterSite'&&t.ready&&!p.room){
   const {interior,door,b}=layout(t)
-  if(dist(p,door)>1.8||p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0||s.bots.some(o=>o.job&&!o.job.pause))return 'Approach the door on foot with empty hands after rides finish.'
+  if(dist(p,outside(t).door)>1.8||p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0||s.bots.some(o=>o.job&&!o.job.pause))return 'Approach the door on foot with empty hands after rides finish.'
   p.room={floor:0,plot:6+t.lot,x:door.x,z:door.z+.32,a:Math.PI,y:0,vx:0,vz:0,car:-1,ride:-1}
   plan.interior=interior;p.visitSeq=(p.visitSeq||0)+1;p.vx=p.vz=0
   return 'Entered '+b.name
  }
  if(m.op==='visitSite'&&t.ready){
   if(p.car>=0||p.ride>=0||p.fall||p.traverse||p.air||p.grip||s.crate.holder>=0)return 'Visit on foot with empty hands.'
-  const {x,z}=layout(t).door
-  if(!clear(s,plan,x,z-1.45,0))return 'Entrance blocked.'
-  Object.assign(p,{visitSeq:(p.visitSeq||0)+1,x,z:z-1.45,a:Math.PI,vx:0,vz:0});resetMotion(p)
+  const {x,z}=approach(outside(t).door)
+  if(!clear(s,plan,x,z,0))return 'Entrance blocked.'
+  Object.assign(p,{visitSeq:(p.visitSeq||0)+1,x,z,a:Math.PI+(t.placement?.turn||0)*Math.PI/2,vx:0,vz:0});resetMotion(p)
   return 'Press E or tap Enter at the door.'
  }
 }
@@ -248,7 +264,7 @@ function enroll(s,t){
  const e=openMarket(w)
  if(!house){
   e.firms[plot].posts=team.map(j=>({...j.path.at(-1),action:j.action}))
-  e.firms[plot].door=layout(t).door
+  e.firms[plot].door=outside(t).door
   e.firms[plot].recipe=bakery(layout(t))
  }
  // Workers who live outside the map can later move into a local home.
@@ -258,7 +274,7 @@ function enroll(s,t){
   const o=roster[s.people.length]
   o.x=0;o.z=8
   if(house){
-   const q=parcel(t.lot),x=q.x+(o.id%2?16:-16),z=q.z-1.25
+   const {x,z}=approach(t.placement?.door||parcel(t.lot),1.25,(o.id%2?1:-1)*(t.placement?1:16))
    if(!s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<3)){
     o.x=x;o.z=z
    }
@@ -313,7 +329,7 @@ export function restoreSites(s,plan){
   if(!p)continue
   // Upgrade older walk-through saves without trapping players in the shell.
   const o=l.bounds
-  if(!p.room&&!p.onFinch&&p.car<0&&p.ride<0&&Math.abs(p.x-o.x)<o.w/2+.32&&Math.abs(p.z-o.z)<o.d/2+.32){
+  if(!t.placement&&!p.room&&!p.onFinch&&p.car<0&&p.ride<0&&Math.abs(p.x-o.x)<o.w/2+.32&&Math.abs(p.z-o.z)<o.d/2+.32){
    const valid=l.rooms.some(r=>Math.abs(p.x-r.x)<r.w/2&&Math.abs(p.z-r.z)<r.d/2)&&clear({cars:[]},l.interior,p.x,p.z,0)
    p.room={plot:t.lot+6,x:valid?p.x:l.door.x,z:valid?p.z:l.door.z+.32,a:p.a,vx:0,vz:0,car:-1,ride:-1,y:0}
    p.x=l.door.x;p.z=l.door.z-1.45
@@ -410,7 +426,8 @@ function completeSite(s,plan,t){
    connect(s,s.bots[0],s.bots[1],'Built together')
   }
   release(s,t)
-  s.bots[t.bot].goal=[door.x+(door.x<0?3:-3),door.z-3]
+  const end=t.placement&&approach(t.placement.door,2,1)
+  s.bots[t.bot].goal=end?[end.x,end.z]:[door.x+(door.x<0?3:-3),door.z-3]
  }
  t.staff=team.map((_,i)=>({id:8+t.lot*3+i,x:door.x,z:door.z-.7,a:Math.PI,next:0,delay:i*45,done:0}))
  if(t.bot!=null)s.players[0].notice=b.name+' ready on '+parcel(t.lot).code+(b.family==='Tavern'?'. Visit via Build → Restaurant.':'. Visit via Build → Buildings.')
@@ -443,10 +460,14 @@ export function siteStep(s,plan){
  for(const t of s.sites||[]){
   const {b,team,door}=layout(t)
   if(!t.ready){
-   const bot=s.bots[t.bot],goal={x:door.x,z:door.z-1.9}
+   const bot=s.bots[t.bot],goal=approach(outside(t).door,1.9)
    if(bot.fall)continue
    if(dist(bot,goal)>.35){
     // Cross between rows along the open centre avenue, then approach the door.
+    if(t.placement&&(!t.via||t.routeRev!==s.city?.rev)){
+     t.routeRev=s.city?.rev
+     t.via=bends(groundRoute(s,plan,bot,goal,{walk:true})).map(([x,z])=>({x,z}))
+    }
     if(!t.via){
      const lane=bot.z>7||bot.z< -37?Math.min(88,8+40*Math.round((bot.z-8)/40)):8
      const end=door.z-3
@@ -457,7 +478,7 @@ export function siteStep(s,plan){
     if((t.travel=(t.travel||0)+1)>6600){release(s,t);s.sites.splice(s.sites.indexOf(t),1);s.players[0].notice='Route blocked. Clear the approach and retry.'}
     continue
    }
-   bot.vx=bot.vz=0;bot.a=Math.PI;bot.walking=false;bot.atWork=true
+   bot.vx=bot.vz=0;bot.a=Math.PI+(t.placement?.turn||0)*Math.PI/2;bot.walking=false;bot.atWork=true
    if(++t.ticks<360)continue
    t.obstruction=siteBlocker(s,t)
    t.blocked=!!t.obstruction

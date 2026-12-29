@@ -1,19 +1,33 @@
-import {publicTrip} from './transit.js?v=city1'
+import {publicTrip} from './transit.js?v=plots1'
 import {vehicles} from './capacity.js?v=density1'
-import {parcel} from './land.js?v=squadflight1'
-import {steerToPin} from './gps-driver.js?v=city1'
-import {groundRoute} from './gps-route.js?v=city1'
+import {parcel} from './land.js?v=plots1'
+import {steerToPin} from './gps-driver.js?v=plots1'
+import {groundRoute} from './gps-route.js?v=plots1'
 import {car,recover} from './physics.js?v=density1'
-import {navigate,forget} from './navigation.js?v=party1'
+import {navigate,forget} from './navigation.js?v=plots1'
 
 const distance=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)
-const bay=(plot,id)=>{
- const q=parcel(plot-6)
+const bay=(s,plot,id)=>{
+ const q=parcel(plot-6,s.sites)
+ if(q?.door){
+  const {x,z,nx,nz}=q.door,side=[-5,5,-10,10][id%4]
+  return {x:x+nx*4-nz*side,z:z+nz*4+nx*side}
+ }
  return {x:q.x+[-13,-6,6,13][id%4],z:q.z-3.6}
 }
+function clearBay(s,plot,spot){
+ if(plot<=36)return true
+ if(Math.abs(spot.x)>128||Math.abs(spot.z)>116)return false
+ return !s.sites.some(t=>{
+  const b=t.placement?.exterior
+  if(b)return Math.abs(spot.x-b.x)<b.w/2+2.8&&Math.abs(spot.z-b.z)<b.d/2+2.8
+  const q=parcel(t.lot)
+  return Math.abs(spot.x-q.x)<21&&spot.z>q.z-2.8&&spot.z<q.z+29
+ })
+}
 export function parkingClear(s,plot,index){
- const spot=bay(plot,index)
- return ![...s.cars,...s.players,...s.bots].some(o=>o&&distance(spot,o)<4)
+ const spot=bay(s,plot,index)
+ return clearBay(s,plot,spot)&&![...s.cars,...s.players,...s.bots].some(o=>o&&distance(spot,o)<4)
 }
 // Keep a stable slot for each household member, even when jobs change.
 // Existing saves already have reserved cars and must never be charged twice.
@@ -31,7 +45,7 @@ export function planDay(s,p,index){
   t.target=models[t.index%4]
   t.price=[6,7,8,7][t.index%4]
   // Neighbors with a short walk can spend the first payday locally.
-  t.shortWalk=distance(parcel(r.home-6),parcel(r.shop-6))<=48
+  t.shortWalk=distance(parcel(r.home-6,s.sites),parcel(r.shop-6,s.sites))<=48
  }
 }
 export function buyCar(s,p){
@@ -40,7 +54,7 @@ export function buyCar(s,p){
  if((r.cash||0)-(r.due||0)<t.price)return
  t.wait=s.cars.length>=vehicles?'Fleet full':!parkingClear(s,r.home,t.index)?'Parking blocked':null
  if(t.wait||s.cars.some(c=>c.ownerId===p.id))return
- const spot=bay(r.home,t.index)
+ const spot=bay(s,r.home,t.index)
  const c=car(t.target,spot.x,spot.z,0)
  c.ownerId=p.id;c.reserved=-10-p.id
  s.cars.push(c)
@@ -66,7 +80,7 @@ export function commute(s,plan,p,h){
  if(!t)return false
  if(t.until>s.minutes)return true
  const plot=r.phase==='to work'?r.shop:r.phase==='to market'?r.store:r.phase==='heading home'?r.home:null
- if(plot==null||!parcel(plot-6))return false
+ if(plot==null||!parcel(plot-6,s.sites))return false
  if(publicTrip(s,plan,p,plot,h))return true
  if(!t.model||!r.byCar)return false
  if(plot===t.park){
@@ -88,8 +102,8 @@ export function commute(s,plan,p,h){
   // one before leaving and retry from the curb when all four are taken.
   let dest
   for(let n=0;n<4;n++){
-   const spot=bay(plot,t.index+n)
-   if(!s.cars.some(o=>o!==c&&distance(o,spot)<4)&&
+   const spot=bay(s,plot,t.index+n)
+   if(clearBay(s,plot,spot)&&!s.cars.some(o=>o!==c&&distance(o,spot)<4)&&
       !s.people.some(o=>o.resident?.schedule?.ride&&distance(o.resident.schedule.ride.bay,spot)<4)){
     dest=spot;break
    }

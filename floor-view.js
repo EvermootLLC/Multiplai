@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=city1'
-import {level,number} from './floors.js?v=town1'
+import {figures} from './figures.js?v=plots1'
+import {level,number} from './floors.js?v=plots1'
 import {facade} from './facade.js?v=fresh1'
-import {layout} from './evermoot.js?v=city1'
-import {parcel} from './land.js?v=squadflight1'
+import {layout} from './evermoot.js?v=plots1'
+import {parcel} from './land.js?v=plots1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=pad2'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=plots1'
 
 // Only build the active cutaway. A full town can have over 100 storeys.
 export function floorView(room,scene,box,batch,send){
@@ -102,7 +102,7 @@ export function floorView(room,scene,box,batch,send){
   if(q?.flight?.manual){
    received=performance.now()
    obstacles.length=0
-   for(const t of sites)obstacles.push(layout(t).exterior)
+   for(const t of sites)obstacles.push((t.placement||layout(t)).exterior)
   }
   const parked=!here&&sites.find(t=>t.docked||t.finch)
   ship.visible=!!here?.pad&&!q.airCall||!!parked

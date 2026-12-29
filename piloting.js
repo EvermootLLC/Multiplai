@@ -1,14 +1,14 @@
 import {terrain} from './terrain.js'
 // Finch is simulated by the solo worker. Controls are axes and requests only.
 // The exterior model faces +Z. Altitudes are measured at the skids.
-import {limitX,limitZ,parcel} from './land.js?v=squadflight1'
-import {clear,resetMotion} from './traversal.js?v=hills1'
+import {limitX,limitZ,parcel} from './land.js?v=plots1'
+import {clear,resetMotion} from './traversal.js?v=plots1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {hospitalPad,level} from './floors.js?v=town1'
+import {roofPad,level} from './floors.js?v=plots1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=city1'
-import {navigate,forget} from './navigation.js?v=party1'
-import {plazaPad,hospital} from './air-shuttle.js?v=pad2'
+import {townWalkers as walkers} from './people.js?v=plots1'
+import {navigate,forget} from './navigation.js?v=plots1'
+import {plazaPad,hospital} from './air-shuttle.js?v=plots1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -18,9 +18,10 @@ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const openPerson=o=>o&&!o.hidden&&!o.resident?.inside&&o.resident?.phase!=='home'&&!(o.ride>=0)&&!o.onFinch&&!o.room
 export const riderAvailable=o=>openPerson(o)&&!o.fall&&!o.building&&!o.air&&!o.traverse&&!o.grip&&!o.resident?.shiftPay&&(!o.resident||['heading home','to market','shopping','moving in'].includes(o.resident.phase))
 const near=(s,h)=>s.people.filter(o=>riderAvailable(o)&&dist(o,h)<15).sort((a,b)=>dist(a,h)-dist(b,h))
+import {approach,transform} from './subdivision.js?v=plots1'
 export function pads(s,layout){
  return [{...plazaPad,lot:-1,name:'Plaza'},...s.sites.filter(hospital).map(t=>({
-  ...hospitalPad(layout(t).exterior),lot:t.lot,name:'Hospital '+parcel(t.lot).code
+  ...roofPad(t,layout),lot:t.lot,name:'Hospital '+parcel(t.lot).code
  }))]
 }
 // A parked airframe is solid for pedestrians, cars and placement tests.
@@ -45,16 +46,20 @@ export function danger(s,plan,h,layout,taxi=false){
   roof(x,z,w,d,kind==='counter'?(x===10?8.5:4.8):y||3,'Obstacle')
  }
  for(const site of s.sites||[]){
-  const {x,z,w,d,h:height,kind}=layout(site).exterior
+  const {x,z,w,d,h:height,kind}=(site.placement||layout(site)).exterior
   if(!site.ready||kind!=='hospital'){
    roof(x,z,w,d,height+.5,'Building',4.72)
    continue
   }
   // The west terrace lies below the wards and alongside the lift tower.
-  const street=z-d/2,wing=hospitalWing(w,d)
+  const e=layout(site).exterior,street=e.z-e.d/2,wing=hospitalWing(e.w,e.d)
+  function section(z,w,d,h,label){
+   const p=site.placement,at=p?transform(p,{x:e.x,z}):{x,z}
+   roof(at.x,at.z,p?.turn%2?d:w,p?.turn%2?w:d,h,label)
+  }
   roof(x,z,w,d,11.3,'Hospital roof')
-  roof(x,street+wing.center,wing.w,wing.d,17.95,'Ward')
-  roof(x,street+4.8,9.36,10.2,24.1,'Tower')
+  section(street+wing.center,wing.w,wing.d,17.95,'Ward')
+  section(street+4.8,9.36,10.2,24.1,'Tower')
  }
  if(s.training)roof(0,15,12,4.8,1.1,'Ramp')
  for(const o of s.cars)roof(o.x,o.z,2.5,4.9,(o.y||0)+2.9,'Vehicle')
@@ -94,7 +99,7 @@ function start(s,plan,p,layout){
  if(p.car>=0||p.ride>=0||p.grip||p.fall||p.air||p.traverse||s.crate.holder>=0||s.bots.some(o=>o.job)
    ||Object.values(s.work.economy.firms).some(o=>o.relief?.id===p.account&&o.relief.task))return 'Finish work and approach on foot with empty hands.'
  const deck=level(layout(site),3)
- const pose=q?deck.pad:site.finch||{...plazaPad,yaw:site.parkYaw}
+ const pose=q?roofPad(site,layout):site.finch||{...plazaPad,yaw:site.parkYaw}
  const route=q?walkPath(deck.interior,q,deck.board):[]
  if(!route)return 'Move closer to the west terrace.'
  const room=p.room??={plot:site.lot+6,floor:3,...deck.board,y:0,vx:0,vz:0,car:-1,ride:-1,a:0}
@@ -108,7 +113,7 @@ function start(s,plan,p,layout){
 function unload(s,plan,h,layout){
  if(!h.passengers.length)return 'No passengers aboard.'
  const atHospital=h.pad!=null&&h.pad>=0
- const dest=atHospital?{...layout(s.sites.find(t=>t.lot===h.pad)).door,yaw:0}:h
+ const dest=atHospital?{...(s.sites.find(t=>t.lot===h.pad).placement||layout(s.sites.find(t=>t.lot===h.pad))).door,yaw:0}:h
  let count=0
  for(const id of [...h.passengers]){
   const o=s.people[id],spot=safeSpot(s,plan,dest,count)
@@ -130,7 +135,7 @@ function leave(s,plan,p,h,layout){
   const l=layout(s.sites.find(t=>t.lot===h.pad)),deck=level(l,3)
   Object.assign(q,deck.board,{plot:h.pad+6,floor:3,y:0,vx:0,vz:0,walking:false,a:Math.PI})
   delete q.flight;delete q.route;plan.interior=deck.interior
-  p.x=l.door.x;p.z=l.door.z-1.45
+  Object.assign(p,approach(s.sites.find(t=>t.lot===h.pad).placement?.door||l.door))
  }else{
   const spot=safeSpot(s,plan,h)
   if(!spot)return 'No space to exit. Move the helicopter.'

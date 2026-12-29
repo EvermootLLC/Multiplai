@@ -2,7 +2,7 @@ import {district} from './districts.js?v=quay4'
 import {paintHills,roadDistance} from './hill-roads.js?v=lanes1'
 import {elevation} from './terrain.js'
 import * as T from './three.module.min.js'
-import {width,depth,parcels} from './land.js?v=squadflight1'
+import {width,depth,parcels} from './land.js?v=plots1'
 
 // Tiny Town landscape v1. Local visual variation must never affect the simulation RNG.
 function sequence(seed){

@@ -1,12 +1,13 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {width,depth,byMap,parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=city1'
-import {vehicle,labAction} from './sandbox.js?v=city1'
-import {requestCar,rideCar} from './guides.js?v=city1'
-import {members} from './squad.js?v=party1'
+import {width,depth,byMap,parcel} from './land.js?v=plots1'
+import {approach} from './subdivision.js?v=plots1'
+import {layout} from './evermoot.js?v=plots1'
+import {vehicle,labAction} from './sandbox.js?v=plots1'
+import {requestCar,rideCar} from './guides.js?v=plots1'
+import {members} from './squad.js?v=plots1'
 import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=wait1'
 import {ridgeZ} from './hill-roads.js?v=lanes1'
-import {groundRoute,bends} from './gps-route.js?v=city1'
+import {groundRoute,bends} from './gps-route.js?v=plots1'
 
 const names=['Pip','Bolt']
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -18,9 +19,9 @@ const missing='Open the map and tap a destination to set a waypoint first.'
 function resolve(s,plan,x,z){
  if(!Number.isFinite(x)||!Number.isFinite(z)||Math.abs(x)>width/2||Math.abs(z)>depth/2)return
  for(const t of s.sites||[])if(t.ready){
-  const {door,exterior:e,b}=layout(t)
+  const {b}=layout(t),{door,exterior:e}=t.placement||layout(t)
   if(Math.abs(x-e.x)<=e.w/2&&Math.abs(z-e.z)<=e.d/2)
-   return {x:door.x,z:door.z-3,lot:t.lot,id:t.id,label:b.name+' · '+parcel(t.lot).code}
+   return {...approach(door,t.placement?1.6:3),lot:t.lot,id:t.id,label:b.name+' · '+parcel(t.lot).code}
  }
  for(const [kind,u,v,w,d] of plan.blocks){
   if(Math.abs(x-u)>w/2||Math.abs(z-v)>d/2)continue

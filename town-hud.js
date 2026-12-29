@@ -1,7 +1,7 @@
-import {careerPanel} from './career-panel.js?v=city1'
-import {goals,rank} from './progress.js?v=city1'
+import {careerPanel} from './career-panel.js?v=plots1'
+import {goals,rank} from './progress.js?v=plots1'
 import {icon} from './quay-icons.js?v=squadflight1'
-import {nearby} from './grip.js?v=city1'
+import {nearby} from './grip.js?v=plots1'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')
@@ -133,7 +133,7 @@ export function townHud({builder,stop,desks,registry,send,state}){
    for(const g of goals)if(c.done[g.id])note('✓ '+g.name+' · '+reward(g))
   }else if(name==='Build'){
    summary.textContent='Draw your street layout, pick a lot or ask a guide to build.'
-   tile('map','City builder','Overhead roads, paths, areas and lots',builder.open)
+   tile('map','City builder','Draw streets and plots · Place and rotate buildings',builder.open)
    tile('house','Buildings','Evermoot plans and lots',station(5))
    const diner=s.sites?.find(t=>t.id.startsWith('Tavern/'))
    const bot=s.bots.findIndex(b=>!b.job&&!b.building&&!b.fall&&b.leader==null&&b.owner==null&&!(b.ride>=0))

@@ -1,13 +1,13 @@
-import {drawPaving} from './paving.js?v=city1'
-import {stops,services,train} from './network.js?v=atlas1'
+import {drawPaving} from './paving.js?v=plots1'
+import {stops,services,train} from './network.js?v=plots1'
 import {traceHills} from './hill-roads.js?v=lanes1'
 import {drawRoute} from './gps-view.js?v=wait1'
-import {streets} from './gps-route.js?v=city1'
-import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=city1'
-import {deskX} from './sandbox.js?v=city1'
-import {layout} from './evermoot.js?v=city1'
-import {hospital,plazaPad} from './air-shuttle.js?v=pad2'
+import {streets} from './gps-route.js?v=plots1'
+import {width,depth,parcel,parcels} from './land.js?v=plots1'
+import {stallColors} from './quay-stalls.js?v=plots1'
+import {deskX} from './sandbox.js?v=plots1'
+import {layout} from './evermoot.js?v=plots1'
+import {hospital,plazaPad} from './air-shuttle.js?v=plots1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
 const tau=2*Math.PI
@@ -83,9 +83,9 @@ export function minimap(plan,open){
   }
   const sites=s.sites||[]
   for(const site of sites){
-   const {exterior:{x,z,w,d},door}=layout(site)
+   const {exterior:{x,z,w,d},door}=site.placement||layout(site)
    box(x,z,w,d,site.ready?hospital(site)?ivory:'#406782':'#d6a451',.6)
-   if(site.ready)box(door.x,door.z,2.6,1.4,ivory,.28)
+   if(site.ready)box(door.x,door.z,door.nx?1.4:2.6,door.nx?2.6:1.4,ivory,.28)
   }
   ctx.restore()
   const X=x=>(x-p.x)*scale,Z=z=>(z-p.z)*scale
@@ -98,7 +98,9 @@ export function minimap(plan,open){
   }
   const plazaZ=Z(-9)-13,plazaDistance=Math.hypot(X(10),plazaZ)
   if(plazaDistance<r-15&&plazaDistance>24)label('Plaza',X(10),plazaZ,ink)
-  for(const q of parcels){
+  const custom=sites.filter(t=>t.placement)
+  for(const q of [...parcels,...custom.map(t=>({...parcel(t.lot),x:t.placement.x,z:t.placement.z-10}))]){
+   if(q.lot<=30&&custom.some(t=>Math.abs(t.placement.x-q.x)<22&&Math.abs(t.placement.z-q.z-13)<18))continue
    const x=X(q.x),z=Z(q.z+10)
    if(x*x+z*z>(r-10)**2||x*x+z*z<17**2)continue
    const t=sites.find(o=>o.lot===q.lot)
