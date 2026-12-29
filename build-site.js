@@ -2,8 +2,8 @@ import {products} from './village-economy.js?v=settle1'
 import {villageModel} from './village-models.js?v=squadflight1'
 import {roadView} from './village-roads.js?v=squadflight1'
 import {plots,completed,level,structures,syncBuildings,upperStorey} from './plots.js?v=settle1'
-import {workerName} from './work-access.js?v=settle1'
-import {sites,recipes,requirements} from './workshop.js?v=settle1'
+import {workerName} from './work-access.js?v=guild2'
+import {sites,recipes,requirements} from './workshop.js?v=guild2'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())

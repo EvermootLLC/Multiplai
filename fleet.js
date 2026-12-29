@@ -93,7 +93,7 @@ export async function models(cars,group,shadow,factory=false){
   const pivot=new T.Group(),base=new T.Group()
   g.add(pivot);pivot.add(base);base.add(low,body)
   const shade=shadow(g,1.42,2.46)
-  let rig,driver,mid
+  let rig,driver,mid,near=false
   const riders=new Map()
   g.userData.draw=(c,d,time,dt,s,i)=>{
    g.rotation.y=0
@@ -111,7 +111,13 @@ export async function models(cars,group,shadow,factory=false){
    shade.position.y=ground(c.x,c.z)+.045-g.position.y
    shade.material.opacity=.22/(1+Math.max(0,-shade.position.y))
    // Separate enter and leave distances prevent flicker on either boundary.
-   const show=d<(rig&&body.visible?46:38)
+   near=d<(near?46:38)
+   // An empty car at rest is the same full-detail pose as the shared
+   // street mesh. Keep the distance latch independent of occupancy so
+   // boarding, impacts or wheel travel can wake the rig immediately.
+   const show=near&&!!(c.driver!==-1||c.v||c.spin||c.airborne||c.q||c.steer||
+    c.brake||c.drift||c.indicator||c.wheels?.some(y=>Math.abs(y)>.001)||
+    s.players.some(p=>p?.ride===i)||s.bots.some(o=>o.ride===i)||s.people.some(o=>o.ride===i))
    const detailed=!show&&d<(mid?.visible||rig&&body.visible?100:84)
    if(detailed&&!mid){
     if(!street.has(model))street.set(model,streetModel(model))

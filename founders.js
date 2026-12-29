@@ -1,10 +1,10 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=guild1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=guild2'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=settle1'
-import {publicWay} from './city.js?v=settle1'
+import {publicWay,hits} from './city.js?v=settle1'
 import {plots,active} from './plots.js?v=settle1'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=settle1'
-import {observe} from './companions.js?v=guild1'
+import {observe} from './companions.js?v=guild2'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -148,6 +148,19 @@ export function beforeSite(s,p){
   }
  }
 }
+const onStreet=(s,point)=>s.city.items.some(o=>o.kind==='road'&&hits(o,point))
+// Recheck completed entrances after erase, undo or redraw. A single path
+// from the doorstep must still reach pavement to count as connected.
+function checkEntrances(s,d){
+ if(d.checkedRev===s.city.rev)return
+ d.checkedRev=s.city.rev
+ for(const record of d.history){
+  if(!record.entrance)continue
+  const point=record.entrance
+  record.paved=onStreet(s,point)||s.city.items.some(o=>o.kind==='path'&&hits(o,point)&&
+   o.points.some(end=>onStreet(s,end)))
+ }
+}
 function finish(s,plan,p,c,d,job,t){
  if(job===d.current){d.current=d.parallel;delete d.parallel}
  else delete d.parallel
@@ -163,10 +176,16 @@ function finish(s,plan,p,c,d,job,t){
   return
  }
  // The other crew may already have connected the same frontage.
- const street=job.street&&extension(s,t.placement.x,job.street.points[0][1])
- const paved=(!street||canLay(s,plan,street,true))&&canLay(s,plan,job.path,true)
- if(job.street&&paved)d.lane=job.street.points[0][1]
- d.history.unshift({name:job.name,lot:t.lot,by:names[t.bot],paved})
+ const end=job.path.points.at(-1)
+ const street=job.street&&!onStreet(s,end)&&extension(s,t.placement.x,job.street.points[0][1])
+ // Revalidate before committing either stroke. Never draw a path to a
+ // deleted street or replace a shared street the player has just erased.
+ const room=s.city.items.length+(street?2:1)<=160
+ const paved=room&&canLay(s,plan,job.path)&&(!street||canLay(s,plan,street,true))&&
+  onStreet(s,end)&&canLay(s,plan,job.path,true)
+ if(street&&paved)d.lane=street.points[0][1]
+ if(d.current?.street&&onStreet(s,d.current.path.points.at(-1)))delete d.current.street
+ d.history.unshift({name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
  d.history.length=Math.min(30,d.history.length)
  d.status=job.name+' ready'
  log(p,names[t.bot]+' finished '+job.name+(paved?' and connected the entrance.':'.'))
@@ -203,6 +222,7 @@ function manage(s,plan,p,c,d,job,spawn){
 export function grow(s,plan,p,spawn){
  const c=s.camp.crew,d=c.town,now=s.streetTick
  for(const job of [d.current,d.parallel])if(job)manage(s,plan,p,c,d,job,spawn)
+ checkEntrances(s,d)
  const paired=!!d.current
  propose(s,plan,p,c,d,now,spawn)
  if(!paired&&d.current){

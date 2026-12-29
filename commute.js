@@ -1,10 +1,10 @@
-import {linked} from './street-network.js?v=roster1'
+import {linked} from './street-network.js?v=guild2'
 import {publicTrip} from './transit.js?v=settle1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
-import {steerToPin} from './gps-driver.js?v=settle1'
+import {steerToPin} from './gps-driver.js?v=guild2'
 import {groundRoute} from './gps-route.js?v=settle1'
-import {car,recover} from './physics.js?v=camp1'
+import {car,recover} from './physics.js?v=guild2'
 import {navigate,forget} from './navigation.js?v=sides1'
 
 const distance=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)

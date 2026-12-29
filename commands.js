@@ -1,15 +1,15 @@
-import {suspendSite} from './evermoot.js?v=guild1'
+import {suspendSite} from './evermoot.js?v=guild2'
 import {citizen} from './character-names.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
-import {villageOrder,villageRequest} from './village.js?v=settle1'
+import {villageOrder,villageRequest} from './village.js?v=guild2'
 import {projects,active,construction,front,completed} from './plots.js?v=settle1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=guild1'
+import {distance} from './sim.js?v=guild2'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=settle1'
+import {requestCar} from './guides.js?v=guild2'
 import {forget} from './navigation.js?v=sides1'
-import {members,unassign,enlist,capacity} from './squad.js?v=ranks1'
-import {goals,projectOrder} from './workshop.js?v=settle1'
+import {members,unassign,enlist,capacity} from './squad.js?v=guild2'
+import {goals,projectOrder} from './workshop.js?v=guild2'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -224,10 +224,23 @@ export function order(text,s,plan,input,i=0,outcome={}){
     delete p.teams
     return 'Squad dismissed.'
    }
-   if(id!=='walkers')s.bots.forEach((o,j)=>{
-    if(o.building||o.job||o.fall||o.owner!=null&&o.owner!==i||distance(p,o)>32&&!o.campDuty)return
-    enlist(o,i);Object.assign(o,{owner:i,goal:null,patrol:false});p.guide=j
-   })
+   if(id!=='walkers'){
+    if(p.onFinch||p.air||p.traverse)return refuse('Land and stand on foot first.')
+    // Check range and ownership before releasing any public crew. A manual
+    // building order stays with its captain until the player cancels it.
+    const guides=[]
+    s.bots.forEach((o,j)=>{
+     if(o.job||o.fall||o.owner!=null&&o.owner!==i||distance(p,o)>32&&!o.campDuty)return
+     const job=o.building&&s.sites?.find(t=>t.founded&&!t.ready&&!t.suspended&&t.bot===j)
+     if(!o.building||job)guides.push({o,j,job})
+    })
+    if(id==='pair'&&!guides.length)return refuse('No available guides within 32 m.')
+    for(const {o,j,job} of guides){
+     if(job)suspendSite(s,job)
+     enlist(o,i);Object.assign(o,{owner:i,goal:null,patrol:false});p.guide=j
+    }
+    if(id==='pair'&&guides.length===1)return (guides[0].j?'Bolt':'Pip')+' is following. The other guide is busy or beyond 32 m.'
+   }
    if(id!=='pair'){
     const free=s.people.filter(o=>!o.resident?.inside&&!o.building&&o.leader==null&&!o.fall&&distance(p,o)<=32).sort((a,b)=>distance(a,p)-distance(b,p))
     for(const o of free.slice(0,Math.max(0,3-s.people.filter(o=>o.leader===i||o.building&&o.owner===i&&o.returnToTeam).length)))enlist(o,i)

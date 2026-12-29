@@ -1,6 +1,6 @@
 import {citizen} from './character-names.js?v=roster1'
 import {plots} from './plots.js?v=settle1'
-import {drive} from './physics.js?v=camp1'
+import {drive} from './physics.js?v=guild2'
 import {navigate,forget,rest} from './navigation.js?v=sides1'
 
 export const worker=(s,n)=>n<2?s.bots[n]:s.people[n-2]

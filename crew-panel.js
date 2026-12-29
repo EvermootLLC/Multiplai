@@ -144,7 +144,7 @@ export function growthPanel({grid,summary,tile,group,send}){
   history.replaceChildren()
   if(d.history.length){
    node(history,'h3').textContent='Completed projects'
-   for(const t of d.history)node(history,'small').textContent=t.name+' · '+t.by+(t.paved?' · Connected':'')
+   for(const t of d.history)node(history,'small').textContent=t.name+' · '+t.by+(t.paved?' · Connected':' · No road link')
   }
  }
 }

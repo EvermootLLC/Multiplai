@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {palette,weaponFor} from './field-language.js?v=ranks1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=settle1'
+import {sockets,shielded} from './brawl-rig.js?v=guild2'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd

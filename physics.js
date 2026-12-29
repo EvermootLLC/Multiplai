@@ -154,7 +154,13 @@ export function integrate(cars,blocks,h){
  for(const c of cars){
   setup(c)
   c.cooldown=Math.max(0,c.cooldown-h)
-  if(c.driver===-1&&!c.q){c.v=c.lateral=c.acceleration=c.yaw=c.slip=0}
+  if(c.driver===-1&&!c.q){
+   c.v=c.lateral=c.acceleration=c.yaw=c.slip=0
+   // Release the previous driver's controls without cancelling collision
+   // impulses or wheel travel. A parked commuter can now use the shared pose.
+   c.brake=c.drift=c.stopping=false
+   c.steer=approach(c.steer,0,12*h)
+  }
  }
  for(let k=0;k<steps;k++){
   for(const c of cars){
