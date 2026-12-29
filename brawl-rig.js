@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {bones} from './people.js?v=roster1'
+import {bones} from './people.js?v=hearth1'
 import {ground} from './chassis.js?v=high1'
 import {weaponFor} from './field-language.js?v=ranks1'
 

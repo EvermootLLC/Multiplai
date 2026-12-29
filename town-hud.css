@@ -163,3 +163,25 @@
   bottom:calc(var(--dockFloor) + 252px)
  }
 }
+
+#townHub .campLink{grid-column:1/-1}
+#townHub .crewGoal{background:#163f42;padding:12px 14px;border:1px solid #70e3bf55;border-radius:15px}
+#townHub .crewGoal strong{font-size:17px;color:var(--mint)}
+#townHub .crewCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#townHub .crewCards article{padding:12px;border-radius:14px;background:#214457}
+#townHub .crewCards article header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px;line-height:1.2}
+#townHub .crewCards b{font-size:16px;color:white}
+#townHub .crewCards header span{color:var(--gold);font-size:13px;font-weight:750}
+#townHub .crewCards footer{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px;font-size:12px}
+#townHub .crewCards i{margin-top:4px;display:block;border-radius:4px;height:5px;background:linear-gradient(90deg,var(--fill,var(--mint)) var(--level),#112a36 var(--level))}
+#townHub .crewCards .low{--fill:var(--gold)}
+#townHub section .crewHelp{font-size:12px;border-top:1px solid #ffffff30;padding-top:10px}
+#townHub[data-menu="Camp crew"] section{overflow-anchor:none}
+#townHub[data-menu="Camp crew"] button:disabled{opacity:.55}
+@media(max-width:470px){
+ #townHub .crewCards{grid-template-columns:1fr}
+ #townHub .crewCards article{padding:9px 12px}
+ #townHub .crewCards footer{margin-top:6px}
+ #townHub[data-menu="Camp crew"] section button{padding:10px 8px;gap:6px}
+ #townHub[data-menu="Camp crew"] section button svg{display:none}
+}

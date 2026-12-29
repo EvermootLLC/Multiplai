@@ -3,11 +3,11 @@ import {startDrivers} from './street-network.js?v=roster1'
 import {requestTransit} from './transit.js?v=roster1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=ranks1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=hearth1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {car} from './physics.js?v=camp1'
-import {townWalkers as walkers} from './people.js?v=roster1'
+import {townWalkers as walkers} from './people.js?v=hearth1'
 import {populate} from './traffic.js?v=roster1'
 import {enlist,unassign} from './squad.js?v=ranks1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=orders1'
@@ -219,7 +219,7 @@ export function labAction(s,plan,i,m){
   if(!Number.isFinite(m.x)||!Number.isFinite(m.z)||!clear(s,plan,m.x,m.z,0))return 'Select clear ground.'
   const q=group.find(q=>q.id===v)
   if(!q||!safe(s,plan,m.x,m.z))return 'Select a free walker and an unoccupied point.'
-  unassign(s,q);Object.assign(q,{x:m.x,z:m.z,vx:0,vz:0,labHold:true,tester:true});resetMotion(q)
+  unassign(s,q);Object.assign(q,{x:m.x,z:m.z,vx:0,vz:0,labHold:true,tester:true,campHold:true});resetMotion(q)
   return citizen(v)+' placed.'
  }
  case 'formation':
@@ -230,7 +230,7 @@ export function labAction(s,plan,i,m){
   }
   p.formation=v
   for(const q of group){
-   unassign(s,q);q.tester=true;q.labHold=v==='hold'
+   unassign(s,q);q.tester=true;q.campHold=q.labHold=v==='hold'
    if(!['hold','roam'].includes(v))enlist(q,i)
   }
   return group.length+' walkers · '+v

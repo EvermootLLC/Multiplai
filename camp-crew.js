@@ -1,0 +1,346 @@
+import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew} from './camp.js?v=hearth1'
+import {navigate,rest,forget} from './navigation.js?v=sides1'
+import {waypoints,requestWalk} from './walk-to.js?v=orders1'
+import {terrain} from './terrain.js?v=high1'
+import {clear} from './traversal.js?v=high1'
+import {words,veto} from './amp-language.js?v=squadflight1'
+
+const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const empty=()=>Object.fromEntries(campResources.map(k=>[k,0]))
+const at=(p,dx,dz)=>({x:p.x+dx,z:p.z+dz})
+const clamp=n=>Math.max(0,Math.min(100,n))
+const routeCache=new WeakMap()
+const resources={timber:'timber',salvage:'scrap',forage:'food'}
+const startingDelay=480
+export function startCrew(s){
+ s.camp.crew??={enabled:true,stock:empty(),members:{},history:[],next:(s.streetTick||0)+startingDelay,phase:'Finding a campsite'}
+}
+export function crewCommand(s,plan,p,input,m){
+ const c=s.camp.crew
+ const line=m.text&&!veto(m.text)?words(m.text):''
+ if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|you|the bots) doing)$/.test(line))return 'openCampCrew'
+ if(m.lab?.op==='visitCrew'||/^(?:(?:walk|go|take me) to|visit) (?:the )?(?:crew|crew camp|community camp)$/.test(line)){
+  if(!c.site)return 'The crew is still looking for a clearing.'
+  if(p.room||p.car>=0||p.ride>=0||p.onFinch||p.transit||p.fall)return 'Visit the crew on foot outdoors.'
+  for(const [x,z] of [[0,4.65],[2,4],[-2,4],[4,0],[-4,0],[0,-4]]){
+   const q=at(c.site,x,z)
+   if(gap(p,q)<.45)return 'You are at the crew camp.'
+   if(!requestWalk(s,plan,p,input,q)&&input.walk)return 'Walking to the crew camp.'
+  }
+  return 'The way to camp is blocked.'
+ }
+ const toggle=line.match(/^(pause|stop|disable|resume|start|enable) (?:the )?(?:camp crew|autonomy|autonomous goals|camp autonomy)$/)
+ if(!toggle&&m.lab?.op!=='crewMode')return
+ const value=toggle?/^(resume|start|enable)$/.test(toggle[1]):m.lab.value
+ if(typeof value!=='boolean')return 'Choose pause or resume.'
+ c.enabled=value;s.camp.rev++
+ c.next=s.streetTick
+ return value?'Camp crew active. Your orders come first.':'Camp crew paused. Supplies and buildings stay in place.'
+}
+function reason(o,p,guide){
+ if(o.fall)return 'Recovering'
+ if(o.fight||o.tactic||o.leader!=null||o.owner!=null||o.patrol||o.goal||o.campHold||guide&&['wait','home','come'].includes(o.order))return 'Following orders'
+ if(o.ride>=0||o.onFinch||o.onTransit||o.boarding||o.transit||o.job||o.taxi)return 'Travelling'
+ if(o.grip||o.building||o.atWork||o.resident||o.support)return 'On duty'
+ if(guide&&p.companions?.mode!=='team')return 'Guides on standby'
+}
+function remember(c,o,verb){
+ c.history.unshift(o.name+' '+verb)
+ c.history.length=Math.min(5,c.history.length)
+}
+function newMind(index){
+ return {index,hunger:42+index%4*6,energy:84-index%5*6,skill:['Builder','Scout','Cook','Gatherer'][index%4],done:0}
+}
+// All actors share a small clearing and a materials ledger. A fire at the
+// center leaves room for bedrolls, storage and approaches on several sides.
+function chooseSite(s,plan,p){
+ const sites=[{x:10,z:-17},{x:24,z:-12},{x:-7,z:-12},{x:23,z:11},{x:-9,z:12}]
+ if(s.city?.items.length||s.city?.plots.length)sites.push(sites.shift())
+ for(let j=0;j<12;j++)sites.push(at(p,Math.cos(j*.524)*23,Math.sin(j*.524)*23))
+ for(const center of sites){
+  if(!crewSite(s,plan,{...center,kind:'fire'}))continue
+  if(s.camp.caches.some(q=>gap(q,center)<4))continue
+  if([[3,2],[-3,2],[3,-2],[-3,-2]].some(([x,z])=>!crewSite(s,plan,{kind:'bag',...at(center,x,z)})))continue
+  if(waypoints(s,plan,p,at(center,0,3.7)))return center
+ }
+}
+function plot(s,plan,c,kind){
+ if(kind==='fire'){
+  for(const [x,z] of [[0,0],[0,-1.35],[0,1.35],[-1.24,0],[1.24,0],[-3.8,0],[3.8,0],[0,-4.4]]){
+   const q={...at(c.site,x,z),kind}
+   if(crewSite(s,plan,q))return q
+  }
+  return null
+ }
+ const spots=kind==='bag'?[[2.45,1.6],[-2.45,1.6],[2.45,-1.6],[-2.45,-1.6],[4,0],[-4,0]]:
+  [[0,-2.85],[3.9,-2.85],[-3.9,-2.85],[0,-4.4]]
+ for(const [x,z] of spots){
+  const q={...at(c.site,x,z),kind}
+  if(crewSite(s,plan,q))return q
+ }
+}
+const possible=(stock,cost)=>Object.entries(cost).every(([k,n])=>stock[k]>=n)
+function needs(c,items,crew){
+ const fire=items.find(o=>o.kind==='fire'),beds=items.filter(o=>o.kind==='bag'),chest=items.find(o=>o.kind==='chest')
+ const hungry=crew.some(m=>m.hunger>=65)
+ const quota=Math.min(4,crew.length)
+ const projects=[]
+ if(!fire)projects.push('fire')
+ if(beds.length<quota)projects.push('bag')
+ if(!chest)projects.push('chest')
+ const demand={...empty(),wood:3,food:Math.max(2,crew.length)-c.stock.meal}
+ for(const k of projects)for(const [r,n] of Object.entries(campCatalog[k].cost))demand[r]+=n
+ for(const r of campResources)demand[r]=Math.max(0,demand[r]-c.stock[r])
+ for(const m of crew){
+  const goods=m.cargo||m.task?.goods
+  if(goods)for(const k in goods)demand[k]=Math.max(0,demand[k]-goods[k])
+ }
+ c.phase=!fire?'Build a campfire':!fire.lit?'Rekindle the fire':!beds.length?'Make a bed':hungry?'Feed the crew':!chest?'Build shared storage':beds.length<quota?'Prepare sleeping bags':'Maintain camp'
+ return {fire,beds,chest,hungry,projects,demand}
+}
+function options(s,plan,o,m,situation,claimed){
+ const c=s.camp.crew,stock=c.stock,{fire,beds,chest,hungry,projects,demand}=situation
+ const list=[]
+ function offer(key,score,label,why,target,work,data={}){
+  if(claimed.has(key)||(m.retry?.[key]||0)>s.streetTick)return
+  list.push({key,score:Math.round(score),label,why,x:target.x,z:target.z,work,...data})
+ }
+ if(m.cargo){
+  offer('drop'+o.name,150,'Deliver supplies','Carrying '+Object.entries(m.cargo).map(([k,n])=>n+' '+k).join(', '),c.site,38)
+  return list
+ }
+ const hungryNow=m.hunger>=64,tired=m.energy<=38
+ if(hungryNow&&(stock.meal||stock.food&&(!fire?.lit||m.hunger>=90)))
+  offer('eat'+o.name,65+m.hunger*.62,stock.meal?'Eat a meal':'Eat trail food','Hunger is high',c.site,92)
+ if(tired){
+  for(const bed of beds)offer('bed'+bed.id,128-m.energy,'Rest in bed','Low energy',bed,235,{item:bed.id})
+  if(!beds.length||m.energy<=12)offer('nap'+o.name,94-m.energy,'Take a break','Recover enough energy to work',o,180)
+ }
+ if(fire){
+  if(stock.wood&&(!fire.lit||fire.fuel<46))
+   offer('fuel',fire.lit?96:114,'Tend the fire',fire.lit?'Fuel is running low':'Cooking needs heat',fire,74,{item:fire.id})
+  if(fire.lit&&fire.fuel>=8&&stock.food&&stock.meal<3)
+   offer('cook',(hungry?100:63)+(m.skill==='Cook'?10:0),'Cook a meal',hungry?'Someone is hungry':'Prepare food for later',fire,114,{item:fire.id})
+ }
+ for(const kind of projects){
+  if(!possible(stock,campCatalog[kind].cost)||claimed.has('build'))continue
+  const q=plot(s,plan,c,kind)
+  if(q)offer('build',(kind==='fire'?101:kind==='bag'&&!beds.length?90:70)+(m.skill==='Builder'?8:0),'Build '+campCatalog[kind].name.toLowerCase(),kind==='fire'?'Heat and cooking':kind==='bag'?'The crew needs rest':'Store spare supplies',q,132,{kind})
+ }
+ if(chest&&stock.wood>9&&Object.values(chest.store).reduce((a,b)=>a+b,0)<chest.capacity)
+  offer('share',51,'Store spare timber','Leave wood for the player',chest,54,{item:chest.id})
+ // Reserve specific pickups, account for goods in transit and leave the
+ // three starter caches alone. Unreachable sites are retried on a cooldown.
+ for(const q of s.camp.caches){
+  if(!q.ready||q.id<=3||gap(q,c.site)>78)continue
+  const goods=q.remaining||campGain(q.kind)
+  const value=Object.keys(goods).reduce((n,k)=>n+Math.min(goods[k],demand[k]||0),0)
+  if(!value)continue
+  const urgent=hungry&&!stock.meal&&!stock.food&&goods.food
+  const skill=m.skill==='Scout'||m.skill==='Gatherer'?7:0
+  offer('cache'+q.id,Math.min(88,56+value*4)+skill-gap(q,o)*.55+(urgent?32:0),'Gather '+resources[q.kind],urgent?'No food left':'Missing '+Object.keys(goods).filter(k=>demand[k]).join(' and '),q,68,{cache:q.id,goods})
+ }
+ return list.sort((a,b)=>b.score-a.score)
+}
+function route(s,plan,o,t){
+ if(t.key.startsWith('nap'))return []
+ if(t.post)return waypoints(s,plan,o,{x:t.x,z:t.z})
+ const a=Math.atan2(o.z-t.z,o.x-t.x)
+ for(const offset of [0,1.3,-1.3,Math.PI,2.25,-2.25]){
+  const r=t.cache?1.18:1.94
+  const q=at(t,r*Math.cos(a+offset),r*Math.sin(a+offset))
+  if(!clear(s,plan,q.x,q.z,terrain(q.x,q.z)))continue
+  if(offset!==-2.25&&[...s.bots,...s.people,...s.players].some(other=>other&&other!==o&&gap(q,other)<.78))continue
+  const path=waypoints(s,plan,o,q)
+  if(path)return path
+ }
+}
+function release(o,m,failed=false,now=0){
+ if(failed&&m.task){
+  m.retry??={};m.retry[m.task.key]=now+600
+  m.blocked=true
+ }
+ delete m.task
+ routeCache.delete(o)
+ if(o.campDuty&&!o.tactic&&!o.goal&&o.leader==null)forget(o)
+ delete o.campDuty;delete o.campWork;delete o.haul
+}
+function complete(s,plan,c,o,m,t){
+ const bag=c.stock,item=s.camp.items.find(a=>a.id===t.item&&a.communal)
+ if(t.item&&!item||gap(o,t)>3)return
+ if(t.cache){
+  m.cargo=gatherForCrew(s,o,s.camp.caches.find(q=>q.id===t.cache))
+  if(!m.cargo)return
+  m.energy=clamp(m.energy-4)
+  return 'collected '+resources[t.goods.food?'forage':t.goods.scrap?'salvage':'timber']
+ }
+ if(t.key.startsWith('drop')){
+  if(!m.cargo)return
+  for(const [k,n] of Object.entries(m.cargo))bag[k]+=n
+  delete m.cargo
+  return 'delivered supplies'
+ }
+ if(t.key==='build'){
+  if(!buildForCrew(s,plan,o,t))return
+  m.energy=clamp(m.energy-6)
+  return 'built a '+campCatalog[t.kind].name.toLowerCase()
+ }
+ if(t.key==='fuel'){
+  if(!bag.wood||item.fuel>=300)return
+  bag.wood--;item.lit=true;item.fuel=Math.min(300,item.fuel+90);s.camp.rev++
+  return 'stoked the fire'
+ }
+ if(t.key==='cook'){
+  if(!bag.food||!item.lit||item.fuel<8)return
+  bag.food--;bag.meal++;item.fuel-=8;item.lit=item.fuel>0;s.camp.rev++
+  return 'cooked a meal'
+ }
+ if(t.key.startsWith('eat')){
+  const food=bag.meal?'meal':'food'
+  if(!bag[food])return
+  bag[food]--;m.hunger=clamp(m.hunger-(food==='meal'?65:35));m.energy=clamp(m.energy+9)
+  return food==='meal'?'ate a hot meal':'had a snack'
+ }
+ if(t.key.startsWith('bed')||t.key.startsWith('nap')){
+  const warm=item&&s.camp.items.some(q=>q.lit&&gap(q,item)<=5)
+  m.energy=clamp(m.energy+(warm?86:item?58:39))
+  return warm?'rested by the fire':'rested'
+ }
+ if(t.key==='share'){
+  const room=item.capacity-Object.values(item.store).reduce((a,b)=>a+b,0)
+  const n=Math.min(room,bag.wood-8,8)
+  if(n<=0)return
+  item.store.wood+=n;bag.wood-=n;s.camp.rev++
+  return 'stored '+n+' wood for you'
+ }
+}
+function work(s,plan,c,o,m){
+ const t=m.task
+ if(!t)return
+ const now=s.streetTick
+ const q=t.cache&&s.camp.caches.find(a=>a.id===t.cache)
+ if(t.cache&&!q?.ready||t.item&&!s.camp.items.some(a=>a.id===t.item)){
+  release(o,m);return
+ }
+ let path=routeCache.get(o)
+ if(!path){
+  path=route(s,plan,o,t)
+  if(!path){release(o,m,true,now);return}
+  routeCache.set(o,path)
+ }
+ o.campDuty=true
+ if(m.cargo)o.haul=m.cargo.food?'food':m.cargo.scrap?'scrap':'timber'
+ while(path.length&&gap(o,path[0])<.28)path.shift()
+ if(path.length||o.air||o.traverse){
+  delete o.campWork
+  const to=path[0]||t,d=gap(o,to)
+  if(!t.check||t.check.x!==to.x||t.check.z!==to.z||d<t.check.d-.15)t.check={...to,d,since:now}
+  if(now-t.check.since>150){release(o,m,true,now);return}
+  navigate(s,plan,o,to,m.energy<18||m.hunger>=90?3.4:5.45,1/60)
+  return
+ }
+ rest(s,plan,o,1/60)
+ if(t.post){
+  o.a=Math.atan2(c.site.x-o.x,o.z-c.site.z)
+  release(o,m)
+  return
+ }
+ if(gap(o,t)>.1)o.a=Math.atan2(t.x-o.x,o.z-t.z)
+ o.campWork=!t.key.startsWith('bed')&&!t.key.startsWith('nap')
+ if(--t.work>0)return
+ const message=complete(s,plan,c,o,m,t)
+ if(message){m.done++;remember(c,o,message)}
+ release(o,m,!message,now)
+}
+
+export function crewStep(s,plan,p,spawn){
+ const c=s.camp.crew,now=s.streetTick
+ const tick=now>=c.next
+ if(tick)c.next=now+60
+ if(!c.started&&(!tick||!c.enabled))return
+ if(tick&&c.enabled&&!c.site){
+  c.site=chooseSite(s,plan,p)
+  if(!c.site){c.next=now+300;c.phase='Looking for clear land';return}
+  c.started=true
+ }
+ if(!c.started)return
+ // If the player developed the clearing before construction started, find
+ // a new site. Never relocate a finished camp or take a plot by force.
+ if(tick&&c.enabled&&!s.camp.items.some(o=>o.communal)&&!plot(s,plan,c,'fire')){
+  const replacement=chooseSite(s,plan,p)
+  if(replacement){
+   for(const o of [...s.bots,...s.people]){
+    const m=c.members[o.name]
+    if(m?.task&&!m.task.cache)release(o,m)
+   }
+   c.site=replacement
+  }
+ }
+ // New arrivals are ordinary named walkers. Do not fill the sandbox or
+ // silently draft a resident from a job, party or team.
+ if(!c.arrivals&&tick&&c.enabled){
+  c.arrivals=true
+  if(!s.people.length&&!p.teams&&!s.sites.length&&!s.cars.length&&p.companions?.mode==='team'&&s.bots.some(o=>!reason(o,p,true))){
+   spawn(s,plan,{...c.site,a:Math.PI},2,true)
+  }
+ }
+ const free=[],claimed=new Set()
+ for(const o of [...s.bots,...s.people]){
+  const guide=s.bots.includes(o),why=!c.enabled?'Paused':reason(o,p,guide)
+  let m=c.members[o.name]
+  if(why){
+   if(m){
+    if(m.task||o.campDuty)release(o,m)
+    m.away=why
+   }
+   continue
+  }
+  if(!m){
+   if(!tick||o.air||o.traverse||gap(o,c.site)>65)continue
+   c.members[o.name]=m=newMind(guide?s.bots.indexOf(o):o.id+2)
+  }
+  delete m.away
+  if(tick){
+   m.hunger=clamp(m.hunger+.46+(m.task?.cache ? .14 : 0))
+   m.energy=clamp(m.energy-(m.task ? .55 : .24)-(m.hunger>=88 ? .32 : 0))
+   if(m.task&&!m.cargo&&m.task.score<98&&(m.energy<=14||m.hunger>=90&&(c.stock.meal||c.stock.food))&&
+    !/^(bed|nap|eat)/.test(m.task.key))release(o,m)
+  }
+  if(m.task)claimed.add(m.task.key)
+  free.push({o,m})
+ }
+ if(!c.enabled)return
+ if(tick){
+  const minds=free.map(a=>a.m)
+  const items=s.camp.items.filter(o=>o.communal)
+  const situation=needs(c,items,minds)
+  if(!free.length)c.phase='Waiting for free hands'
+  // Rotate the first pick. Rank by urgency, role and distance, then reserve
+  // exactly one destination. Finishing work rechecks the live inventory.
+  const shift=Math.floor(now/60)%Math.max(1,free.length)
+  let budget=5
+  for(let j=0;j<free.length&&budget>0;j++){
+   const {o,m}=free[(j+shift)%free.length]
+   if(m.task||o.air||o.traverse)continue
+   if(m.retry)for(const key of Object.keys(m.retry))if(m.retry[key]<=now)delete m.retry[key]
+   const choices=options(s,plan,o,m,situation,claimed)
+   // Keep the center and the approach to the fire clear between jobs.
+   if(!choices.length&&!m.cargo&&situation.fire&&(o.tester||m.index<2)&&m.index<6&&gap(o,c.site)<7){
+    const [x,z]=[[-3.9,-.2],[3.9,-.2],[-1.6,-3.8],[1.6,-3.8],[-4.7,2.8],[4.7,2.8]][m.index]
+    const q=at(c.site,x,z)
+    if(gap(o,q)>.56&&!m.retry?.standby&&clear(s,plan,q.x,q.z,terrain(q.x,q.z)))
+     choices.push({...q,key:'standby',post:true,label:'Return to camp',why:'Keep the paths clear',score:1})
+   }
+   for(const task of choices.slice(0,3)){
+    if(--budget<0)break
+    const path=route(s,plan,o,task)
+    if(!path){m.task=task;release(o,m,true,now);continue}
+    m.task=task;claimed.add(task.key);delete m.blocked
+    forget(o);routeCache.set(o,path)
+    if(task.goods)for(const k in task.goods)situation.demand[k]=Math.max(0,situation.demand[k]-task.goods[k])
+    break
+   }
+  }
+ }
+ for(const {o,m} of free)work(s,plan,c,o,m)
+}

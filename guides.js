@@ -171,6 +171,7 @@ export function guideStep(s,plan,b,n,dt){
   }
  }
  if(b.patrol&&!b.goal){b.goal=patrol[b.index];b.index=(b.index+1)%4}
+ if(!b.goal&&b.campDuty)return
  if(!b.goal)return rest(s,plan,b,dt)
  const target={x:b.goal[0],z:b.goal[1]}
  if(near(b,target)<(b.order==='come'?1.1:.19)&&!b.air&&!b.traverse){

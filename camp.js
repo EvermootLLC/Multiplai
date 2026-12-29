@@ -148,12 +148,22 @@ export function harvestCache(s,actor,id){
  if(dist(actor,cache)>reach)return 'Get within 4 m of the cache.'
  const room=capacity-sum(c.pack)
  if(!room)return 'Pack full. Deposit supplies in a chest or stockpile.'
+ const moved=collect(c,cache,c.pack,room)
+ return 'Scavenged '+list(moved)+'.'+(cache.remaining?' Pack full. Supplies remain here.':'')
+}
+function collect(c,cache,bag,room){
  const remaining=cache.remaining??campGain(cache.kind)
- const moved=transfer(remaining,c.pack,room)
+ const moved=transfer(remaining,bag,room)
  if(sum(remaining))cache.remaining=remaining
  else{delete cache.remaining;cache.ready=false;cache.wait=90}
  c.rev++
- return 'Scavenged '+list(moved)+'.'+(cache.remaining?' Pack full. Supplies remain here.':'')
+ return moved
+}
+// The crew has to carry its own loot home. The player's pack is never a
+// source or destination for an autonomous action.
+export function gatherForCrew(s,actor,cache){
+ if(blocked(actor)||!cache?.ready||dist(actor,cache)>reach)return
+ return collect(s.camp,cache,empty(),12)
 }
 
 function piece(kind,x,z,turn){
@@ -230,10 +240,27 @@ function build(s,plan,p,m){
  const error=pay(c,p,cost)
  if(error)return error
  c.energy-=energy
+ install(s,plan,pieces)
+ return setup?'Camp ready. Fire lit, sleeping bag and chest placed.':campCatalog[m.kind].name+' built.'
+}
+function install(s,plan,pieces){
+ const c=s.camp
  for(const o of pieces){o.id=++c.serial;c.items.push(o)}
  c.rev++;c.layoutRev++
  syncCamp(plan,c);survey(s,plan)
- return setup?'Camp ready. Fire lit, sleeping bag and chest placed.':campCatalog[m.kind].name+' built.'
+}
+export function crewSite(s,plan,{kind,x,z,turn=0}){
+ return s.camp.items.length<pieceLimit&&suitable(s,plan,piece(kind,x,z,turn))
+}
+export function buildForCrew(s,plan,actor,plot){
+ const {kind,x,z,turn=0}=plot
+ const cost=campCatalog[kind].cost,stock=s.camp.crew.stock
+ if(blocked(actor)||dist(actor,plot)>reach||!crewSite(s,plan,plot))return
+ if(!Object.entries(cost).every(([k,n])=>stock[k]>=n))return
+ for(const [k,n] of Object.entries(cost))stock[k]-=n
+ const item={...piece(kind,x,z,turn),communal:true}
+ install(s,plan,[item])
+ return item
 }
 export function campAction(s,plan,p,m){
  const c=s.camp

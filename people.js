@@ -34,7 +34,7 @@ export function walk(s,plan,h){
  for(const p of s.people){
   if(p.onFinch||p.boarding)continue
   if(p.resident&&residentStep(s,plan,p,h))continue
-  if(p.building||p.leader!=null||p.ride>=0)continue
+  if(p.building||p.leader!=null||p.ride>=0||p.campDuty)continue
   p.walking=false
   if(p.fall)continue
   if(p.labHold){rest(s,plan,p,h);continue}
@@ -178,5 +178,5 @@ export function impacts(s,plan,before,h){
 export function pose(p){
  const {x,z,a,walking,fall}=p
  const f=p.fight,fight=f&&{move:f.move,phase:f.phase,side:f.side,contact:f.contact,reach:f.reach}
- return {name:p.name,x,z,a,walking,fight,shieldWall:p.shieldWall,decision:p.decision,hit:p.hit,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend,remaining:fall.until?Math.max(0,Math.ceil(fall.until-fall.age-1e-7)):undefined}:null}
+ return {name:p.name,x,z,a,walking,fight,shieldWall:p.shieldWall,decision:p.decision,hit:p.hit,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,haul:p.haul,campDuty:p.campDuty,atWork:p.atWork||p.campWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend,remaining:fall.until?Math.max(0,Math.ceil(fall.until-fall.age-1e-7)):undefined}:null}
 }

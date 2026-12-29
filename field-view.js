@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {palette,weaponFor} from './field-language.js?v=ranks1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=ranks1'
+import {sockets,shielded} from './brawl-rig.js?v=hearth1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
@@ -206,6 +206,13 @@ export function battleView(scene,cam){
   else root.makeRotationY(-o.a).setPosition(x,y,z)
   if(o.kit?.style&&!o.atWork&&!o.onDuty&&!o.building)clothes(o,bot,gear?.hat)
   if(armed(o))weapon(o,bot,gear?.weapon)
+  if(o.haul){
+   const y=bot?1.15:1.02
+   part(0x7f4d35,0,y,.42,.58,.56,.34)
+   part(o.haul==='food'?0x86be64:o.haul==='scrap'?0x91a4ad:0xd38c47,0,y+.07,.48,.62,.4,.32)
+   for(const x of [-.18,.18])part(linen,x,y,.48,.066,.63,.36)
+   part(bronze,0,y+.04,.67,.13,.14,.05)
+  }
   if(carry){
    // Distant agents use the simplified pedestrian rig without hand sockets.
    if(!gear?.shield)joint.copy(root).multiply(matrix.makeTranslation(o.shieldWall?-.19:-.49,o.shieldWall?.964:.806,-.52))
@@ -228,11 +235,11 @@ export function battleView(scene,cam){
  }
  return (s,p,hidden)=>{
   count=0;spectating=!!(s.field?.battle&&hidden)
-  if(s.field){
+  if(s.field||s.camp?.crew?.started){
    if(!hidden)person(p,false,true)
    for(const [j,o] of s.bots.entries())person(o,true,false,p.teams?.[j])
-   for(const o of s.people)if(o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
-   for(const q of s.field.shots){
+   for(const o of s.people)if(o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
+   for(const q of s.field?.shots||[]){
     const a=q.origin,b=q.end,u=q.age/q.time
     root.makeRotationY(-Math.atan2(b.x-a.x,a.z-b.z)).setPosition(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u)
     part(q.gun?gold:edge,0,0,0,.072,.072,q.gun?.52:.74)

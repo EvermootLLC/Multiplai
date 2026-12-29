@@ -1,4 +1,4 @@
-import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=camp1'
+import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=hearth1'
 const cost=bag=>campResources.filter(k=>bag[k]).map(k=>bag[k]+' '+k).join(' · ')||'Empty'
 const total=bag=>Object.values(bag).reduce((n,t)=>n+t,0)
 const colors={fire:'#ff9252',stockpile:'#e0b472',fence:'#e9bc82',palisade:'#a97347',barricade:'#a0bdb9',bag:'#6fc498',chest:'#ffcd6d'}
@@ -67,6 +67,7 @@ export function campPanel({node,button,send,close}){
     else grid(1).append(cmd('Walk to camp','home'))
     if(fire)help((fire.lit?'Fire lit':'Fire out')+' · '+fire.fuel+' s fuel left')
    }
+   if(c.crew)grid(1).append(button('Camp crew · '+(c.crew.enabled?c.crew.phase:'Paused'),()=>{close();send({type:'order',text:'Open camp crew'})},'splitTeams'))
    label('Supply runs')
    const items=['timber','salvage','forage'].map(k=>c.caches.filter(o=>o.ready&&o.kind===k).map(o=>({...o,distance:Math.hypot(p.x-o.x,p.z-o.z)})).sort((a,b)=>a.distance-b.distance)[0]).filter(Boolean).sort((a,b)=>a.distance-b.distance)
    for(const q of items){

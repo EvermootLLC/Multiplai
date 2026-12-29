@@ -1,16 +1,16 @@
-import {campRows} from './camp-orders.js?v=camp1'
-import {syncCamp} from './camp.js?v=camp1'
+import {campRows} from './camp-orders.js?v=hearth1'
+import {syncCamp} from './camp.js?v=hearth1'
 import {campView} from './camp-view.js?v=camp1'
 import {fieldRows} from './field-language.js?v=ranks1'
 import {teamSummary} from './team-orders.js?v=ranks1'
 import {phraseControls} from './phrase-book.js?v=ranks1'
 import {battleScore,battleFrame} from './battle-score.js?v=ranks1'
-import {battleView} from './field-view.js?v=ranks1'
+import {battleView} from './field-view.js?v=hearth1'
 import {rosterView} from './roster-view.js?v=ranks1'
-import {fieldPanel} from './field-panel.js?v=ranks1'
-import {cityView} from './city-view.js?v=ranks1'
-import {townHud} from './town-hud.js?v=roster1'
-import {quayFeel} from './quay-feel.js?v=ranks1'
+import {fieldPanel} from './field-panel.js?v=hearth1'
+import {cityView} from './city-view.js?v=hearth1'
+import {townHud} from './town-hud.js?v=hearth1'
+import {quayFeel} from './quay-feel.js?v=hearth1'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
 import {landscape} from './highlands.js?v=high1'
@@ -19,27 +19,27 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=roster1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=ranks1'
-import {flightDeck} from './flight-deck.js?v=ranks1'
-import {shell,prefs} from './quay-shell.js?v=ranks1'
-import {guides} from './quay-art.js?v=ranks1'
-import {counters} from './sandbox.js?v=ranks1'
+import {taxiView} from './taxi-view.js?v=hearth1'
+import {flightDeck} from './flight-deck.js?v=hearth1'
+import {shell,prefs} from './quay-shell.js?v=hearth1'
+import {guides} from './quay-art.js?v=hearth1'
+import {counters} from './sandbox.js?v=hearth1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=ranks1'
+import {firstOrder,coastline} from './quay-life.js?v=hearth1'
 import {gripView} from './grip-view.js?v=orders1'
 import {workstations} from './workstations.js?v=orders1'
-import {registryPanel} from './registry-panel.js?v=ranks1'
+import {registryPanel} from './registry-panel.js?v=hearth1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=roster1'
-import {initial,distance} from './sim.js?v=ranks1'
-import {deskPanel} from './desk-panel.js?v=ranks1'
+import {initial,distance} from './sim.js?v=hearth1'
+import {deskPanel} from './desk-panel.js?v=hearth1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=orders1'
-import {session} from './session.js?v=ranks1'
-import {target,rows} from './commands.js?v=ranks1'
+import {session} from './session.js?v=hearth1'
+import {target,rows} from './commands.js?v=hearth1'
 
-import {figures,robotFall} from './figures.js?v=ranks1'
-import {controller} from './controller.js?v=ranks1'
+import {figures,robotFall} from './figures.js?v=hearth1'
+import {controller} from './controller.js?v=hearth1'
 import {ledge,floorAt} from './traversal.js?v=high1'
 import {capacity,members} from './squad.js?v=ranks1'
 import {buildSite} from './build-site.js?v=roster1'
@@ -291,6 +291,7 @@ function execute(line,interpreted=false){
 function reply(result){
  if(builder?.panel.open&&typeof result==='string')return builder.say(result,/^Draw/.test(result))
  if(result?.cityEdit){builder?.ack(result);return}
+ if(result==='openCampCrew'&&hud){orders.close();hud.crew();return}
  if(result==='openCompanions'&&hud){orders.close();hud.companions();return}
  feel.reply(result)
  town?.reply(result)
@@ -566,7 +567,7 @@ const link=session(plan,(world,i)=>{
  town?.update(world,i)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];fieldUI?.update(p);builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];hud?.refreshCrew(s,p);fieldUI?.update(p);builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
   view.center(p.room?p.room.a+.63:p.a)
  }
@@ -642,7 +643,7 @@ function frame(now){
   if(g.userData.label)g.userData.label.visible=distance(p,b)<19&&!b.fall
   const working=b.atWork&&!b.fall
   if(b.fall||b.traverse)robotFall(g,b)
-  else{place(g,b);g.rotation.set(0,b.leader!=null||b.fight||b.hit||b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
+  else{place(g,b);g.rotation.set(0,b.leader!=null||b.campDuty||b.fight||b.hit||b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
   g.userData.animate(b,now,working)
  })
  while(cars.length>s.cars.length)recycleCar(cars.pop())

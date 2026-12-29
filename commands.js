@@ -3,9 +3,9 @@ import {parcel} from './land.js?v=plots1'
 import {villageOrder,villageRequest} from './village.js?v=roster1'
 import {projects,active,construction,front,completed} from './plots.js?v=orders1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=ranks1'
+import {distance} from './sim.js?v=hearth1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=ranks1'
+import {requestCar} from './guides.js?v=hearth1'
 import {forget} from './navigation.js?v=sides1'
 import {members,unassign,enlist,capacity} from './squad.js?v=ranks1'
 import {goals,projectOrder} from './workshop.js?v=roster1'
@@ -222,7 +222,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
     return 'Squad dismissed.'
    }
    if(id!=='walkers')s.bots.forEach((o,j)=>{
-    if(o.building||o.job||o.fall||o.owner!=null&&o.owner!==i||distance(p,o)>32)return
+    if(o.building||o.job||o.fall||o.owner!=null&&o.owner!==i||distance(p,o)>32&&!o.campDuty)return
     enlist(o,i);Object.assign(o,{owner:i,goal:null,patrol:false});p.guide=j
    })
    if(id!=='pair'){
@@ -249,6 +249,10 @@ export function order(text,s,plan,input,i=0,outcome={}){
    return 'The pedestrian is heading back to their route.'
   }
   case 'follow':
+   if(!car&&d>=8&&b.campDuty){
+    enlist(b,i);Object.assign(b,{owner:i,goal:null,patrol:false});p.guide=n
+    return name+' is leaving camp to follow you.'
+   }
    if(car||d>=8)return refuse('Get within 8 m of '+name+' on foot first.')
    input.bot=n;input.action='guide';return name+' will follow you.'
   case 'wait':case 'come':case 'home':case 'patrol':
@@ -261,7 +265,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
    return name+' · '+({come:'Coming over.',home:'Heading home.',wait:'Holding position.',patrol:'On patrol.'})[id]
   case 'hello':return s.lab?(n?'Bolt · Need wheels? Try “Bolt, get me a car”.':'Pip · Let’s bake! Try “Pip, build a bakery”.'):'Hello! I’m '+name+'. Try “Follow me”.'
   case 'help':return 'Ask me to follow, mark a place, check a task or control your view.'
-  case 'status':return name+' · '+(b.job?'Collecting a car':b.patrol?'Patrolling':p.convoy?.bot===n?'Convoy · '+p.convoy.phase:b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
+  case 'status':return name+' · '+(b.campDuty?s.camp?.crew?.members[name]?.task?.label||'Helping at camp':b.job?'Collecting a car':b.patrol?'Patrolling':p.convoy?.bot===n?'Convoy · '+p.convoy.phase:b.leader===i?'Following':b.goal?b.order==='come'?'Coming over':'Going home':'Waiting')+' · '+Math.round(d)+' m'
   case 'clear':p.marker=null;return s.lab?'Marker cleared.':'Course directions restored.'
   case 'next':return s.lab?'Open Build → NPC lab or ask Bolt to spawn 4 walkers.':['Ask a guide to follow.','Reach the teal square.','Pick up the crate.','Set the crate down.','Enter a car.','Drive across the finish stripe.','Course complete. Explore freely.'][p.step]
   case 'speed':return (car||s.cars[p.ride])?Math.round(Math.abs((car||s.cars[p.ride]).v)*3.6)+' km/h':'You’re on foot.'
