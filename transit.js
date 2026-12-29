@@ -1,8 +1,8 @@
-import {connect} from './careers.js?v=plots1'
-import {stops,nearestStop,lines,train,journey,service} from './network.js?v=plots1'
+import {connect} from './careers.js?v=blank1'
+import {stops,nearestStop,lines,train,journey,service} from './network.js?v=blank1'
 import {forget,navigate} from './navigation.js?v=plots1'
 import {resetMotion,clear} from './traversal.js?v=plots1'
-import {groundRoute,bends} from './gps-route.js?v=plots1'
+import {groundRoute,bends} from './gps-route.js?v=blank1'
 
 const followers=(s,p)=>{
  const id=s.players.indexOf(p)
@@ -121,6 +121,7 @@ export function transitStep(s,plan,p,h){
  }else j.phase='Transfer · '+lines[j.legs[0].line].name
 }
 export function publicTrip(s,plan,p,plot,h){
+ if(s.freeLand)return false
  const r=p.resident
  if(p.transit){transitStep(s,plan,p,h);return true}
  if(r.walkTrip||!s.lab||r.schedule?.ride)return false

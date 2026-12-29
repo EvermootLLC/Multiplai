@@ -38,13 +38,14 @@ function grain(random,paving=false){
 
 // Partition the flat field into nonoverlapping faces. No almost-coplanar roads
 // fighting grass or showing through the ankles of a walking character.
-export function grounds(scene,seed=1729){
+export function grounds(scene,seed=1729,flat=false){
  const random=sequence(seed),layers=[]
  function rect(x,z,w,d,color,paved=false){
   layers.push({left:x-w/2,right:x+w/2,top:z-d/2,bottom:z+d/2,color,paved})
  }
  rect(0,0,width,depth,0x8cb477)
  const lane=0x536779,curb=0xc2c5bb
+ if(!flat){
  for(const {x,z,col,row} of parcels){
   rect(x,z+13,40,30,(col+row)%2?0xa7c883:0x9ec581)
   for(const side of [-1,1]){
@@ -73,6 +74,7 @@ export function grounds(scene,seed=1729){
   rect(10,-5+s*6,28,.21,0x488980)
   rect(10,-5+s*5.75,27.7,.07,0xffedc2)
  }
+ }
  const cuts=(rects,k,v)=>[...new Set(rects.flatMap(o=>[o[k],o[v]]))].sort((a,b)=>a-b)
  const subdivide=cuts=>cuts.flatMap((v,i)=>{
   if(!i)return [v]
@@ -80,7 +82,7 @@ export function grounds(scene,seed=1729){
   return Array.from({length:steps},(_,j)=>v-span*(steps-1-j)/steps)
  })
  const grid=(cuts,from,to)=>[...new Set([...cuts,...Array.from({length:to-from+1},(_,i)=>from+i)])].sort((a,b)=>a-b)
- const zs=grid(subdivide(cuts(layers,'top','bottom')).filter(z=>z<=-37||z>=2||layers.some(l=>l.top===z||l.bottom===z)),-37,2)
+ const zs=flat?subdivide(cuts(layers,'top','bottom')):grid(subdivide(cuts(layers,'top','bottom')).filter(z=>z<=-37||z>=2||layers.some(l=>l.top===z||l.bottom===z)),-37,2)
  layers.reverse()
  const meadow=new T.Color(0x449d68)
  const position=[],color=[],uv=[],indices=[[],[]],paint=new T.Color()
@@ -92,7 +94,7 @@ export function grounds(scene,seed=1729){
   const z=zs[j-1],v=zs[j],mz=(z+v)/2
   const strip=layers.filter(o=>mz>o.top&&mz<o.bottom)
   const edges=cuts(strip,'left','right')
-  const xs=mz>-37&&mz<2?grid(edges,-132,132):subdivide(edges)
+  const xs=!flat&&mz>-37&&mz<2?grid(edges,-132,132):subdivide(edges)
   for(let i=1;i<xs.length;i++){
    const x=xs[i-1],u=xs[i],mx=(x+u)/2
    const layer=strip.find(o=>mx>o.left&&mx<o.right)
@@ -103,7 +105,7 @@ export function grounds(scene,seed=1729){
     if(shared!==undefined)return shared
     const index=position.length/3
     cache.set(key,index)
-    position.push(a,elevation(a,b)-.003,b);uv.push(a/k,b/k)
+    position.push(a,(flat?0:elevation(a,b))-.003,b);uv.push(a/k,b/k)
     paint.setHex(layer.color)
     if(layer.color===lane)paint.multiplyScalar(.97+.04*Math.cos(a*.56+b*.32))
     if(layer.color===0x8cb477||layer.color===0xa7c883||layer.color===0x9ec581){
@@ -130,7 +132,7 @@ export function grounds(scene,seed=1729){
  const up=new T.Vector3()
  for(let i=0;i<normal.count;i++){
   const x=position[3*i],z=position[3*i+2]
-  if(z< -37||z>2)continue
+  if(flat||z< -37||z>2)continue
   up.set(elevation(x-1,z)-elevation(x+1,z),2,elevation(x,z-1)-elevation(x,z+1)).normalize()
   normal.setXYZ(i,up.x,up.y,up.z)
  }
@@ -139,7 +141,7 @@ export function grounds(scene,seed=1729){
  const materials=[false,true].map(paving=>new T.MeshLambertMaterial({
   vertexColors:true,map:grain(random,paving)
  }))
- if(typeof document!=='undefined')paintHills(materials[0],T)
+ if(!flat&&typeof document!=='undefined')paintHills(materials[0],T)
  const sections=new Map(),point=new T.Vector3()
  for(let layer=0;layer<2;layer++){
   const list=indices[layer]
@@ -165,6 +167,7 @@ export function grounds(scene,seed=1729){
   ground.userData.terrain=true;ground.receiveShadow=true
   scene.add(ground)
  }
+ if(flat)return
  compass(scene)
  const patches=[]
  verges(scene,sequence(seed+42),patches)

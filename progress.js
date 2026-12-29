@@ -1,4 +1,4 @@
-import {products} from './village-economy.js?v=plots1'
+import {products} from './village-economy.js?v=blank1'
 // Stable IDs persist in the town save. The simulation alone grants rewards.
 export const goals=[
  ['shop','Open for business','Build a bakery or another workplace.',1,30,6,'Buildings'],
@@ -15,6 +15,7 @@ export const goals=[
  ['district','High street','Have eight workplaces in town.',8,90,18,'Buildings'],
  ['town','Thriving town','House and employ twelve residents at once.',12,120,24,'Neighborhood']
 ].map(([id,name,tip,target,xp,cash,action])=>({id,name,tip,target,xp,cash,action}))
+export const sandboxGoals=goals.map(g=>g.id==='trip'?{...g,name:'First street',tip:'Start NPC traffic on your own road.',action:'Motorworks'}:g)
 export const rank=xp=>['Newcomer','Builder','Organizer','Developer','Planner','Town founder','City architect'][Math.min(6,Math.floor(xp/100))]
 export function startCareer(s,p){
  if(!p.career){
@@ -53,7 +54,7 @@ export function updateGoals(s,p){
  const shop=titles.filter(t=>t.kind==='workshop').length
  const values={shop,shift:c.shifts,home:titles.filter(t=>t.kind==='house').length,
   crew:s.bots.filter(o=>o.leader===0).length+s.people.filter(o=>o.leader===0).length,
-  settled,owner:+titles.some(t=>t.owner===p.account),trip:c.trips,gold:c.perfect,
+  settled,owner:+titles.some(t=>t.owner===p.account),trip:s.freeLand?+(!!s.trafficStarted):c.trips,gold:c.perfect,
   jobs,trades:skills.length,master:Math.max(0,...skills),district:shop,town:jobs}
  for(const g of goals){
   if(c.done[g.id])continue

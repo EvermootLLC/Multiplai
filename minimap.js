@@ -1,28 +1,11 @@
-import {drawPaving} from './paving.js?v=plots1'
-import {stops,services,train} from './network.js?v=plots1'
-import {traceHills} from './hill-roads.js?v=lanes1'
+import {drawPaving} from './paving.js?v=blank1'
 import {drawRoute} from './gps-view.js?v=wait1'
-import {streets} from './gps-route.js?v=plots1'
-import {width,depth,parcel,parcels} from './land.js?v=plots1'
-import {stallColors} from './quay-stalls.js?v=plots1'
-import {deskX} from './sandbox.js?v=plots1'
-import {layout} from './evermoot.js?v=plots1'
-import {hospital,plazaPad} from './air-shuttle.js?v=plots1'
+import {width,depth,parcel} from './land.js?v=plots1'
+import {layout} from './evermoot.js?v=blank1'
+import {hospital,plazaPad} from './air-shuttle.js?v=blank1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
 const tau=2*Math.PI
-
-// Same survey as the outdoor ground mesh. Build these paths just once.
-// World -Z is north. Draw landmarks in metres, symbols in screen pixels.
-function survey(){
- const lots=new Path2D(),roads=new Path2D(),hills=new Path2D()
- traceHills(hills)
- for(const q of parcels){
-  lots.rect(q.x-20,q.z-2,40,30)
- }
- for(const [x,z,w,d] of streets)roads.rect(x-w/2,z-d/2,w,d)
- return {lots,roads,hills}
-}
 
 export function minimap(plan,open){
  const button=document.createElement('button')
@@ -35,7 +18,6 @@ export function minimap(plan,open){
  button.append(canvas,distance)
  document.body.append(button)
  const ctx=canvas.getContext('2d',{alpha:false})
- const {lots,roads,hills}=survey()
  let size=0,last=-Infinity
  new ResizeObserver(([entry])=>{size=entry.contentRect.width}).observe(canvas)
 
@@ -67,16 +49,12 @@ export function minimap(plan,open){
   ctx.save()
   ctx.scale(scale,scale);ctx.translate(-p.x,-p.z)
   box(0,0,width,depth,'#60947c',1.4)
-  ctx.fillStyle='#c9dfb5';ctx.fill(lots)
-  ctx.fillStyle='#fff0cd';ctx.fill(roads)
-  ctx.strokeStyle='#fff0cd';ctx.lineWidth=5;ctx.stroke(hills)
-  box(10,-5,29.4,13.4,'#f7cf8b',.4)
   drawPaving(ctx,s.city)
   for(const {line:[x,z,u,v]} of plan.roads||[]){
    ctx.beginPath();ctx.moveTo(x,z);ctx.lineTo(u,v)
    ctx.strokeStyle='#936945';ctx.lineWidth=1.8;ctx.stroke()
   }
-  stallColors.forEach((color,i)=>box(deskX(i),-9,3.8,2.3,color,.48))
+
   for(const [kind,x,z,w,d] of plan.blocks){
    if(kind==='house')box(x,z,w,d,'#e28053',.6)
    if(kind==='step'||kind==='bench')box(x,z,w,d,'#c38b5d',.3)
@@ -96,14 +74,10 @@ export function minimap(plan,open){
    ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,r,-2.12,-1.02);paint(light)
    ctx.restore()
   }
-  const plazaZ=Z(-9)-13,plazaDistance=Math.hypot(X(10),plazaZ)
-  if(plazaDistance<r-15&&plazaDistance>24)label('Plaza',X(10),plazaZ,ink)
   const custom=sites.filter(t=>t.placement)
-  for(const q of [...parcels,...custom.map(t=>({...parcel(t.lot),x:t.placement.x,z:t.placement.z-10}))]){
-   if(q.lot<=30&&custom.some(t=>Math.abs(t.placement.x-q.x)<22&&Math.abs(t.placement.z-q.z-13)<18))continue
-   const x=X(q.x),z=Z(q.z+10)
+  for(const t of custom){
+   const q=parcel(t.lot),x=X(t.placement.x),z=Z(t.placement.z)
    if(x*x+z*z>(r-10)**2||x*x+z*z<17**2)continue
-   const t=sites.find(o=>o.lot===q.lot)
    if(t&&hospital(t)){
     box(x,z,12,4,'#d73d40');box(x,z,4,12,'#d73d40')
    }else if(t||!p.transit){
@@ -120,24 +94,6 @@ export function minimap(plan,open){
   ctx.save();ctx.scale(scale,scale);ctx.translate(-p.x,-p.z)
   const route=drawRoute(ctx,p.x,p.z,p.gps,h&&!['idle','return'].includes(h.stage)?h:null,scale)
   ctx.restore()
-  if(p.transit){
-   let x=0,z=0
-   for(const leg of p.transit.legs){
-    const q=stops[leg.end]
-    ctx.beginPath();ctx.moveTo(x,z);x=X(q.x);z=Z(q.z);ctx.lineTo(x,z)
-    ctx.lineWidth=3;ctx.strokeStyle=leg.line===train?'#7546bd':'#008b90';ctx.stroke()
-   }
-  }
-  if(s.streetTick!=null){
-   for(const q of stops){
-    const x=X(q.gate.x),z=Z(q.gate.z)
-    if(Math.abs(x)>r||Math.abs(z)>r)continue
-    const hub=q.x===-44
-    dot(x,z,hub?6:4,hub?'#8658de':'#00757a',1)
-    if(hub)label('T',x,z,ivory)
-   }
-   for(const v of services(s.streetTick))box(X(v.x),Z(v.z),6,5,v.line===train?'#bd93ff':'#24f7ca')
-  }
   for(const c of s.cars)if(c!==car){
    ctx.save();ctx.translate(X(c.x),Z(c.z));ctx.rotate(c.a)
    box(0,0,Math.max(4,1.8*scale),Math.max(7,3.8*scale),c.tipped?'#ff604e':ivory,1.5)

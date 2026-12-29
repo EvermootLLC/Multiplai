@@ -1,4 +1,4 @@
-import {surfaces} from './city.js?v=plots1'
+import {surfaces} from './city.js?v=blank1'
 import {roadDistance} from './hill-roads.js?v=lanes1'
 import {width,depth,parcels} from './land.js?v=plots1'
 
@@ -15,6 +15,7 @@ function fill(cost,x,z,w,d,value){
  for(let j=Math.max(-depth/2,Math.ceil(z-d/2));j<=Math.min(depth/2,z+d/2);j++)
   cost.fill(value,index(left,j),index(right,j)+1)
 }
+const meadow=new Uint8Array(count).fill(26)
 const land=new Uint8Array(count).fill(21)
 for(const [x,z,w,d] of streets)fill(land,x,z,w,d,10)
 for(const [x,z,w,d] of streets)fill(land,x,z,w===5?1:w,d===5||d===8?1:d,9)
@@ -51,18 +52,19 @@ function remove(n){
 // used by the preview. A guide on foot can pass through narrower gaps.
 export function groundRoute(s,plan,from,to,{walk=false,traffic=false,pickup=false}={}){
  const pad=walk?.6:2.95
+ const base=s.freeLand?meadow:land
  const paving=surfaces(s.city)
  if(paving&&!paving.driving){
   const {road,walk:paths}=paving
-  const driving=paving.driving=land.slice(),walking=paving.walking=new Uint8Array(count)
+  const driving=paving.driving=base.slice(),walking=paving.walking=new Uint8Array(count)
   for(let i=0;i<count;i++){
-   walking[i]=paths[i]===2?9:paths[i]?11:road[i]?19:16
+   walking[i]=paths[i]===2?9:paths[i]?11:s.freeLand?road[i]?13:23:road[i]?19:16
    if(road[i])driving[i]=road[i]===2?9:11
-   else if(driving[i]===21&&paths[i])driving[i]=38
+   else if(driving[i]>=21&&paths[i])driving[i]=38
   }
  }
  if(walk&&!paving)cost.fill(10)
- else cost.set(!paving?land:walk?paving.walking:paving.driving)
+ else cost.set(!paving?base:walk?paving.walking:paving.driving)
  if(!walk&&s.training)fill(cost,0,15,16,9,0)
  for(const [,x,z,w,d] of plan.blocks)fill(cost,x,z,w+pad*2,d+pad*2,0)
  // Moving lane traffic is handled by local following and crossing checks.

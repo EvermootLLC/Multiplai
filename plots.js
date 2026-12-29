@@ -1,4 +1,4 @@
-import {underBuilding} from './city.js?v=plots1'
+import {underBuilding} from './city.js?v=blank1'
 import {parcel} from './land.js?v=plots1'
 // Surveyed level ground inside the road loop, with south-facing work aprons.
 export const plots=[
@@ -28,7 +28,7 @@ export function available(w,plan){
  return plots.map((_,i)=>i).filter(i=>{
   if(completed(w).some(b=>b.plot===i))return false
   const [x,z]=plots[i]
-  if(underBuilding(plan.city,{x,z,w:5,d:4}))return false
+  if(underBuilding(plan.city,{x,z,w:5,d:4})||plan.city?.plots?.some(b=>Math.abs(x-b.x)<b.w/2+2.5&&Math.abs(z-b.z)<b.d/2+2))return false
   return !plan.blocks.some(([kind,a,b,width,depth])=>kind!=='house'&&
    Math.abs(a-x)<width/2+2.85&&b+depth/2>z-2.4&&b-depth/2<z+3.85)
  })

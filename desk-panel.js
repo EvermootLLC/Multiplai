@@ -1,15 +1,16 @@
+import {drawPaving} from './paving.js?v=blank1'
 import {population,vehicles,rush} from './capacity.js?v=density1'
-import {capacity} from './squad.js?v=plots1'
-import {stalls,stallColors} from './quay-stalls.js?v=plots1'
+import {capacity} from './squad.js?v=blank1'
+import {stalls,stallColors} from './quay-stalls.js?v=blank1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {width,depth} from './land.js?v=plots1'
-import {address} from './plots.js?v=plots1'
-import {products} from './village-economy.js?v=plots1'
-import {evermootView} from './evermoot-view.js?v=plots1'
+import {address} from './plots.js?v=blank1'
+import {products} from './village-economy.js?v=blank1'
+import {evermootView} from './evermoot-view.js?v=blank1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=plots1'
+import {jump} from './harbor-course.js?v=blank1'
 import {ramp} from './chassis.js?v=hills1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=plots1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=blank1'
 // Side profiles also distinguish models when colors look similar.
 function profile(model){
  const [paint,outline,window]={
@@ -25,13 +26,13 @@ function profile(model){
 }
 export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  const colors=[...stallColors]
- const pickStall=stalls(scene,colors)
+ const pickStall=plan.freeLand?Object.assign(()=>-1,{clock(){}}):stalls(scene,colors)
  const launch=document.createElement('button')
  launch.id='stations';launch.textContent='Stations'
  document.querySelector('nav').prepend(launch)
  const dialog=document.createElement('dialog')
  dialog.id='lab'
- dialog.innerHTML='<header><b>Plaza stations</b><button aria-label="Close">×</button></header><div class="tabs"></div><article></article><output role="status"></output><footer><a href="play.html?mode=classic">Original course</a><button>Fresh World</button></footer>'
+ dialog.innerHTML='<header><b>Sandbox stations</b><button aria-label="Close">×</button></header><div class="tabs"></div><article></article><output role="status"></output><footer><a href="play.html?mode=classic">Original course</a><button>Fresh World</button></footer>'
  document.body.append(dialog)
  const style=document.createElement('style')
  style.textContent=`
@@ -61,6 +62,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   ctx.fillStyle='#173b47';ctx.fillRect(-width/2,-depth/2,width,depth)
   ctx.fillStyle='#305263'
   for(let k=-120;k<=120;k+=20){ctx.fillRect(k,-120,.4,240);ctx.fillRect(-132,k,264,.4)}
+  drawPaving(ctx,world.city)
   ctx.fillStyle='#526b6d';for(const [,x,z,w,d] of plan.blocks)ctx.fillRect(x-w/2,z-d/2,w,d)
   for(const q of [...world.people,...world.bots,...world.cars,player]){
    const chosen=q.id===+select.value&&world.people.includes(q)
@@ -124,10 +126,10 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
     const hint=document.createElement('small');hint.textContent=capacity(model)+' seats';create.append(hint)
    }
    act('Start traffic','traffic')
+   act('Stop traffic','traffic',0)
    act('Rush hour · '+rush+' drivers','traffic',rush)
    info('Rush hour adds traffic in both directions. Commuters, parked cars and traffic share '+vehicles+' vehicle spaces.')
-   act('Hill tour','hillTour')
-   info('Hill tour adds two GPS stops. Drive yourself or ask a guide on foot. With a guide, say “continue route” after the first stop.')
+   info('Draw roads in City builder first. Join the ends into a loop for continuous traffic. Add waypoints on the map to plan a ride.')
    order('Pip, drive the route')
    order('Bolt, drive the route')
    order('Bolt, get me a car')
@@ -190,7 +192,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  dialog.querySelector('footer button').onclick=()=>{
   if(confirm('Clear only this sandbox, including its projects, properties and wages? Your original course save is separate.'))send({type:'lab',op:'resetLab'})
  }
- return {chooseLot(lot){buildings.selectLot(lot);show(5)},pick(ray){
+ return {pick(ray){
   const k=pickStall(ray)
   if(k<0||player.room||player.car>=0||player.ride>=0)return false
   show(k);return true
@@ -204,7 +206,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
    for(const [,x,z,w,d,h] of obstacles)box(kit,0xc67949,x,h/2,z,w,h,d)
    jump(scene,(...args)=>box(kit,...args));batch(kit)
   }
-  close=p.car<0&&p.ride<0?desks.findIndex((_,i)=>Math.hypot(p.x-deskX(i),p.z+9)<2.15):-1
+  close=!plan.freeLand&&p.car<0&&p.ride<0?desks.findIndex((_,i)=>Math.hypot(p.x-deskX(i),p.z+9)<2.15):-1
   if(dialog.open&&performance.now()-painted>120){refresh();painted=performance.now()}
  }}
 }

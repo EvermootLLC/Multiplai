@@ -24,9 +24,7 @@ const fold=s=>s.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g
 export function directory(sites=[],estates=[]){
  const entries=new Map()
  for(const q of [...byMap,...sites.filter(t=>t.placement).map(t=>{
-  const {x,z}=t.placement
-  const {row}=byMap.reduce((a,b)=>Math.abs(z-b.z-13)<Math.abs(z-a.z-13)?b:a)
-  return {...parcel(t.lot,sites),row,box:t.placement.exterior}
+  return {...parcel(t.lot,sites),plot:t.placement.plot,box:t.placement.exterior}
  })]){
   const site=sites.find(t=>t.lot===q.lot)
   const estate=estates.find(b=>b.plot===6+q.lot)
@@ -39,7 +37,7 @@ export function directory(sites=[],estates=[]){
   const jobs=b?.team.map(t=>t[0]).join(' ')||''
   const [kind,color]=types[b?.family]||['Site','#113b4a']
   const label=!ready?(site.blocked?'Hold':'Build'):name.length<=6?name:kind
-  const area=district([1,2,4,5,6].indexOf(q.row))
+  const area=q.box?{name:q.plot?'Plot '+q.plot:'Open land',accent:0x83efd4}:district([1,2,4,5,6].indexOf(q.row))
   const terms=fold([q.code,area.name,name,kind,b?.family,b?.family==='Tavern'?'inn restaurant dinner cook chef':'',lead,status,jobs].join(' '))
   entries.set(q.lot,{q,name,ready,status,lead,terms,label,color,area})
  }
@@ -134,7 +132,7 @@ export function groundsChart(map,send){
  canvas.setAttribute('aria-label','Blue marks your position. Tap to set a waypoint or use the directory to visit.')
  const guide=document.createElement('div'),panel=document.createElement('section')
  guide.className='mapGuide'
- guide.innerHTML='<span><b style="color:#86caff">● You</b> · Tap the map to set a waypoint.</span><button>Return to plaza</button>'
+ guide.innerHTML='<span><b style="color:#86caff">● You</b> · Tap the map to set a waypoint.</span><button>Return to spawn</button>'
  panel.className='mapDirectory'
  panel.innerHTML='<header><strong>Site directory</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="District, building, lot or job"><article></article><p role="status"></p>'
  canvas.after(guide,panel)
@@ -155,8 +153,8 @@ export function groundsChart(map,send){
   const rect=canvas.getBoundingClientRect()
   const x=((e.clientX-rect.left)/rect.width-.5)*width,z=((e.clientY-rect.top)/rect.height-.5)*depth
   if(gpsPanel.pick(x,z))return
-  const q=byMap.find(p=>Math.abs(p.x-x)<=20&&Math.abs(p.z+13-z)<=15)
-  const item=[...entries.values()].find(({q:{box:b}})=>b&&Math.abs(b.x-x)<=b.w/2&&Math.abs(b.z-z)<=b.d/2)||entries.get(q?.lot)
+
+  const item=[...entries.values()].find(({q:{box:b}})=>b&&Math.abs(b.x-x)<=b.w/2&&Math.abs(b.z-z)<=b.d/2)
   if(item)visit(item)
   else travel({op:'travel',x,z})
  }
@@ -168,7 +166,7 @@ export function groundsChart(map,send){
    row.hidden=!words.every(w=>entries.get(lot).terms.includes(w))
    if(!row.hidden)matches.add(lot)
   }
-  note.textContent=!entries.size?'Choose Build → Buildings to place your first building.':!matches.size?'No matches. Try a lot like D4 or a job.':''
+  note.textContent=!entries.size?'Choose Build → Buildings to place your first building.':!matches.size?'No matches. Try a building name or job.':''
   note.hidden=!note.textContent
  }
  search.oninput=filter
@@ -213,7 +211,7 @@ export function groundsChart(map,send){
    map.dataset.mode=mode
    map.querySelector('h2').textContent=touring?(flight?'Flight route':'Plan your route'):flight?'Flight destination':'GPS navigation'
    guide.querySelector('span').innerHTML=touring?'<b style="color:#ffcf52">● Next stop</b> · Guides wait at stops.':flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#86caff">● You</b> · Tap the map to set a waypoint.'
-   guide.querySelector('button').textContent=flight?'Fly to plaza':'Return to plaza'
+   guide.querySelector('button').textContent=flight?'Fly to plaza':'Return to spawn'
   }
   for(const i of list.querySelectorAll('i'))if(i.textContent!==(flight?'Fly ›':'Visit ›'))i.textContent=flight?'Fly ›':'Visit ›'
   if(flight){
@@ -224,32 +222,7 @@ export function groundsChart(map,send){
    }
   }
   ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic'
-  for(const {x,z,lot,code} of byMap){
-   const item=entries.get(lot)
-   const filtered=matches.size<entries.size
-   const selected=filtered&&matches.has(lot)
-   ctx.beginPath()
-   ctx.roundRect(x-19.6,z-1.5,39.2,28,3.2)
-   ctx.fillStyle=item?(item.ready?item.color:'#955425'):'#c9dfb5'
-   ctx.globalAlpha=filtered&&!selected ? .46 : 1
-   ctx.fill()
-   ctx.strokeStyle=selected?'#ffe45a':item?'#143d48':'#8cb18d'
-   ctx.lineWidth=selected?2.4:.65;ctx.stroke()
-  }
-  ctx.globalAlpha=1
   overlay?.(ctx)
-  for(const {x,z,lot,code} of byMap){
-   const item=entries.get(lot)
-   ctx.globalAlpha=matches.size<entries.size&&!matches.has(lot)?.46:1
-   ctx.fillStyle=item?'#fffdf2':'#385f50'
-   if(!item){ctx.lineWidth=1.6;ctx.strokeStyle='#cee3bb';ctx.font='bold 10px system-ui';ctx.strokeText(code,x,z+16.5)}
-   ctx.font='bold 10px system-ui';ctx.fillText(code,x,z+(item?10:16.5))
-   if(item){
-    ctx.font='600 8.5px system-ui'
-    ctx.fillText(item.label,x,z+21,36)
-   }
-  }
-  ctx.globalAlpha=1
   for(const {q:{box:b,code,lot},color,ready} of entries.values())if(b){
    ctx.globalAlpha=matches.has(lot)?1:.46
    ctx.fillStyle=ready?color:'#955425'
@@ -259,7 +232,7 @@ export function groundsChart(map,send){
   }
   ctx.globalAlpha=1
   ctx.fillStyle='#1a4052';ctx.font='bold 8px system-ui'
-  ctx.fillText('Plaza',-16,-4)
+
   ctx.restore()
   const route=drawRoute(ctx,...player,pin,map.airTrip,2,true)
   gpsPanel.draw(pin,route,riding)

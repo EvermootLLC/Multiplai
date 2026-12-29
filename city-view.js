@@ -1,8 +1,8 @@
-import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=plots1'
+import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=blank1'
 import * as T from './three.module.min.js'
-import {width,depth,byMap} from './land.js?v=plots1'
-import {distance,hits,metrics,segment,widths} from './city.js?v=plots1'
-import {paving,trace} from './paving.js?v=plots1'
+import {width,depth} from './land.js?v=plots1'
+import {distance,hits,metrics,segment,widths} from './city.js?v=blank1'
+import {paving,trace} from './paving.js?v=blank1'
 
 const glyphs={
  road:'M8 3 3 21M16 3l5 18M12 4v2m0 4v3m0 4v4',
@@ -23,8 +23,8 @@ const glyphs={
 }
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
-const titles={road:'Road',path:'Path',area:'Area',plot:'Plot',build:'Build',lots:'Lots',pan:'Pan',erase:'Erase'}
-const label={road:'Draw a road for cars',path:'Draw a footpath',area:'Mark a walking area',plot:'Drag a rectangle to reserve land',build:'Tap or drag to position · R to rotate',lots:'Tap a building to visit or a numbered lot to build',pan:'Drag to explore',erase:'Tap a drawing or empty plot to remove it'}
+const titles={road:'Road',path:'Path',area:'Area',plot:'Plot',build:'Build',lots:'Visit',pan:'Pan',erase:'Erase'}
+const label={road:'Draw a road for cars',path:'Draw a footpath',area:'Mark a walking area',plot:'Drag a rectangle to reserve land',build:'Tap or drag to position · R to rotate',lots:'Visit a building or select your plot to build',pan:'Drag to explore',erase:'Tap a drawing or empty plot to remove it'}
 function simplify(points){
  let max=.32,at=-1
  for(let i=1;i<points.length-1;i++){
@@ -42,7 +42,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
  panel.innerHTML='<canvas aria-label="Overhead town drawing surface"></canvas>'+
  '<div class="cityTop"><strong>City builder</strong><div>'+button('undo','Undo drawing')+button('redo','Redo drawing')+'</div>'+button('check','Done',true)+'</div>'+
  '<div class="cityRail">'+button('plus','Zoom in')+button('minus','Zoom out')+button('home','Find player')+button('fit','Show town')+button('grid','Snap to grid')+'</div>'+
- '<div class="cityBottom"><output role="status"></output><div class="cityOptions"><button data-id="mode"></button><button data-id="free">Freehand</button><div></div></div>'+
+ '<div class="cityBottom"><div class="cityInfo"><output role="status"></output><button data-id="traffic">Test traffic</button></div><div class="cityOptions"><button data-id="mode"></button><button data-id="free">Freehand</button><div></div></div>'+
  '<div class="cityTools">'+Object.entries(titles).map(([k,v])=>button(k,v,true)).join('')+'</div></div>'
  document.body.append(panel)
  const canvas=panel.querySelector('canvas'),ctx=canvas.getContext('2d')
@@ -66,6 +66,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
   timer=setTimeout(hint,error?3600:1750)
  }
  function redrawOptions(){
+  field('traffic').hidden=tool!=='road'
   options.hidden=!widths[tool]
   for(const id of Object.keys(titles))field(id).setAttribute('aria-pressed',id===tool)
   field('grid').setAttribute('aria-pressed',snap)
@@ -130,6 +131,9 @@ export function cityView({scene,stop,send,state,desks,reply}){
  }
  field('undo').disabled=field('redo').disabled=true
  for(const id of ['undo','redo'])field(id).onclick=()=>submit({tool:id})
+ field('traffic').onclick=()=>{
+  if(!busy)send({type:'lab',op:'traffic',value:state().s.roadTraffic?0:6})
+ }
  field('check').onclick=close
  field('home').onclick=home
  field('fit').onclick=()=>{scale=Math.min((w-20)/width,(h-210)/depth);x=0;bound();z=42/scale;bound()}
@@ -169,7 +173,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
   const a=stroke[0],b=stroke.at(-1)
   return {kind:tool,size:size[tool],points:free?simplify(stroke):tool==='area'?[a,[a[0],b[1]],b,[b[0],a[1]]]:[a,b]}
  }
- const lotAt=([u,v])=>byMap.find(q=>Math.abs(q.x-u)<=20&&v>=q.z-1&&v<=q.z+27)
+
  function selected(pos){
   for(let i=city.items.length-1;i>=0;i--)if(hits(city.items[i],pos,4/scale))return city.items[i]
  }
@@ -240,15 +244,15 @@ export function cityView({scene,stop,send,state,desks,reply}){
      tool='build';redrawOptions();const q=plotAt(state().s,pos)
      tools.move([q.x,q.z]);cancel();return
     }
-    const lot=custom||lotAt(pos)
-    if(!lot)say('Choose a numbered lot.')
+    const lot=custom
+    if(!lot)say('Choose a building or draw a plot first.')
     else{
      const site=state().s.sites?.find(t=>t.lot===lot.lot)
      if(site&&!site.ready)say('Construction is underway here.')
      else{
       close()
       if(site)send({type:'lab',op:'visitSite',lot:lot.lot})
-      else desks.chooseLot(lot.lot)
+
      }
     }
    }
@@ -277,11 +281,6 @@ export function cityView({scene,stop,send,state,desks,reply}){
    for(let j=-110;j<=110;j+=spacing){ctx.moveTo(-131,j);ctx.lineTo(131,j)}
    ctx.stroke()
   }
-  if(tool==='lots')for(const q of byMap){
-   ctx.fillStyle=hover&&lotAt(hover)===q?'#99f5d96b':'#1b465838'
-   ctx.strokeStyle='#feffdfbc';ctx.lineWidth=1.5/scale
-   ctx.fillRect(q.x-20,q.z-1,40,28);ctx.strokeRect(q.x-20,q.z-1,40,28)
-  }
   const box=stroke&&tool==='plot'?rectangle(stroke[0],stroke.at(-1)):null
   const o=stroke&&!box?shape():tool==='erase'&&hover?selected(hover):null
   if(o){
@@ -292,11 +291,6 @@ export function cityView({scene,stop,send,state,desks,reply}){
    ctx.setLineDash([6/scale,4/scale]);ctx.strokeStyle='#fffadc';ctx.lineWidth=2/scale;ctx.stroke()
   }
   ctx.restore()
-  if(tool==='lots')for(const q of byMap){
-   const site=s.sites?.find(t=>t.lot===q.lot)
-   if(!site&&(customAt(s,[q.x,q.z+13])||plotAt(s,[q.x,q.z+13])))continue
-   labelAt(q.code,...screen([q.x,q.z+13]),site?(site.ready?'#007060':'#945a29'):undefined)
-  }
   tools.paint(ctx,screen,labelAt,scale,tool,box)
   const [u,v]=screen([p.x,p.z])
   ctx.beginPath();ctx.arc(u,v,6,0,Math.PI*2);ctx.fillStyle='#258fef';ctx.fill()
@@ -314,7 +308,9 @@ export function cityView({scene,stop,send,state,desks,reply}){
   return camera
  }
  let footprints=[],stamp=''
- return {open,panel,draw,paint:city=>paint(city,stamp,footprints),update(s){
+ return {open,panel,draw,say,paint:city=>paint(city,stamp,footprints),update(s){
+  const traffic=field('traffic'),title=s.roadTraffic?'Stop traffic':'Test traffic'
+  if(traffic.textContent!==title)traffic.textContent=title
   if(s.city?.nextLot){
    const key=s.sites.map(t=>t.lot).join()
    if(key!==stamp){stamp=key;footprints=s.sites.filter(t=>t.placement).map(t=>t.placement.exterior)}

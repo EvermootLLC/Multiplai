@@ -39,6 +39,7 @@ export function aspect(tick,x,z,horizontal,lights){
  return t>=672&&t<798?2:t>=798&&t<858?1:0
 }
 export function signalBrake(s,c,reverse=false){
+ if(s.freeLand)return false
  if(!s.lab||s.streetTick==null)return false
  c.signalReverse=!!reverse
  const dx=Math.sin(c.a),dz=-Math.cos(c.a),horizontal=Math.abs(dx)>Math.abs(dz)

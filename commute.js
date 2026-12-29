@@ -1,8 +1,9 @@
-import {publicTrip} from './transit.js?v=plots1'
+import {linked} from './street-network.js?v=blank1'
+import {publicTrip} from './transit.js?v=blank1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
-import {steerToPin} from './gps-driver.js?v=plots1'
-import {groundRoute} from './gps-route.js?v=plots1'
+import {steerToPin} from './gps-driver.js?v=blank1'
+import {groundRoute} from './gps-route.js?v=blank1'
 import {car,recover} from './physics.js?v=density1'
 import {navigate,forget} from './navigation.js?v=plots1'
 
@@ -50,6 +51,7 @@ export function planDay(s,p,index){
 }
 export function buyCar(s,p){
  const r=p.resident,t=r.schedule
+ if(s.freeLand&&!s.city.items.some(o=>o.kind==='road'))return
  if(!s.privateCars||!t?.target||r.phase!=='home'||!r.moved||r.shop==null||s.work.economy.firms[r.shop]?.closed)return
  if((r.cash||0)-(r.due||0)<t.price)return
  t.wait=s.cars.length>=vehicles?'Fleet full':!parkingClear(s,r.home,t.index)?'Parking blocked':null
@@ -82,6 +84,10 @@ export function commute(s,plan,p,h){
  const plot=r.phase==='to work'?r.shop:r.phase==='to market'?r.store:r.phase==='heading home'?r.home:null
  if(plot==null||!parcel(plot-6,s.sites))return false
  if(publicTrip(s,plan,p,plot,h))return true
+ if(s.freeLand&&r.byCar&&!t.ride&&r.steps?.length&&r.connectedAt!==s.city.rev){
+  r.connectedAt=s.city.rev
+  if(!linked(s.city,p,r.steps.at(-1)))r.byCar=false
+ }
  if(!t.model||!r.byCar)return false
  if(plot===t.park){
   if(r.steps.length>1)r.steps=r.steps.slice(-1)

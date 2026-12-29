@@ -1,32 +1,38 @@
-import {subdivision} from './subdivision.js?v=plots1'
-import {cityEdits} from './city.js?v=plots1'
+import {startDrivers} from './street-network.js?v=blank1'
+import {subdivision} from './subdivision.js?v=blank1'
+import {cityEdits} from './city.js?v=blank1'
 import {command,kitchenStep} from './service.js?v=welcome1'
-import {manageSignals} from './signals.js?v=transit1'
+import {manageSignals} from './signals.js?v=blank1'
 import {scoped,elevation} from './terrain.js'
-import {stopRequest} from './stopover.js?v=plots1'
-import {gpsRequest,gpsStep} from './gps.js?v=plots1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=plots1'
+import {stopRequest} from './stopover.js?v=blank1'
+import {gpsRequest,gpsStep} from './gps.js?v=blank1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=blank1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=plots1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=plots1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=plots1'
-import {initializeCareers,careerAction,resume} from './careers.js?v=plots1'
-import {companionRequest,observe} from './companions.js?v=plots1'
-import {startCareer,updateGoals,claimGoals} from './progress.js?v=plots1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=plots1'
-import {initial,player,advance,release} from './sim.js?v=plots1'
-import {planner} from './amp-plan.js?v=plots1'
-import {target} from './commands.js?v=plots1'
-import {populate} from './traffic.js?v=transit1'
-import {walkers,pose} from './people.js?v=plots1'
-import {syncBuildings,plots,active} from './plots.js?v=plots1'
-import {answerAccess} from './work-access.js?v=plots1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=blank1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=blank1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=blank1'
+import {initializeCareers,careerAction,resume} from './careers.js?v=blank1'
+import {companionRequest,observe} from './companions.js?v=blank1'
+import {startCareer,updateGoals,claimGoals} from './progress.js?v=blank1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=blank1'
+import {initial,player,advance,release} from './sim.js?v=blank1'
+import {planner} from './amp-plan.js?v=blank1'
+import {target} from './commands.js?v=blank1'
+import {populate} from './traffic.js?v=blank1'
+import {walkers,pose} from './people.js?v=blank1'
+import {syncBuildings,plots,active} from './plots.js?v=blank1'
+import {answerAccess} from './work-access.js?v=blank1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
 export function runtime(plan,send,saved=null){
  const s=saved??initial(),inputs=[],pending=[],age=[]
  if(plan.lab&&!saved)blank(s)
+ if(plan.lab&&plan.freeLand){
+  s.freeLand=true;s.relief=1
+  s.city??={rev:0,items:[],plots:[],blank:true}
+  s.privateCars??=true
+ }
  if(plan.lab&&!s.relief){
   // Lift legacy saves once, retaining offsets for jumping and carried props.
   for(const o of [...s.players,...s.people||[],...s.bots,...s.cars,...s.props||[]]){
@@ -42,7 +48,7 @@ export function runtime(plan,send,saved=null){
   }
   s.relief=1
  }
- plan={...plan,blocks:plan.lab?[...rails,...counters,...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
+ plan={...plan,blocks:plan.lab?[...rails,...(s.freeLand?[]:counters),...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
  if(plan.lab){
   restoreSites(s,plan);taxiHull(plan,s.airTaxi)
@@ -54,7 +60,7 @@ export function runtime(plan,send,saved=null){
    if(t)t.model??=c.model
   }
   // Older saves allowed standing inside a kiosk. Resume on its front deck.
-  if(saved)for(const p of [...s.players,...s.bots,...s.people||[]]){
+  if(saved&&!s.freeLand)for(const p of [...s.players,...s.bots,...s.people||[]]){
    if(!p||p.room||p.onFinch||p.car>=0||p.ride>=0)continue
    if(counters.some(([,x,z,w,d])=>Math.abs(p.x-x)<w/2+.34&&Math.abs(p.z-z)<d/2+.34))p.z=-8.65
   }
@@ -112,7 +118,7 @@ export function runtime(plan,send,saved=null){
   }
  }
  function step(){
-  if(s.lab){s.streetTick=(s.streetTick||0)+1;manageSignals(s)}
+  if(s.lab){s.streetTick=(s.streetTick||0)+1;if(!s.freeLand)manageSignals(s)}
   if(s.lab)s.minutes=(s.minutes??400)+(s.clockRate||1)/15
   advance(s,plan,inputs,1/60,i=>{
    const a=inputs[i]
@@ -129,7 +135,12 @@ export function runtime(plan,send,saved=null){
     }
    }
    if(local&&plan.lab&&m?.lab?.op==='city'){
-    send(i,{reply:editCity(s.players[i],m.lab)});return
+    const before=s.city?.items,reply=editCity(s.players[i],m.lab)
+    if(s.freeLand&&s.roadTraffic&&!reply.error&&s.city.items!==before){
+     const ids=items=>items.filter(o=>o.kind==='road').map(o=>o.id).join()
+     if(ids(before)!==ids(s.city.items))startDrivers(s,plan,s.roadTraffic)
+    }
+    send(i,{reply});return
    }
    if(local&&plan.lab&&m?.lab?.op==='claimGoals'){
     send(i,{reply:claimGoals(s,s.players[i])});return
@@ -216,13 +227,13 @@ export function runtime(plan,send,saved=null){
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p)}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{city:local&&s.city!==sentCity?s.city:undefined,lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{freeLand:s.freeLand,roadTraffic:s.roadTraffic,city:local&&s.city!==sentCity?s.city:undefined,lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
   sentCity=s.city
  }
- return {join:scoped(plan.lab,join),disconnect:scoped(plan.lab,disconnect),
-  step:scoped(plan.lab,step),snapshot,receive:scoped(plan.lab,receive),s,
-  solo:scoped(plan.lab,()=>{local=true;join(0)})}
+ return {join:scoped(plan.lab&&!s.freeLand,join),disconnect:scoped(plan.lab&&!s.freeLand,disconnect),
+  step:scoped(plan.lab&&!s.freeLand,step),snapshot,receive:scoped(plan.lab&&!s.freeLand,receive),s,
+  solo:scoped(plan.lab&&!s.freeLand,()=>{local=true;join(0)})}
 }
 export function run(game,hz){
  let last=performance.now(),acc=0,count=0

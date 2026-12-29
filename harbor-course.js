@@ -1,11 +1,11 @@
-import {drawPaving} from './paving.js?v=plots1'
-import {streets} from './gps-route.js?v=plots1'
+import {drawPaving} from './paving.js?v=blank1'
+import {streets} from './gps-route.js?v=blank1'
 import {traceHills} from './hill-roads.js?v=lanes1'
-import {grounds} from './scenery.js?v=plots1'
+import {grounds} from './scenery.js?v=blank1'
 import {width,depth} from './land.js?v=plots1'
-import {groundsChart} from './chart.js?v=plots1'
-import {marketPanel} from './market-panel.js?v=plots1'
-import {plots,address} from './plots.js?v=plots1'
+import {groundsChart} from './chart.js?v=blank1'
+import {marketPanel} from './market-panel.js?v=blank1'
+import {plots,address} from './plots.js?v=blank1'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
@@ -45,7 +45,7 @@ export function harborCourse(plan,scene,box,batch,send,stopDriving){
   m.position.set(x,y,z);scene.add(m)
  }
  if(plan.lab){
-  grounds(scene)
+  grounds(scene,1729,plan.freeLand)
  }else{
  b(0xc49e77,0,-.51,0,88,1,80)
  b(0x95bc75,0,-.055,0,87,.1,79)
@@ -233,7 +233,7 @@ function lesson(plan,target,send,stopDriving){
   ctx.setTransform(scale,0,0,scale,352,320)
   const rect=(x,z,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x-w/2,z-h/2,w,h)}
   rect(0,0,plan.lab?width:88,plan.lab?depth:80,'#9cbc89')
-  if(plan.lab){
+  if(plan.lab&&!plan.freeLand){
    ctx.save()
    ctx.fillStyle='#90bc92';ctx.fillRect(-width/2,-depth/2,width,depth)
    ctx.fillStyle='#fff0cd'
@@ -264,7 +264,7 @@ function lesson(plan,target,send,stopDriving){
   ctx.font='bold 2.6px system-ui';ctx.textAlign='center';ctx.fillStyle='#132f39'
   for(const [x,z,t] of [[0,-34,'NORTH STREET'],[25,0,'CARS'],[0,16,'JUMP'],[-5,-4,'CLIMB'],[10,7,'START'],[-10,-20,'FINISH']])ctx.fillText(t,x,z)
   }
-  if(plan.lab)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
+  if(plan.lab&&!plan.freeLand)for(let i=0;i<6;i++)rect(10+(i-2)*4.6,-9,3.8,2.3,"#184654")
   village()
   chart?.draw(ctx,sites,work?.estates,player,pin,riding,c=>drawPaving(c,city))
   if(activity)for(const person of people){

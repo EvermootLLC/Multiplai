@@ -1,7 +1,7 @@
-import {careerPanel} from './career-panel.js?v=plots1'
-import {goals,rank} from './progress.js?v=plots1'
+import {careerPanel} from './career-panel.js?v=blank1'
+import {sandboxGoals as goals,rank} from './progress.js?v=blank1'
 import {icon} from './quay-icons.js?v=squadflight1'
-import {nearby} from './grip.js?v=plots1'
+import {nearby} from './grip.js?v=blank1'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')
@@ -25,16 +25,8 @@ export function townHud({builder,stop,desks,registry,send,state}){
   if(run)b.onclick=run
   bar.append(b)
  }
- function transit(){
-  $('transitMenu').open=true
-  $('townTime').click()
-  $('transitMenu').querySelector('summary').focus()
- }
- const routes=document.createElement('button')
- routes.textContent='Bus & train';routes.id='mapTransit'
- routes.onclick=()=>{$('quayMap').close();transit()}
  const map=$('quayMap')
- map.querySelector('footer').prepend(routes)
+
  map.querySelector('footer button:last-child').textContent='Close'
  function open(name,page){
   const {s,p,i}=state()
@@ -76,7 +68,6 @@ export function townHud({builder,stop,desks,registry,send,state}){
      note(idea.why)
      const act=()=>{
       if(kind==='registry')return registry.show()
-      if(kind==='transit')return transit()
       if(kind==='goals')return open('Goals')
       if(kind==='town')return $('townTime').click()
       if(kind==='block'){
@@ -111,7 +102,7 @@ export function townHud({builder,stop,desks,registry,send,state}){
     tile('coin','Collect '+c.bank+' credits','Add to your wallet',()=>send({type:'lab',op:'claimGoals'}))
     grid.lastChild.id='collectGoals'
    }
-   const acts={'Buildings':station(5),'NPC lab':station(3),'Job board':station(1),'Property registry':()=>registry.show(),'Neighborhood':()=>$('townTime').click(),'Bus & train':transit}
+   const acts={'Buildings':station(5),'NPC lab':station(3),'Job board':station(1),'Property registry':()=>registry.show(),'Neighborhood':()=>$('townTime').click(),'Motorworks':station(0)}
    const reward=g=>g.xp+' XP'+(g.cash?' + '+g.cash+' cr':'')
    group(left.length?'Next goal · '+(goals.length-left.length)+' of '+goals.length+' complete':'All town goals complete')
    if(left.length){
@@ -134,7 +125,7 @@ export function townHud({builder,stop,desks,registry,send,state}){
   }else if(name==='Build'){
    summary.textContent='Draw your street layout, pick a lot or ask a guide to build.'
    tile('map','City builder','Draw streets and plots · Place and rotate buildings',builder.open)
-   tile('house','Buildings','Evermoot plans and lots',station(5))
+   tile('house','Buildings','Find plans and assign builders',station(5))
    const diner=s.sites?.find(t=>t.id.startsWith('Tavern/'))
    const bot=s.bots.findIndex(b=>!b.job&&!b.building&&!b.fall&&b.leader==null&&b.owner==null&&!(b.ride>=0))
    tile('shop','Restaurant',diner?diner.ready?'Visit the door · Enter → Run service':'Construction underway':bot<0?'Search for restaurant in Buildings':(bot?'Bolt':'Pip')+' builds The Crooked Fox',diner?diner.ready?()=>send({type:'lab',op:'visitSite',lot:diner.lot}):station(5):bot<0?station(5):()=>send({type:'lab',op:'blueprint',bot,value:'Tavern/fox'}))
@@ -152,7 +143,7 @@ export function townHud({builder,stop,desks,registry,send,state}){
    if(p.profession)tile('jobs','Careers','Specialties and friendships',()=>open('Careers'))
    if(p.companions)tile('people','Companions','Pip & Bolt · '+(p.companions.mode==='quiet'?'Quiet':p.companions.ideas.length+' suggestion'+(p.companions.ideas.length===1?'':'s')),()=>open('Companions'))
    if(p.career)tile('compass','Goals',p.career.xp+' XP · '+p.career.bank+' cr available',()=>open('Goals'))
-   tile('compass','Bus & train','Plan a free trip together',transit)
+   tile('car','Road traffic','Test your street network',station(0))
    tile('people','Neighborhood','Clock, residents and routines',()=>$('townTime').click())
    tile('jobs','Job board','Find a shift or hire staff',station(1))
    tile('coin','Property registry','Buy, rent and manage',()=>registry.show())

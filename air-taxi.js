@@ -2,18 +2,18 @@ import {terrain} from './terrain.js'
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
 import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
-import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=plots1'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=blank1'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
-import {approach,transform} from './subdivision.js?v=plots1'
+import {approach,transform} from './subdivision.js?v=blank1'
 import {parcel,byMap,limitX,limitZ} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=plots1'
-import {hospital,plazaPad} from './air-shuttle.js?v=plots1'
-import {roofPad,level} from './floors.js?v=plots1'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=plots1'
+import {layout} from './evermoot.js?v=blank1'
+import {hospital,plazaPad} from './air-shuttle.js?v=blank1'
+import {roofPad,level} from './floors.js?v=blank1'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=blank1'
 import {walkPath} from './bakehouse.js?v=squadflight1'
 import {navigate,forget} from './navigation.js?v=plots1'
 import {resetMotion} from './traversal.js?v=plots1'
-import {plots,front} from './plots.js?v=plots1'
+import {plots,front} from './plots.js?v=blank1'
 
 const names=['Pip','Bolt']
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -41,7 +41,7 @@ function destination(s,plan,p,raw,m){
  let line=codeOf(raw).replace(/^(?:the |a |an )/,'').replace(/^(?:closest|nearest) /,'')
  if(/^(?:central |town |main )?(?:plaza|square|spawn|start|starting point|town center|town centre|base|downtown)$/.test(line))return {...plazaPad,label:'Central plaza'}
  const code=line.split(' ').at(-1)
- const lot=/^u[1-9]\d*$/.test(code)?parcel(30+Number(code.slice(1)),sites):byMap.find(q=>q.code.toLowerCase()===code)
+ const lot=/^u[1-9]\d*$/.test(code)?parcel(30+Number(code.slice(1)),sites):!s.freeLand&&byMap.find(q=>q.code.toLowerCase()===code)
  if(lot){
   const t=sites.find(o=>o.lot===lot.lot)
   const label=line.slice(0,-lot.code.length).replace(/\b(?:on|at|in|to|lot|plot)\b/g,'').trim()

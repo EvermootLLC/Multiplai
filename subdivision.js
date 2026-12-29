@@ -1,5 +1,6 @@
-import {streets} from './gps-route.js?v=plots1'
-import {underBuilding} from './city.js?v=plots1'
+import {plots,active} from './plots.js?v=blank1'
+import {streets} from './gps-route.js?v=blank1'
+import {underBuilding} from './city.js?v=blank1'
 import {width,depth} from './land.js?v=plots1'
 
 // Each instance keeps its interior coordinates. Only the shell, its entrance
@@ -26,8 +27,19 @@ const streetscape=streets.map(([x,z,w,d])=>({x,z,w,d}))
 export function checkLand(s,box,layout,door){
  if(![box.x,box.z,box.w,box.d].every(Number.isFinite)||!fits(town,box))return 'Stay inside the town boundary.'
  if(!door&&(box.w<6||box.d<6))return 'Draw a plot at least 6 × 6 m.'
- if(touches(box,{x:0,z:-17.5,w:width,d:39}))return 'Keep the hillside and plaza clear.'
- if(streetscape.some(b=>touches(box,b)))return 'Keep the street clear.'
+ if(!s.freeLand&&touches(box,{x:0,z:-17.5,w:width,d:39}))return 'Keep the hillside and plaza clear.'
+ if(!s.freeLand&&streetscape.some(b=>touches(box,b)))return 'Keep the street clear.'
+ if(s.freeLand){
+  if(s.training&&[[-6,-8,13,3],[0,15,14,6]].some(([x,z,w,d])=>touches(box,{x,z,w,d},1)))return 'Keep the practice course clear.'
+  for(const work of [s.work,s.work?.parallel]){
+   const reserved=active(work)?[work.plot,...work.parcels||[]]:[]
+   for(const i of [...work?.buildings?.map(o=>o.plot)||[],...reserved]){
+    if(!plots[i])continue
+    const [x,z]=plots[i]
+    if(touches(box,{x,z,w:5,d:4},2))return 'Keep the village building clear.'
+   }
+  }
+ }
  const entry=d=>({...approach(d,1.35),w:d.nx?2.7:3,d:d.nx?3:2.7})
  if(door&&!fits(town,entry(door)))return 'Leave room for the entrance.'
  for(const t of s.sites||[]){
@@ -62,5 +74,5 @@ export function subdivision(s,plan,p,m,layout,station){
  const lot=city.nextLot||31
  const result=station(s,plan,p,{op:'blueprint',value:m.value,instant:m.bot==null,bot:m.bot}, {lot,x:m.x,z:m.z,turn:m.turn})
  if(!s.sites?.some(t=>t.lot===lot))return result||'Unable to build here.'
- return change({nextLot:lot+1})
+ return s.freeLand?'':change({nextLot:lot+1})
 }

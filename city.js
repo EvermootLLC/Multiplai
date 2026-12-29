@@ -71,7 +71,7 @@ function obstruction(s,plan,shape,layout,plots,active){
   if(kind==='rail'||kind==='shuttle')continue
   if(overlaps(shape,{x,z,w,d}))return 'Draw around buildings and obstacles.'
  }
- if(overlaps(shape,{x:12.3,z:-9.65,w:26.4,d:2.6}))return 'Draw around the plaza stations.'
+ if(!s.freeLand&&overlaps(shape,{x:12.3,z:-9.65,w:26.4,d:2.6}))return 'Draw around the plaza stations.'
  return ''
 }
 function valid(o){

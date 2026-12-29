@@ -1,4 +1,4 @@
-import {signalBrake} from './signals.js?v=transit1'
+import {signalBrake} from './signals.js?v=blank1'
 import {drive} from './physics.js?v=density1'
 import {route} from './road.js?v=squadflight1'
 

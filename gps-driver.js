@@ -1,8 +1,8 @@
-import {signalBrake} from './signals.js?v=transit1'
+import {signalBrake} from './signals.js?v=blank1'
 import {laneAim} from './hill-roads.js?v=lanes1'
 import {drive} from './physics.js?v=density1'
 import {specs} from './catalog.js'
-import {groundRoute} from './gps-route.js?v=plots1'
+import {groundRoute} from './gps-route.js?v=blank1'
 
 const range=(c,[x,z])=>Math.hypot(x-c.x,z-c.z)
 const clamp=x=>Math.max(-1,Math.min(1,x))
@@ -37,7 +37,7 @@ export function steerToPin(s,plan,b,c,p,j,dt){
   return Math.atan2(Math.sin(a),Math.cos(a))
  }
  const ahead=path.find(q=>range(c,q)>10)??path.at(-1)
- const error=turn(d>12&&!j.turn&&!j.reverse?laneAim(c,aim,ahead):aim)
+ const error=turn(!s.freeLand&&d>12&&!j.turn&&!j.reverse?laneAim(c,aim,ahead):aim)
  // Back out on a short arc when facing away from a long leg. Resume
  // forward driving once the turn is within steering range.
  if(d>12&&!j.turn&&Math.abs(error)>2.1&&Math.abs(c.v)<5.1){

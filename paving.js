@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
-import {streets} from './gps-route.js?v=plots1'
-import {surfaces} from './city.js?v=plots1'
+import {streets} from './gps-route.js?v=blank1'
+import {surfaces} from './city.js?v=blank1'
 
 export function trace(ctx,{points,kind}){
  ctx.beginPath()
@@ -44,11 +44,13 @@ export function drawPaving(ctx,city,detail=false){
  if(detail){
   ctx.setLineDash([1.65,1.75])
   for(const o of roads){trace(ctx,o);stroke(.2,'#ffcf62')}
+  if(!city.blank){
   // Keep a stock street open across new shoulders and center stripes.
   ctx.setLineDash([]);ctx.beginPath()
   for(const [x,z,w,d] of streets)ctx.rect(x-w/2+.24,z-d/2+.24,w-.48,d-.48)
   ctx.clip()
   for(const o of roads){trace(ctx,o);stroke(o.size,'#475a6b')}
+  }
  }
  ctx.restore()
 }

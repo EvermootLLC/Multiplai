@@ -1,8 +1,8 @@
-import {goals} from './progress.js?v=plots1'
+import {sandboxGoals as goals} from './progress.js?v=blank1'
 import {parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=plots1'
+import {layout} from './evermoot.js?v=blank1'
 
-export {shoreline as coastline} from './scenery.js?v=plots1'
+export {shoreline as coastline} from './scenery.js?v=blank1'
 
 export function firstOrder(send,view,canvas,builder,desks){
  document.body.classList.add('quay')
@@ -96,7 +96,7 @@ export function firstOrder(send,view,canvas,builder,desks){
   }
   if(card.hidden){watch=false;return}
   if(!site){
-   state('Shape your town','Draw streets and plots, then place and rotate buildings.','City builder',builder.open)
+   state('Shape your town','Draw a road, test traffic, then place homes and workplaces.','City builder',builder.open)
    return
   }
   guide=site.bot?'Bolt':'Pip'

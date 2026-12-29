@@ -1,4 +1,5 @@
-import {signalBrake} from './signals.js?v=transit1'
+import {streetStep} from './street-network.js?v=blank1'
+import {signalBrake} from './signals.js?v=blank1'
 import {vehicles,trafficId} from './capacity.js?v=density1'
 import {laneFor,planLane} from './lane-traffic.js?v=transit1'
 import {car,drive,recover} from './physics.js?v=density1'
@@ -110,6 +111,7 @@ function scan(path,s,plan,c,n){
 export function trafficStep(s,plan,c,h){
  const n=c.npc
  if(!n||c.driver!==-4-n.id)return
+ if(n.street)return streetStep(s,plan,c,h)
  if(c.settled){
   n.rest+=h
   if(n.rest>6&&!s.players.some(p=>p&&dist(c,p)<2.2)){recover(c);n.rest=0;n.think=0}

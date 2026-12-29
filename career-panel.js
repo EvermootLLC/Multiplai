@@ -1,4 +1,4 @@
-import {paths,qualified,rankOf,relationship,personName} from './careers.js?v=plots1'
+import {paths,qualified,rankOf,relationship,personName} from './careers.js?v=blank1'
 import {parcel} from './land.js?v=plots1'
 
 export function careerPanel({s,p,grid,summary,tile,group,send,open,station,page}){

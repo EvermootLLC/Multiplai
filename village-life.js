@@ -1,15 +1,15 @@
-import {approach} from './subdivision.js?v=plots1'
+import {approach} from './subdivision.js?v=blank1'
 import {population} from './capacity.js?v=density1'
-import {supplyFor,dock} from './grip.js?v=plots1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=plots1'
-import {completeWork,preference} from './careers.js?v=plots1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=plots1'
+import {supplyFor,dock} from './grip.js?v=blank1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=blank1'
+import {completeWork,preference} from './careers.js?v=blank1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=blank1'
 import {parcel} from './land.js?v=plots1'
-import {front} from './plots.js?v=plots1'
+import {front} from './plots.js?v=blank1'
 import {forget,navigate,rest} from './navigation.js?v=plots1'
 
-import {groundRoute,bends} from './gps-route.js?v=plots1'
-import {planDay,buyCar,due,commute} from './commute.js?v=plots1'
+import {groundRoute,bends} from './gps-route.js?v=blank1'
+import {planDay,buyCar,due,commute} from './commute.js?v=blank1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot,sites){
@@ -172,7 +172,7 @@ export function reviewJobs(s,shops){
 }
 
 function trip(p,phase,steps){
- delete p.resident.walkTrip;delete p.resident.paving
+ delete p.resident.walkTrip;delete p.resident.paving;delete p.resident.connectedAt
  forget(p)
  Object.assign(p.resident,{phase,steps,stall:0,best:Infinity})
 }

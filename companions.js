@@ -1,4 +1,4 @@
-import {blocked,layout,station} from './evermoot.js?v=plots1'
+import {blocked,layout,station} from './evermoot.js?v=blank1'
 import {parcel,parcels} from './land.js?v=plots1'
 import {forget,navigate,rest} from './navigation.js?v=plots1'
 import {address} from './amp-language.js?v=squadflight1'
@@ -42,12 +42,17 @@ function readTown(s,p,c){
   if(why)add(1,'manage'+t.plot,name+(code?' · '+code:''),why,'Review business',{kind:'registry'})
  }
  const team=1+s.people.filter(o=>o.leader===0).length+s.bots.filter(o=>o.leader===0).length
- if(team>4&&!p.transit&&p.car<0&&p.ride<0&&!p.gps&&!pending)
+ if(!s.freeLand&&team>4&&!p.transit&&p.car<0&&p.ride<0&&!p.gps&&!pending)
   add(1,'transit','Travel together',team+' of us won’t fit in a four-seat car. We can use the bus and train together.','Plan a trip',{kind:'transit'})
  if(!pending){
-  const vacant=parcels.filter(q=>!sites.some(t=>t.lot===q.lot))
+  const vacant=s.freeLand?[]:parcels.filter(q=>!sites.some(t=>t.lot===q.lot))
   // Favor a short walk from the need, with a deterministic address tie-break.
   function propose(who,id,title,why){
+   if(s.freeLand){
+    const bot=[who,1-who].find(i=>free(s.bots[i]))
+    if(bot!=null&&sites.length<30)add(who,'build-'+id,title,why,names[bot]+' · Find a site',{kind:'build',id,bot})
+    return
+   }
    const anchor=sites.find(t=>t.ready&&(layout(t).b.family==='House')===(who===1))
    const origin=anchor?parcel(anchor.lot,sites):{x:10,z:11}
    const options=vacant.slice().sort((a,b)=>distance(a,origin)-distance(b,origin)||a.lot-b.lot)
@@ -68,7 +73,7 @@ function readTown(s,p,c){
   }
   const bakery=sites.find(t=>t.ready&&firms[6+t.lot]?.recipe&&!firms[6+t.lot].closed)
   if(bakery&&!p.career.shifts)add(0,'shift'+bakery.lot,'Your first shift','The bakery on '+parcel(bakery.lot).code+' is open. I can take you to its door.','Visit bakery',{kind:'visit',lot:bakery.lot})
-  if(vacant.length===0)add(1,'full','Every lot is in use','Check which properties can be improved before clearing land.','Review property',{kind:'registry'})
+  if(s.freeLand?sites.length>=30:vacant.length===0)add(1,'full','Every lot is in use','Check which properties can be improved before clearing land.','Review property',{kind:'registry'})
  }
  if(p.career.bank)add(0,'rewards','Collect '+p.career.bank+' credits','You have town rewards waiting. They’re separate from your wages.','Open Goals',{kind:'goals'})
  if(!suggestions.length&&!pending&&homes&&shops.length)add(0,'routines','Follow the commute','See which residents have work, where they live and how they travel.','View neighborhood',{kind:'town'})

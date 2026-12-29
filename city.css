@@ -69,3 +69,7 @@ body.cityMode> :not(#world,#cityBuilder,script,style,link,dialog){display:none!i
  #cityBuilder .plotBar :is(button,select){min-height:34px}
  #cityBuilder .cityBottom{width:min(490px,78vw)}
 }
+
+#cityBuilder .cityInfo{display:flex;align-items:center;gap:6px;max-width:100%}
+#cityBuilder [data-id=traffic]{pointer-events:auto;flex-shrink:0;padding:0 12px;box-shadow:0 3px 10px #102b3940;background:#fee199;color:#102b39;border:1px solid #fff2c1}
+@media(max-width:530px){#cityBuilder .cityInfo output{font-size:12px;padding:8px 10px}}

@@ -1,18 +1,18 @@
 import {serviceView} from './service-view.js?v=welcome1'
-import {floorView} from './floor-view.js?v=plots1'
-import {floorNames,number} from './floors.js?v=plots1'
-import {plazaPad,nearestHospital} from './air-shuttle.js?v=plots1'
-import {blueprintPreview} from './blueprint-preview.js?v=plots1'
-import {prefs} from './quay-shell.js?v=plots1'
+import {floorView} from './floor-view.js?v=blank1'
+import {floorNames,number} from './floors.js?v=blank1'
+import {plazaPad,nearestHospital} from './air-shuttle.js?v=blank1'
+import {blueprintPreview} from './blueprint-preview.js?v=blank1'
+import {prefs} from './quay-shell.js?v=blank1'
 import {architecture} from './architecture.js?v=town1'
 import {facade} from './facade.js?v=fresh1'
-import {byMap,parcel} from './land.js?v=plots1'
+import {parcel} from './land.js?v=plots1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
 import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
 import {inReach} from './bakehouse.js?v=squadflight1'
-import {figures} from './figures.js?v=plots1'
+import {figures} from './figures.js?v=blank1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=plots1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=blank1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)
@@ -177,21 +177,9 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   }
   return pair
  }
- let selected,grid,captionLot,preview
+ let captionLot,preview
  function paintLots(){
-  if(!grid)return
-  if(sites.some(t=>t.lot===selected))selected=undefined
-  const free=byMap.length-sites.length
-  captionLot.textContent=(selected==null?'Auto placement':'Lot '+parcel(selected).code)+'  ·  '+free+' of 30 builds left'
-  for(const el of grid.querySelectorAll('[data-lot]')){
-   const lot=Number(el.dataset.lot),site=sites.find(t=>t.lot===lot),code=parcel(lot).code
-   el.className=site?site.ready?'built':'building':lot===selected?'chosen':''
-   el.textContent=code
-   el.title=site?layout(site).b.name:code+' · Open'
-   el.setAttribute('aria-label',site?(site.ready?'Visit ':'Building ')+el.title+' on '+code:'Select '+code)
-   el.disabled=!!site&&!site.ready
-   el.setAttribute('aria-pressed',String(lot===selected))
-  }
+  if(captionLot)captionLot.textContent='Auto placement · '+(30-sites.length)+' of 30 builds left'
  }
  function page(area,button,info){
   const family=document.createElement('select'),list=document.createElement('select')
@@ -229,24 +217,12 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   }
   family.onchange=load;list.onchange=show;load()
   captionLot=document.createElement('strong')
-  grid=document.createElement('div');grid.id='lots'
-  area.append(captionLot,grid)
-  for(const {lot,code} of byMap){
-   if(code==='A4'){
-    const center=button(grid,'Central plaza  ·  Return here',()=>{dialog.close();send({type:'lab',op:'travel',x:10,z:1})})
-    center.className='plaza'
-   }
-   const cell=button(grid,code,()=>{
-    if(sites.some(t=>t.lot===lot&&t.ready)){dialog.close();send({type:'lab',op:'visitSite',lot});return}
-    selected=lot===selected?undefined:lot;paintLots()
-   })
-   cell.dataset.lot=lot
-  }
+  area.append(captionLot)
   paintLots()
-  const build=(bot,instant=false)=>send({type:'lab',op:'blueprint',lot:selected,bot,instant,value:choice.id})
+  const build=(bot,instant=false)=>send({type:'lab',op:'blueprint',bot,instant,value:choice.id})
   button(area,'Place now',()=>build(null,true)).className='instant'
   for(const [bot,name] of ['Pip','Bolt'].entries())button(area,'Build with '+name,()=>build(bot))
-  info('Pick an open lot or place automatically. Tap a mint lot to visit. Gold means under construction.')
+  info('Auto placement checks your plots first, then open land. Use City builder for precise placement.')
 
   button(area,'Property & jobs',()=>{dialog.close();registry.show()})
   records=document.createElement('section');area.append(records);last='';refresh()
@@ -537,5 +513,5 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   }
   return focus
  }
- return {selectLot(lot){selected=lot},page,render,update,refresh,watch,preview:cam=>preview?.render(cam),spot:()=>spot,use,tap}
+ return {page,render,update,refresh,watch,preview:cam=>preview?.render(cam),spot:()=>spot,use,tap}
 }

@@ -1,18 +1,18 @@
-import {groundRoute,bends} from './gps-route.js?v=plots1'
-import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=plots1'
-import {underBuilding} from './city.js?v=plots1'
-import {connect} from './careers.js?v=plots1'
+import {groundRoute,bends} from './gps-route.js?v=blank1'
+import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=blank1'
+import {underBuilding} from './city.js?v=blank1'
+import {connect} from './careers.js?v=blank1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=plots1'
 import {clear,resetMotion} from './traversal.js?v=plots1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=plots1'
-import {townWalkers as walkers} from './people.js?v=plots1'
-import {openMarket} from './village-economy.js?v=plots1'
-import {endIndoorShift} from './village-life.js?v=plots1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=plots1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=plots1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=blank1'
+import {townWalkers as walkers} from './people.js?v=blank1'
+import {openMarket} from './village-economy.js?v=blank1'
+import {endIndoorShift} from './village-life.js?v=blank1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=blank1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=blank1'
 import {architecture} from './architecture.js?v=town1'
 export {library}
 const cache=new Map()
@@ -174,6 +174,25 @@ export function station(s,plan,p,m,placement){
   if(sites.length>=parcels.length)return 'All 30 sites are occupied. Demolish a building first.'
   const bot=s.bots[m.bot]
   if(!instant&&(bot.building||bot.job||bot.fall||bot.leader!=null||bot.ride>=0||bot.owner!=null))return 'Guide busy. Ask them to wait or choose the other guide.'
+  if(s.freeLand&&!placement){
+   if(m.lot!=null)return 'Choose a plot in City builder.'
+   const lot=s.city.nextLot||31,l=layout({lot,id:b.id})
+   // Check reserved plots, then sample open ground around the caller.
+   function* positions(){
+    for(const q of s.city.plots||[])for(let turn=0;turn<4;turn++)yield locate(l,q.x,q.z,turn)
+    for(let i=0;i<900;i++){
+     const a=i*2.399963,r=16+5.9*Math.sqrt(i)
+     const x=Math.round(p.x+Math.sin(a)*r),z=Math.round(p.z-Math.cos(a)*r)
+     yield locate(l,x,z,(Math.round(a*2/Math.PI)+2)%4)
+    }
+   }
+   for(const a of positions()){
+    if(checkLand(s,a.exterior,layout,a.door)||blocked(s,{lot,id:b.id,placement:a}))continue
+    placement={lot,x:a.x,z:a.z,turn:a.turn}
+    break
+   }
+   if(!placement)return 'No room for that building. Clear land in City builder.'
+  }
   const options=placement?[parcel(placement.lot)]:parcels.filter(o=>(m.lot==null||m.lot===o.lot)&&!sites.some(t=>t.lot===o.lot))
   if(!options.length)return 'Select an available plot.'
   const site={id:b.id,floors:1,compact:false,bot:instant?null:m.bot,ticks:0,counts:{},staff:[]}
@@ -187,6 +206,10 @@ export function station(s,plan,p,m,placement){
   }
   const chosen=options.find(o=>{site.lot=o.lot;return !blocked(s,site)})
   if(!chosen)return options.length===1?'Lot '+options[0].code+' blocked by '+siteBlocker(s,site).label+'. Clear it or choose another lot.':'Clear drawings, people, vehicles or props from the building area.'
+  if(s.freeLand){
+   plan.city=s.city={...s.city,rev:s.city.rev+1,nextLot:site.lot+1}
+   if(p.gps)p.gps.refresh=0
+  }
   if(instant){
    sites.push(site);site.ticks=360;completeSite(s,plan,site);enroll(s,site)
    return b.name+' placed on '+chosen.code+'. Visit entrance to go there.'

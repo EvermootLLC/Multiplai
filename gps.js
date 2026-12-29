@@ -1,13 +1,13 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {width,depth,byMap,parcel} from './land.js?v=plots1'
-import {approach} from './subdivision.js?v=plots1'
-import {layout} from './evermoot.js?v=plots1'
-import {vehicle,labAction} from './sandbox.js?v=plots1'
-import {requestCar,rideCar} from './guides.js?v=plots1'
-import {members} from './squad.js?v=plots1'
+import {approach} from './subdivision.js?v=blank1'
+import {layout} from './evermoot.js?v=blank1'
+import {vehicle,labAction} from './sandbox.js?v=blank1'
+import {requestCar,rideCar} from './guides.js?v=blank1'
+import {members} from './squad.js?v=blank1'
 import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=wait1'
 import {ridgeZ} from './hill-roads.js?v=lanes1'
-import {groundRoute,bends} from './gps-route.js?v=plots1'
+import {groundRoute,bends} from './gps-route.js?v=blank1'
 
 const names=['Pip','Bolt']
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -27,7 +27,7 @@ function resolve(s,plan,x,z){
   if(Math.abs(x-u)>w/2||Math.abs(z-v)>d/2)continue
   if(kind==='house'||kind==='counter'){x=u;z=v+d/2+2.7;break}
  }
- const q=byMap.find(q=>Math.abs(q.x-x)<=22&&Math.abs(q.z+13-z)<=18)
+ const q=!s.freeLand&&byMap.find(q=>Math.abs(q.x-x)<=22&&Math.abs(q.z+13-z)<=18)
  const bound=(v,length)=>Math.max(3-length/2,Math.min(length/2-3,v))
  return {x:bound(x,width),z:bound(z,depth),label:q?'Waypoint · '+q.code:'Map waypoint'}
 }
@@ -111,7 +111,7 @@ export function gpsRequest(s,plan,p,m){
  const {bot,line}=address(m.text||'')
  if(veto(m.text||''))return
  if(['addStop','moveStop','removeStop','sortStop'].includes(op))return editRoute(s,plan,p,m.lab)
- if(op==='hillTour'){
+ if(op==='hillTour'&&!s.freeLand){
   if(p.gps||active(s))return 'Finish or clear the current route first.'
   const stop=(x,label)=>({x,z:ridgeZ(x)-5.5,label})
   const west=stop(-104,'West ridge'),east=stop(104,'East ridge')
