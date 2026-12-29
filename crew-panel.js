@@ -1,3 +1,4 @@
+import {growthReport} from './growth-hud.js?v=sprout1'
 // Update only when the simulation publishes a new camp snapshot. Keep the
 // same buttons, focus and scroll position as the task list changes.
 export function crewPanel({grid,summary,tile,group,send}){
@@ -74,6 +75,7 @@ export function growthPanel({grid,summary,tile,group,send}){
  const goal=node(grid,'div','crewGoal')
  const label=node(goal,'strong'),why=node(goal,'small')
  const stage=node(goal,'b'),meter=node(goal,'progress')
+ const guides=node(goal,'small')
  meter.max=360;meter.ariaLabel='Construction progress'
  const supplies=node(goal,'small')
  const site=tile('compass','Visit project','Walk to the site',()=>send({type:'lab',op:'visitGrowth'}),'primary')
@@ -94,7 +96,8 @@ export function growthPanel({grid,summary,tile,group,send}){
   if(!d||last===d)return
   last=d
   const idea=d.current||d.idea
-  on=d.enabled&&c.enabled&&p.companions.mode==='team'
+  const report=growthReport(s,p)
+  on=report.on
   const next=on?'Pause growth':'Resume growth'
   mode.querySelector('b').textContent=next;mode.ariaLabel=next
   mode.querySelector('small').textContent=on?'Keep camp active':'Enable Teamwork'
@@ -104,11 +107,12 @@ export function growthPanel({grid,summary,tile,group,send}){
   site.querySelector('small').textContent=d.current?.name||d.history[0]?.name||'No site yet'
   summary.textContent=(on?'Teamwork':'Paused')+' · '+d.history.length+' completed'
   label.textContent=idea?.headline||(d.history.length?'Town report':'First steps')
-  why.textContent=idea?(idea.who?'Bolt':'Pip')+' · '+idea.why:d.history.length?'The guides check local housing, jobs and services.':'Free guides start by finding food and lighting a campfire.'
-  stage.textContent=on?d.status:'Town growth paused'
+  why.textContent=idea?(idea.who?'Bolt':'Pip')+' · '+idea.why:d.history.length?'The guides check local housing, jobs and services.':'The crew brings a starter kit for the first building while others set up camp.'
+  stage.textContent=report.status
+  guides.textContent='Pip · '+report.actions[0]+'   /   Bolt · '+report.actions[1]
   meter.hidden=!d.current
   meter.value=t?.ticks||0
-  supplies.textContent=d.cost?'Crew supplies · '+Object.entries(d.cost).map(([k,n])=>Math.min(n,Math.max(0,c.stock[k]-(k==='wood'?3:0)))+'/'+n+' '+k).join(' · '):d.current?'Materials delivered from camp':''
+  supplies.textContent=d.cost?'Crew supplies · '+Object.entries(d.cost).map(([k,n])=>Math.min(n,Math.max(0,c.stock[k]-(k==='wood'?3:0)))+'/'+n+' '+k).join(' · '):d.current?.kit||d.kit?'First build · Town starter kit':d.current?'Materials delivered from camp':''
   const residents=s.people.filter(o=>o.resident?.moved)
   const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
   const numbers=[homes,ready.length-homes,residents.filter(o=>o.resident.home!==8).length,residents.filter(o=>o.resident.shop!=null).length]

@@ -1,7 +1,7 @@
 import {sandboxGoals as goals} from './progress.js?v=settle1'
 import {terrain} from './terrain.js?v=high1'
 import {parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=settle1'
+import {layout} from './evermoot.js?v=sprout1'
 
 export {shoreline as coastline} from './scenery.js?v=high1'
 
@@ -59,8 +59,8 @@ export function firstOrder(send,view,canvas,builder,desks){
   choose.hidden=!!site
   card.classList.toggle('sandbox',!site)
   if(site&&food(site)&&site.lot!==previous?.lot&&!done&&!p.career?.shifts){
-   minimize(false)
-   watch=!site.ready
+   minimize(site.founded&&(small||matchMedia('(max-width:570px),(max-height:500px)').matches))
+   watch=!site.ready&&!site.founded
   }
   label(card.querySelector('header span'),dining?'RESTAURANT':site?'FIRST ORDER':'SANDBOX')
   card.classList.toggle('dining',!!dining)
@@ -80,7 +80,7 @@ export function firstOrder(send,view,canvas,builder,desks){
   const tip=document.getElementById('crewTip'),crew=p.companions
   if(tip&&crew){
    const idea=crew.ideas.find(o=>o.kind!=='goals')
-   tip.hidden=!idea||crew.mode==='quiet'||!!stalled||!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||!!p.transit||(!done&&!small)||(!done&&crew.showUntil<=s.streetTick)
+   tip.hidden=!!s.camp?.crew?.town&&idea?.kind==='build'||!idea||crew.mode==='quiet'||!!stalled||!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||!!p.transit||(!done&&!small)||(!done&&crew.showUntil<=s.streetTick)
    consult.hidden=dining||card.hidden||!!stalled||small||!site?.ready||idea?.kind!=='build'
    if(!consult.hidden)label(consult,(idea.who?'Bolt':'Pip')+' · '+idea.headline+'  ›')
    if(!tip.hidden)label(tip,(idea.who?'Bolt':'Pip')+' · '+idea.headline+'  ›')
@@ -104,6 +104,11 @@ export function firstOrder(send,view,canvas,builder,desks){
   guide=site.bot?'Bolt':'Pip'
   const {door}=site.placement||layout(site)
   if(!site.ready){
+   if(site.suspended){
+    watch=false
+    state('Build on hold','Your progress is saved.','Town growth',()=>send({type:'order',text:'Open town growth'}),site.ticks/3.6)
+    return
+   }
    const helper=s.bots.find(o=>o.support?.lot===site.lot&&o.support.working)
    state(helper?'Pip & Bolt building':guide+' is building',site.blocked?'Move people, cars and props off the lot.':site.ticks?(site.ticks<120?'Laying the floor…':site.ticks<240?'Raising the walls…':dining?'Setting up the kitchen…':'Fitting out the bakery…'):'Heading to the construction site…',watch?'Back to player':'Watch build',()=>{watch=!watch},site.ticks/3.6)
   }else{

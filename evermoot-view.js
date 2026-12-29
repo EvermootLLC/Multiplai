@@ -1,10 +1,10 @@
 import {serviceView} from './service-view.js?v=roster1'
-import {floorView} from './floor-view.js?v=settle1'
+import {floorView} from './floor-view.js?v=sprout1'
 import {number} from './floors.js?v=settle1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=settle1'
-import {blueprintPreview} from './blueprint-preview.js?v=settle1'
-import {prefs} from './quay-shell.js?v=settle1'
-import {browsePlans,planButton,thumbnail,planInfo} from './building-catalog.js?v=settle1'
+import {blueprintPreview} from './blueprint-preview.js?v=sprout1'
+import {prefs} from './quay-shell.js?v=sprout1'
+import {browsePlans,planButton,thumbnail,planInfo} from './building-catalog.js?v=sprout1'
 import {facade} from './facade.js?v=cozy1'
 import {parcel} from './land.js?v=plots1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
@@ -13,7 +13,7 @@ import {inReach} from './bakehouse.js?v=squadflight1'
 import {figures} from './figures.js?v=settle1'
 import {terrain} from './terrain.js?v=high1'
 import * as T from './three.module.min.js'
-import {library,layout,nearest,syncSites} from './evermoot.js?v=settle1'
+import {library,layout,nearest,syncSites} from './evermoot.js?v=sprout1'
 
 export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const room=new T.Scene(),sun=new T.DirectionalLight(0xffead0,1.65)

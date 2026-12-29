@@ -1,4 +1,4 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=settle1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=sprout1'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=settle1'
 import {publicWay} from './city.js?v=settle1'
 import {plots,active} from './plots.js?v=settle1'
@@ -10,12 +10,12 @@ const names=['Pip','Bolt']
 const enabled=(c,p)=>c.enabled&&c.town.enabled&&p.companions.mode==='team'
 const waitFor=(s,sec)=>s.streetTick+60*sec
 const log=(p,line)=>{p.companions.log=[line,...p.companions.log].slice(0,4)}
-const available=(s,n)=>{
+const available=(s,n,opening=false)=>{
  const o=s.bots[n],m=s.camp.crew.members[o.name]
  return !o.building&&!o.taxi&&!o.fall&&!o.job&&!o.patrol&&!o.goal&&o.owner==null&&o.leader==null&&
   !(o.ride>=0)&&!o.onFinch&&!o.onTransit&&!o.grip&&!o.tactic&&!o.fight&&!o.traverse&&!o.air&&
   !o.support&&!o.campHold&&!['home','wait','come'].includes(o.order)&&
-  !m?.cargo&&(!m||m.hunger<75&&m.energy>26&&(!m.task||m.task.post))
+  !m?.cargo&&(!m||m.hunger<75&&m.energy>26&&(!m.task||m.task.post||opening&&m.task.cache))
 }
 export function townOrder(s,plan,p,a,m){
  const c=s.camp.crew,d=c.town,op=m.lab?.op
@@ -35,14 +35,17 @@ export function townOrder(s,plan,p,a,m){
   return 'Walk outdoors on foot with a clear route to the site.'
  }
  const auto=/^(?:automate|automate everything|(?:start |resume )?(?:automating|growing|building|developing) (?:a |the |our |my )?town|(?:grow|start|develop|build|automate|establish) (?:a |the |our |my )?(?:town|city)(?: for me| on your own)?|(?:act on|use|follow|do) your (?:own )?(?:ideas|suggestions))$/.test(q)
- const toggle=q.match(/^(pause|stop|disable|resume|start|enable) (?:the )?(?:town growth|town development|town building|town projects|town automation)$/)
+ const toggle=q.replace(/^turn (?:the )?(?:town )?growth (on|off)$/,'$1 town growth')
+  .replace(/^turn (on|off) (?:the )?(?:town )?growth$/,'$1 town growth')
+  .match(/^(on|off|pause|stop|disable|resume|start|enable) (?:the )?(?:town growth|town development|town building|town projects|town automation)$/)
  if(!auto&&!toggle&&op!=='growth')return
- const value=auto|| (toggle?!/^(pause|stop|disable)$/.test(toggle[1]):m.lab.value)
+ const value=auto|| (toggle?!/^(off|pause|stop|disable)$/.test(toggle[1]):m.lab.value)
  if(typeof value!=='boolean')return 'Choose pause or resume.'
  d.enabled=value
  if(value){
   c.enabled=true;p.companions.mode='team'
   c.next=s.streetTick;d.next=0
+  d.status=d.current?'Resuming project':'Checking town needs'
  }else delete d.cost
  s.camp.rev++
  return value?'Town growth on. Pip and Bolt will act on their suggestions.':'Town growth paused. Camp duties continue when the crew is active.'
@@ -101,8 +104,8 @@ function location(s,plan,idea,n,d){
 function cost(id){
  return id.startsWith('House/')?{wood:5,stone:2}:{wood:5,stone:3,scrap:1}
 }
-function chooseGuide(s,who){
- return [who,1-who].find(n=>available(s,n))
+function chooseGuide(s,who,opening=false){
+ return [who,1-who].find(n=>available(s,n,opening))
 }
 export function beforeSite(s,p){
  const c=s.camp.crew,d=c.town
@@ -116,9 +119,10 @@ export function beforeSite(s,p){
 function finish(s,plan,p,c,d,t){
  const job=d.current
  delete d.current
- d.next=waitFor(s,6)
+ d.next=waitFor(s,2)
  if(!t){
-  for(const [k,v] of Object.entries(job.cost))c.stock[k]+=v
+  if(job.kit&&job.relocate)d.kit=job.cost
+  else for(const [k,v] of Object.entries(job.cost))c.stock[k]+=v
   if(!job.relocate){
    p.companions.snoozed??={}
    p.companions.snoozed[job.key]=waitFor(s,300)
@@ -175,26 +179,34 @@ export function grow(s,plan,p){
  if(!idea)return pause(s.sites.length>=30?'All 30 sites occupied':s.sites.length?'Watching for new needs':'Waiting for a suggestion')
  if(d.idea?.key!==idea.key){
   d.idea={key:idea.key,headline:idea.headline,why:idea.why,who:idea.who,id:idea.id}
-  d.due=waitFor(s,7)
+  d.due=waitFor(s,d.kit?2:3)
  }
- if(!c.site||!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit)){
-  delete d.cost;d.status='Establishing camp first';return
+ if(!c.site){d.status='Looking for a camp clearing';return}
+ // Send one guide on ahead. They may hand off an uncollected cache,
+ // never abandon cargo or take a worker away from food, rest or orders.
+ const opening=!!d.kit
+ if(!opening){
+  d.cost=cost(idea.id)
+  if(!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit)){
+   d.status=c.phase==='Rekindle the fire'?'Rekindling the fire':'Waiting for campfire';return
+  }
+  const missing=Object.entries(d.cost).filter(([k,n])=>c.stock[k]<n+(k==='wood'?3:0))
+  if(missing.length){d.status='Collecting '+missing.map(([k])=>k).join(' and ');return}
  }
- d.cost=cost(idea.id)
- const missing=Object.entries(d.cost).filter(([k,n])=>c.stock[k]<n+(k==='wood'?3:0))
- if(missing.length){d.status='Collecting '+missing.map(([k])=>k).join(' and ');return}
  if(now<d.due){d.status='Starting in '+Math.ceil((d.due-now)/60)+' s';return}
- const n=chooseGuide(s,idea.who)
+ const n=chooseGuide(s,idea.who,opening)
  if(n==null){d.status='Waiting for a free guide';return}
  const q=location(s,plan,idea,n,d)
- if(!q){d.next=waitFor(s,15);d.status='Looking for clear land';return}
+ if(!q){d.next=waitFor(s,5);d.status='No clear site · retrying';return}
  const msg=station(s,plan,p,{op:'blueprint',value:idea.id,bot:n},q.placement)
  const t=s.sites.find(t=>t.lot===q.placement.lot)
  if(!t){d.status=msg;d.next=waitFor(s,5);return}
  t.founded=true
  const name=layout(t).b.name
- for(const [k,v] of Object.entries(d.cost))c.stock[k]-=v
- d.current={...d.idea,lot:t.lot,name,cost:d.cost,street:q.street,path:q.path}
+ const supplies=d.kit||d.cost
+ if(opening)delete d.kit
+ else for(const [k,v] of Object.entries(supplies))c.stock[k]-=v
+ d.current={...d.idea,lot:t.lot,name,cost:supplies,kit:opening,street:q.street,path:q.path}
  delete d.cost;delete d.idea;delete d.due
  d.status=names[n]+' walking to site'
  log(p,names[n]+' started '+name+'.')

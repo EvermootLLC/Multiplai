@@ -14,7 +14,10 @@ const resources={timber:'timber',salvage:'scrap',forage:'food'}
 const startingDelay=480
 export function startCrew(s){
  s.camp.crew??={enabled:true,stock:empty(),members:{},history:[],next:(s.streetTick||0)+startingDelay,phase:'Finding a campsite'}
- s.camp.crew.town??={enabled:true,history:[],status:'Establishing camp',next:0}
+ // A new settlement brings one sealed kit. It belongs to the town, not
+ // the camp's spendable inventory, and is consumed on site reservation.
+ s.camp.crew.town??={enabled:true,history:[],status:'Checking town needs',next:0,
+  kit:s.sites?.length?null:{wood:5,stone:3,scrap:1}}
 }
 export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew
@@ -93,7 +96,7 @@ function needs(c,items,crew){
  for(const k of projects)for(const [r,n] of Object.entries(campCatalog[k].cost))demand[r]+=n
  for(const r of campResources)demand[r]=Math.max(0,demand[r]+(c.town?.cost?.[r]||0)-c.stock[r])
  for(const m of crew){
-  const goods=m.cargo||m.task?.goods
+  const goods=m.blocked?null:m.cargo||m.task?.goods
   if(goods)for(const k in goods)demand[k]=Math.max(0,demand[k]-goods[k])
  }
  c.phase=!fire?'Build a campfire':!fire.lit?'Rekindle the fire':!beds.length?'Make a bed':hungry?'Feed the crew':!chest?'Build shared storage':beds.length<quota?'Prepare sleeping bags':'Maintain camp'
@@ -152,6 +155,14 @@ function route(s,plan,o,t){
   const q=at(t,r*Math.cos(a+offset),r*Math.sin(a+offset))
   if(!clear(s,plan,q.x,q.z,terrain(q.x,q.z)))continue
   if(offset!==-2.25&&[...s.bots,...s.people,...s.players].some(other=>other&&other!==o&&gap(q,other)<.78))continue
+  const path=waypoints(s,plan,o,q)
+  if(path)return path
+ }
+ // Four bedrolls can close the inner ring around the fire. Deliver from
+ // the outer edge of reach rather than waiting forever with a full pack.
+ if(!t.cache)for(let j=0;j<12;j++){
+  const q=at(t,2.6*Math.cos(j*Math.PI/6),2.6*Math.sin(j*Math.PI/6))
+  if(!clear(s,plan,q.x,q.z,terrain(q.x,q.z)))continue
   const path=waypoints(s,plan,o,q)
   if(path)return path
  }
@@ -256,7 +267,7 @@ function work(s,plan,c,o,m){
 
 export function crewStep(s,plan,p,spawn){
  const c=s.camp.crew,now=s.streetTick
- const tick=now>=c.next
+ const tick=now>=c.next||(!c.started&&now===60&&c.town.enabled&&p.companions?.mode==='team')
  if(tick)c.next=now+60
  if(!c.started&&(!tick||!c.enabled))return
  if(tick&&c.enabled&&!c.site){

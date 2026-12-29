@@ -1,4 +1,5 @@
-import {crewPanel,growthPanel} from './crew-panel.js?v=settle1'
+import {growthHud} from './growth-hud.js?v=sprout1'
+import {crewPanel,growthPanel} from './crew-panel.js?v=sprout1'
 import {careerPanel} from './career-panel.js?v=settle1'
 import {sandboxGoals as goals,rank} from './progress.js?v=settle1'
 import {icon} from './quay-icons.js?v=hud7'
@@ -43,6 +44,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
   if(run)b.onclick=run
   bar.append(b)
  }
+ const growth=growthHud({open:()=>open('Town growth'),send,icon:symbol('plan')})
  const map=$('quayMap')
 
  map.querySelector('footer button:last-child').textContent='Close'
@@ -261,7 +263,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
  tip.id='crewTip';tip.hidden=true;tip.onclick=()=>open('Companions')
  document.body.append(tip)
  const shortcuts={KeyJ:'goals',KeyB:'buildMenu',KeyN:'townMenu',KeyI:'inventoryMenu'}
- return {panel,growth:()=>open('Town growth'),crew:()=>open('Camp crew'),refreshCrew(s,p){if(panel.open)watchCrew?.(s,p)},companions:()=>open('Companions'),key(code){
+ return {panel,growth:()=>open('Town growth'),crew:()=>open('Camp crew'),refreshCrew(s,p){growth(s,p);if(panel.open)watchCrew?.(s,p)},companions:()=>open('Companions'),key(code){
   if(code==='KeyU'&&state().p?.profession&&bar.getClientRects().length){open('Careers');return true}
   if(code==='KeyY'&&bar.getClientRects().length){open('Companions');return true}
   const target=shortcuts[code]

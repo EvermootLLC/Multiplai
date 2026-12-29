@@ -200,3 +200,49 @@ body:has(#townHub[open]) .ef-holder{display:none}
  #townHub[data-menu="Town growth"] section button{padding:10px 8px}
  #townHub[data-menu="Town growth"] section button svg{display:none}
 }
+
+/* Keep the switch independent of the project shortcut and the movement pad. */
+body.quay #growthHud{
+ position:fixed;z-index:7;right:max(12px,env(safe-area-inset-right));top:calc(var(--dockInset) + 62px);
+ width:304px;box-sizing:border-box;border:var(--line);border-radius:16px;box-shadow:var(--shade);
+ overflow:hidden;background:#18272bea;color:var(--chalk);--accent:var(--mint);
+}
+body.quay:has(dialog[open],#tripBanner:not([hidden]),#battleScore:not([hidden]),#stats:not([hidden])) #growthHud,
+body.quay:is(.piloting,.indoors,.onShift,.airCall,.airPassenger) #growthHud{display:none}
+#growthHud::after{content:"";position:absolute;background:var(--accent);height:3px;bottom:0;left:0;width:var(--built,0);pointer-events:none}
+body.quay #growthHud[data-mode=wait]{--accent:var(--gold)}
+body.quay #growthHud[data-mode=off]{--accent:#bdc9cd}
+body.quay #growthHud button{background:transparent;border:0;color:inherit;text-align:left;touch-action:manipulation;box-shadow:none}
+body.quay #growthHud button:focus-visible{outline:2px solid var(--mint);outline-offset:-3px}
+body.quay #growthHud .growthDetails{width:100%;display:grid;gap:5px;padding:10px 13px 12px;line-height:1.2}
+#growthHud strong{display:flex;gap:7px;align-items:center;font-size:15px}
+#growthHud strong svg{width:17px;height:17px;color:var(--mint)}
+#growthHud strong span{color:var(--muted);font-size:18px;line-height:16px}
+#growthHud .growthStatus{color:var(--accent);font-size:13px;font-weight:670}
+#growthHud .growthGuides{display:grid;grid-template-columns:1fr 1fr;gap:8px;color:#cfdddf;font-size:12px;font-weight:500}
+#growthHud .growthGuides span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#growthHud .growthGuides em{font-style:normal}
+#growthHud .growthGuides b{color:var(--mint);margin-right:3px}
+#growthHud .growthGuides span+span b{color:var(--gold)}
+body.quay #growthToggle{position:absolute;top:0;right:2px;width:79px;min-height:44px;display:grid;place-items:start center;padding:6px 0}
+#growthToggle span{border-radius:18px;background:#48585e;color:white;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;line-height:1;padding:4px 10px 4px 4px}
+#growthToggle span:before{content:"";width:18px;height:18px;border-radius:50%;background:#dfebec}
+#growthToggle[aria-checked=true] span{flex-direction:row-reverse;background:var(--mint);color:#10332f;padding:4px 4px 4px 10px}
+#growthToggle[aria-checked=true] span:before{background:#143a39}
+@media(hover:hover){body.quay #growthHud button:hover{background:#ffffff0d}}
+body.quay:has(#growthHud:not([hidden])) #crewStatus{top:calc(var(--dockInset) + 154px)}
+body.quay:has(#growthHud:not([hidden])) #firstOrder.small:not(.sandbox){width:176px}
+body.quay:has(#growthHud:not([hidden])) #firstOrder.small header span{white-space:nowrap}
+body.quay:has(#growthHud:not([hidden])) #crews{top:calc(var(--dockInset) + 198px)}
+@media(max-width:600px){
+ body.quay #growthHud{left:var(--edge);width:auto;top:calc(var(--dockInset) + 56px)}
+ body.quay:has(#growthHud:not([hidden])) :is(#firstOrder,#firstOrder.sandbox,#nextGoal){top:calc(var(--dockInset) + 146px)}
+ body.quay:has(#growthHud:not([hidden])) #crewStatus{top:calc(var(--dockInset) + 146px)}
+ body.quay:has(#growthHud:not([hidden])) #crewTip{top:calc(var(--dockInset) + 204px)}
+}
+@media(max-height:500px) and (min-width:601px){
+ body.quay #growthHud{width:264px;top:calc(var(--dockInset) + 55px)}
+ body.quay #growthHud .growthDetails{padding:8px 10px;gap:4px}
+ #growthHud .growthGuides{font-size:11px}
+ body.quay:has(#growthHud:not([hidden])) #crewStatus{top:calc(var(--dockInset) + 136px)}
+}

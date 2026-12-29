@@ -1,3 +1,4 @@
+import {suspendSite} from './evermoot.js?v=sprout1'
 import {words,veto} from './amp-language.js?v=squadflight1'
 import {actorKey,loadouts,palette} from './field-language.js?v=ranks1'
 import {captains,sideKeys,title} from './team-orders.js?v=ranks1'
@@ -103,10 +104,12 @@ export function deploy(s,plan,i,request,available){
  const p=s.players[i],{units,wait}=request
  if(!available(p,i)||p.air||p.traverse||p.convoy||s.crate.holder===i)return 'Stand outside on foot with your hands free to deploy a squad.'
  const ready=o=>available(o,i)&&!o.air&&!o.traverse&&!o.fight&&o.tactic?.op!=='attack'&&!o.resident
- const previous=[],moving=new Set(),templates=townWalkers(),added=[]
+ const previous=[],moving=new Set(),templates=townWalkers(),added=[],interrupt=[]
  for(const u of units){
   const captain=s.bots[u.j],former=p.teams?.[u.j].ids.map(n=>s.people[n])||[]
-  if(!ready(captain)||former.some(o=>!o?.tester||!ready(o)))return 'Use cease fire and wait for free captains and recovered practice recruits.'
+  const job=captain.building&&s.sites?.find(t=>t.founded&&!t.ready&&!t.suspended&&t.bot===u.j)
+  if(job)interrupt.push(job)
+  if(!ready(job?{...captain,building:false,atWork:false}:captain)||former.some(o=>!o?.tester||!ready(o)))return 'Use cease fire and wait for free captains and recovered practice recruits.'
   moving.add(captain);previous.push(...former)
   u.members=former.slice(0,u.count)
   for(const o of u.members)moving.add(o)
@@ -122,6 +125,7 @@ export function deploy(s,plan,i,request,available){
  }
  const ground=findGround(s,plan,p,units,moving)
  if(!ground)return 'Need a clear field for both ranks. Move away from buildings and vehicles.'
+ for(const site of interrupt)suspendSite(s,site)
  for(const o of added){o.tester=true;o.labHold=true}
  s.people.push(...added)
  for(const o of spare){unassign(s,o);o.labHold=true;delete o.shieldWall}
