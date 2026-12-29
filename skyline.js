@@ -1,3 +1,4 @@
+import {district} from './districts.js?v=quay4'
 import {hospitalWing} from './architecture.js?v=town1'
 // Dimensions are local to the street wall. Looking at the door, +X is left.
 // All solid parts share one instanced batch, including the landmark on the roof.
@@ -9,7 +10,10 @@ export function exterior(l,stage,add,palette){
  const {x:cx,w,d,h,kind}=l.exterior
  const {x:dx,z:street}=l.door
  const door=dx-cx
- const [,plaster,roof,trim]=palette
+ const row=[-109,-69,11,51,91].indexOf(street)
+ const style=district(row,Math.round((cx+110)/44))
+ const local=kind==='house'||kind==='market'
+ const plaster=local?style.wall:palette[1],roof=local?style.roof:palette[2],trim=local?style.accent:palette[3]
  const box=(c,x,y,z,a,b,t,rx=0,rz=0,ry=0)=>add(c,cx+x,y,street+z,a,b,t,rx,rz,ry)
  const block=(c,x,z,a,t,from,to)=>box(c,x,(from+to)/2,z,a,to-from,t)
  const beam=(c,x1,y1,x2,y2,z,size,depth)=>box(c,(x1+x2)/2,(y1+y2)/2,z,Math.hypot(x2-x1,y2-y1),size,depth,0,Math.atan2(y2-y1,x2-x1))
@@ -139,29 +143,68 @@ export function exterior(l,stage,add,palette){
   return
  }
 
+ // Side elevations are what players see from the cross streets.
+ // Keep projections above head height or tight against the wall.
+ if(local||kind==='bakery'||kind==='inn'){
+  const shop=kind!=='house',sail=local?trim:0xc04a30
+  const eave=kind==='market'?h-2.52:Math.min(7,h-4)
+  for(const side of sides){
+   const x=w/2*side,edge=(c,y,z,width,height,len,offset=.14,tilt=0)=>box(c,x+side*offset,y,z,width,height,len,0,tilt*side)
+   for(const z of [.22,d-.22])edge(white,eave/2,z,.32,eave,.46,.02)
+   edge(sail,3.19,d/2,.34,.32,d+.24)
+   if(shop){
+    const n=Math.ceil(d/1.12)
+    for(let i=0;i<n;i++){
+     const z=(i+.5)*d/n,c=i%2?white:sail
+     edge(c,3.13,z,1.53,.15,d/n,.72,-.32)
+     edge(c,2.75,z,.12,.29,d/n,1.41)
+    }
+    if(eave>5){
+     edge(ink,4.94,d*.5,.43,2.45,3.65)
+     edge(gold,4.94,d*.5,.12,2.13,3.32,.41)
+     edge(sail,4.94,d*.5,.12,1.88,3.07,.49)
+     // A market basket or loaf in relief.
+     edge(white,4.81,d*.5,.13,.59,1.81,.58)
+     for(const k of [-1,0,1])edge(kind==='bakery'?gold:[0xf6633c,0x99cd48,gold][k+1],5.23,d*.5+k*.52,.16,.48,.46,.59)
+    }
+   }else{
+    spans(d-.8,3.65,(u,p)=>{
+     edge(white,1.05,d/2+u,.5,.32,Math.min(2.58,p*.84),.24)
+     edge(0x468451,1.31,d/2+u,.39,.26,Math.min(2.43,p*.8),.28)
+     for(const k of [-1,1])edge(k===1?gold:0xe9625e,1.49,d/2+u+k*.52,.28,.22,.43,.33)
+    })
+   }
+  }
+ }
  // The hospital reads from the rear and side roads too. A glass lift tower is
  // flanked by two ward wings. Crosses stand above the roofs on all four faces.
  if(l.b.id==='House/flats'){
-  main(0xe2d5ba,14)
+  main(plaster,14)
   for(const y of [2.1,6.6,11.1]){
    windows(y,2.55,glass,white,4)
    for(const x of [-.32,0,.32]){
     box(white,w*x,y-1.38,-.72,w*.27,.25,1.65)
-    box(teal,w*x,y-.8,-1.5,w*.27,.94,.12)
+    box(trim,w*x,y-.8,-1.5,w*.27,.94,.12)
     box(wood,w*x,y-.31,-1.5,w*.27,.12,.17)
    }
   }
   block(slate,w*.24,d*.7,w*.26,d*.3,14,15)
  }else if(l.b.id==='House/terrace'){
-  main(brick,8)
+  main(plaster,8)
   for(const y of [2,5.7])windows(y,2.25,glass,white,3)
   for(const x of [-1,0,1]){
-   gable(w*x/3,d/2,w/3,d,8,3,slate,brick)
+   const rise=x===style.variation-1?3:2.12
+   gable(w*x/3,d/2,w/3,d,8,rise,roof,x?plaster:white)
+   box(trim,w*x/3,8.79,-.24,1.06,1.06,.24,0,Math.PI/4)
+   box(white,w*x/3,8.79,-.39,.53,.53,.12,0,Math.PI/4)
+   box(ink,w*x/3,4.55,-.48,w*.26,.21,1.12)
+   box(trim,w*x/3,5,-1,w*.26,.24,.12)
+   for(let j=-3;j<=3;j++)box(white,w*x/3+j*w*.04,4.8,-1,.1,.51,.11)
    stack(w*x/3+2,d*.64,8,11)
   }
  }else if(l.b.id==='House/villa'){
-  main(0xffe5bc,6.4);windows(1.85);windows(4.8)
-  gable(0,d/2,w+.5,d+.5,6.4,1.6,0xb55738,white)
+  main(plaster,6.4);windows(1.85);windows(4.8)
+  gable(0,d/2,w+.5,d+.5,6.4,1.6,roof,white)
   box(wood,0,3.2,-.85,w,.24,1.9)
   for(const x of [-.45,-.24,.24,.45])block(white,w*x,-1.55,.32,.32,0,3.2)
  }else if(kind==='hospital'){
@@ -377,7 +420,7 @@ export function exterior(l,stage,add,palette){
    }
    for(const s of sides)spans(w,3.75,x=>block(white,x,d/2+s*(d/2+.04),.51,.48,3.64,top+.52))
   }else if(market){
-   awning(0,-.18,3.94,w+.16,teal,1.93)
+   awning(0,-.18,3.94,w+.16,trim,1.93)
    awning(0,d+1.87,3.43,w,red)
    if(top>7){
     for(const s of sides){
@@ -386,8 +429,8 @@ export function exterior(l,stage,add,palette){
      box(teal,0,6.38,s>0?d+.09:-.09,w-.26,.18,.32)
     }
    }
-   const n=Math.max(1,Math.round(w/11))
-   for(let i=0;i<n;i++)gable(w*((i+.5)/n-.5),d/2,w/n-.48,d,top+.07,2.16,i%2?trim:teal,white)
+   const n=Math.max(1,Math.round(w/11)+(style.variation===2&&w>13?1:0))
+   for(let i=0;i<n;i++)gable(w*((i+.5)/n-.5),d/2,w/n-.48,d,top+.07,2.16,i%2?trim:roof,white)
   }else{
    const marque=w*.75
    box(ink,0,6,-.48,marque,2.8,1.1)

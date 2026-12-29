@@ -1,3 +1,4 @@
+import {district} from './districts.js?v=quay4'
 import {drawRoute,navigationPanel} from './gps-view.js?v=wait1'
 import {byMap,width,depth} from './land.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
@@ -34,8 +35,9 @@ export function directory(sites=[],estates=[]){
   const jobs=b?.team.map(t=>t[0]).join(' ')||''
   const [kind,color]=types[b?.family]||['Site','#113b4a']
   const label=!ready?(site.blocked?'Hold':'Build'):name.length<=6?name:kind
-  const terms=fold([q.code,name,kind,b?.family,lead,status,jobs].join(' '))
-  entries.set(q.lot,{q,name,ready,status,lead,terms,label,color})
+  const area=district([1,2,4,5,6].indexOf(q.row))
+  const terms=fold([q.code,area.name,name,kind,b?.family,lead,status,jobs].join(' '))
+  entries.set(q.lot,{q,name,ready,status,lead,terms,label,color,area})
  }
  return entries
 }
@@ -130,7 +132,7 @@ export function groundsChart(map,send){
  guide.className='mapGuide'
  guide.innerHTML='<span><b style="color:#86caff">● You</b> · Tap the map to set a waypoint.</span><button>Return to plaza</button>'
  panel.className='mapDirectory'
- panel.innerHTML='<header><strong>Site directory</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="Building, lot or job"><article></article><p role="status"></p>'
+ panel.innerHTML='<header><strong>Site directory</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="District, building, lot or job"><article></article><p role="status"></p>'
  canvas.after(guide,panel)
  const gpsPanel=navigationPanel(map,send)
  const search=panel.querySelector('input'),list=panel.querySelector('article'),note=panel.querySelector('p')
@@ -184,7 +186,11 @@ export function groundsChart(map,send){
    row.querySelector('b').textContent=q.code
    const label=row.querySelector('span')
    label.textContent=name
-   if(!ready){
+   row.style.borderLeft='5px solid #'+entry.area.accent.toString(16).padStart(6,'0')
+   if(ready){
+    const caption=document.createElement('em')
+    caption.textContent=entry.area.name;label.append(caption)
+   }else{
     const tag=document.createElement('em')
     tag.textContent=lead+' · '+status
     label.append(tag)

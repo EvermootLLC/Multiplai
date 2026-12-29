@@ -1,8 +1,8 @@
 import {goals} from './progress.js?v=goals1'
 import {parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=goals1'
+import {layout} from './evermoot.js?v=quay4'
 
-export {shoreline as coastline} from './scenery.js?v=atlas1'
+export {shoreline as coastline} from './scenery.js?v=quay4'
 
 export function firstOrder(send,view,canvas){
  document.body.classList.add('quay')

@@ -1,3 +1,4 @@
+import {district} from './districts.js?v=quay4'
 import {paintHills,roadDistance} from './hill-roads.js?v=lanes1'
 import {elevation} from './terrain.js'
 import * as T from './three.module.min.js'
@@ -226,6 +227,18 @@ function verges(scene,rng,patches){
   }
   edges(len)
  }
+ // Color-key the paved approach and soften the seams between lots.
+ // Avoid the transit gates, doors, road surface and vehicle parking.
+ for(const {x,z,row} of parcels){
+  const {accent}=district([1,2,4,5,6].indexOf(row))
+  const strip=(u,v,w,d,c)=>quad(c,[u,.008,v],[u,.008,v+d],[u+w,.008,v+d],[u+w,.008,v])
+  for(const s of [-1,1]){
+   const u=x+s*12.5
+   strip(u-6.3,z-.59,12.6,.24,accent)
+   for(let i=-2;i<=2;i++)strip(u+2*i-.12,z-.59,.24,.24,0xffedcb)
+   if(row!==4)for(let i=0;i<3;i++)strip(x+s*17-.6,z-1.18-i*.71,1.2,.48,accent)
+  }
+ }
  for(const o of parcels)if(!o.col)street(-131,o.z===11?6:o.z-6,262,false)
  for(let i=-2;i<=2;i++){street(i*44,-119,82,true);street(i*44,7,112,true)}
  for(let i=-4;i<25;i++){
@@ -375,6 +388,30 @@ export function shoreline(scene,seed=1729){
    }
   }
  }
+ // Beyond the playable shore, shipyard cranes point west and a
+ // stepped observatory marks the eastern ridge. North keeps its beacon.
+ for(let i=0;i<2;i++){
+  const x=-X-6-i*5,z=26+i*23,h=28-i*7
+  box(ink,x,1,z,10,5,11)
+  for(const k of [-1,1])box(0xc54e2f,x,2+h/2,z+k*1.64,2.1,h,1.41)
+  for(let j=0;j<4;j++)box(ink,x,4+j*h*.24,z,2.23,.76,4.72)
+  box(0xf8a737,x,h+2,z-5,2.6,1.76,25)
+  box(ink,x,h+1,z+5,3.36,4.2,4)
+  box(foam,x,h+4,z,3,3,5)
+  box(ink,x,h+4,z-1,3.13,1.34,3.2)
+  for(const k of [-1,1])box(ink,x+k*.4,h-4,z-14,.16,10,.17)
+  box(red,x,h-9,z-14,2,.94,1.4)
+ }
+ for(const [x,z,h,r] of [[X+8,-45,21,8],[X+9,-25,14,5]]){
+  tower(foam,x,h/2,z,r,h,r)
+  for(const y of [h-1,h-5])tower(ink,x,y,z,r+.47,1.1,r+.47)
+  for(let i=0;i<6;i++){
+   const a=r*Math.sqrt(1-(i/6)**2)
+   tower(0x217978,x,h+(i+.5)*r/6,z,a,r/6+.03,a)
+  }
+  box(ink,x,h+r+1.6,z,.38,4,.38)
+  box(red,x,h+r+3.49,z,.83,.83,.83)
+ }
  const x=17,z=-Z-11
  box(0x526f72,x,.54,z,12,3.5,10)
  for(let n=0;n<5;n++)tower(n%2?red:foam,x,4.04+n*3.5,z,3.75-n*.32,3.5,3.75-n*.32)
@@ -492,6 +529,11 @@ function groves(scene,rng,patches){
   const s=rng()<.5?1:-1
   grove(x+s*15,z+29.5,3.6+rng()*3.6)
   for(const k of [-1,1])for(let j=0;j<4;j++)clump(x+k*(14+4*rng()),z-2.12,.27+rng()*.3,false)
+ }
+ // Low planted borders stay outside even the widest blueprint.
+ for(const {x,z,row} of parcels)for(const side of [-1,1]){
+  for(let j=0;j<4;j++)clump(x+side*18.97,z+2.5+j*1.13,.48+rng()*.21,false)
+  if(row===1||row===6)grove(x+side*6,z+29.8,4.5+rng()*2)
  }
  for(let i=0;i<36;i++)clump(-4+rng()*29,-12.8-rng()*1.1,.38+rng()*.49,false)
  for(const data of [trees,...beds.values()]){

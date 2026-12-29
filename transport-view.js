@@ -1,3 +1,4 @@
+import {district} from './districts.js?v=quay4'
 import * as T from './three.module.min.js'
 import {stops,lines,services,train} from './network.js?v=atlas1'
 import {crossings,aspect} from './signals.js?v=transit1'
@@ -61,7 +62,7 @@ export function transportView(scene){
  for(const q of stops){
   // Offset the pier from the boarding gate, door and plaza crossing.
   // The wider plaza boulevard needs a deeper platform than the side roads.
-  const hub=q.x===-44,x=q.gate.x,accent=hub?rail:teal
+  const hub=q.x===-44,x=q.gate.x,accent=hub?rail:district(q.row).accent
   const edge=q.z===6?4.65:3.05,z=q.z+edge
   const post=x+(hub?1.92:-1.92)
   part(steel,post,2.32,z,.44,4.64,.48)
@@ -72,6 +73,8 @@ export function transportView(scene){
   part(ink,x,4.94,q.z+(edge+2.45)/2,5,.42,edge-1.62)
   part(gold,x,5.16,z+.35,5,.12,.16)
   part(accent,x,5.86,z+.23,5,.22,.15)
+  part(accent,x,4.75,z+.12,5,.44,.34)
+  for(const k of [-1,1])part(ivory,x+k*2.08,4.75,z+.12,.17,.46,.37)
   for(const side of [-1,1])part(steel,x+side*2.3,5.53,z+.23,.12,.77,.12)
   if(hub){
    part(rail,q.x+3.3,9.75,q.z,5,.38,8)

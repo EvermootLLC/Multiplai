@@ -3,9 +3,9 @@ import {traceHills} from './hill-roads.js?v=lanes1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {streets} from './gps-route.js?v=transit1'
 import {width,depth,parcels} from './land.js?v=squadflight1'
-import {stallColors} from './quay-stalls.js?v=goals1'
-import {deskX} from './sandbox.js?v=goals1'
-import {layout} from './evermoot.js?v=goals1'
+import {stallColors} from './quay-stalls.js?v=quay4'
+import {deskX} from './sandbox.js?v=quay4'
+import {layout} from './evermoot.js?v=quay4'
 import {hospital,plazaPad} from './air-shuttle.js?v=town1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']

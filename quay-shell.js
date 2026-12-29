@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=goals1'
+import {minimap} from './minimap.js?v=quay4'
 import {icon,loaf} from './quay-icons.js?v=squadflight1'
 import {parcels} from './land.js?v=squadflight1'
 

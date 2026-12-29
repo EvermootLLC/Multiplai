@@ -1,6 +1,6 @@
 import {paidShift} from './progress.js?v=goals1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=goals1'
+import {layout} from './evermoot.js?v=quay4'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=hills1'
 import {hireWorker} from './village-life.js?v=goals1'
 import {ticket,perform,station} from './shift-tasks.js?v=squadflight1'

@@ -42,7 +42,7 @@ export function danger(s,plan,h,layout,taxi=false){
  }
  for(const [kind,x,z,w,d,y] of plan.blocks){
   if(kind==='estate'||kind==='rail'||taxi&&kind==='airTaxi')continue
-  roof(x,z,w,d,kind==='counter'?4.8:y||3,'Obstacle')
+  roof(x,z,w,d,kind==='counter'?(x===10?8.5:4.8):y||3,'Obstacle')
  }
  for(const site of s.sites||[]){
   const {x,z,w,d,h:height,kind}=layout(site).exterior

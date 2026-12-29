@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {facade} from './facade.js?v=town1'
-import {layout} from './evermoot.js?v=goals1'
+import {facade} from './facade.js?v=quay4'
+import {layout} from './evermoot.js?v=quay4'
 import {figures} from './figures.js?v=goals1'
 
 // A separate display scene shares the game's renderer. No new WebGL context,
