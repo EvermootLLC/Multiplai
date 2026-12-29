@@ -1,9 +1,9 @@
-import {fieldRows} from './field-language.js?v=orders1'
-import {battleView} from './field-view.js?v=orders1'
-import {fieldPanel} from './field-panel.js?v=orders1'
+import {fieldRows} from './field-language.js?v=local1'
+import {battleView} from './field-view.js?v=local1'
+import {fieldPanel} from './field-panel.js?v=local1'
 import {cityView} from './city-view.js?v=orders1'
 import {townHud} from './town-hud.js?v=orders1'
-import {quayFeel} from './quay-feel.js?v=orders1'
+import {quayFeel} from './quay-feel.js?v=local1'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=hud7'
 import {landscape} from './highlands.js?v=high1'
@@ -15,8 +15,8 @@ import {progress} from './itinerary.js?v=wait1'
 import {taxiView} from './taxi-view.js?v=orders1'
 import {flightDeck} from './flight-deck.js?v=orders1'
 import {shell,prefs} from './quay-shell.js?v=orders1'
-import {guides} from './quay-art.js?v=orders1'
-import {counters} from './sandbox.js?v=orders1'
+import {guides} from './quay-art.js?v=local1'
+import {counters} from './sandbox.js?v=local1'
 import {rails,width,depth} from './land.js?v=plots1'
 import {firstOrder,coastline} from './quay-life.js?v=orders1'
 import {gripView} from './grip-view.js?v=orders1'
@@ -24,14 +24,14 @@ import {workstations} from './workstations.js?v=orders1'
 import {registryPanel} from './registry-panel.js?v=orders1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=orders1'
-import {initial,distance} from './sim.js?v=orders1'
-import {deskPanel} from './desk-panel.js?v=orders1'
+import {initial,distance} from './sim.js?v=local1'
+import {deskPanel} from './desk-panel.js?v=local1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=orders1'
-import {session} from './session.js?v=orders1'
-import {target,rows} from './commands.js?v=orders1'
+import {session} from './session.js?v=local1'
+import {target,rows} from './commands.js?v=local1'
 
-import {figures,robotFall} from './figures.js?v=orders1'
+import {figures,robotFall} from './figures.js?v=local1'
 import {controller} from './controller.js?v=orders1'
 import {ledge,floorAt} from './traversal.js?v=high1'
 import {capacity,members} from './squad.js?v=orders1'
@@ -265,14 +265,14 @@ const orders=$('orders'),field=$('ask').querySelector('input')
 const fieldUI=lab?fieldPanel(()=>({s,p}),execute,stop,m=>link.send(m),orders):null
 const drawField=lab?battleView(scene,cam):null
 let toastTimer
-function execute(line){
+function execute(line,interpreted=false){
  line=line.trim()
  if(!line||/^(pip|bolt),?$/i.test(line)){field.focus();return}
  if(!/^(confirm|cancel) plan/.test(line))recent[0]=line
  $('review').hidden=true
  orders.close()
  stop()
- link.send({type:'order',text:line})
+ link.send({type:'order',text:line,...interpreted&&{interpreted:true}})
 }
 function reply(result){
  if(builder?.panel.open&&typeof result==='string')return builder.say(result,/^Draw/.test(result))
@@ -295,6 +295,12 @@ function reply(result){
   review.replaceChildren();review.hidden=false
   const heading=document.createElement('strong')
   heading.textContent=result.question;review.append(heading)
+  if(result.localMatch){
+   field.value=result.original
+   const description=document.createElement('p')
+   description.textContent='Closest local match'+(result.options.length>1?'es':'')+' for “'+result.original+'”. Nothing has run yet.'
+   review.append(description)
+  }
   if(result.steps){
    const ol=document.createElement('ol')
    for(const step of result.steps){
@@ -305,11 +311,17 @@ function reply(result){
   for(const [i,label] of result.options.entries()){
    const button=document.createElement('button')
    button.textContent=label
-   button.onclick=()=>execute(result.token?(i?'cancel plan':'confirm plan '+result.token):label)
+   button.onclick=()=>execute(result.token?(i?'cancel plan':'confirm plan '+result.token):label,!!result.localMatch)
    review.append(button)
   }
   if(!orders.open)orders.showModal()
-  review.querySelector('button')?.focus()
+  if(result.localMatch){
+   const edit=document.createElement('button')
+   edit.textContent='Edit request'
+   edit.onclick=()=>{review.hidden=true;quick.hidden=false;field.focus()}
+   review.append(edit)
+   edit.focus()
+  }else review.querySelector('button')?.focus()
   return
  }
  if(result==='map'||result==='economy'){lesson.show(result==='economy');return}
@@ -383,6 +395,7 @@ const quick=document.createElement('div')
 quick.id='quickOrders'
 $('review').after(quick)
 function openCommands(i=-1){
+ link.cancelMatch?.()
  stop()
  $('review').hidden=true;quick.hidden=false;quick.replaceChildren()
  const name=['Pip','Bolt'][i],who=name?name+', ':''
@@ -446,7 +459,7 @@ onkeydown=e=>{
  if(lab&&!p.room&&e.code==='KeyG'&&e.shiftKey){e.preventDefault();builder.open();return}
  if(cockpit?.key(e,keys))return
  if(lab&&!p.room&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
-  if(e.code==='KeyZ'){e.preventDefault();fieldUI.open();return}
+  if(e.code==='KeyZ'){e.preventDefault();link.cancelMatch?.();fieldUI.open();return}
   if(e.code==='KeyF'){e.preventDefault();fieldUI.strike();return}
  }
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&hud?.key(e.code)){e.preventDefault();return}

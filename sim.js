@@ -12,7 +12,7 @@ import {walkInput} from './walk-to.js?v=orders1'
 import {remember,forget} from './navigation.js?v=orders1'
 import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=orders1'
 import {workStep,leaveProject} from './workshop.js?v=orders1'
-import {fieldStep} from './field.js?v=orders1'
+import {fieldStep} from './field.js?v=local1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],

@@ -1,4 +1,4 @@
-import {arsenal,styles,palette,weaponFor} from './field-language.js?v=orders1'
+import {arsenal,styles,palette,weaponFor} from './field-language.js?v=local1'
 
 const node=(tag,text,cls)=>{
  const o=document.createElement(tag)

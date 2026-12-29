@@ -1,3 +1,6 @@
+body.quay #localInference{position:fixed;z-index:9;left:50%;transform:translateX(-50%);max-width:88vw;width:max-content;bottom:max(125px,calc(env(safe-area-inset-bottom) + 110px));min-height:44px;background:#17282ded;color:var(--mint);border:1px solid #8cecd168;box-shadow:var(--shade);font-size:14px}
+body.quay #orders #review button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+body.quay #orders #review p{overflow-wrap:anywhere}
 body.quay #orders .fieldLaunch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
 body.quay #orders .fieldLaunch button{padding:7px 10px;min-height:43px}
 body.quay #orders #fieldOpen{flex:1;text-align:left;color:var(--gold);border:1px solid #ffce684f;background:#443927;font-size:15px}

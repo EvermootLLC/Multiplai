@@ -1,5 +1,5 @@
 import {address,clauses,veto,words} from './amp-language.js?v=squadflight1'
-import {parse,order,rows} from './commands.js?v=orders1'
+import {parse,order,rows} from './commands.js?v=local1'
 import {goals} from './workshop.js?v=orders1'
 const names=['Pip','Bolt']
 const title=id=>rows.find(r=>r.id===id)?.title
@@ -42,11 +42,11 @@ function clarify(text,s,i){
 }
 // Per-connection proposals and queues are disposable. No client action IDs or
 // serialized plans are trusted, and no plan survives a reconnect or reset.
-export function planner(s,plan){
+export function planner(s,plan,prepareKnown){
  const sessions=new Map()
  let serial=0
  function cancel(i){sessions.delete(i)}
- function submit(i,text,input){
+ function submit(i,text,input,miss){
   const old=sessions.get(i)
   cancel(i)
   if(/^confirm plan \d+$/.test(text)){
@@ -68,7 +68,10 @@ export function planner(s,plan){
   }
   const direct=parse(single)
   const joint=direct?.builds?.length>1&&/^(pip and bolt|bolt and pip|both guides) /.test(words(single))
-  if(direct&&!joint)return order(single,s,plan,input,i)
+  if(direct&&!joint){
+   prepareKnown?.(i,single)
+   return order(single,s,plan,input,i)
+  }
   // Explicitly named concurrent orders are preflighted together, including
   // plot capacity, before either crew takes ownership of a job.
   const pair=joint?names.map((name,n)=>name+', build '+direct.builds.filter((_,j)=>j%2===n).join(' and ')):
@@ -84,13 +87,19 @@ export function planner(s,plan){
      const message=order(line,trial,plan,{...input},i,outcome)
      if(outcome.blocked)return 'No new crews started. '+message
     }
+    prepareKnown?.(i,text)
     for(const line of pair)order(line,s,plan,input,i)
     return 'Two crews started · '+names[a.bot]+' · '+goals[a.id]+' / '+names[b.bot]+' · '+goals[b.id]
    }
   }
+  if(miss&&/^(pip and bolt|bolt and pip) /.test(words(text)))return miss(rejected)
   const parts=clauses(text)
   if(!parts.length&&/\b(?:and|then)\b/.test(words(text)))return 'Use up to four direct steps. No action taken.'
-  if(parts.length<2)return clarify(text,s,i)
+  if(parts.length<2){
+   const fallback=clarify(text,s,i)
+   if(!miss||/\b(?:or|if|unless|then|before|after|while)\b/.test(words(text)))return fallback
+   return miss(fallback)
+  }
   if(/\b(?:hospital|downtown|down town|ambulance)\b/.test(words(text)))
    return 'That destination or emergency service needs the full city. No action taken.'
   const steps=[]
@@ -135,6 +144,7 @@ export function planner(s,plan){
   const line=contextual(step.line,s,i),id=parse(line)?.id
   if(!id){cancel(i);return 'The target changed. Plan stopped.'}
   const outcome={}
+  prepareKnown?.(i,line)
   const result=order(line,s,plan,input,i,outcome)
   if(!outcome.blocked&&(goals[id]||id==='resumeProject')&&outcome.project){
    state.second=outcome.project!==s.work

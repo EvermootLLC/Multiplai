@@ -1,5 +1,5 @@
-import {vehicleOrder} from './vehicle-orders.js?v=orders1'
-import {issue,useWeapon} from './field.js?v=orders1'
+import {vehicleOrder} from './vehicle-orders.js?v=local1'
+import {issue,useWeapon} from './field.js?v=local1'
 import {startDrivers} from './street-network.js?v=orders1'
 import {subdivision} from './subdivision.js?v=orders1'
 import {cityEdits} from './city.js?v=orders1'
@@ -9,19 +9,19 @@ import {requestWalk} from './walk-to.js?v=orders1'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
 import {stopRequest} from './stopover.js?v=orders1'
-import {gpsRequest,gpsStep} from './gps.js?v=orders1'
+import {gpsRequest,gpsStep} from './gps.js?v=local1'
 import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=orders1'
 import {rails} from './land.js?v=plots1'
 import {restoreSites,siteStep,layout,station} from './evermoot.js?v=orders1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=orders1'
+import {blank,labAction,prepare,prepareKnown,obstacles,counters} from './sandbox.js?v=local1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=orders1'
 import {initializeCareers,careerAction,resume} from './careers.js?v=orders1'
 import {companionRequest,observe} from './companions.js?v=orders1'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=orders1'
 import {register,registryStep,propertyView,transact} from './property-registry.js?v=orders1'
-import {initial,player,advance,release} from './sim.js?v=orders1'
-import {planner} from './amp-plan.js?v=orders1'
-import {target} from './commands.js?v=orders1'
+import {initial,player,advance,release} from './sim.js?v=local1'
+import {planner} from './amp-plan.js?v=local1'
+import {target} from './commands.js?v=local1'
 import {populate} from './traffic.js?v=orders1'
 import {walkers,pose} from './people.js?v=orders1'
 import {syncBuildings,plots,active} from './plots.js?v=orders1'
@@ -77,7 +77,7 @@ function start(plan,send,saved,field,surface){
    if(counters.some(([,x,z,w,d])=>Math.abs(p.x-x)<w/2+.34&&Math.abs(p.z-z)<d/2+.34))p.z=-8.65
   }
  }
- const orders=planner(s,plan)
+ const orders=planner(s,plan,(i,text)=>local&&s.freeLand&&prepareKnown(s,plan,i,text))
  s.props??=seedProps()
  if(!saved)s.players=[]
  else {
@@ -126,7 +126,7 @@ function start(plan,send,saved,field,surface){
     pending[i].push({property:{plot,op,rev,value,worker}})
    }
    if(m.type==='workAccess'&&Number.isSafeInteger(m.token)&&typeof m.allow==='boolean')pending[i].push({access:{token:m.token,allow:m.allow}})
-   if(m.type==='order'&&typeof m.text==='string'&&m.text.length<=180)pending[i].push({text:m.text})
+   if(m.type==='order'&&typeof m.text==='string'&&m.text.length<=180)pending[i].push({text:m.text,guess:local&&s.freeLand&&Number.isSafeInteger(m.guess)&&m.guess>0?m.guess:0})
    if(m.type==='action'&&['use','enter','guide','reset','jump','letGo'].includes(m.action))pending[i].push({action:m.action,bot:[0,1].includes(m.bot)?m.bot:-1})
   }
  }
@@ -138,6 +138,7 @@ function start(plan,send,saved,field,surface){
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
    if(m&&a.walk)delete a.walk
+   const miss=m?.guess?fallback=>({localMiss:m.guess,text:m.text,fallback}):null
    if(local&&s.freeLand&&m?.lab?.op==='walkTo'){
     const reason=requestWalk(s,plan,s.players[i],a,m.lab)
     if(reason)send(i,{reply:reason})
@@ -170,7 +171,7 @@ function start(plan,send,saved,field,surface){
    }
    if(local&&s.freeLand&&!room&&(m?.text||m?.lab?.op==='strike')){
     if(m.lab){const msg=useWeapon(s,plan,i);if(msg)send(i,{reply:msg});return}
-    const reply=issue(s,plan,i,m.text)
+    const reply=issue(s,plan,i,m.text,miss)
     if(reply){orders.cancel(i);send(i,{reply});return}
    }
    if(s.players[i].transit){
@@ -219,7 +220,7 @@ function start(plan,send,saved,field,surface){
    }
    if(m?.access){answerAccess(s,i,m.access);return}
    if(!m||m.text!=null){
-    const reply=m?orders.submit(i,m.text,a):orders.next(i,a)
+    const reply=m?orders.submit(i,m.text,a,miss):orders.next(i,a)
     if(reply)send(i,{reply})
    }else{
     orders.cancel(i)

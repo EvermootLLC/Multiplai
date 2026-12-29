@@ -1,5 +1,5 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {vehicle,fleet} from './sandbox.js?v=orders1'
+import {vehicle,fleet} from './sandbox.js?v=local1'
 import {station,layout} from './evermoot.js?v=orders1'
 import {taxiRequest} from './air-taxi.js?v=orders1'
 import {startFieldFlight} from './piloting.js?v=orders1'

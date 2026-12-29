@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {palette,weaponFor} from './field-language.js?v=orders1'
+import {palette,weaponFor} from './field-language.js?v=local1'
 import {terrain} from './terrain.js?v=high1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29

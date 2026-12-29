@@ -1,11 +1,11 @@
-import {fieldPlan,weaponFor} from './field-language.js?v=orders1'
+import {fieldPlan,weaponFor} from './field-language.js?v=local1'
 import {forget,navigate,rest} from './navigation.js?v=orders1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
 import {launch} from './people.js?v=orders1'
 import {waypoints} from './walk-to.js?v=orders1'
 import {enlist} from './squad.js?v=orders1'
-import {layout} from './evermoot.js?v=orders1'
+import {layout,library} from './evermoot.js?v=orders1'
 import {parcel} from './land.js?v=plots1'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -36,10 +36,10 @@ function point(s,plan,center,r,angle){
 }
 // Validate the entire utterance, including group membership and both sides of
 // a duel, before assigning anyone. The client can send only words.
-export function issue(s,plan,i,text){
+export function issue(s,plan,i,text,miss){
  const request=fieldPlan(text)
  if(!request)return
- if(request.error)return request.error
+ if(request.error)return miss&&request.error.startsWith('Choose one outfit')?miss(request.error):request.error
  const p=s.players[i],roster=actors(s,i),keys=[...roster.keys()].slice(1)
  const changes=[],notes=[],kits=new Map(),assigned=new Set()
  const followers=keys.filter(k=>roster.get(k).leader===i)
@@ -104,7 +104,11 @@ export function issue(s,plan,i,text){
   if(op==='duel'&&group.length!==1)return 'Name one opponent or say “fight each other”.'
   if(op==='spar'&&group.length<2)return 'Choose two fighters, like Pip and Bolt.'
   const center=['guard','patrol'].includes(op)&&!victim?location(s,p,target):null
-  if(['guard','patrol'].includes(op)&&!center&&!victim)return 'Choose here, a finished building or a waypoint on the map.'
+  if(['guard','patrol'].includes(op)&&!center&&!victim){
+   const reason='Choose here, a finished building or a waypoint on the map.'
+   if(!miss||/\b(?:pin|gps|waypoint|marker|there|walker|destination)\b/.test(target)||library.some(b=>b.name.toLowerCase()===target||b.id.split('/').at(-1)===target))return reason
+   return miss(reason)
+  }
   if(op==='duel')group.push(target)
   if(op==='formation')changes.push(()=>p.formation=({wall:'line',triangle:'wedge',v:'wedge',circle:'ring'}[step.shape]||step.shape))
   for(const [j,k] of group.entries()){

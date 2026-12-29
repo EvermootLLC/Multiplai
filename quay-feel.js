@@ -1,5 +1,5 @@
 import {contactPainter,contactData} from './feel-contacts.js?v=orders1'
-import {feelPlayer} from './feel-player.js?v=orders1'
+import {feelPlayer} from './feel-player.js?v=local1'
 import {feelDesk} from './feel-desk.js?v=feel4'
 import {timelines} from './feel-catalog.js?v=feel4'
 import {localFeedback} from './quay-feel-events.js?v=orders1'

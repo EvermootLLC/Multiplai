@@ -253,6 +253,12 @@ export function prepare(s,plan,i,text){
  if(n)return spawn(s,plan,p,Number(n[1]||1),true)+' walkers added.'
  const form=cmd.match(/^(?:form|make|follow in) (?:a )?(wedge|line|column|ring)(?: formation)?$/)
  if(form)return labAction(s,plan,i,{op:'formation',value:form[1]})
+ if(!s.freeLand)return prepareKnown(s,plan,i,text)
+}
+// Auto-provision only after AMP accepts the order. An unresolved utterance
+// must not create a car, a crew or a crate while waiting for a prediction.
+export function prepareKnown(s,plan,i,text){
+ const p=s.players[i],line=text.toLowerCase().trim(),cmd=line.replace(/^(pip|bolt)[, ]+/, '')
  if(/^(?:build|construct|recruit|craft|gather|create a .*village)/.test(cmd)||/build a .*village/.test(line)){
   const need=/village/.test(line)?6:3
   spawn(s,plan,p,Math.max(0,need-s.people.filter(q=>!q.tester).length),false)

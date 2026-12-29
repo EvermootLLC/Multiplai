@@ -1,12 +1,16 @@
-import {version} from './runtime.js?v=orders1'
+import {localIntent} from './local-intent.js?v=local1'
+import {version} from './runtime.js?v=local1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
  let ready=false,worker,socket,expired=false,latest,city
+ const matcher=!shared&&plan.lab&&plan.freeLand?localIntent(reply,text=>{
+  if(ready&&!expired)worker.postMessage({type:'order',text})
+ }):null
  const mode=document.getElementById('mode')
  mode.textContent=shared?'Joining room…':'Solo · On this device'
  function lost(stale=false){
   if(expired)return
-  expired=true;ready=false;stop()
+  matcher?.close();expired=true;ready=false;stop()
   mode.textContent='Disconnected'
   const dialog=document.createElement('dialog')
   dialog.innerHTML='<p>'+(shared?'Shared room unavailable. Open the room link from a running host.':'Could not start the local simulation. Reload this page to try again.')+'</p><button>Retry</button> <a href="play.html">Play solo</a>'
@@ -22,6 +26,7 @@ export function session(plan,receive,reply,stop){
   if(expired)return
   if(!shared&&m.stale)return lost(true)
   if(!shared&&typeof m.saved==='boolean'){document.dispatchEvent(new CustomEvent('quaysave',{detail:m.saved}));return}
+  if(matcher&&m.reply?.localMiss){matcher.resolve(m.reply);return}
   if(m.reply){reply(m.reply);return}
   if(m.version!==version||!m.world?.players[m.id]){lost();return}
   if(shared)mode.textContent='Room · '+m.world.players.filter(Boolean).length+' / 6'
@@ -50,7 +55,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=orders1',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=local1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})
@@ -59,7 +64,7 @@ export function session(plan,receive,reply,stop){
   if(!ready)return
   if(shared){
    if(socket.readyState===1&&socket.bufferedAmount<8192)socket.send(JSON.stringify(m))
-  }else worker.postMessage(m)
+  }else worker.postMessage(matcher?matcher.tag(m):m)
  }
  let previous='',last=0
  function controls(input,now){
@@ -73,6 +78,7 @@ export function session(plan,receive,reply,stop){
   if(action){send({type:'action',action,bot});input.action=''}
  }
  function pause(){
+  matcher?.cancel()
   stop()
   send({type:'controls',brake:true})
   if(!shared)send({type:'save'})
@@ -80,5 +86,5 @@ export function session(plan,receive,reply,stop){
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  addEventListener('pagehide',pause)
- return {shared,controls,send,get ready(){return ready}}
+ return {shared,controls,send,cancelMatch:matcher?.cancel,get ready(){return ready}}
 }
