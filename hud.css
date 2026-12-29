@@ -1,0 +1,210 @@
+/* Screen furniture. Keep the scene visible and reserve colour for actions. */
+body.quay{
+ --deep:#22292de8;--soft:#30383cf5;--line:1px solid #ebfff21f;
+ --mint:#9cf2d5;--gold:#ffda8b;--chalk:#fffaf1;--muted:#ced8d6;
+ --shade:0 3px 12px #10161d27,inset 0 1px #ffffff08;
+ --float:0 1px 2px #091116,0 1px 6px #091116bd;
+ --edge:max(12px,env(safe-area-inset-left));
+}
+.quay:not(.indoors,.onShift):not(:has(dialog[open])):before{
+ content:"";position:fixed;inset:0 0 auto;height:100px;pointer-events:none;
+ background:linear-gradient(#11181d70,transparent);
+}
+body.quay #quayTip,body.quay #townTime{
+ top:var(--dockInset);height:44px;min-height:44px;min-width:44px;
+ text-shadow:var(--float);color:white;border:0;background:transparent;box-shadow:none;
+}
+body.quay #quayTip{left:var(--edge);padding:0 5px;gap:6px;max-width:none;width:auto}
+body.quay #quayTip strong{font-size:16px;font-weight:750;max-width:150px}
+body.quay #quayTip .qIcon{color:var(--mint);width:21px;filter:drop-shadow(0 1px 2px #111b21)}
+body.quay #quayTip em{display:none}
+body.quay #townTime{left:calc(var(--edge) + 125px);left:anchor(--map right,137px);font-size:15px;margin-left:3px;padding:0 6px;font-weight:750;color:var(--gold)}
+body.quay #townTime:before{content:none}
+body.quay>nav,body.quay #townDock{padding:2px;gap:0;border-radius:17px;background:var(--deep);border:var(--line);box-shadow:var(--shade)}
+body.quay>nav{right:max(12px,env(safe-area-inset-right));top:var(--dockInset)}
+body.quay>nav>button{height:44px;min-height:44px;min-width:44px;gap:5px;padding:0 10px;border:0;border-radius:14px;font-size:14px}
+body.quay>nav #preferences{width:44px;padding:0}
+body.quay>nav #funds small{display:none}
+body.quay>nav #funds .qIcon{width:18px}
+body.quay #townDock button{
+ min-width:60px;min-height:46px;flex-direction:column;gap:2px;font:650 12px/1.12 "Segoe UI",system-ui;
+ padding:4px 11px;border:0;border-radius:14px;letter-spacing:.01em;
+}
+body.quay #townDock .qIcon{width:21px;height:21px}
+body.quay #townDock #commands{color:var(--mint);background:transparent}
+body.quay #townDock button:not(#mapMenu,#commands) svg{color:var(--chalk)}
+body.quay #townDock kbd{display:none}
+@media(hover:hover){
+ body.quay #townDock button:hover,body.quay #townDock #commands:hover,body.quay>nav>button:hover,
+ body.quay :is(#townTime,#quayTip):hover{background:#ffffff20;color:var(--mint)}
+}
+body.quay #hotkeys{padding:4px;gap:15px;background:none;border:0;box-shadow:none;text-shadow:var(--float);bottom:14px}
+body.quay #hotkeys kbd{height:21px;padding:1px 6px;background:#192226c9;border:var(--line);box-shadow:none;color:var(--chalk);text-shadow:none}
+body.quay #focusAction{border-radius:24px;padding:9px 17px 9px 10px;gap:10px;min-height:44px;box-shadow:var(--shade);font-size:15px}
+body.quay #focusAction kbd{box-shadow:none}
+body.quay #firstOrder{top:calc(var(--dockInset) + 63px);left:var(--edge);border-radius:15px;background:var(--deep);box-shadow:var(--shade);padding:11px;width:min(228px,56vw);border:var(--line)}
+body.quay #firstOrder .loaf,body.quay #firstOrder:not(.sandbox) .primary svg{display:none}
+body.quay #firstOrder strong{font-size:17px;max-width:none;margin-top:2px}
+body.quay #firstOrder p{margin:5px 0 9px;font-size:13px;color:var(--muted)}
+body.quay #firstOrder header{height:32px}
+body.quay #firstOrder header button{width:40px;height:40px;border-radius:12px;color:var(--chalk);background:none}
+body.quay #firstOrder .primary{padding:8px;box-shadow:none;font-size:14px}
+body.quay #firstOrder.small{padding:6px 8px;width:150px}
+body.quay #firstOrder.sandbox{background:transparent;box-shadow:none;border:0;padding:0;width:max-content}
+body.quay #firstOrder.sandbox:not(.small){display:flex;align-items:center;gap:6px}
+body.quay #firstOrder.sandbox :is(header span,strong,p),body.quay #firstOrder.sandbox.small:not([hidden]) header span{display:none}
+body.quay #firstOrder.sandbox header{order:3;height:44px}
+body.quay #firstOrder.sandbox :is(.primary,#chooseSite,header button){
+ margin:0;width:auto;padding:0 13px;min-width:44px;min-height:44px;box-sizing:border-box;
+ font:650 14px/1 "Segoe UI",system-ui;border-radius:15px;border:var(--line);box-shadow:var(--shade);
+ background:var(--deep);color:var(--chalk)
+}
+body.quay #firstOrder.sandbox:not(.small) :is(.primary,#chooseSite){display:flex;align-items:center;justify-content:center;gap:7px}
+body.quay #firstOrder.sandbox .primary svg{color:var(--mint)}
+body.quay #firstOrder.sandbox #chooseSite{padding:0;color:var(--gold)}
+body.quay #firstOrder.sandbox #chooseSite span{display:none}
+body.quay #firstOrder.sandbox header button{font-size:21px;background:#1b24288c}
+body.quay #firstOrder.sandbox.small header button{background:var(--deep);font-size:18px;display:flex;align-items:center;gap:6px;padding:0 10px}
+body.quay #firstOrder.sandbox.small header button:before{content:'Guide';font-size:13px}
+body.quay #firstOrder.sandbox.small{left:var(--edge)}
+body.quay #firstOrder.sandbox button:hover{background:#394c4d}
+body.quay #firstOrder.sandbox.small>:not(header){display:none}
+body.quay :is(#nextGoal,#crewTip,#crewStatus,#driveDial,#tripBanner,#crews details,#stats,#hands button){background:var(--deep);box-shadow:var(--shade);border:var(--line);border-radius:14px}
+body.quay #crewStatus{font-size:13px;padding:6px 10px}
+body.quay #notice{font-weight:650;font-size:14px;line-height:1.35;color:var(--mint);background:#192326eb;border:var(--line);border-radius:18px;padding:8px 14px;box-shadow:var(--shade)}
+body.quay #minimap{background:#1b252b9c;padding:3px;box-shadow:var(--shade)}
+body.quay #stick{background:#151e243f;border:2px solid #ffffff6b;box-shadow:inset 0 0 12px #0c141c44}
+body.quay #stick div{background:#f5fff2cd;border:1px solid #ffffffe3}
+body.quay #touch section{gap:8px;justify-items:end}
+body.quay #touch :is(#jump,#sprint,#shoulder,#boost,#brake,#use){
+ min-width:46px;min-height:46px;border-radius:18px;padding:9px 13px;box-shadow:var(--shade);font-size:14px;
+}
+body.quay #touch :is(#jump,#sprint,#shoulder){background:#192226b8;color:var(--chalk);border:1px solid #ffffff4a;border-radius:50%;padding:0;width:50px;height:50px}
+body.quay #touch :is(#jump,#sprint,#shoulder) .qIcon{width:23px;height:23px}
+body.quay #touch #jump[aria-label=Jump] span,body.quay #touch #sprint span{display:none}
+body.quay:not(.indoors) #touch #jump{right:67px;bottom:58px;color:var(--gold)}
+body.quay #touch #jump svg{display:inline-block;margin:0}
+body.quay #touch #jump:not([aria-label=Jump]){width:auto;border-radius:17px;padding:0 10px}
+body.quay #touch #jump:not([aria-label=Jump]) span{margin-left:4px}
+body.quay #touch #sprint[aria-pressed=true]{background:var(--gold);color:#182329}
+body.quay #touch #use{min-width:108px;background:var(--mint);color:#15252c}
+body.quay #touch #use:disabled{background:#1b23297d;color:#fff}
+body.quay #touch :is(#boost,#brake){min-width:96px}
+@media(max-width:960px){
+ body.quay #quayTip strong{font-size:14px;max-width:78px}
+ body.quay #townTime{left:calc(var(--edge) + 110px);left:anchor(--map right,120px);padding:0 4px;font-size:14px}
+ body.quay>nav>button{padding:0 7px;font-size:13px}
+ body.quay #townDock button{min-width:54px;padding:4px 7px}
+}
+@media(max-width:760px) and (orientation:portrait),(max-width:540px){
+ body.quay #townDock{width:min(94vw,380px)}
+ body.quay #townDock button{min-width:0;font-size:clamp(10.5px,2.95vw,12px);padding:4px 0;min-height:48px}
+ body.quay #firstOrder{top:calc(var(--dockInset) + 56px)}
+}
+@media(max-width:375px),(max-width:760px) and (orientation:landscape){
+ body.quay #quayTip strong{display:none}
+ body.quay #quayTip .qIcon{display:block}
+ body.quay #townTime{left:calc(var(--edge) + 44px)}
+}
+@media(max-width:760px) and (orientation:landscape),(max-height:480px) and (min-width:541px){
+ body.quay #townDock button{min-width:44px;width:46px;min-height:44px;padding:0}
+ body.quay #townDock span{display:none}
+ body.quay:has(#minimap) #firstOrder.sandbox{left:var(--edge);top:calc(var(--dockInset) + 56px)}
+}
+@media(max-width:630px) and (min-width:541px){
+ body.quay #townDock{left:46%}
+ body.quay>nav>button{padding:0 4px}
+}
+
+/* Dialogs use a single scroll area. */
+body.quay dialog{background:#23292cf7;color:var(--chalk);border:1px solid #f6fffa30;box-shadow:0 16px 45px #10162054;scrollbar-color:#7a8988 transparent}
+body.quay dialog::backdrop{background:#10151c70}
+body.quay dialog:is(#lab,#orders,#settings,#timetable,#registry){box-sizing:border-box;padding:16px;max-height:94dvh;max-width:calc(100vw - 20px);border-radius:19px;overflow:auto;background:#23292cf7;color:var(--chalk)}
+body.quay :is(#lab,#orders,#settings,#timetable,#registry) :is(header strong,header b){font-size:19px;color:var(--chalk)}
+body.quay :is(#lab,#orders,#settings,#timetable,#registry) :is(button,a,select,input:not([type=range],[type=checkbox])){border:var(--line);border-radius:11px;background:#ffffff10;color:var(--chalk);min-height:44px}
+body.quay :is(#lab,#orders,#settings,#timetable,#registry) :is(header button,#dismiss){padding:0 10px;min-width:44px}
+body.quay :is(#lab,#orders,#settings,#timetable,#registry) :is(select,input:not([type=range],[type=checkbox])){background:#181f22}
+body.quay :is(#lab,#orders,#settings,#timetable,#registry) :is(button[aria-pressed=true],#saveNow,#ask button,#review button:first-of-type){background:var(--mint);color:#182629}
+body.quay :is(#lab,#orders,#settings,#timetable,#registry) :is(button,a):hover:not([disabled]){border-color:var(--mint);filter:brightness(1.1)}
+body.quay :is(#lab,#orders,#settings,#timetable,#registry) :is(p,small){color:var(--muted);line-height:1.42}
+body.quay #settings{width:408px}
+body.quay #settings :is(label,section,footer){box-sizing:border-box;min-height:44px;padding:3px 0;font-size:14px}
+body.quay #settings header{padding:0 0 6px}
+body.quay #settings .saveRow{margin:0;background:transparent}
+body.quay #settings>small{display:block;padding:2px 0 10px}
+body.quay #settings label{cursor:pointer;font-weight:600}
+body.quay #settings label output{font-size:13px;color:var(--mint);margin-left:auto}
+body.quay #settings select{min-width:46%;font-size:14px}
+body.quay #settings label:has(input[type=checkbox]){border-top:var(--line)}
+body.quay #settings input[type=checkbox]{width:38px;height:23px;appearance:none;background:#596368;border-radius:18px;cursor:pointer;box-sizing:border-box;padding:3px}
+body.quay #settings input[type=checkbox]:before{content:'';display:block;border-radius:50%;background:#fff;width:17px;height:17px}
+body.quay #settings input[type=checkbox]:checked{background:var(--mint)}
+body.quay #settings input[type=checkbox]:checked:before{transform:translateX(15px);background:#213033}
+body.quay #settings .actions button{flex:1;padding:6px 4px}
+body.quay #settings footer{padding:8px 0}
+body.quay #settings #renderHint{font-size:13px;margin:2px 0 7px;text-align:right}
+body.quay #settings .danger summary,body.quay #settings #freshWorld{color:#ffb69f}
+body.quay #settings #freshWorld{margin:6px 0 0 6px}
+body.quay #settings summary,body.quay #orders summary{cursor:pointer;font-weight:650;padding:12px 0;color:var(--mint);line-height:20px}
+body.quay #orders{gap:9px;width:460px}
+body.quay #orders #ask{background:#23292c;padding:4px 0;top:-1px}
+body.quay #orders #ask button{font-size:15px;padding-inline:16px;color:#192728}
+body.quay #orders #review{background:#ffffff0d;border-radius:10px}
+body.quay #orders #quickOrders .chooseBot{gap:3px;margin:0 0 8px}
+body.quay #orders #quickOrders .chooseBot small:empty{display:none}
+body.quay #orders #quickOrders>div:not(.chooseBot){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;gap:5px}
+body.quay #orders #quickOrders>div:not(.chooseBot) button{
+ display:flex;align-items:center;gap:8px;text-align:left;font-size:14px;
+ font-weight:600;background:#ffffff0c;color:var(--chalk);padding:7px 9px;
+}
+body.quay #orders #quickOrders svg{width:19px;height:19px;color:var(--mint)}
+body.quay #orders #quickOrders>div:not(.chooseBot) button:hover{border-color:var(--mint);background:#ffffff1a}
+body.quay #orders #quickOrders .recent{font-size:13px}
+body.quay #orders #phrases{border-top:var(--line)}
+body.quay #orders #phrases>summary{padding-bottom:6px}
+body.quay #orders #examples{min-height:0}
+body.quay #orders #examples summary{color:var(--chalk)}
+body.quay #orders #search{position:sticky;top:54px;z-index:1}
+body.quay #orders:has(#phrases[open],#review:not([hidden]))>p{display:none}
+body.quay #orders #phrases[open]>summary{position:sticky;top:54px;background:#23292c;z-index:1}
+body.quay #orders #phrases[open] #search{top:98px}
+body.quay #orders #examples{scroll-margin-top:144px}
+body.quay #orders #examples :is(summary,button){scroll-margin-top:144px}
+body.quay #orders input::placeholder{color:#c2cfcb}
+body.quay #timetable{width:364px}
+body.quay #timetable p{margin:9px 0;font-size:13px}
+body.quay #timetable section button{flex:auto}
+body.quay #timetable .mode{width:100%;margin:4px 0 0;color:var(--mint)}
+body.quay #timetable h3{font-size:15px;margin:12px 0 3px}
+body.quay #timetable small{font-size:14px}
+body.quay #timetable :is(output,article):empty{display:none}
+body.quay #registry{width:560px;padding-top:0}
+body.quay #registry .registryBar{background:#23292c;border-bottom:var(--line)}
+body.quay #registry article,body.quay #registry .team{background:#ffffff0a}
+body.quay #registry input::placeholder{color:var(--muted)}
+body.quay #registry .registryFind[hidden]{display:none}
+body.quay #lab .tabs{gap:4px;margin:8px 0}
+body.quay #lab .tabs button{font-size:13px;gap:5px}
+body.quay #lab article>p{margin:6px 0;font-size:13px}
+body.quay #lab footer{margin-top:10px;padding-top:8px}
+body.quay #lab footer a{box-sizing:border-box}
+body.quay #lab output:not(:empty){background:var(--soft);box-shadow:var(--shade)}
+@media(max-width:540px){
+ body.quay dialog:is(#lab,#orders,#settings,#timetable,#registry){padding:12px}
+ body.quay #registry{padding-top:0}
+ body.quay #lab .tabs button{flex-direction:column;gap:2px;padding:5px 0;font-size:12px}
+ body.quay #orders #quickOrders>div:not(.chooseBot) button{padding:7px;gap:6px;font-size:13px}
+}
+
+/* Keep shortcuts independent of the current task and menu. */
+body.quay #firstOrder.sandbox .primary{background:var(--deep)!important;color:var(--chalk)!important;white-space:nowrap}
+body.quay #firstOrder.sandbox .primary:hover{background:#344446!important}
+body.quay:has(dialog[open]) #firstOrder.sandbox{display:none}
+body.quay #settings footer a{display:flex;align-items:center;box-sizing:border-box}
+body.quay #orders #phrases>summary{padding:12px 0}
+@media(max-width:460px){
+ body.quay:has(#crewStatus:not([hidden])) #firstOrder.sandbox:not(.small){width:max-content}
+ body.quay:has(#crewStatus:not([hidden])) #firstOrder.sandbox:not(.small) .primary{padding:0 8px}
+ body.quay:has(#crewStatus:not([hidden])) #firstOrder.sandbox:not(.small) .primary svg{display:none}
+ body.quay:has(#crewStatus:not([hidden])) #firstOrder.sandbox:not(.small) #chooseSite{display:none}
+}

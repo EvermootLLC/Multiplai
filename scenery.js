@@ -393,7 +393,7 @@ export function shoreline(scene,seed=1729){
     for(const dx of [-1,1])box(ink,a+dx,2.15+h*.58,c-side*2.54,.85,1.47,.13)
    }
   }
-  // Small sailboats are outside the field, at the level of quay.js's sea.
+  // Small sailboats are outside the field, at the level of quay.js?v=hud7's sea.
   for(const i of [4,6,9]){
    const x=(i-5.5)*22,z=side*(Z+11)
    box(cedar,x,-.59,z,5.2,.92,1.84)

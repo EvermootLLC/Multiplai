@@ -1,4 +1,4 @@
-import {drawPaving} from './paving.js?v=cozy1'
+import {drawPaving} from './paving.js?v=hud7'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {width,depth,parcel} from './land.js?v=plots1'
 import {layout} from './evermoot.js?v=cozy1'

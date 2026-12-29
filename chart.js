@@ -1,3 +1,4 @@
+import {icon} from './quay-icons.js?v=hud7'
 import {district} from './districts.js?v=quay4'
 import {drawRoute,navigationPanel} from './gps-view.js?v=wait1'
 import {byMap,parcel,width,depth} from './land.js?v=plots1'
@@ -45,98 +46,21 @@ export function directory(sites=[],estates=[]){
 }
 
 export function groundsChart(map,send){
- const style=document.createElement('style')
- style.textContent=`
- #quayMap.grounds[open]:not(:has(#market[open])){
-  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:
-  "meta close" "title close" "map map" "gps gps" "guide guide" "directory directory"
-  "economy economy" "registry registry" "legend legend" "roster roster";
-  gap:8px;width:min(460px,96vw);padding:14px;max-height:93dvh
- }
- #quayMap.grounds>small{grid-area:meta;letter-spacing:.7px}
- #quayMap.grounds h2{grid-area:title;margin:0;font-size:18px}
- #quayMap.grounds footer{grid-area:close;justify-self:end}
- #quayMap.grounds canvas{grid-area:map;cursor:crosshair;align-self:start}
- #quayMap.grounds #registryOpen{grid-area:registry;margin:0}
- #quayMap.grounds #market{grid-area:economy;margin:0}
- #quayMap.grounds #residents{grid-area:roster}
- #quayMap.grounds #residents+div{grid-area:legend;line-height:1.6}
- #quayMap.grounds button{padding:10px 12px;min-height:42px}
- #quayMap .mapGuide{grid-area:guide;display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:#d6e5e9}
- #quayMap .mapGuide button{flex:none}
- #quayMap .mapDirectory{grid-area:directory;min-width:0;align-self:start;background:#091f2d;padding:12px;border-radius:12px}
- #quayMap .mapDirectory header{display:flex;align-items:center;justify-content:space-between;gap:4px}
- #quayMap .mapDirectory header span{color:#ace8d9;font-size:13px}
- #quayMap .mapDirectory p{margin:8px 0 0;line-height:1.45;color:#c3d9e0}
- #quayMap .mapDirectory input{width:100%;box-sizing:border-box;margin-top:10px;padding:10px;border-radius:8px;background:#173746;border:1px solid #517482;color:white;font:16px system-ui}
- #quayMap .mapDirectory input::placeholder{color:#bfd3da}
- #quayMap .mapDirectory article{max-height:min(29dvh,220px);overflow:auto}
- #quayMap.grounds .mapDirectory button[hidden]{display:none}
- #quayMap.grounds #residents{padding:0;background:transparent}
- #quayMap.grounds #residents summary{color:#bce7e0;cursor:pointer;padding:10px 0}
- #quayMap.grounds #residents article{max-height:200px;overflow:auto}
- #quayMap.grounds .mapGuide{flex-wrap:wrap}
- #quayMap.grounds .mapGuide span{flex:1;min-width:102px}
- #quayMap.grounds .mapGuide button{font-size:13px}
- #quayMap.grounds .mapGuide #mapActivity{background:#21485a;color:white}
- #quayMap.grounds .mapGuide #mapActivity[aria-pressed=true]{background:#90e8d4;color:#123747}
- #quayMap .mapDirectory button{margin-top:6px;width:100%;text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:9px;align-items:center;color:white;background:#1b414e;overflow-wrap:anywhere}
- #quayMap .mapDirectory button:is(:hover,:focus-visible){background:#295568}
- #quayMap .mapDirectory b{color:#90f4d7;font-size:16px}
- #quayMap .mapDirectory em{display:block;font:13px system-ui;color:#ffd68c}
- #quayMap .mapDirectory i{font-style:normal;color:#a0f4de}
- #gpsControls{grid-area:gps;align-self:start;display:grid;gap:8px;padding:10px;background:#0a2231;border-radius:12px}
- #gpsControls :is(header,div,section){display:flex;align-items:center;justify-content:space-between;gap:6px}
- #gpsControls strong{color:#ffda83;font-size:15px}
- #gpsControls span{font-size:13px;color:#c3d9e0}
- #quayMap #gpsControls button,#gpsControls select{font:700 14px system-ui;padding:6px 10px;min-height:41px;border-radius:9px}
- #gpsControls select,#quayMap #gpsControls :is(#unpin,#travelPin){background:#204557;color:#fff;border:1px solid #ffffff26}
- #gpsControls select{min-width:0}
- #gpsError{color:#ffcf91;font-size:13px}
- #gpsControls{min-width:0}
- #gpsControls #gpsStops{list-style:none;margin:0;padding:0;max-height:min(25dvh,184px);overflow:auto;overscroll-behavior:contain}
- #gpsControls #gpsStops li{display:flex;gap:4px;padding:2px 0}
- #quayMap #gpsStops li button{min-width:36px;padding:4px;background:#204557;color:white;font-size:19px}
- #quayMap #gpsStops li button:first-child{flex:1;text-align:left;font-size:13px;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
- #gpsStops li button:first-child:before{content:attr(data-number);display:inline-block;width:24px;line-height:24px;background:#abffda;color:#123154;text-align:center;border-radius:50%;margin:0 7px 0 2px}
- #gpsStops li:first-child button:first-child:before{background:#ffcf52}
- #quayMap #gpsStops li button[aria-pressed=true]{background:#326a81;box-shadow:inset 0 0 0 2px #ffcf52}
- #quayMap #gpsStops li button:disabled:not(:first-child){opacity:.3;cursor:default}
- #quayMap #gpsStops li button:last-child{color:#ffbba4}
- @media(max-width:799px){#gpsControls #gpsStops{max-height:137px}}
- #gpsControls div button{flex:1}
- #quayMap #gpsControls #skyRide{background:#9ad7ff}
- #quayMap #gpsControls #travelPin{white-space:nowrap}
- #quayMap #gpsControls #unpin{min-height:34px}
- #quayMap #gpsControls button:hover{filter:brightness(1.13)}
- @media(max-width:390px){
-  #quayMap #gpsControls button,#gpsControls select{padding:6px;font-size:13px}
-  #gpsControls strong{font-size:14px}
- }
- @media(min-width:800px){
-  #quayMap.grounds[open]:not(:has(#market[open])){
-   width:min(870px,94vw);grid-template-columns:1.22fr 1fr;gap:8px 16px;
-   grid-template-areas:"meta close" "title close" "map gps" "map directory" "guide economy" "legend registry" "roster roster"
-  }
-  #quayMap .mapDirectory article{max-height:min(32vw,303px)}
-  #quayMap:has(#gpsControls:not([hidden])) .mapDirectory article{max-height:155px}
-  #quayMap.grounds[open]:has(#gpsControls:not([hidden])):not(:has(#market[open])){grid-template-rows:auto auto auto 1fr}
- }
- `
- document.head.append(style)
  map.classList.add('grounds')
  map.setAttribute('aria-label','Tiny Town map')
- map.querySelector('small').textContent='TINY TOWN   ↑ N'
+ map.querySelector('small').innerHTML=icon('compass')+'Tiny Town · N ↑ · 20 m grid'
+ map.querySelector('footer button:last-child').title='Back to game (Esc)'
  map.querySelector('h2').textContent='GPS navigation'
  const canvas=map.querySelector('canvas')
  canvas.setAttribute('aria-label','Blue marks your position. Tap to set a waypoint or use the directory to visit.')
  const guide=document.createElement('div'),panel=document.createElement('section')
  guide.className='mapGuide'
- guide.innerHTML='<span><b style="color:#86caff">● You</b> · Tap the map to set a waypoint.</span><button>Return to spawn</button>'
+ guide.innerHTML='<span></span><button title="Travel to your starting location">Return to spawn</button>'
  panel.className='mapDirectory'
- panel.innerHTML='<header><strong>Site directory</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="District, building, lot or job"><article></article><p role="status"></p>'
+ panel.innerHTML='<header><strong>'+icon('house')+'Sites</strong><span></span></header><input type="search" aria-label="Find a building, lot or job" placeholder="Find a building, lot or job"><article></article><p role="status"></p>'
  canvas.after(guide,panel)
  const gpsPanel=navigationPanel(map,send)
+ for(const [id,title] of Object.entries({roadRide:'Ask your guide to drive',skyRide:'Ask your guide to pilot a helicopter',travelPin:'Travel directly to this waypoint',unpin:'Cancel the current route'}))map.querySelector('#'+id).title=title
  const search=panel.querySelector('input'),list=panel.querySelector('article'),note=panel.querySelector('p')
  const travel=action=>{
   if(map.airTrip){
@@ -179,11 +103,13 @@ export function groundsChart(map,send){
   const ready=[...entries.values()].filter(o=>o.ready).length
   panel.querySelector('header span').textContent=ready+' built · '+(entries.size>ready?(entries.size-ready)+' active · ':'')+(byMap.length-entries.size)+' slots left'
   search.hidden=!entries.size
+  panel.classList.toggle('empty',!entries.size)
   list.replaceChildren()
   for(const entry of entries.values()){
    const {q,name,ready,status,lead}=entry
    const row=document.createElement('button')
    row.dataset.lot=q.lot
+   row.title=name+' · '+entry.area.name
    row.innerHTML='<b></b><span></span><i>Visit ›</i>'
    row.querySelector('b').textContent=q.code
    const label=row.querySelector('span')
@@ -210,7 +136,7 @@ export function groundsChart(map,send){
   if(map.dataset.mode!==mode){
    map.dataset.mode=mode
    map.querySelector('h2').textContent=touring?(flight?'Flight route':'Plan your route'):flight?'Flight destination':'GPS navigation'
-   guide.querySelector('span').innerHTML=touring?'<b style="color:#ffcf52">● Next stop</b> · Guides wait at stops.':flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#86caff">● You</b> · Tap the map to set a waypoint.'
+   guide.querySelector('span').innerHTML=touring?'<b style="color:#ffcf52">● Next stop</b> · Guides wait at stops.':flight?'Select open ground or a building for your flight.':pin?'<b style="color:#46eaff">━ Route</b> &nbsp; <b style="color:#ffcf52">◆ Destination</b>':'<b style="color:#8fcdff">● You</b> · Tap to add a stop'
    guide.querySelector('button').textContent=flight?'Fly to plaza':'Return to spawn'
   }
   for(const i of list.querySelectorAll('i'))if(i.textContent!==(flight?'Fly ›':'Visit ›'))i.textContent=flight?'Fly ›':'Visit ›'
@@ -222,11 +148,21 @@ export function groundsChart(map,send){
    }
   }
   ctx.save();ctx.textAlign='center';ctx.textBaseline='alphabetic'
+  // The sandbox has no landmarks until the first street or building.
+  // Keep the 20 m reference grid behind the street and route overlays.
+  ctx.strokeStyle='#2b4a333d';ctx.lineWidth=.45;ctx.beginPath()
+  for(let x=-120;x<=120;x+=20){ctx.moveTo(x,-depth/2);ctx.lineTo(x,depth/2)}
+  for(let z=-100;z<=100;z+=20){ctx.moveTo(-width/2,z);ctx.lineTo(width/2,z)}
+  ctx.stroke()
   overlay?.(ctx)
   for(const {q:{box:b,code,lot},color,ready} of entries.values())if(b){
    ctx.globalAlpha=matches.has(lot)?1:.46
    ctx.fillStyle=ready?color:'#955425'
    ctx.fillRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+   if(search.value&&matches.has(lot)){
+    ctx.strokeStyle='#ffe18e';ctx.lineWidth=1.2
+    ctx.strokeRect(b.x-b.w/2,b.z-b.d/2,b.w,b.d)
+   }
    ctx.font='bold 7px system-ui';ctx.fillStyle='#fffdf2'
    ctx.fillText(code,b.x,b.z+2,b.w-1)
   }

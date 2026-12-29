@@ -1,11 +1,11 @@
-import {browsePlans,planButton,planDrawing,catalog,fitsPlot} from './building-catalog.js?v=cozy1'
+import {browsePlans,planButton,planDrawing,catalog,fitsPlot} from './building-catalog.js?v=hud7'
 import {library,layout} from './evermoot.js?v=cozy1'
 import {contains,locate,checkLand,entranceBox} from './subdivision.js?v=cozy1'
 import {parcel} from './land.js?v=plots1'
 
 export function plotTools(panel,state,submit,say){
  const bar=document.createElement('div')
- bar.className='plotBar';bar.hidden=true
+ bar.className='plotBar';bar.hidden=true;bar.setAttribute('role','group');bar.ariaLabel='Building placement'
  bar.innerHTML='<button data-id="pickPlan"></button><select aria-label="Builder"><option value="">Instant</option><option value="0">Pip</option><option value="1">Bolt</option></select>'+
  '<button data-id="rotate" aria-label="Rotate building" title="Rotate clockwise (R)"></button><button data-id="place">Place</button>'
  panel.querySelector('.cityTools').before(bar)
@@ -34,8 +34,10 @@ export function plotTools(panel,state,submit,say){
   proposal=pos&&{...a,error}
   const face=['N','E','S','W'][turn]
   rotate.textContent='↻ '+face
+  rotate.title='Front faces '+['north','east','south','west'][turn]+' · Rotate (R)'
   place.textContent=worker.value?'Assign':'Place'
   place.disabled=!pos||!!error
+  place.title=error||(!pos?'Choose a position on the map':worker.value?'Assign construction to '+worker.selectedOptions[0].text:'Place building now')
   say(error||w+' × '+d+' m · '+(pos?'Arrow marks entrance':'Tap or drag to position'),!!error)
  }
  rotate.onclick=()=>{turn=(turn+1)%4;preview()}
@@ -73,7 +75,10 @@ export function plotTools(panel,state,submit,say){
    if(tool==='lots'||tool==='build')for(const t of s.sites||[]){
     const a=t.placement||layout(t),b=a.exterior
     draw(b,'#0c40551a','#ebfffbcc')
-    if(tool==='lots'&&t.placement)label(parcel(t.lot).code,...screen([b.x,b.z]),t.ready?'#007060':'#945a29')
+    if(tool==='lots'&&t.placement){
+     const code=parcel(t.lot).code,name=layout(t).b.name
+     label(b.w*scale>name.length*7+48?code+' · '+name:code,...screen([b.x,b.z]),t.ready?'#18695e':'#945a29')
+    }
     const [x,y]=screen([a.door.x,a.door.z])
     ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2)
     ctx.fillStyle='#83ffdc';ctx.fill();ctx.strokeStyle='#123742';ctx.stroke()

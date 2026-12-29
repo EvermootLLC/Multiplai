@@ -1,0 +1,247 @@
+/* Shift prompts need contrast even against the brightest roof or floor. */
+body.quay{
+ --work-pane:rgba(24,27,30,.91);
+ --work-edge:1px solid #fff8e32e;
+ --work-warm:#fffbef;
+ --work-dim:#d5d9d7;
+ --work-mint:#95f1d1;
+ --work-gold:#ffda87;
+ --work-shadow:0 5px 18px #0a0e163b,inset 0 1px #fff9dd09;
+ --work-inset:max(12px,env(safe-area-inset-top));
+}
+body.quay :is(#interior,#ticket,#batchResult,#spotHint,#supper){
+ font:600 14px/1.35 system-ui,sans-serif;
+ color:var(--work-warm);
+ font-variant-numeric:tabular-nums;
+ letter-spacing:0;
+}
+body.quay :is(#ticket,#batchResult,#interior,#spotHint,#storeys),
+body.quay #supper :is(header,footer,article,aside){
+ background:var(--work-pane);
+ border:var(--work-edge);
+ border-radius:15px;
+ box-shadow:var(--work-shadow);
+ text-shadow:0 1px 3px #1116;
+}
+body.quay :is(#interior,#ticket,#workPin,#spotHint,#roomMap,#batchResult,#supper)[hidden],
+body.quay :is(#interior,#ticket,#supper,#batchResult) [hidden]{display:none!important}
+body.quay :is(#interior,#storeys,#batchResult,#supper) button,
+body.quay #spotHint,body.quay #workPin{
+ font:700 14px/1.2 system-ui,sans-serif;
+ text-shadow:none;
+ cursor:pointer;
+ touch-action:manipulation;
+ background:#ffffff16;
+ color:var(--work-warm);
+ border:1px solid #fff7e820;
+ padding:9px 12px;
+ border-radius:10px;
+ min-height:42px;
+ box-sizing:border-box;
+}
+body.quay :is(#interior,#batchResult,#supper,#storeys) :is(button,summary):focus-visible,
+body.quay :is(#workPin,#spotHint):focus-visible{outline:3px solid white;outline-offset:3px}
+body.quay :is(#interior,#supper,#batchResult,#storeys) button:disabled{opacity:.7;cursor:default}
+body.quay #interior{
+ top:var(--work-inset)!important;
+ right:max(14px,env(safe-area-inset-right))!important;
+ left:auto!important;translate:0 0;
+ width:max-content;
+ max-width:min(424px,calc(100vw - 24px))!important;
+ text-align:right;
+ padding:11px!important;
+ z-index:3;
+}
+body.quay #interior strong{
+ color:var(--work-warm);
+ padding:0 4px;
+ font-size:16px;
+ line-height:1.2;
+ letter-spacing:-.3px;
+}
+body.quay #interior>div{color:var(--work-dim);margin:4px 4px 9px;font-size:13px}
+body.quay #interior button{margin:2px;font-size:13px!important;box-shadow:none!important}
+body.quay #interior button.jobStart,
+body.quay #interior.working button.jobWalk,
+body.quay #batchResult button:not(.leaveJob),
+body.quay #storeys section button:last-child{
+ background:var(--work-mint)!important;color:#10271f!important;
+ box-shadow:none!important;
+ font-weight:780;
+}
+body.quay #interior.working{background:#141619bf;padding:4px!important;border-radius:13px}
+body.quay #interior .jobExit{color:#e0e4e1}
+body.quay #interior #floors+button{background:var(--work-gold);color:#271e10}
+body.quay #storeys p{color:var(--work-dim)}
+body.quay #spotHint{
+ position:fixed;top:32%;left:50%;translate:-50% -50%;
+ z-index:4;max-width:min(450px,80vw);
+ background:var(--work-pane);border-radius:14px;
+ text-align:center;padding:10px 16px;
+ color:var(--work-warm);min-height:44px;
+}
+body.quay #spotHint:before{
+ content:'';display:inline-block;vertical-align:middle;
+ width:8px;height:8px;border:2px solid var(--work-mint);transform:rotate(45deg);
+ margin:0 12px 3px 0;
+}
+body.quay #roomMap{
+ position:fixed;pointer-events:none;
+ width:clamp(100px,12vw,144px);height:auto;
+ border:var(--work-edge);border-radius:15px;
+ right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));
+ box-shadow:var(--work-shadow);
+}
+body.quay #ticket{
+ top:var(--work-inset);left:max(14px,env(safe-area-inset-left));
+ width:min(296px,40vw);padding:13px 15px;z-index:2;
+}
+body.quay #ticket>div:first-child{
+ color:var(--work-gold);font-size:12px;font-weight:750;letter-spacing:.55px;
+}
+body.quay #ticket>div:first-child span{
+ color:var(--work-mint);letter-spacing:0;white-space:nowrap;
+}
+body.quay #ticket strong{font-size:19px;line-height:1.2;margin-top:7px;letter-spacing:-.35px}
+body.quay #ticket p{font-size:14px;line-height:1.3;color:var(--work-dim);margin:4px 0 10px}
+body.quay #ticket i{height:5px}
+body.quay #ticket i.done{background:var(--work-mint)}
+body.quay #ticket i.current{background:var(--work-gold)}
+body.quay #ticket progress{height:8px;margin:7px 0 0;display:block;accent-color:var(--work-gold)}
+body.quay #workPin{
+ max-width:145px;overflow-wrap:anywhere;white-space:normal;min-height:44px;
+ color:#271d0d;background:var(--work-gold);
+ border:1px solid #fff5;box-shadow:0 2px 10px #120e0a77;
+ animation:none;z-index:5;
+}
+body.quay #workPin:after{border-top-color:var(--work-gold)}
+body.quay #workPin.near:not(.bonus){background:var(--work-mint);color:#112b22}
+body.quay #workPin.near:not(.bonus):after{border-top-color:var(--work-mint)}
+body.quay #workPin:not(.near,.bonus):before{
+ content:'';display:inline-block;vertical-align:middle;
+ width:16px;height:16px;margin:-3px 5px 0 0;background:currentColor;
+ mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-linejoin='round' stroke-width='2.5' d='M21 3 3 11l8 2 2 8Z'/%3E%3C/svg%3E");
+}
+body.quay #batchResult{
+ width:min(352px,90vw);top:50%;max-height:92dvh;overflow:auto;
+ padding:22px;background:#1c2023f7;
+}
+body.quay #batchResult>b{color:var(--work-gold);font-size:13px;letter-spacing:1px}
+body.quay #batchResult strong{color:var(--work-mint);font-size:32px}
+body.quay #batchResult span{color:var(--work-dim);font-size:15px;line-height:1.5}
+body.quay #batchResult button{min-height:44px}
+body.quay #batchResult button.leaveJob{color:var(--work-dim)!important;font-size:14px;margin-top:5px}
+@media(max-width:720px),(pointer:coarse){
+ body.quay #interior{
+  top:max(8px,env(safe-area-inset-top))!important;
+  left:50%!important;translate:-50% 0;right:auto!important;
+  max-width:min(96vw,460px)!important;text-align:center;padding:7px!important;
+ }
+ body.quay #interior button{padding:7px 9px;min-height:42px}
+ body.quay #interior>div{margin-bottom:6px}
+ body.quay #ticket{top:calc(var(--work-inset) + 58px);left:8px;width:min(66vw,266px);padding:10px 12px}
+ body.quay #ticket strong{font-size:17px}
+ body.quay #ticket p{font-size:13px}
+ body.quay #roomMap{top:calc(var(--work-inset) + 58px)!important;bottom:auto;right:8px;width:min(24vw,112px)!important}
+ body.quay:not(:has(#ticket:not([hidden]))) #roomMap{top:calc(var(--work-inset) + 177px)!important}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body.quay #interior{left:auto!important;right:max(8px,env(safe-area-inset-right))!important;translate:0 0;top:6px!important;max-width:min(430px,64vw)!important;padding:5px!important}
+ body.quay #interior button{padding:6px 8px;min-height:35px}
+ body.quay #ticket{top:6px;left:8px;width:min(235px,39vw);padding:8px 10px}
+ body.quay #ticket strong{font-size:16px;margin-top:4px}
+ body.quay #ticket p{font-size:13px;margin-bottom:6px}
+ body.quay #roomMap{display:none}
+}
+@media(prefers-contrast:more){
+ body.quay{--work-pane:#16191c}
+}
+
+/* Dinner service. Order labels mirror the table names. Controls at the
+   station coordinates stay separate from the non-interactive readouts. */
+body.quay #supper{--gold:var(--work-gold);--green:var(--work-mint);--sea:#1d2124}
+body.quay #supper :is(header,footer,article,aside){padding:10px 14px}
+body.quay #supper header{gap:8px;top:var(--work-inset)}
+body.quay #supper header button{min-height:42px}
+body.quay #supper header button:before{
+ content:'';display:inline-block;
+ width:5px;height:11px;border-inline:3px solid currentColor;
+ margin-right:7px;vertical-align:middle;margin-top:-2px;box-sizing:content-box;
+}
+body.quay #supper :is(header,footer,aside) b{font-size:15px;line-height:1.25;color:var(--work-warm)}
+body.quay #supper :is(header,footer,aside) small{font-size:13px;line-height:1.35;color:var(--work-dim);margin-top:3px}
+body.quay #supper header.warning small{color:#ffb799}
+body.quay #supper footer{pointer-events:none}
+body.quay #supper footer b{color:var(--work-gold)}
+body.quay #supper aside{pointer-events:none}
+body.quay #supper aside small{color:var(--work-mint);margin:0;font-size:11px}
+body.quay #supper section button{
+ padding:6px 8px;min-height:43px;min-width:63px;max-width:84px;
+ color:var(--work-warm);background:#191d20ee;
+ border:1px solid #fff5;border-radius:11px;
+ box-shadow:0 3px 7px #100e1261;
+}
+body.quay #supper section button b{font-size:14px;font-weight:750;letter-spacing:-.2px}
+body.quay #supper section button small{font-size:12px;margin-top:2px}
+body.quay #supper section button small:empty{display:none}
+body.quay #supper section .urgent{background:#812f22;border-color:#ffb193}
+body.quay #supper section .next{
+ color:#2b1f0b;background:var(--work-gold);
+ border-color:#fff1c3;box-shadow:0 0 0 2px #2c2013cc,0 3px 11px #23180590;
+}
+body.quay #supper section .next:before{
+ content:'';display:inline-block;vertical-align:middle;
+ width:6px;height:6px;transform:rotate(45deg);background:currentColor;margin:0 6px 2px 1px;
+}
+body.quay #supper section .chosen{outline:3px solid var(--work-mint);outline-offset:2px}
+body.quay #supper section .next:after{background:#916017}
+body.quay #supper section .urgent.next:after{background:#ae321c}
+body.quay #supper article{
+ max-height:calc(100dvh - max(24px,env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+ width:min(394px,94vw);
+ background:#191e21f7;padding:clamp(15px,3vh,23px);
+ overscroll-behavior:contain;scrollbar-width:thin;
+}
+body.quay #supper article h2{font-size:clamp(22px,3.1vh,27px);letter-spacing:-.7px;line-height:1.16;margin:5px 0 12px}
+body.quay #supper article>small{font-size:12px;letter-spacing:.8px;text-transform:uppercase;color:var(--work-mint)}
+body.quay #supper article p{font-size:14px;line-height:1.4;font-weight:500;color:var(--work-dim)}
+body.quay #supper article div{background:none;border:0;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+body.quay #supper article .servicePay{background:#ffffff0c;border-radius:10px;padding:10px 12px}
+body.quay #supper article .servicePay b:first-child{color:var(--work-warm)}
+body.quay #supper article details{border-block:1px solid #ffffff21}
+body.quay #supper article summary{padding:10px 0;color:var(--work-gold);font-weight:750;cursor:pointer}
+body.quay #supper article details div{padding:3px 0;font-size:13px;font-weight:500}
+body.quay #supper article details b{font-size:14px;color:var(--work-warm)}
+body.quay #supper article details p{font-size:13px;margin:6px 0 10px}
+body.quay #supper article button{min-height:44px;margin-top:7px;font-size:15px;background:var(--work-mint);color:#142923}
+body.quay #supper article button.perk{background:#ffffff12;color:var(--work-warm);text-align:left}
+body.quay #supper article button.perk small{color:var(--work-dim);letter-spacing:0;font-size:13px;font-weight:500;margin-top:3px}
+body.quay #supper article button.perk:nth-last-child(2){color:var(--work-gold);background:#ffda8712}
+body.quay #supper article button:last-child{font-size:14px;color:#ffceb9;background:none;border:0}
+@media(min-aspect-ratio:13/10){
+ body.quay #supper :is(header,footer,aside){width:min(22vw,240px);padding:10px 12px}
+ body.quay #supper header{gap:8px}
+ body.quay #supper footer{text-align:left}
+}
+@media(max-width:500px),(max-height:560px){
+ body.quay #supper :is(header,footer,aside){padding:7px 10px;border-radius:12px}
+ body.quay #supper :is(header,footer,aside) b{font-size:14px}
+ body.quay #supper :is(header,footer,aside) small{font-size:12px}
+ body.quay #supper section button{min-width:55px;max-width:74px;padding:5px;min-height:41px}
+ body.quay #supper section button b{font-size:13px}
+ body.quay #supper header button{padding:6px 9px;font-size:13px}
+}
+@media(max-height:470px) and (min-aspect-ratio:13/10){
+ body.quay #supper :is(header,footer){width:min(22vw,198px);padding:7px 9px}
+ body.quay #supper header{top:6px;left:6px}
+ body.quay #supper footer{bottom:6px;right:6px}
+ body.quay #supper section button{min-height:36px;max-width:70px;padding:4px}
+ body.quay #supper section button b{font-size:12px}
+ body.quay #supper section button small{font-size:11px}
+ body.quay #supper article p{margin:7px 0}
+}
+@media(hover:hover){
+ body.quay #supper button:hover:not(:disabled),
+ body.quay #interior button:hover:not(:disabled),
+ body.quay #batchResult button:hover:not(:disabled){filter:brightness(1.13);border-color:#fffa}
+}

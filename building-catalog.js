@@ -1,3 +1,4 @@
+import {icon} from './quay-icons.js?v=hud7'
 import {library,layout} from './evermoot.js?v=cozy1'
 import {architecture} from './architecture.js?v=town1'
 
@@ -35,6 +36,7 @@ export function planButton(button,b){
  const name=document.createElement('span')
  name.textContent=b.name
  button.classList.add('planButton')
+ button.title='Browse buildings · '+b.name
  button.setAttribute('aria-label','Choose building · '+b.name)
  button.replaceChildren(thumbnail(b),name)
 }
@@ -60,11 +62,11 @@ function planCard(b){
 }
 export function browsePlans(selected,onPick,plot){
  const dialog=document.createElement('dialog')
- dialog.id='planGallery';dialog.ariaLabel='Building catalog'
- dialog.innerHTML='<header><div><strong>Buildings</strong><small role="status"></small></div><button aria-label="Close catalog">×</button></header>'+
+ dialog.id='planGallery';dialog.ariaLabel='Building catalog';dialog.className='planning'
+ dialog.innerHTML='<header><div><strong>Buildings</strong><small role="status"></small></div><button aria-label="Close catalog" title="Close catalog (Esc)">'+icon('close')+'</button></header>'+
  '<div class="planFilters"><input type="search" autocomplete="off" aria-label="Search buildings" placeholder="Name, trade or task"><select aria-label="Building category"></select>'+
  '<select aria-label="Building size"><option value="">All sizes</option><option>Small</option><option>Medium</option><option>Large</option></select></div>'+
- '<nav aria-label="View plans"><button>Buildings</button><button>Floor plans</button><button hidden></button></nav>'+
+ '<nav aria-label="View plans"><button title="Show building exteriors">'+icon('house')+'Buildings</button><button title="Show rooms and work spots">'+icon('stations')+'Floor plans</button><button title="Filter buildings by plot dimensions" hidden></button></nav>'+
  '<section></section><footer></footer>'
  document.body.append(dialog)
  const find=dialog.querySelector('input'),[group,size]=dialog.querySelectorAll('select')
@@ -72,7 +74,10 @@ export function browsePlans(selected,onPick,plot){
  const list=dialog.querySelector('section'),note=dialog.querySelector('footer'),count=dialog.querySelector('small')
  group.add(new Option('All categories',''))
  for(const g of new Set(Object.values(uses)))group.add(new Option(g,g))
- if(plot){fit.hidden=false;fit.textContent='Fits '+plot.id}
+ if(plot){
+  fit.hidden=false;fit.textContent='Fits '+plot.id
+  fit.title='Fit '+(+plot.w.toFixed(1))+' × '+(+plot.d.toFixed(1))+' m in either direction'
+ }
  // Avoid allocating a full catalog of canvases on small devices.
  const lazy=new IntersectionObserver(items=>{
   for(const {target,isIntersecting} of items){
@@ -90,8 +95,9 @@ export function browsePlans(selected,onPick,plot){
   const rank=q=>first.indexOf(q.b.id)+1||100
   choices.sort((a,b)=>rank(a)-rank(b)||a.b.name.localeCompare(b.b.name))
   count.textContent=choices.length+' of '+catalog.length+' plans'
+  dialog.classList.toggle('floorPlans',floor)
   for(const [btn,v] of [[models,!floor],[plans,floor],[fit,onlyFit]])btn.setAttribute('aria-pressed',v)
-  note.textContent=floor?'Teal dots mark activities · Orange marks the entrance':onlyFit?'Footprints that fit '+plot.id+' in either orientation · Check door clearance':size.value?({Small:'Up to 480 m²',Medium:'Over 480 to 800 m²',Large:'Over 800 m²'})[size.value]:'Select a building · Width × depth in metres'
+  note.textContent=floor?'Teal dots mark activities · Orange marks the entrance':onlyFit?'Fits '+plot.id+' in either direction · Leave room for the entrance':size.value?({Small:'Up to 480 m²',Medium:'Over 480 to 800 m²',Large:'Over 800 m²'})[size.value]:'Select a building · Width × depth in metres'
   list.replaceChildren()
   if(!choices.length){
    const clear=document.createElement('button')
@@ -101,7 +107,7 @@ export function browsePlans(selected,onPick,plot){
   }
   for(const {b,w,d,category} of choices){
    const card=document.createElement('button')
-   card.dataset.plan=b.id;card.setAttribute('aria-pressed',b===selected)
+   card.dataset.plan=b.id;card.setAttribute('aria-pressed',key(b.id)===key(selected.id))
    const title=document.createElement('strong'),details=document.createElement('small')
    title.textContent=b.name;details.textContent=w+' × '+d+' m'
    card.title=category+' · '+b.team.map(a=>a[0]).join(' · ')

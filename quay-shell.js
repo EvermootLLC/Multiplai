@@ -1,5 +1,5 @@
-import {minimap} from './minimap.js?v=cozy1'
-import {icon,loaf} from './quay-icons.js?v=squadflight1'
+import {minimap} from './minimap.js?v=hud7'
+import {icon,loaf} from './quay-icons.js?v=hud7'
 import {parcel,parcels} from './land.js?v=plots1'
 
 const $=id=>document.getElementById(id)
@@ -23,6 +23,10 @@ export function shell({plan,stop,resize,send,registry,view}){
  button($('inspect'),'stats','Stats','F2')
  button($('shoulder'),'camera','Switch camera shoulder')
  button($('jump'),'jump','Jump')
+ button($('sprint'),'run','Sprint')
+ const site=$('chooseSite')
+ button(site,'house','Place a building')
+ site.title='Place a building'
  const more=document.createElement('button')
  more.id='preferences';button(more,'gear','Settings');nav.append(more)
  const map=$('quayTip')
@@ -36,6 +40,7 @@ export function shell({plan,stop,resize,send,registry,view}){
  funds.onclick=()=>registry.show()
  nav.prepend(funds)
  const card=$('firstOrder')
+ card.querySelector('.primary').insertAdjacentHTML('afterbegin',icon('road'))
  card.querySelector('header').insertAdjacentHTML('beforeend',loaf)
  const bar=document.createElement('div')
  bar.id='hotkeys'
@@ -49,15 +54,15 @@ export function shell({plan,stop,resize,send,registry,view}){
  menu.ariaLabel='Player settings'
  menu.innerHTML='<header><strong>Player settings</strong><button aria-label="Close settings">×</button></header>'+
  '<section class="saveRow"><span role="status">On this device</span><button id="saveNow">Save now</button></section>'+
- '<section class="actions"><small>Each game update clears your Tiny Town progress.</small><button id="freshWorld">Fresh World</button></section>'+
+ '<small>Progress resets with each game update.</small>'+
  '<label>Graphics<select name="quality"><option value="high">High · full motion</option><option value="balanced">Balanced · HDR</option><option value="fast">Performance</option><option value="low">Battery saver</option></select></label>'+
  '<label>Shadows<select name="shadows"><option value="auto">Auto</option><option value="light">Light</option><option value="soft">Soft</option><option value="off">Off</option></select></label>'+
  '<p id="renderHint"></p>'+
  '<label>Look speed <output></output><input name="look" type="range" min="40" max="180" step="10"></label>'+
  '<label>View distance <output></output><input name="zoom" type="range" min="65" max="150" step="5"></label>'+
- '<label>Invert vertical look<input name="invert" type="checkbox"></label>'+
- '<label>Show minimap<input name="minimap" type="checkbox"></label>'+
- '<label>Show control hints<input name="hints" type="checkbox"></label>'+
+ '<label>Invert Y axis<input name="invert" type="checkbox"></label>'+
+ '<label>Minimap<input name="minimap" type="checkbox"></label>'+
+ '<label>Control hints<input name="hints" type="checkbox"></label>'+
  '<label>Mute work sounds<input name="quiet" type="checkbox"></label>'+
  '<section class="actions"><button id="centerCam">Recenter view</button><button id="restorePrefs">Restore defaults</button></section>'+
  '<details><summary>Controls and shortcuts</summary><p>Drag to look. Scroll or pinch to zoom. Use the joystick or WASD to walk. Hold Shift to sprint. Tab locks the mouse. K swaps shoulders. Home resets the view.</p>'+
@@ -65,7 +70,7 @@ export function shell({plan,stop,resize,send,registry,view}){
  '<p>Drive with WASD. Shift boosts, Space brakes and X drifts. On touch, use the stick and pedal buttons. Drag while riding to look around. Release to follow the road. Stop before exiting.</p>'+
  '<p>North stays up on the minimap. Your blue arrow shows your heading. The cone shows where you look. A gold diamond points to your destination. Teal marks Pip and orange marks Bolt.</p>'+
  '<p>Tap the minimap or press O for the town map. Tap the map to add up to eight stops in order, then choose a guide and a ride or flight. Fast travel is available on foot. B opens Build, N opens Town and I opens Inventory. L opens Stations. C opens Commands. F2 shows performance and wireframe. Escape closes a panel.</p></details>'+
- '<footer></footer>'
+ '<footer></footer><details class="danger"><summary>Reset world</summary><small>Erase this town, jobs and progress.</small><button id="freshWorld">Fresh World</button></details>'
  document.body.append(menu)
  const home=nav.querySelector('a')
  home.textContent='Game home'
@@ -101,10 +106,10 @@ export function shell({plan,stop,resize,send,registry,view}){
    shadows.disabled=prefs.quality==='low'
    if(shadows.disabled)shadows.value="off"
    put($('renderHint'),{
-    high:'Full effects with motion blur and soft shadows on Auto.',
-    balanced:'HDR with light shadows on Auto. No bloom or motion blur.',
-    fast:'Light shadows on Auto. Skips screen effects for faster frames.',
-    low:'Lower resolution with shadows and screen effects off.'
+    high:'Motion blur · Auto uses soft shadows.',
+    balanced:'HDR · Auto uses light shadows.',
+    fast:'Fewer effects · Auto uses light shadows.',
+    low:'Lower resolution · Shadows off.'
    }[prefs.quality])
    resize()
   }
@@ -149,11 +154,11 @@ export function shell({plan,stop,resize,send,registry,view}){
   const mode=p.room?'inside':p.ride>=0?'passenger':driving?'drive':working?'job':'walk'
   if(mode!==lastMode){
    lastMode=mode;document.body.dataset.activity=mode==='passenger'?'drive':mode
-   const hints={walk:[['WASD','Move'],['Drag','Look'],['Space','Jump'],['Shift','Sprint'],['Q','Guide']],
+   const hints={walk:[['WASD','Move'],['Drag','Look'],['Space','Jump'],['Q','Guide'],['B','Build']],
     passenger:[['O','Route'],['Drag','Look'],['E','Exit']],
     drive:[['WASD','Drive'],['Space','Brake'],['Shift','Boost'],['X','Drift']],
     job:[['E','Work'],['G','Release'],['WASD','Take over']],
-    inside:[['Click','Move'],['Drag','Rotate'],['E','Interact'],['F','Floors'],['R','Registry']]}
+    inside:[['Click','Move'],['Drag','Rotate'],['E','Interact'],['R','Registry']]}
    bar.innerHTML=hints[mode].map(([a,b])=>'<span><kbd>'+a+'</kbd>'+b+'</span>').join('')
   }
   action.hidden=!verb

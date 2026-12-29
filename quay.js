@@ -1,7 +1,7 @@
-import {cityView} from './city-view.js?v=cozy1'
-import {townHud} from './town-hud.js?v=cozy1'
+import {cityView} from './city-view.js?v=hud7'
+import {townHud} from './town-hud.js?v=hud7'
 import {transportView} from './transport-view.js?v=lines1'
-import {almanac} from './town-clock.js?v=lines1'
+import {almanac} from './town-clock.js?v=hud7'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=shade1'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
@@ -9,25 +9,25 @@ import {stopPanel} from './stop-panel.js?v=cozy1'
 import {progress} from './itinerary.js?v=wait1'
 import {taxiView} from './taxi-view.js?v=cozy1'
 import {flightDeck} from './flight-deck.js?v=cozy1'
-import {shell,prefs} from './quay-shell.js?v=cozy1'
+import {shell,prefs} from './quay-shell.js?v=hud7'
 import {guides} from './quay-art.js?v=plots1'
 import {counters} from './sandbox.js?v=cozy1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=cozy1'
+import {firstOrder,coastline} from './quay-life.js?v=hud7'
 import {gripView} from './grip-view.js?v=cozy1'
 import {workstations} from './workstations.js?v=cozy1'
-import {registryPanel} from './registry-panel.js?v=cozy1'
+import {registryPanel} from './registry-panel.js?v=hud7'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=cozy1'
+import {harborCourse} from './harbor-course.js?v=hud7'
 import {initial,distance} from './sim.js?v=cozy1'
-import {deskPanel} from './desk-panel.js?v=cozy1'
+import {deskPanel} from './desk-panel.js?v=hud7'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
 import {session} from './session.js?v=cozy1'
 import {target,rows} from './commands.js?v=cozy1'
 
 import {figures,robotFall} from './figures.js?v=cozy1'
-import {controller} from './controller.js?v=cozy1'
+import {controller} from './controller.js?v=hud7'
 import {ledge,floorAt} from './traversal.js?v=plots1'
 import {capacity,members} from './squad.js?v=blank1'
 import {buildSite} from './build-site.js?v=cozy1'
@@ -137,11 +137,14 @@ function group(){
  const g=new T.Group();scene.add(g);return g
 }
 const ink=0x152d41,cream=0xffebc9
+import {icon as hudIcon} from './quay-icons.js?v=hud7'
 function nameplate(g,name,y){
  const c=document.createElement('canvas');c.width=256;c.height=80
  const ctx=c.getContext('2d')
- ctx.fillStyle='#102b39';ctx.beginPath();ctx.roundRect(0,0,256,80,40);ctx.fill()
- ctx.fillStyle=name==='Bolt'?'#ffcc73':'#8cecd1';ctx.font='bold 51px system-ui';ctx.textAlign='center';ctx.fillText(name,128,57)
+ ctx.font='800 51px system-ui';ctx.textAlign='center';ctx.lineJoin='round'
+ ctx.shadowColor='#111a20';ctx.shadowBlur=9;ctx.shadowOffsetY=4
+ ctx.strokeStyle='#162529ed';ctx.lineWidth=10;ctx.strokeText(name,128,57)
+ ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.fillStyle=name==='Bolt'?'#ffda8b':'#a1ffdf';ctx.fillText(name,128,57)
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
  const tag=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true}))
  tag.position.y=y;tag.scale.set(1.26,.395,1);g.userData.label=tag;g.add(tag)
@@ -229,6 +232,7 @@ function reply(result){
  if(result==='registry'){registry.show();return}
  if(result?.property){jobs.feedback(result.property);registry.message(result.property);if((p.room||!jobs.active())&&!registry.dialog.open)reply(result.property);return}
  if(result?.question){
+  $('phrases').open=false;orders.scrollTop=0
   quick.hidden=true
   stop()
   const review=$('review')
@@ -286,16 +290,21 @@ function examples(){
   const details=lab&&{cafe:'Mark a café entrance.',workshop:'Mark a workplace entrance.',map:'Open the map and building directory.'}
   title.textContent=lab&&row.id==='clear'?'Clear directions':row.title;desc.textContent=details?.[row.id]||row.detail
   item.append(title,desc);item.open=!!query
-  for(const phrase of row.lines){
-   const button=document.createElement('button')
-   button.textContent=phrase
-   button.onclick=()=>{
-    const addressed=field.value.match(/^(Pip|Bolt),\s*/i)
-    const direct=['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status','hello'].includes(row.id)
-    execute(direct&&addressed&&!/\b(pip|bolt)\b/i.test(phrase)?addressed[1]+', '+phrase:phrase)
+  function populate(){
+   if(!item.open||item.childElementCount>2)return
+   for(const phrase of row.lines){
+    const button=document.createElement('button')
+    button.textContent=phrase
+    button.onclick=()=>{
+     const addressed=field.value.match(/^(Pip|Bolt),\s*/i)
+     const direct=['follow','wait','home','come','patrol','fetchCar','pickupRide','escort','status','hello'].includes(row.id)
+     execute(direct&&addressed&&!/\b(pip|bolt)\b/i.test(phrase)?addressed[1]+', '+phrase:phrase)
+    }
+    item.append(button)
    }
-   item.append(button)
   }
+  if(query)populate()
+  else item.ontoggle=populate
   list.append(item)
  }
  if(!previous)list.textContent='Try “car”, “crate” or “follow”.'
@@ -334,13 +343,15 @@ function openCommands(i=-1){
   }
   const b=s.bots[i]
   const state=document.createElement('small')
-  state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):'Choose a guide or let AMP decide'
+  state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):''
   line.append(state);quick.append(line)
   const options=document.createElement('div')
   const directions=p.gps?.hold?[['Continue route','continue route'],['End route','end route']]:p.gps?.next?.length?[['Drive route','drive the route'],['Fly route','fly the route']]:p.gps?[['Drive to pin','drive me to my waypoint'],['Fly to pin','fly me to my waypoint']]:[]
+  const symbols={'Follow me':'follow','Wait here':'pause','Get me a car':'car','Call helicopter':'fly','Form squad':'people','Squad flight':'fly',Status:'stats','Build a bakery':'shop','Come here':'pin','Dismiss squad':'leave'}
   for(const [label,order] of [...directions,['Follow me','follow me'],['Wait here','wait here'],['Get me a car','get me a car'],['Call helicopter','pick me up in a helicopter'],['Form squad','form a squad'],['Squad flight','send two helicopters to pick up my squad'],['Status','status report'],['Build a bakery','build a bakery'],['Come here','come here'],['Dismiss squad','dismiss squad']]){
    const btn=document.createElement('button')
-   btn.textContent=label;btn.onclick=()=>execute((['Form squad','Dismiss squad'].includes(label)?'':who)+order);options.append(btn)
+   btn.innerHTML=hudIcon(symbols[label]||'map')
+   btn.append(label);btn.onclick=()=>execute((['Form squad','Dismiss squad'].includes(label)?'':who)+order);options.append(btn)
   }
   quick.append(options)
   if(recent.length){
@@ -349,14 +360,27 @@ function openCommands(i=-1){
    prev.className='recent';quick.append(prev)
   }
  }
- examples()
+ $('phrases').open=false
+ $('examples').replaceChildren()
+ orders.scrollTop=0
  if(!orders.open)orders.showModal()
  if(!matchMedia('(pointer:coarse)').matches)field.focus()
 }
 $('commands').onclick=()=>openCommands()
 $('dismiss').onclick=()=>orders.close()
-field.oninput=()=>{$('review').hidden=true}
-$('search').oninput=()=>{quick.hidden=!!$('search').value;examples()}
+field.oninput=()=>{$('review').hidden=true;quick.hidden=$('phrases').open}
+$('phrases').ontoggle=()=>{
+ if($('phrases').open){
+  quick.hidden=true
+  examples()
+  if(!matchMedia('(pointer:coarse)').matches)$('search').focus()
+ }else{
+  $('search').value=''
+  quick.hidden=!$('review').hidden
+  $('examples').replaceChildren()
+ }
+}
+$('search').oninput=examples
 $('ask').onsubmit=e=>{e.preventDefault();execute(field.value)}
 onkeydown=e=>{
  if(document.querySelector('dialog[open]')||e.repeat||!link.ready)return

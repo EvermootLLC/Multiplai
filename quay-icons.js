@@ -1,5 +1,12 @@
 // A single line icon vocabulary for keyboard, mouse and touch.
 const paths={
+ road:'M9 3L3 21M15 3l6 18M12 4v2m0 4v3m0 5v3',
+ pin:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0 M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ pause:'M8 5v14M16 5v14',
+ fly:'M7 18h11m-9 0 1-3m5 3-1-3M3 7l2 4h3c1-5 9-5 12 0q3 4-1 4H9l-4-4M13 4v3M6 4h14',
+ leave:'M3 3h10v4M3 3v18h10v-4M10 12h11m-4-4 4 4-4 4',
+ follow:'M4 19h5a3.5 3.5 0 0 0 0-7h-.5a3.5 3.5 0 0 1 0-7H19m-4-3 4 3-4 3',
+ search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
  map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16 M15 5v16',
  coin:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M9 12l3-4 3 4-3 4z',
  stations:'M3 3h7v7H3z M14 3h7v7h-7z M14 14h7v7h-7z M3 14h7v7H3z',

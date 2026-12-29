@@ -2,13 +2,13 @@ import {sandboxGoals as goals} from './progress.js?v=cozy1'
 import {parcel} from './land.js?v=plots1'
 import {layout} from './evermoot.js?v=cozy1'
 
-export {shoreline as coastline} from './scenery.js?v=blank1'
+export {shoreline as coastline} from './scenery.js?v=hud7'
 
 export function firstOrder(send,view,canvas,builder,desks){
  document.body.classList.add('quay')
  const card=document.createElement('aside')
  card.id='firstOrder'
- card.innerHTML='<header><span>FIRST ORDER</span><button aria-label="Minimize guide">−</button></header><strong></strong><p></p><progress max="100"></progress><button class="primary"></button>'
+ card.innerHTML='<header><span>FIRST ORDER</span><button aria-label="Minimize guide">−</button></header><strong></strong><p></p><progress max="100"></progress><button class="primary"><span></span></button>'
  const [collapse,primary]=card.querySelectorAll('button')
  const choose=document.createElement('button')
  choose.id='chooseSite';choose.textContent='Place a building'
@@ -36,13 +36,14 @@ export function firstOrder(send,view,canvas,builder,desks){
  function minimize(v){
   small=v;card.classList.toggle('small',v);collapse.textContent=v?'+':'−'
   collapse.ariaLabel=v?'Show guide':'Minimize guide'
+  collapse.title=collapse.ariaLabel
   if(v)watch=false
  }
  minimize(small)
  collapse.onclick=()=>{minimize(!small);try{localStorage.setItem('quay:folded',JSON.stringify(small))}catch{}}
  canvas.addEventListener('pointerdown',()=>{watch=false})
  function state(h,p,cta,fn,progress){
-  label(title,h);label(detail,p);label(primary,cta)
+  label(title,h);label(detail,p);label(primary.querySelector('span'),cta)
   primary.hidden=!cta;primary.onclick=fn;meter.hidden=progress==null
   if(progress!=null)meter.value=progress
  }

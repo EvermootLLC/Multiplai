@@ -23,9 +23,10 @@ h2{margin:0}textarea{box-sizing:border-box;width:100%;background:#091f2e;color:w
  <header><strong>Pip &amp; Bolt · AMP</strong><button id="dismiss" aria-label="Close commands">×</button></header>
  <form id="ask"><input maxlength="180" autocomplete="off" aria-label="Command" placeholder="What should we do?"><button>Send</button></form>
  <section id="review" hidden aria-live="polite"></section>
- <p>Shortcuts act now. Link up to four steps for review, like “Follow me then wait here”. Send building requests separately.</p>
+ <p>Tap to act now. Type up to 4 steps to review. Build separately.</p>
+ <details id="phrases"><summary>Command library</summary>
  <input id="search" type="search" aria-label="Search commands" placeholder="Find a phrase or task">
- <section id="examples"></section>
+ <section id="examples"></section></details>
 </dialog>
 <div id="stats" hidden><span></span> <label><input type="checkbox" id="wire">Wireframe</label></div>
 <div id="notice" role="status">Loading Tiny Town…</div><div id="hud">WASD · Move &nbsp; E · Interact &nbsp; Drag · Look &nbsp; O · Map</div>
@@ -103,8 +104,12 @@ body.captured::after{content:"";position:fixed;top:50%;left:50%;transform:transl
 <link rel="stylesheet" href="./city.css?v=lines1">
 <link rel="stylesheet" href="./service.css?v=welcome1">
 <link rel="stylesheet" href="./town-hud.css?v=welcome1">
+<link rel="stylesheet" href="./hud.css?v=hud7">
+<link rel="stylesheet" href="./hub-ui.css?v=hud7">
+<link rel="stylesheet" href="./planning-ui.css?v=hud7">
+<link rel="stylesheet" href="./work-ui.css?v=hud7">
 <script type="module">
-import('./quay.js?v=cozy1').catch(error=>{
+import('./quay.js?v=hud7').catch(error=>{
  document.querySelector('#notice').textContent='Could not load the game. Use a browser with WebGL 2 and reload.'
  console.error(error)
 })

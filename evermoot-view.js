@@ -1,10 +1,10 @@
-import {serviceView} from './service-view.js?v=welcome1'
+import {serviceView} from './service-view.js?v=hud7'
 import {floorView} from './floor-view.js?v=cozy1'
 import {number} from './floors.js?v=cozy1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=cozy1'
 import {blueprintPreview} from './blueprint-preview.js?v=cozy1'
-import {prefs} from './quay-shell.js?v=cozy1'
-import {browsePlans,planButton,thumbnail,planInfo} from './building-catalog.js?v=cozy1'
+import {prefs} from './quay-shell.js?v=hud7'
+import {browsePlans,planButton,thumbnail,planInfo} from './building-catalog.js?v=hud7'
 import {facade} from './facade.js?v=cozy1'
 import {parcel} from './land.js?v=plots1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
@@ -26,11 +26,12 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const touch=matchMedia('(pointer:coarse)').matches
  const draw=figures(room),panel=document.createElement('aside')
  panel.id='interior';panel.hidden=true
- panel.style.cssText='position:fixed;top:72px;left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;background:#102938ed;padding:8px;color:white;border-radius:12px;font:13px system-ui;text-align:center;z-index:3'
+ panel.setAttribute('aria-label','Building actions')
  panel.innerHTML='<strong></strong><div></div><button>Registry</button><button>Buy</button><button>Exit building</button><button>Start shift</button><button>Walk</button>'
  document.body.append(panel)
  const [manage,buy,exit,start,walk]=panel.querySelectorAll('button')
- for(const btn of [manage,buy,exit,start,walk])btn.style.cssText='position:static;margin:3px;padding:8px;font-size:13px'
+ start.className='jobStart';exit.className='jobExit';manage.className='jobManage'
+ walk.className='jobWalk';buy.className='jobBuy'
  manage.onclick=()=>registry.show()
  exit.onclick=()=>{
   if(panel.classList.contains('working')&&!confirm('Leave before finishing? This shift and its pay will be lost.'))return
@@ -44,7 +45,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  pad.onclick=()=>here?.roof?roofAccess(3):levels.directory(roomPlayer,sites,true)
  const map=document.createElement('canvas')
  map.width=map.height=260
- map.style.cssText='position:fixed;left:10px;top:74px;width:min(138px,26vw);border-radius:10px;pointer-events:none'
+ map.setAttribute('aria-label','Floor map with current position and work target')
  map.hidden=true;document.body.append(map)
  let mapLevel,mapPoint=''
  function floorPlan(l,p,goal){
@@ -52,24 +53,26 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   if(mapLevel===l&&mapPoint===key)return
   mapLevel=l;mapPoint=key
   const ctx=map.getContext('2d',{willReadFrequently:true}),o=l.bounds,k=232/Math.max(o.w,o.d)
-  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#102938ef';ctx.fillRect(0,0,260,260)
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#15191dec';ctx.fillRect(0,0,260,260)
   ctx.setTransform(k,0,0,k,130-o.x*k,130-o.z*k)
   function fill(items,color){
    ctx.fillStyle=color
    for(const {x,z,w,d} of items)ctx.fillRect(x-w/2,z-d/2,Math.max(w,3/k),Math.max(d,3/k))
   }
-  fill(l.rooms,'#345365');fill(l.props,'#976849');fill(l.segments,'#d6ecfa')
+  fill(l.rooms,'#50565a');fill(l.props,'#a67b54');fill(l.segments,'#f4f0de')
   function dot(q,color,size){
    ctx.beginPath();ctx.arc(q.x,q.z,size/k,0,Math.PI*2);ctx.fillStyle=color;ctx.fill()
   }
-  if(goal)dot(goal,'#ffbb37',11)
+  if(goal){
+   dot(goal,'#161718',14);dot(goal,'#ffcd70',11);dot(goal,'#161718',4)
+  }
   else for(const u of l.uses)dot(u,'#57ffbe',5)
   for(const [o,c,text] of [[l.stairs,'#ffcd6b','S'],[l.elevator,'#8fffe5','E'],[l.pad,'#ffac94','H']]){
    if(!o)continue
    dot(o,c,12);ctx.fillStyle='#102934';ctx.font='900 '+(18/k)+'px system-ui';ctx.textAlign='center'
    ctx.fillText(text,o.x,o.z+6/k)
   }
-  dot(p,'white',8)
+  dot(p,'#11181b',11);dot(p,'white',8)
   ctx.beginPath();ctx.moveTo(p.x,p.z);ctx.lineTo(p.x+Math.sin(p.a)*20/k,p.z-Math.cos(p.a)*20/k)
   ctx.lineWidth=4/k;ctx.strokeStyle='white';ctx.stroke()
  }
@@ -81,12 +84,18 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  ticket.innerHTML='<div><b></b><span></span></div><strong></strong><p></p><div class="steps"></div><progress max="1"></progress>'
  const [caption,count]=ticket.firstChild.children
  const objective=ticket.querySelector('strong'),explain=ticket.querySelector('p'),steps=ticket.querySelector('.steps'),meter=ticket.querySelector('progress')
+ ticket.setAttribute('aria-label','Current job')
+ objective.setAttribute('aria-live','polite')
+ meter.setAttribute('aria-label','Action timer')
  for(let i=0;i<9;i++)steps.append(document.createElement('i'))
  const pin=document.createElement('button')
- pin.id='workPin';pin.hidden=true;pin.onclick=()=>use()
+ pin.id='workPin';pin.hidden=true;pin.onclick=()=>use();pin.setAttribute('aria-keyshortcuts','E')
  const result=document.createElement('section')
  result.id='batchResult';result.hidden=true
  result.innerHTML='<b></b><strong></strong><span></span><button>Continue</button>'
+ result.setAttribute('role','region')
+ result.setAttribute('aria-label','Shift results')
+ result.firstChild.setAttribute('aria-live','polite')
  result.lastChild.onclick=()=>{result.hidden=true}
  const quit=document.createElement('button')
  quit.className='leaveJob';quit.textContent='Quit job to try another'
@@ -155,8 +164,12 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    aim.set(goalNow.x,1.65,goalNow.z).project(cam)
    const x=aim.z>1?innerWidth/2:(aim.x+1)*innerWidth/2,y=aim.z>1?innerHeight:(1-aim.y)*innerHeight/2
    const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
-   pin.style.left=clamp(x,65,innerWidth-65)+'px'
-   pin.style.top=clamp(y,innerHeight<=540?145:(touch||innerWidth<=720)?(goalNow.key==="oven"?290:248):x<350?205:125,innerHeight-(touch?166:90))+'px'
+   const compact=innerHeight<=540,narrow=touch||innerWidth<=720
+   const lower=compact?Math.max(165,innerHeight-112):innerHeight-(touch?167:90)
+   const upper=compact?(x<295?170:112):narrow?248:x<350?201:131
+   const left=clamp(x,76,innerWidth-76),top=Math.min(lower,Math.max(upper,y))
+   pin.style.left=Math.round(left)+'px'
+   pin.style.top=Math.round(top)+'px'
    pin.classList.toggle('far',x<0||x>innerWidth||y<0||y>innerHeight||aim.z>1)
   }
   const crew=inside.staff.filter(q=>q.employee!=null&&(q.floor||0)===(p.floor||0))
@@ -166,7 +179,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
  const hint=document.createElement('button')
  hint.onclick=use
  hint.hidden=true;hint.id='spotHint'
- hint.style.cssText='position:fixed;top:34%;left:50%;transform:translateX(-50%);background:#102938ed;color:#a4ffe1;border-radius:12px;padding:9px 14px;font:600 14px system-ui;text-align:center;max-width:70vw'
+ hint.setAttribute('aria-keyshortcuts','E')
  document.body.append(hint)
  let spot,records,last='',choice=library.find(b=>b.name==='Compact Bakery'),sites=[],groups=[]
  function model(t,stage){
@@ -278,7 +291,7 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
   panel.classList.remove('working')
   if(!inside){previous=null;result.hidden=true}
   map.hidden=panel.hidden=!inside
-  map.id='roomMap';map.style.top=innerWidth<650?'180px':'74px'
+  map.id='roomMap'
   marker.visible=beacon.visible=false
   spot=null;active=null;hint.hidden=true
   document.getElementById('quayTip').style.visibility=inside?'hidden':''
@@ -440,11 +453,11 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
     delete ticket.dataset.stage
    }
    const verbs=['Scoop flour','Mix','Knead','Lift dough','Bake','Take out','Cool','Collect','Serve']
-   const tips=['Use the gold prompt to scoop flour.','Add water at the worktable.','Turn the mixture into dough.','Carry the dough to the oven.','Put both loaves in the oven.','Lift within 2.5s for a golden crust.','Set the hot bread on the rack.','Pick up the cooled loaves.','Deliver the order at the counter.']
+   const tips=['Select Scoop flour to start.','Add water at the worktable.','Turn the mixture into dough.','Carry the dough to the oven.','Put both loaves in the oven.','Lift within 2.5s for a golden crust.','Set the hot bread on the rack.','Pick up the cooled loaves.','Deliver the order at the counter.']
    const verb=shift.batch?verbs[k]:goal.action.split(' ')[0],moving=busy&&p.room.route?.length
    label(caption,(shift.batch?'BAKERY':l.b.family.toUpperCase())+'  /  '+j.shiftPay+' CR');label(count,(k+1)+' / '+total)
    label(objective,waiting?(k===5?'Baking…':'Cooling…'):goal.action)
-   const tip=shift.batch?tips[k]:'Tap gold to use your '+kitFor(l.b.family)[0]+'. '+(k===2?'Last post for payday!':'Next · '+firm.posts[k+1].action)
+   const tip=shift.batch?tips[k]:'Use your '+kitFor(l.b.family)[0]+'. '+(k===2?'Last post for payday!':'Next · '+firm.posts[k+1].action)
    label(explain,moving?'Walking to '+(goal.key||'post '+(k+1))+'. Move to take over.':busy?'Working…':tip)
    if(ticket.dataset.stage!==String(k)){
     if(k)sound()
@@ -465,14 +478,16 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    walk.onclick=()=>use()
    pin.hidden=busy||waiting
    label(pin,verb)
+   pin.classList.toggle('near',near)
+   pin.classList.remove('bonus')
    if(!busy&&!waiting)spot={verb}
    if(!shift.batch&&busy&&!moving&&shift.pending!=null){
     const ready=shift.motion<=.85
-    label(explain,ready?'Tap ★ now for a perfect action!':'Watch for ★ · Optional timing bonus')
+    label(explain,ready?'Select ★ Finish now for a perfect action!':'Watch for ★ Finish to earn a bonus.')
     if(ready){
      active={...active,op:'finishPost'}
      spot={verb:'★ Finish'}
-     pin.hidden=false;label(pin,'★ Finish')
+     pin.hidden=false;pin.classList.add('bonus');label(pin,'★ Finish')
      walk.disabled=false;label(walk,touch?'★ Finish':'★ Finish [E]')
     }
    }

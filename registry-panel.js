@@ -68,8 +68,9 @@ export function registryPanel(send,stop){
    section.querySelector('h3 span').textContent='· '+count
   }
   const empty=el('#emptyRegistry'),hasTitles=!!world?.property?.titles.length
+  el('.registryFind').hidden=!hasTitles
   empty.hidden=!!total
-  empty.textContent=total?'':hasTitles?'No matches. Clear your search or choose Everything.':'No properties yet. Build a village or open Build → Buildings to add a building.'
+  empty.textContent=total?'':hasTitles?'No matches. Clear your search or choose Everything.':'Add your first property in Build → Buildings.'
   el('#registryNews').hidden=!hasTitles||mode!=='all'||!!search.value.trim()
  }
  search.oninput=filter.onchange=()=>{pendingPlot=null;browse();dialog.scrollTop=0}

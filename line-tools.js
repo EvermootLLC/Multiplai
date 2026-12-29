@@ -1,22 +1,29 @@
 import {timetable,vehicle,planRide,colorOf} from './transit-lines.js?v=lines1'
 const gap=([x,z],[u,v])=>Math.hypot(x-u,z-v)
-export function lineTools(panel,state,submit,say,travel,back){
+export function lineTools(panel,state,submit,say,travel,back,svg){
  const bar=document.createElement('div')
- bar.className='lineTools';bar.hidden=true
+ bar.className='lineTools';bar.hidden=true;bar.setAttribute('role','group');bar.ariaLabel='Transit tools'
  bar.innerHTML='<div><button data-id="streets">‹ Tools</button><button data-id="bus">Bus</button><button data-id="train">Train</button><button data-id="ride">Ride</button><select aria-label="Edit line"><option value="">Lines</option></select></div>'+
  '<div><button data-id="stop">Stop</button><button data-id="bend">Bend</button><button data-id="pop">Back</button><button data-id="reset">Clear</button><button data-id="openLine">Open line</button></div>'
  panel.querySelector('.cityTools').before(bar)
  const [row,actions]=bar.children,[leave,bus,train,ride,choose]=row.children
  const [stop,bend,pop,reset,save]=actions.children
+ for(const [button,key,title] of [[bus,'bus','Draw an elevated busway'],[train,'transit','Draw an elevated railway'],[ride,'ride','Ride to a destination stop']]){
+  button.insertAdjacentHTML('afterbegin',svg(key));button.title=title
+ }
+ leave.title='Return to construction tools'
+ bend.title='Turn the line without adding a stop'
+ pop.title='Undo the last point'
+ choose.title='Edit a saved line'
  let mode='bus',id='',points=[],halts=[],curve=false,confirm=false,waiting=false,rev=-1
  const city=()=>state().s.city
  function hint(){
   const {s}=state(),count=(s.boardings?.bus||0)+(s.boardings?.train||0)
   if(mode==='ride')return 'Tap a destination stop to ride with your squad'
-  if(!points.length)return 'Tap stops or drag a '+(mode==='train'?'railway':'busway')+' · '+count+' boardings'
-  if(curve)return 'Tap to bend the route without adding a stop'
+  if(!points.length)return (mode==='train'?'Tap stations':'Tap stops')+' or drag · '+count+' boardings'
+  if(curve)return 'Tap to bend without adding a stop'
   if(halts.length<2)return 'Place the next '+(mode==='train'?'station':'stop')+' at least 10 m away'
-  return halts.length+' '+(mode==='train'?'stations':'stops')+' · Gold dots are entrances'
+  return halts.length+' '+(mode==='train'?'stations':'stops')+' · Gold entrances link within 16 m'
  }
  function refresh(){
   const lines=city().lines||[]
@@ -31,6 +38,9 @@ export function lineTools(panel,state,submit,say,travel,back){
   for(const b of [bus,train,ride])b.setAttribute('aria-pressed',mode===b.dataset.id)
   actions.hidden=mode==='ride'
   stop.textContent=mode==='train'?'Station':'Stop'
+  stop.title='Place a boarding point'
+  reset.title=id?'Delete the selected line':'Discard this draft'
+  save.title=id?'Save route changes':'Start running trains or buses'
   bend.disabled=pop.disabled=!points.length
   stop.setAttribute('aria-pressed',!curve)
   bend.setAttribute('aria-pressed',curve)

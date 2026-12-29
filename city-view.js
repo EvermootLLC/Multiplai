@@ -1,9 +1,9 @@
-import {lineTools} from './line-tools.js?v=lines1'
-import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=cozy1'
+import {lineTools} from './line-tools.js?v=hud7'
+import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=hud7'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
 import {distance,hits,metrics,segment,widths} from './city.js?v=cozy1'
-import {paving,trace} from './paving.js?v=cozy1'
+import {paving,trace} from './paving.js?v=hud7'
 
 const glyphs={
  road:'M8 3 3 21M16 3l5 18M12 4v2m0 4v3m0 4v4',
@@ -20,7 +20,14 @@ const glyphs={
  home:'M2 12h5m10 0h5M12 2v5m0 10v5M12 4a8 8 0 1 0 .01 0',
  grid:'M3 3h18v18H3zM9 3v18m6-18v18M3 9h18M3 15h18',
  fit:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6',
- check:'M4 12l5 5L20 6'
+ check:'M4 12l5 5L20 6',
+ transit:'M6 21 9 17m6 0 3 4M5 6q0-3 7-3t7 3v8q0 3-3 3H8q-3 0-3-3ZM5 11h14M12 3v8m-4 3h.3m7.4 0h.3',
+ bus:'M5 19v2m14-2v2M3 9v3m18-3v3M5 6q0-3 3-3h8q3 0 3 3v12H5ZM5 7h14M5 13h14M8 15.5h.5m7 0h.5',
+ ride:'M2 8h20v8h-5l-5 5v-5H2ZM6 12h12m-3-3 3 3-3 3',
+ mode:'M4 17 20 7M2 15h4v4H2ZM18 5h4v4h-4Z',
+ free:'M3 16C5 0 9 7 11 13S19 18 21 6',
+ traffic:'M3 16v-5l2-1 2-6h10l2 6 2 1v5z M5 10h14 M5 16v3h2v-3 M17 16v3h2v-3 M7 13h1m8 0h1',
+ city:'M3 21h18M5 21V6h8v15m0-10h6v10M8 10h2m-2 4h2m-2 4h2m6-3h.1m-.1 3h.1'
 }
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+glyphs[k]+'"/></svg>'
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
@@ -38,13 +45,13 @@ export function cityView({scene,stop,send,state,desks,reply}){
  const paint=paving(scene),camera=new T.OrthographicCamera(-50,50,50,-50,.1,220)
  camera.rotation.x=-Math.PI/2
  const panel=document.createElement('dialog')
- panel.id='cityBuilder';panel.ariaLabel='City builder'
+ panel.id='cityBuilder';panel.ariaLabel='City builder';panel.className='planning'
  const button=(id,name,inline=false)=>'<button data-id="'+id+'" title="'+name+'" aria-label="'+name+'">'+svg(id)+(inline?'<span>'+name+'</span>':'')+'</button>'
  panel.innerHTML='<canvas aria-label="Overhead town drawing surface"></canvas>'+
- '<div class="cityTop"><strong>City builder</strong><div>'+button('undo','Undo drawing')+button('redo','Redo drawing')+'</div>'+button('check','Done',true)+'</div>'+
- '<div class="cityRail"><button data-id="transit">Transit</button>'+button('plus','Zoom in')+button('minus','Zoom out')+button('home','Find player')+button('fit','Show town')+button('grid','Snap to grid')+'</div>'+
- '<div class="cityBottom"><div class="cityInfo"><output role="status"></output><button data-id="traffic">Test traffic</button></div><div class="cityOptions"><button data-id="mode"></button><button data-id="free">Freehand</button><div></div></div>'+
- '<div class="cityTools">'+Object.entries(titles).map(([k,v])=>button(k,v,true)).join('')+'</div></div>'
+ '<div class="cityTop"><strong>'+svg('city')+'City builder</strong><div role="group" aria-label="History">'+button('undo','Undo drawing')+button('redo','Redo drawing')+'</div>'+button('check','Done',true)+'</div>'+
+ '<div class="cityRail" role="group" aria-label="Transit and map view">'+button('transit','Transit',true)+button('plus','Zoom in')+button('minus','Zoom out')+button('home','Find player')+button('fit','Show town')+button('grid','Snap to grid')+'</div>'+
+ '<div class="cityBottom"><div class="cityInfo"><output role="status"></output><button data-id="traffic" title="Run test drivers on the roads you draw">'+svg('traffic')+'<span>Test traffic</span></button></div><div class="cityOptions" role="group" aria-label="Drawing options"><button data-id="mode">'+svg('mode')+'<span>Straight</span></button>'+button('free','Freehand',true)+'<div></div></div>'+
+ '<div class="cityTools" role="group" aria-label="Construction tools">'+Object.entries(titles).map(([k,v])=>button(k,v,true)).join('')+'</div></div>'
  document.body.append(panel)
  const canvas=panel.querySelector('canvas'),ctx=canvas.getContext('2d')
  const field=id=>panel.querySelector('[data-id="'+id+'"]')
@@ -55,7 +62,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
  const tools=plotTools(panel,state,submit,(message,error)=>{
   clearTimeout(timer);status.textContent=message;status.classList.toggle('error',!!error)
  })
- const lines=lineTools(panel,state,submit,say,id=>{close();send({type:'lab',op:'transit',value:id})},()=>field('road').click())
+ const lines=lineTools(panel,state,submit,say,id=>{close();send({type:'lab',op:'transit',value:id})},()=>field('road').click(),svg)
  const pointers=new Map(),size={road:7,path:2,area:0}
  const point=(a,b)=>[x+(a-w/2)/scale,z+(b-h/2)/scale]
  const screen=([u,v])=>[w/2+(u-x)*scale,h/2+(v-z)*scale]
@@ -72,14 +79,15 @@ export function cityView({scene,stop,send,state,desks,reply}){
   options.hidden=!widths[tool]
   for(const id of Object.keys(titles))field(id).setAttribute('aria-pressed',id===tool)
   field('grid').setAttribute('aria-pressed',snap)
-  field('mode').textContent=tool==='area'?'Box':'Straight'
+  field('mode').querySelector('span').textContent=tool==='area'?'Box':'Straight'
+  field('mode').title=tool==='area'?'Draw a rectangular walking area':'Draw a straight segment'
   field('mode').setAttribute('aria-pressed',!free)
   field('free').setAttribute('aria-pressed',free)
   sizes.replaceChildren()
   if(tool==='area')sizes.textContent='Walkers prefer this area'
   else for(const n of widths[tool]||[]){
    const b=document.createElement('button')
-   b.textContent=n+' m';b.setAttribute('aria-pressed',n===size[tool])
+   b.textContent=n+' m';b.title=n+' metres wide';b.setAttribute('aria-pressed',n===size[tool])
    b.onclick=()=>{size[tool]=n;redrawOptions()}
    sizes.append(b)
   }
@@ -148,7 +156,10 @@ export function cityView({scene,stop,send,state,desks,reply}){
  field('free').onclick=()=>{free=true;redrawOptions()}
  field('grid').onclick=()=>{snap=!snap;redrawOptions();say(snap?'Snap to 1 m grid':'Free placement')}
  field('transit').onclick=()=>{cancel();tool=tool==='transit'?'road':'transit';redrawOptions()}
- for(const id in titles)field(id).onclick=()=>{cancel();tool=id;redrawOptions()}
+ for(const id in titles){
+  field(id).title=label[id]
+  field(id).onclick=()=>{cancel();tool=id;redrawOptions()}
+ }
  panel.addEventListener('keydown',e=>{
   if(e.key==='Escape'||e.key==='Tab'||e.key==='Enter')return
   if(e.ctrlKey||e.metaKey){
@@ -269,7 +280,7 @@ export function cityView({scene,stop,send,state,desks,reply}){
   }
   cancel()
  }
- function labelAt(text,a,b,color='#102d3bed'){
+ function labelAt(text,a,b,color='#222729ee'){
   ctx.font='700 12px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
   const r=ctx.measureText(text).width/2+9
   ctx.fillStyle=color;ctx.beginPath();ctx.roundRect(a-r,b-11,2*r,22,8);ctx.fill()
@@ -314,14 +325,17 @@ export function cityView({scene,stop,send,state,desks,reply}){
    ctx.strokeStyle='#ffffffcc';ctx.stroke()
   }
   const n=scale<4?20:scale<10?10:scale<20?5:2
-  ctx.fillStyle='#103243de';ctx.fillRect(15,76,n*scale,3)
-  labelAt(n+' m',15+n*scale/2,93)
+  const barY=w<681&&h>540?125:72
+  ctx.fillStyle='#222729ee';ctx.fillRect(15,barY,n*scale,3)
+  labelAt(n+' m',15+n*scale/2,barY+17)
   return camera
  }
  let footprints=[],stamp=''
  return {open,panel,draw,say,paint:city=>paint(city,stamp,footprints),update(s){
-  const traffic=field('traffic'),title=s.roadTraffic?'Stop traffic':'Test traffic'
-  if(traffic.textContent!==title)traffic.textContent=title
+  const traffic=field('traffic').querySelector('span'),title=s.roadTraffic?'Stop traffic':'Test traffic'
+  if(traffic.textContent!==title){
+   traffic.textContent=title;traffic.parentNode.title=s.roadTraffic?'Remove test drivers':'Run test drivers on the roads you draw'
+  }
   if(s.city?.nextLot){
    const key=s.sites.map(t=>t.lot).join()
    if(key!==stamp){stamp=key;footprints=s.sites.filter(t=>t.placement).map(t=>t.placement.exterior)}

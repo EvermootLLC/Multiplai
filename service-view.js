@@ -9,6 +9,10 @@ export function serviceView(send){
  root.innerHTML='<header><div><b></b><small></small></div><button>Pause</button></header><section></section><footer><b></b><small></small></footer><article></article>'
  document.body.append(root)
  const [header,pads,foot,menu]=root.children
+ root.setAttribute('aria-label','Restaurant service')
+ header.lastChild.title='Pause service (Esc)'
+ foot.setAttribute('role','status')
+ menu.setAttribute('aria-label','Dinner service')
  const ticket=document.createElement('aside')
  ticket.innerHTML='<small></small><b></b>'
  pads.append(ticket)
@@ -38,22 +42,42 @@ export function serviceView(send){
  function show(){
   menu.replaceChildren()
   const add=(tag,text)=>{const el=document.createElement(tag);el.textContent=text;menu.append(el);return el}
-  add('small',name.toUpperCase()+'  /  DAY '+k.day)
+  add('small',name+'  /  DAY '+k.day)
   add('h2',k.mode==='lost'?'Three guests left':k.mode==='paused'?'Service paused':'Dinner service')
-  add('p','Serve '+k.target+' guests for '+pay+' cr plus tips. Three walkouts end the run. '+(k.helper?k.helper+' clears tables in 6 seconds.':'Clear dirty plates and wash them in the sink.'))
-  add('div','Fish → Prep → Pan → Ready → Plates')
-  add('div','Greens → Prep → Plates for salad')
-  add('div','Soup · Greens → Prep → Pan → Ready → Plates')
-  add('p','Tap a station or use WASD and E. Collect from the pan when it says Ready. Take the plate to table A or B to serve.')
-  if(k.day===1)add('p','Follow the gold buttons for your first shift.')
-  const option=(text,i)=>{const b=add('button',text);b.onclick=()=>act(i)}
+  const reward=add('div','')
+  reward.className='servicePay'
+  for(const text of [k.target+' guests',pay+' cr + tips']){
+   const item=document.createElement('b')
+   item.textContent=text;reward.append(item)
+  }
+  add('p','Serve the order at table A or B. '+(k.helper?k.helper+' clears plates in 6 seconds.':'Take dirty plates to the sink.')+' Three walkouts end the shift.')
+  const guide=add('details','')
+  guide.open=k.day===1&&k.mode==='brief'
+  const title=document.createElement('summary')
+  title.textContent='Recipe guide';guide.append(title)
+  for(const [dish,steps] of [['Fish','Fish → Prep → Pan → Plates'],['Salad','Greens → Prep → Plates'],['Soup','Greens → Prep → Pan → Plates']]){
+   const row=document.createElement('div'),key=document.createElement('b')
+   key.textContent=dish;row.append(key,steps);guide.append(row)
+  }
+  const note=document.createElement('p')
+  note.textContent='Collect from the pan when it says Ready.'
+  guide.append(note)
+  add('p',(matchMedia('(pointer:coarse)').matches?'Tap a station to walk there and use it.':'Click a station, or move with WASD and press E.')+(k.day===1?' Follow the gold diamond.':''))
+  const option=(text,i,detail)=>{
+   const b=add('button',text);b.onclick=()=>act(i)
+   if(detail){
+    const small=document.createElement('small');small.textContent=detail
+    b.className='perk';b.append(small)
+   }
+  }
   if(k.mode==='paused')option('Resume service',16)
   else if(k.day>1){
-   add('small','PICK A PERK OR TAKE THE CHALLENGE')
-   for(let i=1;i<=3;i++)option(choices[i]+' · '+perks[i],10+i)
-   option('Dinner rush · Two tables at once, short timers, no hints, +2 cr per dish',17)
+   add('small','Choose a perk or a challenge')
+   for(let i=1;i<=3;i++)option(choices[i],10+i,perks[i])
+   option('Dinner rush',17,'Two tables · Short timers · No hints · +2 cr per dish')
   }else option(k.mode==='lost'?'Try again':'Open doors',10)
   option('End shift without pay',14)
+  menu.scrollTop=0
  }
  function update(task,lot,title,wage){
   if(task&&!k&&document.pointerLockElement)document.exitPointerLock()
@@ -69,9 +93,10 @@ export function serviceView(send){
   if(!menu.hidden)return
   const [next,tip]=hint(k)
   set(header.firstChild.firstChild,(k.rush?'Rush ':'Day ')+k.day+' · '+k.served+'/'+k.target+' served · +'+k.tips+' cr')
-  set(header.firstChild.lastChild,'Walkouts '+k.lost+'/3  ·  Streak '+k.combo+'  ·  '+k.plates+' clean')
+  set(header.firstChild.lastChild,'Walkouts '+k.lost+'/3  ·  Streak '+k.combo+'  ·  '+k.plates+' plates')
+  header.classList.toggle('warning',k.lost===2)
   set(foot.firstChild,k.messageTime>0&&k.message?k.message:k.rush&&k.left<=0?'Dinner rush · +2 cr per dish':tip)
-  set(foot.lastChild,'Holding · '+meal(k.hand)+(k.helper?'   /   '+k.helper+' on dishes':''))
+  set(foot.lastChild,(k.hand?'Holding  ·  ':'')+meal(k.hand)+(k.helper?'   /   '+k.helper+' on dishes':''))
   const near=nearestStation(k)
   const pending=k.tables.filter(t=>t.recipe!=null)
   ticket.hidden=k.rush||!pending.length
@@ -99,7 +124,10 @@ export function serviceView(send){
    const percent=Math.round(100*fill)+'%'
    if(el.style.getPropertyValue('--fill')!==percent)el.style.setProperty('--fill',percent)
    set(el.firstChild,label);set(el.lastChild,detail)
-   el.classList.toggle('next',!k.rush&&k.left<=0&&i===next);el.classList.toggle('urgent',urgent)
+   const suggested=!k.rush&&k.left<=0&&i===next
+   const description=[suggested?'Next station':'',label!==stations[i][0]?label:'',detail].filter(Boolean).join(' · ')
+   if(el.getAttribute('aria-description')!==description)el.setAttribute('aria-description',description)
+   el.classList.toggle('next',suggested);el.classList.toggle('urgent',urgent)
    el.classList.toggle('chosen',k.targetStation===i)
    el.classList.toggle('inReach',i===near)
   })
@@ -110,10 +138,16 @@ export function serviceView(send){
   if(!pads.hidden)stations.forEach(([,x,z],i)=>{
    v.set(x,1,z).project(cam)
    const u=(v.x+1)*innerWidth/2,y=(1-v.y)*innerHeight/2
-   const left=Math.round(Math.min(innerWidth-38,Math.max(38,u)))
-   const tall=innerHeight>innerWidth*1.86
-   const offset=tall?(z<-3?-87:z>3?115:z<0?-55:49):(z<-3?-40:z>3?39:z<0?-23:21)
-   const top=Math.round(Math.min(innerHeight-23,Math.max(23,y+offset)))
+   // Reserve the middle for the chef. Keep each table and pan label
+   // outside its station, even with a narrow projection in landscape.
+   const w=innerWidth,h=innerHeight,tall=h>w*1.64,wide=w>h*1.29
+   const edge=wide?8:Math.min(88,h*.15)
+   const dx=u-w/2
+   const spacing=Math.min(90,Math.max(80,w*.19))
+   const sx=Math.abs(z)>3&&x?Math.sign(x)*Math.max(spacing,Math.abs(dx)):dx
+   const left=Math.round(Math.min(w-44,Math.max(44,w/2+sx)))
+   const distance=tall?(Math.abs(z)>3?70:37):Math.abs(z)>3?33:19
+   const top=Math.round(Math.min(h-23-edge,Math.max(23+edge,y+Math.sign(z)*distance)))
    const pos='translate(-50%,-50%) translate('+left+'px,'+top+'px)'
    if(pins[i].style.transform!==pos)pins[i].style.transform=pos
   })

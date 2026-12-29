@@ -9,48 +9,129 @@ export function trace(ctx,{points,kind}){
  for(const [x,z] of points)ctx.lineTo(x,z)
  if(kind==='area')ctx.closePath()
 }
+
+// A single repeat in town coordinates keeps the stone courses aligned across
+// polygons, joins and curves. Six pixels per metre matches the terrain atlas.
+const tiles=new WeakMap()
+function material(ctx,walking){
+ const fallback=walking?'#eac893':'#495d69'
+ if(!ctx.createPattern||typeof DOMMatrix==='undefined')return fallback
+ if(!tiles.has(ctx))tiles.set(ctx,{})
+ const pair=tiles.get(ctx)
+ if(pair[fallback])return pair[fallback]
+ const canvas=document.createElement('canvas')
+ canvas.width=canvas.height=48
+ const tile=canvas.getContext('2d')
+ tile.fillStyle=fallback;tile.fillRect(0,0,48,48)
+ if(walking){
+  const sandstone=['#e6c18b','#f0ce9b','#edc995','#eac493','#f2d39f']
+  for(let row=0;row<8;row++)for(let col=0;col<4;col++){
+   const x=col*12+(row%2)*6,y=row*6
+   tile.fillStyle=sandstone[(row*3+col*2+row*col)%5]
+   for(const u of [x,x-48])tile.fillRect(u,y,12,6)
+   tile.fillStyle='#8553384d';tile.fillRect(x,y,1,6)
+  }
+  for(let y=0;y<48;y+=6)tile.fillRect(0,y,48,1)
+ }else{
+  for(let i=0;i<160;i++){
+   tile.fillStyle=i%2?'#bfcbc615':'#182f4428'
+   tile.fillRect((i*29)%48,(i*7+Math.floor(i/48)*13)%48,1,1)
+  }
+ }
+ const paint=ctx.createPattern(canvas,'repeat')
+ if(!paint?.setTransform)return fallback
+ paint.setTransform(new DOMMatrix().scale(1/6))
+ return pair[fallback]=paint
+}
+
+// Index road segments only while baking the atlas. Repeated paint follows
+// the first centre line. Crossing, branching and looping streets leave the
+// entire junction unmarked, including when it falls between sampled vertices.
+function markings(ctx,roads,walks){
+ const grid=new Map(),runs=[]
+ const cell=(x,z)=>Math.floor(x/8)+64*Math.floor(z/8)
+ for(const road of [...roads,...walks.filter(o=>o.kind==='path')]){
+  let length=0
+  const segments=[]
+  for(let i=1;i<road.points.length;i++){
+   const [x,z]=road.points[i-1],[a,b]=road.points[i]
+   const d=Math.hypot(a-x,b-z)
+   if(!d)continue
+   const seg={x,z,ux:(a-x)/d,uz:(b-z)/d,d,start:length,road,order:runs.length}
+   segments.push(seg)
+   length+=d
+   const r=road.size/2+1.1
+   for(let u=Math.floor((Math.min(x,a)-r)/8);u<=Math.floor((Math.max(x,a)+r)/8);u++)
+    for(let v=Math.floor((Math.min(z,b)-r)/8);v<=Math.floor((Math.max(z,b)+r)/8);v++){
+     // Only visit cells close to the segment, including the half diagonal.
+     if(Math.abs((8*u+4-x)*seg.uz-(8*v+4-z)*seg.ux)>r+5.66)continue
+     const key=u+64*v
+     if(!grid.has(key))grid.set(key,[])
+     grid.get(key).push(seg)
+    }
+  }
+  if(road.kind==='road')runs.push({segments,length})
+ }
+ ctx.beginPath()
+ for(const {segments,length} of runs){
+  let i=0
+  for(let s=1.7;s+.82<length;s+=3.4){
+   while(s>segments[i].start+segments[i].d)i++
+   const a=segments[i],x=a.x+a.ux*(s-a.start),z=a.z+a.uz*(s-a.start)
+   const conflict=grid.get(cell(x,z)).some(b=>{
+    if(b===a)return false
+    const along=Math.max(0,Math.min(b.d,(x-b.x)*b.ux+(z-b.z)*b.uz))
+    const distance=Math.hypot(x-b.x-b.ux*along,z-b.z-b.uz*along)
+    if(distance>b.road.size/2+1.1)return false
+    if(b.road.kind==='path')return true
+    if(a.road===b.road&&Math.abs(b.start+along-s)<b.road.size+1.1)return false
+    if(Math.abs(a.ux*b.uz-a.uz*b.ux)<.025&&Math.abs((x-b.x)*b.uz-(z-b.z)*b.ux)<.16){
+     return (b.order<a.order||b.order===a.order&&b.start<a.start)&&distance<1.75
+    }
+    return true
+   })
+   if(!conflict){
+    ctx.moveTo(x-.82*a.ux,z-.82*a.uz)
+    ctx.lineTo(x+.82*a.ux,z+.82*a.uz)
+   }
+  }
+ }
+ ctx.lineWidth=.2;ctx.strokeStyle='#ffcf62';ctx.stroke()
+}
+
 export function drawPaving(ctx,city,detail=false){
  if(!city?.items.length&&!city?.lines?.length)return
  ctx.save()
  ctx.lineCap=ctx.lineJoin='round'
  const stroke=(w,c)=>{ctx.lineWidth=w;ctx.strokeStyle=c;ctx.stroke()}
- const items=city.items
- for(const o of items)if(o.kind==='area'){
-  trace(ctx,o);ctx.fillStyle=detail?'#8acbbb':'#55baab';ctx.fill('evenodd')
-  if(detail){
-   ctx.save();ctx.clip('evenodd')
-   ctx.beginPath()
-   for(let i=-255;i<255;i+=2){ctx.moveTo(i-120,-120);ctx.lineTo(i+120,120)}
-   stroke(.09,'#b0decd');ctx.restore()
-   trace(ctx,o);stroke(.34,'#346f69');stroke(.15,'#e2ffe5')
-  }
- }
- for(const o of items)if(o.kind==='path'){
-  trace(ctx,o)
-  if(detail)stroke(o.size,'#966849')
-  stroke(detail?o.size-.28:o.size,'#f6cd90')
-  if(detail){
-   ctx.lineCap='butt';ctx.setLineDash([.09,1.25]);stroke(o.size-.32,'#cb9762')
-   ctx.setLineDash([]);ctx.lineCap='round'
-  }
- }
- // Draw all shoulders before filling the lanes, keeping junctions open.
- const roads=items.filter(o=>o.kind==='road')
- if(detail)for(const o of roads){
-  trace(ctx,o);stroke(o.size,'#c6c8b8');stroke(o.size-.4,'#f9f5d7')
- }
- for(const o of roads){
-  trace(ctx,o);stroke(detail?o.size-.72:o.size,detail?'#475a6b':'#536679')
- }
+ const walks=city.items.filter(o=>o.kind==='area'||o.kind==='path')
+ const roads=city.items.filter(o=>o.kind==='road')
+ // Underpaint all shoulders first. A single finish for each surface then
+ // covers the interior seams. Roads take priority where walkers cross.
  if(detail){
-  ctx.setLineDash([1.65,1.75])
-  for(const o of roads){trace(ctx,o);stroke(.2,'#ffcf62')}
+  for(const [extra,c] of [[.72,'#c6c8b8'],[.38,'#f9f5d7']])
+   for(const o of roads){trace(ctx,o);stroke(o.size+extra,c)}
+  // A trail reaching a street interrupts the kerb all the way to asphalt.
+  for(const o of walks){trace(ctx,o);stroke(o.size+.34,'#966849')}
+ }
+ const stone=detail&&walks.length?material(ctx,true):'#f6cd90'
+ for(const o of walks){
+  trace(ctx,o)
+  if(o.kind==='area'){ctx.fillStyle=stone;ctx.fill('evenodd')}
+  if(detail||o.kind==='path')stroke(o.size+(detail?.12:0),stone)
+ }
+ const asphalt=detail&&roads.length?material(ctx,false):'#536679'
+ for(const o of roads){
+  trace(ctx,o);stroke(o.size+(detail?.12:0),asphalt)
+ }
+ if(detail&&roads.length){
+  markings(ctx,roads,walks)
   if(!city.blank){
   // Keep a stock street open across new shoulders and center stripes.
   ctx.setLineDash([]);ctx.beginPath()
   for(const [x,z,w,d] of streets)ctx.rect(x-w/2+.24,z-d/2+.24,w-.48,d-.48)
   ctx.clip()
-  for(const o of roads){trace(ctx,o);stroke(o.size,'#475a6b')}
+  for(const o of roads){trace(ctx,o);stroke(o.size,asphalt)}
   }
  }
  if(!detail)for(const l of city.lines||[]){

@@ -9,9 +9,9 @@ export function almanac(scene,sun,send,stop){
  const clock=document.createElement('button'),panel=document.createElement('dialog')
  clock.id='townTime';clock.ariaLabel='Town clock and schedules'
  panel.id='timetable'
- panel.innerHTML='<header><strong></strong><button>Close</button></header>'+
- '<p>Town speed · A full day takes six minutes at 1×.</p><section><button>1×</button><button>2×</button><button title="Available from 20:00 until 06:00">Skip night</button></section>'+
- '<button class="mode"></button><h3>Neighborhood</h3><small></small><article></article><p>Place homes and workplaces along your roads. Draw lines in City builder → Transit. Stops within 16 m of each other allow transfers.</p>'+
+ panel.innerHTML='<header><strong></strong><button aria-label="Close clock">×</button></header>'+
+ '<p>1 day = 6 minutes at 1×</p><section><button>1×</button><button>2×</button><button title="Available from 20:00 until 06:00">Skip night</button></section>'+
+ '<button class="mode"></button><h3>Neighborhood</h3><small></small><article></article><p>Place homes and jobs by roads. Connect stops within 16 m for transfers.</p>'+
  '<output></output>'
  const banner=document.createElement('button')
  banner.id='tripBanner';banner.hidden=true
@@ -56,7 +56,7 @@ export function almanac(scene,sun,send,stop){
   if(!panel.open)return
   privateCars=!!s.privateCars
   const set=(node,text)=>{if(node.textContent!==text)node.textContent=text}
-  set(mode,s.city?.lines?.length?(privateCars?'Driving preferred · Switch to transit':'Transit preferred · Switch to cars'):privateCars?'Residents may drive · Walking only':'Residents walk · Allow cars')
+  set(mode,s.city?.lines?.length?(privateCars?'Prefer transit':'Prefer cars'):privateCars?'Switch to walking only':'Allow residents to drive')
   panel.querySelector('strong').textContent='Day '+(1+Math.floor(m/1440))+' · '+time
   speeds.forEach((b,i)=>b.setAttribute('aria-pressed',(s.clockRate||1)===i+1))
   speeds[2].disabled=now>=360&&now<1200
@@ -64,7 +64,10 @@ export function almanac(scene,sun,send,stop){
   const employed=locals.filter(o=>o.resident.shop!=null).length
   const owners=locals.filter(o=>o.resident.schedule?.model).length
   const commuters=s.people.filter(o=>o.resident?.home===8&&o.resident.shop!=null).length
-  const summary=(s.city?.lines?.length?(s.boardings?.bus||0)+' bus · '+(s.boardings?.train||0)+' train boardings · ':'')+locals.length+' residents · '+employed+' employed locally · '+commuters+' commuting in · '+owners+' car owners · '+s.people.length+'/'+population+' people · '+s.cars.length+'/'+vehicles+' vehicles'
+  const counts=[locals.length+' residents',s.people.length+'/'+population+' people',s.cars.length+'/'+vehicles+' vehicles']
+  if(s.city?.lines?.length)counts.push((s.boardings?.bus||0)+' bus',(s.boardings?.train||0)+' train boardings')
+  if(locals.length||commuters)counts.push(employed+' employed',commuters+' commuters',owners+' car owners')
+  const summary=counts.join(' · ')
   const stats=panel.querySelector('small')
   if(stats.textContent!==summary)stats.textContent=summary
   const place=id=>s.work?.estates?.find(q=>q.plot===id)?.estate||'Town'
