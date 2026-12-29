@@ -6,10 +6,10 @@ import {completeWork,preference} from './careers.js?v=orders1'
 import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=orders1'
 import {parcel} from './land.js?v=plots1'
 import {front} from './plots.js?v=orders1'
-import {forget,navigate,rest} from './navigation.js?v=orders1'
+import {forget,navigate,rest} from './navigation.js?v=sides1'
 
 import {groundRoute,bends} from './gps-route.js?v=orders1'
-import {planDay,buyCar,due,commute} from './commute.js?v=orders1'
+import {planDay,buyCar,due,commute} from './commute.js?v=sides1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot,sites){

@@ -1,13 +1,13 @@
 import {parcel} from './land.js?v=plots1'
-import {villageOrder,villageRequest} from './village.js?v=orders1'
+import {villageOrder,villageRequest} from './village.js?v=sides1'
 import {projects,active,construction,front,completed} from './plots.js?v=orders1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=brawl1'
+import {distance} from './sim.js?v=sides1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=orders1'
-import {forget} from './navigation.js?v=orders1'
-import {members,unassign,enlist,capacity} from './squad.js?v=orders1'
-import {goals,projectOrder} from './workshop.js?v=orders1'
+import {requestCar} from './guides.js?v=sides1'
+import {forget} from './navigation.js?v=sides1'
+import {members,unassign,enlist,capacity} from './squad.js?v=sides1'
+import {goals,projectOrder} from './workshop.js?v=sides1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -217,6 +217,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
    if(car||p.ride>=0)return refuse('Exit the vehicle first.')
    if(id==='dismiss'){
     for(const o of members(s,i))unassign(s,o)
+    delete p.teams
     return 'Squad dismissed.'
    }
    if(id!=='walkers')s.bots.forEach((o,j)=>{

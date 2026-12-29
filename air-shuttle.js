@@ -1,4 +1,4 @@
-import {forget} from './navigation.js?v=orders1'
+import {forget} from './navigation.js?v=sides1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {roofPad,level} from './floors.js?v=orders1'
 import {clear,resetMotion} from './traversal.js?v=high1'

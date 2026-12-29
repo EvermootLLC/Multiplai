@@ -1,5 +1,5 @@
 import {embed} from './intent-encoder.js?v=local1'
-import {decode,indexVectors,rank} from './intent-match.js?v=brawl1'
+import {decode,indexVectors,rank} from './intent-match.js?v=sides1'
 
 let index
 async function load(){

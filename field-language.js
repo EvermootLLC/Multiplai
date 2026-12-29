@@ -25,6 +25,8 @@ export const palette={red:0xef4344,orange:0xff8a32,yellow:0xffd844,green:0x39b76
 export const styles={knight:'armor|armour|plate|armored|knights',ranger:'archer|scout|hood|rangers',soldier:'military|army|tactical|guard|combat|soldiers',worker:'builder|construction|work|overalls',medic:'doctor|nurse|medical|paramedic',casual:'civilian|normal|shirt|everyday'}
 export const weaponFor=o=>arsenal.find(w=>w.name===o?.kit?.weapon)||arsenal[0]
 export const fieldRows=[
+ ['Two squads','Split first. Address Pip, Bolt, either color or both teams. Say “Pip alone” for an individual order. Outfits do not change teams.',['Split into two teams, one side is red and one is blue','Team status','Pip, flank left and Bolt, flank right','Red team guard me and blue team patrol here','Pip’s squad equip swords and Bolt’s team equip bows','Both teams hold position','Red team attack blue team','Both teams fight each other','Both teams cease fire','Both teams follow me','Merge teams']],
+ ['Squad leaders','Give a leader a field order to direct their whole squad. Rebalance adds new test walkers. Transfer an individual after combat ends.',['Walker 2 join Pip','Assign Walker 1 to blue team','Pip, tell your squad to guard me','Bolt, have your team patrol here','Red team move to my waypoint','Red team build a house and blue team build a workshop','Pip alone hold position','One side is green and the other is yellow']],
  ['Sparring','Practice bouts end with a knockdown. Spawn walkers first to add recruits.',['Pip and Bolt, fight each other','Spawn 4 walkers','Walker 1, duel Walker 2','Squad, fight each other','Everyone cease fire']],
  ['Attack & protect','Attack orders pursue a named target. Guards intercept attackers.',['Pip, attack Bolt','Bolt, protect me','Pip, guard Walker 1','Squad, defend the waypoint','Archers, fire at Bolt','Squad, regroup']],
  ['Teams & loadouts','Address infantry, archers, gunners or a uniform color. Combine up to four compatible orders.',['Pip wear red and Bolt wear blue','Red team attack blue team','Pip equip a bow and guard me','Bolt wear blue armor and equip a sword','Walker 1 wear a red medic uniform','Gunners hold fire','Squad equip rifles']],
@@ -61,7 +63,7 @@ function clause(value,last){
  if(give)t=give[1]
  const split=t.match(/^(equip|dress|arm) (.+?) (?:with|in|as) (.+)$/)
  if(split&&split[2].match(subject)?.[0]===split[2])t=split[2]+' '+(split[1]==='dress'?'wear':'equip')+' '+split[3]
- const m=t.match(subject)
+ const m=t.match(/^((?:pip|bolt) solo)\b\s*/)||t.match(subject)
  let who=m?actorKey(m[1]):last
  t=t.slice(m?.[0].length||0).replace(/^(?:please |to |can you |could you |will you |would you )+/,'')
  if(give&&m&&m[1]==='me'&&!equipment(t)&&!outfit(t))return
@@ -81,6 +83,8 @@ function clause(value,last){
   if(!t.startsWith('switch to'))return {error:'Choose one outfit and color from Field orders.'}
  }
  who=who||'squad'
+ const move=t.match(/^move to (?:my |the )?(.+)$/)
+ if(move&&m)return {who,op:'post',target:move[1]}
  const using=t.match(/ (?:with|using) (.+)$/),weapon=using&&equipment(using[1])
  if(weapon)t=t.slice(0,using.index)
  const hit=t.match(/^(fight|spar|duel|battle|vs|versus|attack|hit|strike|charge|rush at|engage|assault|rush|take out|go after|shoot|fire|open fire|volley|focus fire|target|snipe)(?: (?:at |on |with |against |to )?(.+))?$/)

@@ -1,6 +1,6 @@
 import {projects,active,reserved,plots,structures,front,level,completed,available,obstruction,selectPlot,syncBuildings} from './plots.js?v=orders1'
-import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=orders1'
-import {navigate,rest,forget} from './navigation.js?v=orders1'
+import {worker,workerName,reportBlock,accessStep,endMove} from './work-access.js?v=sides1'
+import {navigate,rest,forget} from './navigation.js?v=sides1'
 
 // Local work sites, in metres. Raw sources replenish between collection jobs.
 export const sites={wood:[5,5],stone:[-5,5],scrap:[10,5],bench:[1,5],lot:[0,.8]}
@@ -177,17 +177,19 @@ function orderCrew(s,i,id,bot,outcome,plan,builds){
  const steps=requirements(w.stock,goal,quantity,resuming?w.paving?.length:0)
  if(!steps.length)return 'Already complete · '+goal
  const lead=resuming&&w.soloLead?w.lead:bot
- const crew=s.bots.filter((b,k)=>!b.building&&(!active(s.peer)||s.peer.lead!==k)&&(!building||lead<0||k===lead)&&!b.job&&!b.fall&&!(b.ride>=0)&&(b.owner==null||b.owner===i))
+ const squad=s.players[i].teams?.[lead]
+ const crew=s.bots.filter((b,k)=>!b.building&&(!active(s.peer)||s.peer.lead!==k)&&(!building&&!squad||lead<0||k===lead)&&!b.job&&!b.fall&&!(b.ride>=0)&&(b.owner==null||b.owner===i))
  if(!crew.length||bot>=0&&!crew.includes(s.bots[bot]))return refuse('Guide unavailable. Finish the current ride or assignment first.')
  if(bot>=0)crew.sort((a,b)=>Number(b===s.bots[bot])-Number(a===s.bots[bot]))
  // Existing followers get first refusal. Do not recruit another player's
  // workers, passengers or pedestrians recovering from a collision.
  const distance=b=>Math.hypot(b.x-sites.bench[0],b.z-sites.bench[1])
- const people=s.people.filter(b=>!b.resident?.inside&&!b.building&&!b.fall&&!(b.ride>=0)&&
+ const people=s.people.filter(b=>(!squad||squad.ids.includes(b.id)&&b.leader===i)&&!b.resident?.inside&&!b.building&&!b.fall&&!(b.ride>=0)&&
   (b.leader===i||b.leader==null&&(distance(b)<32||active(s.peer))))
  people.sort((a,b)=>Number(b.leader===i)-Number(a.leader===i)||distance(a)-distance(b))
- crew.push(...people.slice(0,Math.min(3,steps.length)))
+ crew.push(...(squad?people:people.slice(0,Math.min(3,steps.length))))
  for(const b of crew){
+  if(squad){delete b.tactic;delete b.fight}
   b.returnToTeam=b.leader===i
   if(b.id==null&&s.players[i].guide===s.bots.indexOf(b))s.players[i].guide=-1
   Object.assign(b,{building:true,owner:i,leader:null,patrol:false,goal:null});forget(b)

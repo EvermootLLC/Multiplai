@@ -1,7 +1,7 @@
 import {reserve,convoyStep} from './convoy.js?v=high1'
 export {endConvoy} from './convoy.js?v=high1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {follow,navigate,rest,forget} from './navigation.js?v=orders1'
+import {follow,navigate,rest,forget} from './navigation.js?v=sides1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Tiny Town fits two extra two-person rows in the Parcel cargo bay.
@@ -56,9 +56,31 @@ export function squadStep(s,plan,id,dt){
  const driver=s.bots[p.convoy?.bot]
  const restOfTeam=team.filter(o=>o!==driver)
  const crew=driver?[driver,...restOfTeam.slice(slots)]:[]
+ // Player ownership and seat assignment remain flat. Only outdoor walking
+ // is hierarchical, with a separate anchor and formation for each squad.
+ const units=p.teams?new Map():null
+ if(p.teams&&lead<0&&!p.transit&&!p.room){
+  for(const [j,side] of p.teams.entries()){
+   const captain=s.bots[j]
+   if(side.ids.some(n=>s.people[n]?.leader!==id&&!s.people[n]?.returnToTeam))
+    side.ids=side.ids.filter(n=>s.people[n]?.leader===id||s.people[n]?.returnToTeam)
+   if(captain.leader!==id||captain.ride>=0||captain.onFinch)continue
+   if(side.rally&&dist(side.rally,p)>.65)delete side.rally
+   units.set(captain,{leader:p,formation:'line',lane:(j?1:-1)*(side.rally?1.95:3.25),rally:side.rally,index:j,count:2})
+   for(const [index,n] of side.ids.entries()){
+    const o=s.people[n]
+    if(o)units.set(o,{leader:captain,formation:side.formation,index,count:side.ids.length})
+   }
+  }
+ }
  for(const [index,o] of team.entries()){
   if(o.onFinch||o.boarding||o.fall||o.ride>=0)continue
-  if(lead<0){follow(s,plan,o,id,dt,index,team.length);continue}
+  if(lead<0){
+   const unit=units?.get(o)
+   follow(s,plan,o,id,dt,unit?.index??index,unit?.count??team.length,unit)
+   if(unit?.lane&&!o.walking&&!o.air&&!o.traverse)o.a=unit.rally?.a??p.a
+   continue
+  }
   const second=crew.indexOf(o)
   const car=second>=0?p.convoy.car:lead,c=s.cars[car]
   const seat=second>=0?second:first+restOfTeam.indexOf(o)

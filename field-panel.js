@@ -1,4 +1,4 @@
-import {arsenal,styles,palette,weaponFor} from './field-language.js?v=brawl1'
+import {arsenal,styles,palette,weaponFor} from './field-language.js?v=sides1'
 
 const node=(tag,text,cls)=>{
  const o=document.createElement(tag)
@@ -32,7 +32,7 @@ function selector(name,list,selected){
 export function fieldPanel(state,execute,stop,send,orders){
  const dialog=node('dialog'),launch=button('Field orders',()=>open()),fire=button('Use',()=>strike())
  launch.id='fieldOpen';icon(launch,'Tactics')
- launch.append(node('small','Arsenal, outfits & vehicles · Z'))
+ launch.append(node('small','Squads, arsenal, outfits & vehicles · Z'))
  const bar=node('div',null,'fieldLaunch');bar.append(launch)
  orders.querySelector('#ask').after(bar)
  const mic=window.SpeechRecognition||window.webkitSpeechRecognition
@@ -89,19 +89,46 @@ export function fieldPanel(state,execute,stop,send,orders){
    help('Traffic needs roads. Buses and trains need a line. Ride in a helicopter calls a guide.')
    return
   }
-  const colors=[...new Set(participants.slice(1).map(([, ,o])=>o.kit?.color).filter(Boolean))].map(t=>[cap(t)+' team',cap(t)+' team'])
-  const list=[...participants,...colors,...['Squad','Pip and Bolt','Walkers','Everyone','Infantry','Archers','Gunners'].map(t=>[t,t])]
+  const teams=p.teams
+  const colors=teams?teams.map((t,j)=>[cap(t.color)+' team',cap(t.color)+' · '+(j?'Bolt':'Pip')+' + '+t.ids.length]):
+   [...new Set(participants.slice(1).map(([, ,o])=>o.kit?.color).filter(Boolean))].map(t=>[cap(t)+' team',cap(t)+' team'])
+  const list=teams?[['Both teams','Both squads'],...colors,['Pip alone','Pip alone',s.bots[0]],['Bolt alone','Bolt alone',s.bots[1]],...participants.filter(([n])=>n!=='Pip'&&n!=='Bolt')]:[...participants,...colors,['Squad','Squad'],['Pip and Bolt','Pip and Bolt']]
+  list.push(...['Walkers','Everyone','Infantry','Archers','Gunners'].map(t=>[t,t]))
+  if(teams&&['Pip','Bolt'].includes(actor))actor=colors[actor==='Pip'?0:1][0]
+  if(!teams&&['Both teams','Pip alone','Bolt alone'].includes(actor))actor=actor==='Bolt alone'?'Bolt':'Pip'
+  if(tab==='Tactics'){
+   if(!teams){
+    grid(1).append(action('Split into two teams','Split into two teams','splitTeams'))
+    help('Pip leads red and Bolt leads blue. Splits your recruits or adds walkers if needed.')
+   }else{
+    const row=grid(2)
+    for(const [j,t] of teams.entries()){
+     const guide=s.bots[j],name=j?'Bolt':'Pip'
+     const card=button(name+' · '+cap(t.color),()=>{actor=colors[j][0];target=colors[1-j][0];draw()},'teamCard')
+     card.setAttribute('aria-pressed',String(actor===colors[j][0]))
+     card.style.setProperty('--side','#'+palette[t.color].toString(16).padStart(6,'0'))
+     card.append(node('small',(t.ids.length+1)+' members · '+(guide.fall?'Recovering':guide.building?'Building':guide.tactic?cap(guide.tactic.op):cap(t.formation))))
+     row.append(card)
+    }
+    grid(3).append(button('Both teams',()=>{actor='Both teams';draw()},actor==='Both teams'?'selected':''),action('Rebalance','Split into two teams '+teams.map(t=>t.color).join(' and ')),action('Merge','Merge teams'))
+   }
+  }
   who=selector('Give orders to',list,actor)
   actor=who.value
   who.onchange=()=>{actor=who.value;draw()}
   const person=list.find(a=>a[0]===actor)?.[2]
-  const note=person?[person.fall?'Recovering':person.tactic?.op||'Ready',weaponFor(person).name,person.kit?.color,person.kit?.style].filter(Boolean).map(cap).join(' · '):'Orders apply to the selected group.'
+  const side=teams?colors.findIndex(([k])=>k===actor):-1
+  const note=person?[person.fall?'Recovering':person.tactic?.op||'Ready',weaponFor(person).name,person.kit?.color,person.kit?.style].filter(Boolean).map(cap).join(' · '):side>=0?[(side?'Bolt':'Pip'),...teams[side].ids.map(n=>'Walker '+(n+1))].join(' · '):'Orders apply to the selected group.'
   label('Give orders to')
   content.append(who)
   help(note)
   const prefix=actor+', '
   if(tab==='Tactics'){
-   const enemies=participants.filter(([name])=>name!==actor)
+   const enemies=participants.filter(([name])=>name!==actor&&name+' alone'!==actor)
+   if(side>=0){
+    enemies.unshift(colors[1-side])
+    if(target===(side?'Bolt':'Pip')||teams[side].ids.some(n=>target==='Walker '+(n+1)))target=colors[1-side][0]
+   }
    label('Target')
    const aim=selector('Target',enemies,target)
    target=aim.value;aim.onchange=()=>{target=aim.value;draw()}
@@ -110,11 +137,14 @@ export function fieldPanel(state,execute,stop,send,orders){
     grid(2).append(action('Attack','Player attack '+target,'selected'),action('Clear target','Player cease fire'))
     help('Use F or the weapon button to strike again. Without a lock you target the nearest character.')
    }else{
-    grid().append(action('Attack',prefix+'attack '+target),action('Guard',prefix+'guard '+target),action(person?'Duel':'Free-for-all',prefix+(person?'duel '+target:'fight each other')))
+    grid().append(action('Attack',prefix+'attack '+target),action('Guard',prefix+'guard '+target),action(person?'Duel':teams?'Teams fight':'Free-for-all',person?prefix+'duel '+target:teams?'Both teams fight each other':prefix+'fight each other'))
     label('Area & movement')
     grid().append(...[['Patrol here','patrol here'],['Patrol GPS','patrol the waypoint'],['Guard GPS','guard the waypoint'],['Flank left','flank left'],['Advance','advance'],['Flank right','flank right'],['Hold','hold position'],['Fall back','fall back'],['Regroup','regroup']].map(([text,verb])=>action(text,prefix+verb)))
     label('Practice')
-    grid(2).append(action('Pip vs Bolt','Pip and Bolt fight each other','selected'),action('Cease fire','Everyone cease fire','warn'),action('+ 4 walkers','Spawn 4 walkers'),action('Form squad','Form a squad'))
+    if(teams){
+     grid().append(action('Line',prefix+'form a line'),action('Wedge',prefix+'form a wedge'),action('Column',prefix+'form a column'))
+     grid(2).append(action('Move to GPS',prefix+'move to waypoint'),action('Cease fire',prefix+'cease fire','warn'),action('+ 4 walkers','Spawn 4 walkers'),action('Stop both teams','Both teams cease fire','warn'))
+    }else grid(2).append(action('Pip vs Bolt','Pip and Bolt fight each other','selected'),action('Cease fire','Everyone cease fire','warn'),action('+ 4 walkers','Spawn 4 walkers'),action('Form squad','Form a squad'))
     help('Stand still near a duel for a side view. Walk or drag to take back the camera. Everyone recovers after a knockdown.')
    }
   }else if(tab==='Arsenal'){

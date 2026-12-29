@@ -1,4 +1,4 @@
-import {decode} from './intent-match.js?v=brawl1'
+import {decode} from './intent-match.js?v=sides1'
 
 // The embedding input substitutes names. Never use that lossy text as a key.
 // Keep targets, counts, word order and questions distinct.

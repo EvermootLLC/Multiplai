@@ -1,9 +1,10 @@
 import {paintRelief} from './relief-map.js?v=high1'
+import {palette} from './field-language.js?v=sides1'
 import {drawPaving} from './paving.js?v=orders1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {width,depth,parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=brawl1'
-import {hospital,plazaPad} from './air-shuttle.js?v=orders1'
+import {layout} from './evermoot.js?v=sides1'
+import {hospital,plazaPad} from './air-shuttle.js?v=sides1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
 const tau=2*Math.PI
@@ -101,9 +102,11 @@ export function minimap(plan,open){
    box(0,0,Math.max(4,1.8*scale),Math.max(7,3.8*scale),c.tipped?'#ff604e':ivory,1.5)
    ctx.restore()
   }
+  const colors=p.teams?.map(t=>'#'+palette[t.color].toString(16).padStart(6,'0'))
   for(const o of s.people){
    if(o.onTransit||o.onFinch||o.ride>=0||o.resident?.inside||o.resident?.phase==='home')continue
-   dot(X(o.x),Z(o.z),o.leader===0?3:2,o.leader===0?'#beabff':ivory,1)
+   const squad=p.teams?.findIndex(t=>t.ids.includes(o.id))
+   dot(X(o.x),Z(o.z),o.leader===0?3:2,colors?.[squad]||(o.leader===0?'#beabff':ivory),1)
   }
   // At boarding distance, keep crew symbols just clear of the player arrow.
   function symbol(o,gap){
@@ -111,7 +114,7 @@ export function minimap(plan,open){
    return d&&d<gap?[x*gap/d,z*gap/d]:[x,z]
   }
   s.bots.forEach((b,i)=>{
-   if(!b.onTransit&&!b.onFinch&&!b.job?.driving&&!(b.ride>=0))dot(...symbol(b,12),3.6,guides[i],1.6)
+   if(!b.onTransit&&!b.onFinch&&!b.job?.driving&&!(b.ride>=0))dot(...symbol(b,12),colors?4.6:3.6,colors?.[i]||guides[i],1.6)
   })
   function helicopter(c){
    const [x,z]=symbol(c,17)

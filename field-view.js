@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import {palette,weaponFor} from './field-language.js?v=brawl1'
+import {palette,weaponFor} from './field-language.js?v=sides1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets} from './brawl-rig.js?v=brawl1'
+import {sockets} from './brawl-rig.js?v=sides1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const defaults={knight:iron,medic:edge,soldier:0x568053,ranger:0x248166,worker:0xe69436,casual:0x55cabb}
@@ -97,7 +97,7 @@ export function battleView(scene,cam){
    }
   }
  }
- function person(o,bot,player=false){
+ function person(o,bot,player=false,side){
   if(!o||o.room||o.fall||o.onFinch||o.transit?.aboard||o.onTransit||o.ride>=0||o.car>=0||o.job?.driving||o.resident?.inside||o.resident?.phase==='home')return
   const x=o.x,y=o.y??terrain(x,o.z),z=o.z
   if((x-cam.position.x)**2+(z-cam.position.z)**2>55**2)return
@@ -106,6 +106,13 @@ export function battleView(scene,cam){
   else root.makeRotationY(-o.a).setPosition(x,y,z)
   if(o.kit?.style&&!o.atWork)clothes(o,bot,gear?.hat)
   if(armed(o))weapon(o,bot,gear?.weapon)
+  if(side){
+   // The small pip stays with the squad even when the outfit changes.
+   root.makeRotationFromQuaternion(cam.quaternion).setPosition(x,y+(bot?2.64:2.38),z)
+   const dx=o.hp!=null||o.tactic?.op==='attack'?-.8:0
+   part(ink,dx,0,0,.255,.255,.06,0,Math.PI/4)
+   part(palette[side.color],dx,0,.04,.18,.18,.034,0,Math.PI/4)
+  }
   if(o.hp!=null||o.tactic?.op==='attack'||o.aim){
    root.makeRotationFromQuaternion(cam.quaternion).setPosition(x,y+(bot?2.64:2.38),z)
    const v=(o.hp??100)/100
@@ -117,8 +124,8 @@ export function battleView(scene,cam){
   count=0
   if(s.field){
    if(!hidden)person(p,false,true)
-   for(const o of s.bots)person(o,true)
-   for(const o of s.people)if(o.kit||o.tactic||o.hp!=null)person(o,false)
+   for(const [j,o] of s.bots.entries())person(o,true,false,p.teams?.[j])
+   for(const o of s.people)if(o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
    for(const q of s.field.shots){
     const a=q.origin,b=q.end,u=q.age/q.time
     root.makeRotationY(-Math.atan2(b.x-a.x,a.z-b.z)).setPosition(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u)

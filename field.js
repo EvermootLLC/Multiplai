@@ -1,13 +1,14 @@
-import {fieldPlan,weaponFor} from './field-language.js?v=brawl1'
-import {forget,navigate,rest} from './navigation.js?v=orders1'
+import {fieldPlan,weaponFor} from './field-language.js?v=sides1'
+import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
-import {launch} from './people.js?v=brawl1'
+import {launch} from './people.js?v=sides1'
 import {waypoints} from './walk-to.js?v=orders1'
-import {enlist} from './squad.js?v=orders1'
-import {layout,library} from './evermoot.js?v=brawl1'
+import {enlist} from './squad.js?v=sides1'
+import {layout,library} from './evermoot.js?v=sides1'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=brawl1'
+import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=sides1'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const title=v=>v[0].toUpperCase()+v.slice(1)
@@ -35,18 +36,102 @@ function point(s,plan,center,r,angle){
   if(clear(s,plan,x,z,terrain(x,z)))return {x,z}
  }
 }
+const available=(o,i)=>present(o)&&(!o.resident||o.leader===i)&&(o.owner==null||o.owner===i)&&(o.leader==null||o.leader===i)
+function manage(s,plan,i,request,spawn){
+ const p=s.players[i],old=p.teams
+ if(request.op==='status')return old?teamSummary(old):'Say “split into two teams” to give Pip and Bolt their own squads.'
+ if(request.op==='merge'&&!old)return 'The squad is already together.'
+ if(!present(p)||p.convoy||p.traverse||p.air||s.bots.some(b=>!available(b,i)))return 'Both guides and you need to be free on foot to organize teams.'
+ const roster=actors(s,i)
+ const original=old?.flatMap(sideKeys).map(k=>roster.get(k)).filter(Boolean)||[]
+ if(original.some(o=>!available(o,i)))return 'Wait for your squad to return or recover before changing teams.'
+ if(request.op==='assign'){
+  const {id,side}=request,unit=old[side],o=s.people[id]
+  if(!unit||!o||!available(o,i)||o.leader!==i&&!o.tester)return 'Choose a free recruit and a team, like “Walker 2 join Pip”.'
+  if(unit.ids.includes(id))return 'Walker '+(id+1)+' is already with '+title(names[side])+'.'
+  if([...original,o].some(q=>q.fight||q.tactic?.op==='attack')||s.field.shots.length)return 'Say “Everyone cease fire” before changing sides.'
+  const captain=s.bots[side]
+  const tactic=captain.tactic
+  if(captain.leader!==i||tactic?.target==='walker '+(id+1))return 'Regroup that team before adding this recruit.'
+  for(const t of old)t.ids=t.ids.filter(n=>n!==id)
+  unit.ids.push(id);enlist(o,i);forget(o)
+  o.kit={...o.kit,color:unit.color}
+  if(tactic){
+   o.tactic=structuredClone(tactic)
+   if(tactic.op==='guard')o.tactic.angle+=Math.PI/unit.ids.length
+   if(tactic.op==='patrol')o.tactic.index=(tactic.index+1)%tactic.path.length
+   if(tactic.op==='hold')o.tactic.center=point(s,plan,tactic.center,1.5,unit.ids.length*2.4)||xy(o)
+  }
+  return teamSummary(old)
+ }
+ if(request.op==='colors'){
+  old.forEach((t,j)=>{
+   t.color=request.colors[j]
+   for(const k of sideKeys(t,j)){
+    const o=roster.get(k)
+    o.kit={...o.kit,color:t.color}
+   }
+  })
+  return teamSummary(old)
+ }
+ const pool=s.people.filter(o=>o.leader===i||o.tester&&o.leader==null&&available(o,i)&&!o.resident)
+ if(request.op==='split'&&pool.some(o=>!available(o,i)))return 'Wait for your followers to be free on foot before splitting up.'
+ // Provision practice walkers on a staged list so a blocked spawn cannot
+ // leave half a squad in the world. Do not draft people from their jobs.
+ if(request.op==='split'&&pool.length<2){
+  const people=s.people.slice()
+  spawn({...s,people},plan,p,pool.length?1:4,true)
+  const added=people.slice(s.people.length)
+  if(pool.length+added.length<2)return 'Need one follower per guide. Make room nearby or recruit two walkers.'
+  s.people.push(...added);pool.push(...added)
+ }
+ const group=request.op==='merge'?original:[...s.bots,...pool]
+ s.field??={shots:[]}
+ const refreshed=actors(s,i)
+ s.field.shots=s.field.shots.filter(q=>!group.includes(refreshed.get(q.from))&&!group.includes(refreshed.get(q.to)))
+ for(const o of group){cancelFight(o);enlist(o,i);forget(o)}
+ for(const o of s.bots)Object.assign(o,{owner:i,goal:null,patrol:false})
+ p.guide=0
+ if(request.op==='merge'){
+  delete p.teams
+  return 'Squads merged · '+group.length+' following you.'
+ }
+ // Keep membership separate from equipment so a disguise or a change of
+ // uniform can never redirect the next order to the opposite side.
+ p.teams=request.colors.map((color,j)=>{
+  const recruits=pool.filter((_,n)=>n%2===j)
+  for(const o of [s.bots[j],...recruits])o.kit={...o.kit,color}
+  return {color,formation:'column',ids:recruits.map(o=>o.id),rally:{x:p.x,z:p.z,a:p.a}}
+ })
+ return teamSummary(p.teams)
+}
 // Validate the entire utterance, including group membership and both sides of
 // a duel, before assigning anyone. The client can send only words.
-export function issue(s,plan,i,text,miss){
- const request=fieldPlan(text)
+export function issue(s,plan,i,text,miss,spawn){
+ const teams=s.players[i].teams
+ const team=teamRequest(text,teams)
+ if(team?.error)return team.error
+ if(team?.op)return manage(s,plan,i,team,spawn)
+ const request=fieldPlan(team?.text??text)
  if(!request)return
  if(request.error)return miss&&request.error.startsWith('Choose one outfit')?miss(request.error):request.error
  const p=s.players[i],roster=actors(s,i),keys=[...roster.keys()].slice(1)
  const changes=[],notes=[],kits=new Map(),assigned=new Set()
  const followers=keys.filter(k=>roster.get(k).leader===i)
  const squad=followers.length?followers:names
+ const sides=teams?.map(sideKeys)
+ const side=k=>sides?.findIndex(g=>g.includes(k))??-1
+ const teamIndex=k=>teams?.findIndex(t=>k===t.color+' team'||k===t.color+' squad')??-1
+ const friendly=(a,b)=>side(a)>=0&&side(a)===side(b)
  const weapon=k=>weaponFor({kit:kits.get(k)||roster.get(k).kit})
  const select=k=>{
+  if(k.endsWith(' solo'))return [k.split(' ')[0]]
+  if(teams){
+   const j=names.includes(k)?names.indexOf(k):teamIndex(k)
+   if(j>=0)return sides[j].slice()
+   if(k==='guides'||k==='squad'||k==='followers')return sides.flat()
+   if(/ (team|squad)$/.test(k))return []
+  }
   if(roster.has(k))return [k]
   if(k==='squad'||k==='followers')return squad
   if(k==='guides')return names
@@ -80,7 +165,8 @@ export function issue(s,plan,i,text,miss){
  for(const step of request.steps){
   const {who,op,meters}=step
   let group=select(who),target=step.target
-  if(!group.length)return 'No matching fighters. Spawn walkers or equip a group first.'
+  if(!group.length)return teams?'Choose '+teams[0].color+', '+teams[1].color+' or both teams.':'No matching fighters. Spawn walkers or equip a group first.'
+  if(group.some(k=>!roster.has(k)))return 'Roster changed. Split into two teams again.'
   if(op==='cease'){
    changes.push(()=>{
     for(const k of group){const o=roster.get(k);cancelFight(o);delete o.tactic;delete o.aim;forget(o)}
@@ -91,40 +177,69 @@ export function issue(s,plan,i,text,miss){
   }
   if(['nearest','nearest target','nearest walker','nearest npc','closest','closest target','closest walker','target'].includes(target)){
    const first=roster.get(group[0])
-   target=keys.filter(k=>!group.includes(k)&&(!/walker|npc/.test(target)||k.startsWith('walker'))&&present(roster.get(k))).sort((a,b)=>dist(first,roster.get(a))-dist(first,roster.get(b)))[0]
+   target=keys.filter(k=>!group.includes(k)&&!friendly(group[0],k)&&(!/walker|npc/.test(target)||k.startsWith('walker'))&&present(roster.get(k))).sort((a,b)=>dist(first,roster.get(a))-dist(first,roster.get(b)))[0]
   }
-  if(['guard','attack','duel'].includes(op))group=group.filter(k=>k!==target)
+  const rival=teamIndex(target)
+  const versus=teams&&(
+   op==='spar'&&sides.every(g=>g.every(k=>group.includes(k)))||
+   op==='duel'&&(rival>=0||group.length>1&&names.includes(target)))
+  if(versus){
+   if(op==='duel'){
+    const j=rival>=0?rival:names.indexOf(target)
+    if(group.some(k=>side(k)===j))return 'Choose the opposite team.'
+   }
+   group=sides.flat()
+  }
+  if(teams&&['attack','duel'].includes(op)&&!versus&&group.some(k=>rival>=0?side(k)===rival:friendly(k,target)))return 'That target is on your side. Choose the opposite team.'
+  if(teams&&op==='spar'&&!versus&&group.length>1&&group.every(k=>friendly(group[0],k)))return 'Use “both teams fight each other” to face the other squad.'
+  if((op==='guard'||op==='patrol')&&rival>=0)target=names[rival]
+  if(!versus&&['guard','attack','duel'].includes(op))group=group.filter(k=>k!==target)
   if(!group.length)return 'Choose a different target.'
   if(meters!=null&&(meters<2||meters>60))return 'Choose a distance from 2 to 60 metres.'
-  if(op==='attack'&&/ (team|squad)$/.test(target)){
+  if(!teams&&op==='attack'&&/ (team|squad)$/.test(target)){
    const rival=select(target),first=roster.get(group[0])
    target=rival.filter(k=>!group.includes(k)&&present(roster.get(k))).sort((a,b)=>dist(first,roster.get(a))-dist(first,roster.get(b)))[0]
   }
   const victim=roster.get(target)
   if(victim&&!present(victim))return title(target)+' is busy or recovering.'
-  if(['attack','duel'].includes(op)&&!victim)return 'Name a target, like Bolt, me or Walker 1.'
-  if(op==='duel'&&group.length!==1)return 'Name one opponent or say “fight each other”.'
+  if(['attack','duel'].includes(op)&&!victim&&rival<0)return 'Name a target, like Bolt, me or Walker 1.'
+  if(op==='duel'&&!versus&&group.length!==1)return 'Name one opponent or say “fight each other”.'
   if(op==='spar'&&group.length<2)return 'Choose two fighters, like Pip and Bolt.'
-  const center=['guard','patrol'].includes(op)&&!victim?location(s,p,target):null
-  if(['guard','patrol'].includes(op)&&!center&&!victim){
+  const center=['guard','patrol','post'].includes(op)&&!victim?location(s,p,target):null
+  if(['guard','patrol','post'].includes(op)&&!center&&!victim){
    const reason='Choose here, a finished building or a waypoint on the map.'
    if(!miss||/\b(?:pin|gps|waypoint|marker|there|walker|destination)\b/.test(target)||library.some(b=>b.name.toLowerCase()===target||b.id.split('/').at(-1)===target))return reason
    return miss(reason)
   }
-  if(op==='duel')group.push(target)
-  if(op==='formation')changes.push(()=>p.formation=({wall:'line',triangle:'wedge',v:'wedge',circle:'ring'}[step.shape]||step.shape))
+  if(op==='duel'&&!versus)group.push(target)
+  if(teams&&op==='regroup')changes.push(()=>{
+   for(const j of [0,1])if(group.includes(names[j]))delete teams[j].rally
+  })
+  if(op==='formation')changes.push(()=>{
+   const shape=({wall:'line',triangle:'wedge',v:'wedge',circle:'ring'}[step.shape]||step.shape)
+   if(!teams)p.formation=shape
+   else for(const j of [0,1])if(group.includes(names[j]))teams[j].formation=shape
+  })
   for(const [j,k] of group.entries()){
    const o=roster.get(k)
-   if(!present(o)||o.resident&&o.leader!==i||o.owner!=null&&o.owner!==i||o.leader!=null&&o.leader!==i||p.convoy?.bot===names.indexOf(k)||k==='player'&&s.crate.holder===i)return title(k)+' is unavailable. Choose a free fighter on foot.'
+   if(!available(o,i)||p.convoy?.bot===names.indexOf(k)||k==='player'&&s.crate.holder===i)return title(k)+' is unavailable. Choose a free fighter on foot.'
    if(op==='kit'){dress(k,step.kit);continue}
    if(step.weapon)dress(k,{weapon:step.weapon})
    if(step.shoot&&!weapon(k).speed)dress(k,{weapon:'bow'})
    let tactic
    if(['spar','attack','duel'].includes(op)){
-    const enemy=op==='attack'?target:group[(j+1)%group.length]
-    tactic={op:'attack',target:enemy}
+    if(versus||rival>=0){
+     const goals=sides[versus?1-side(k):rival].filter(n=>present(roster.get(n))&&roster.get(n).leader===i)
+     if(!goals.length)return 'No opposing fighters are available.'
+     const rank=versus?sides[side(k)].indexOf(k):j
+     tactic={op:'attack',target:goals[rank%goals.length],goals}
+    }else{
+     const enemy=op==='attack'?target:group[(j+1)%group.length]
+     tactic={op:'attack',target:enemy}
+    }
    }else if(op==='guard'||op==='patrol'){
-    const r=meters||(op==='guard'?2.5:7),base=victim||center,angle=j*2*Math.PI/group.length
+    const offset=teams&&side(k)===1&&!group.includes(names[0])?.5:0
+    const r=meters||(op==='guard'?2.5:7),base=victim||center,angle=(j+offset)*2*Math.PI/group.length
     const path=[]
     if(op==='patrol')for(let a=0;a<8;a++){
      const q=point(s,plan,base,r,angle+a*Math.PI/4)
@@ -132,6 +247,11 @@ export function issue(s,plan,i,text,miss){
     }
     if(op==='patrol'&&path.length<2)return 'Not enough clear ground. Try a smaller patrol.'
     tactic={op,center:xy(base),r,angle,path,index:0,target:op==='guard'&&victim?target:null}
+   }else if(op==='post'){
+    const base=victim||center,r=j?1.55*Math.ceil(j/7):0
+    const end=point(s,plan,base,r,j*2.4)
+    if(!end)return 'No clear space at that destination.'
+    tactic={op:'hold',center:end}
    }else if(op==='move'||op==='hold'){
     const dir=step.direction||'',side=/left/.test(dir)?-1:/flank|right/.test(dir)?1:0
     const angle=p.a+side*Math.PI/2+(/retreat|back|withdraw/.test(dir)?Math.PI:0)
@@ -143,7 +263,8 @@ export function issue(s,plan,i,text,miss){
    if(!assign(k,tactic))return duplicate
   }
   const label=op==='kit'?Object.values(step.kit).filter(Boolean).join(' ')||'original outfit':op==='move'?step.direction:op==='formation'?step.shape:op
-  notes.push(title(who)+' · '+label+(step.target?' '+(target||step.target):''))
+  const address=teams&&group.length>1?(versus||who==='guides'?'Both teams':names.includes(who)?title(who)+'’s team':title(who))+' ('+group.length+')':title(who)
+  notes.push(address+' · '+label+(step.target?' '+(target||step.target):''))
  }
  s.field??={shots:[]}
  if(request.steps.some(({op})=>['spar','duel','attack'].includes(op)))s.field.round=(s.field.round??0)+1
@@ -169,6 +290,17 @@ function sight(s,plan,a,b){
  return true
 }
 const chest=o=>({...xy(o),y:level(o)+1.1})
+// A team battle is a single round. Once an opponent has been knocked down,
+// standing back up never adds them to the target list again.
+function retireTarget(o,key,roster){
+ const t=o.tactic
+ if(t?.op!=='attack')return
+ if(t.goals)t.goals=t.goals.filter(k=>k!==key&&present(roster.get(k))&&roster.get(k).leader===o.leader)
+ if(t.target!==key)return
+ cancelFight(o)
+ if(t.goals?.length)t.target=t.goals.slice().sort((a,b)=>dist(o,roster.get(a))-dist(o,roster.get(b)))[0]
+ else delete o.tactic
+}
 function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false){
  const o=roster.get(to),p=roster.get('player')
  if(!present(o))return
@@ -188,7 +320,7 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
  if(o===p&&s.crate.holder===0){s.crate.holder=-1;if(p.step===3)p.step=2}
  for(const a of roster.values()){
   if(a.fight?.target===to||a.tactic?.bout?.target===to)cancelFight(a)
-  if(a.tactic?.op==='attack'&&a.tactic.target===to)delete a.tactic
+  retireTarget(a,to,roster)
   if(a.aim===to)delete a.aim
  }
  s.field.shots=s.field.shots.filter(q=>q.to!==to&&q.from!==to)
@@ -248,6 +380,8 @@ export function fieldStep(s,plan,dt){
  const active=o=>o.tactic||o.fight||o.hit||o.hp!=null||o.flash>0||o.cool>0||o.swing>0||o.hostile>0
  if(!s.players[0]||!f.shots.length&&!active(s.players[0])&&!s.bots.some(active)&&!s.people.some(active))return
  const roster=actors(s,0),p=roster.get('player')
+ const allies=new Map()
+ p.teams?.forEach((team,j)=>{for(const key of sideKeys(team,j))allies.set(key,j)})
  for(const [k,o] of roster){
   if(o.cool>0)o.cool-=dt
   if(o.swing>0)o.swing-=dt
@@ -279,7 +413,7 @@ export function fieldStep(s,plan,dt){
    // Continue watching the last ground position during interior or air travel.
    if(ward&&(present(ward)||ward.car>=0||ward.ride>=0)){t.center.x=ward.x;t.center.z=ward.z}
    const anchor=t.center
-   const danger=threats.find(([n,a])=>n!==k&&n!==t.target&&((a.tactic?.target||a.lastStrike)===t.target||(a.tactic?.target||a.lastStrike)===k||!ward&&dist(a,anchor)<t.r+3)&&dist(a,anchor)<Math.max(13,t.r+4))
+   const danger=threats.find(([n,a])=>n!==k&&n!==t.target&&(!allies.has(k)||allies.get(n)!==allies.get(k))&&((a.tactic?.target||a.lastStrike)===t.target||(a.tactic?.target||a.lastStrike)===k||!ward&&dist(a,anchor)<t.r+3)&&dist(a,anchor)<Math.max(13,t.r+4))
    enemy=danger?.[0]
    if(t.op==='guard')goal=point(s,plan,anchor,t.r,t.angle)||anchor
    else{
@@ -289,7 +423,7 @@ export function fieldStep(s,plan,dt){
   }
   if(enemy){
    const b=roster.get(enemy)
-   if(!present(b)){cancelFight(o);if(t.op==='attack')delete o.tactic;continue}
+   if(!present(b)||t.goals&&b.leader!==o.leader){cancelFight(o);retireTarget(o,enemy,roster);continue}
    const w=weaponFor(o),d=Math.hypot(dist(o,b),level(o)-level(b))
    if(d<=Math.max(3.5,w.range)&&sight(s,plan,chest(o),chest(b))&&!o.air&&!o.traverse&&Math.abs(level(o)-level(b))<w.range*.85){
     const choice=engage(s,plan,o,b,k,enemy,w,d,dt,threats)

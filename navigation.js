@@ -135,14 +135,15 @@ export function navigate(s,plan,p,goal,pace,dt,following=false){
  p.blocked=distance(before,p)<.001?(p.blocked||0)+dt:0
  if(p.blocked>.3)p.detour=null
 }
-export function follow(s,plan,p,owner,dt,index,count){
- const leader=s.players[owner]
+export function follow(s,plan,p,owner,dt,index,count,unit=null){
+ const leader=unit?.leader||s.players[owner]
  if(!leader||leader.car>=0||leader.ride>=0||leader.fall)return rest(s,plan,p,dt)
  // Give walkers room to turn and keep the chase camera clear. Regroup
  // tightly at transit gates and retain the compact legacy course queues.
  const spread=s.freeLand&&!leader.transit
- if(s.lab&&!leader.transit&&['line','column','wedge','ring','diamond','grid','square','arc','loose'].includes(leader.formation)&&!leader.traverse&&!p.trail?.length){
-  const mode=leader.formation,n=index+1,theta=index*2*Math.PI/count
+ const mode=unit?.formation||leader.formation
+ if(s.lab&&!leader.transit&&['line','column','wedge','ring','diamond','grid','square','arc','loose'].includes(mode)&&!leader.traverse&&!p.trail?.length){
+  const n=index+1,theta=index*2*Math.PI/count
   let side=0,back=spread?3.4:1.8
   if(mode==='line')side=(index-(count-1)/2)*1.65
   if(mode==='column')back=spread?3.4+1.85*index:1.55*n
@@ -151,9 +152,12 @@ export function follow(s,plan,p,owner,dt,index,count){
   if(mode==='diamond'){const a=theta+Math.PI/2;side=3*Math.cos(a);back+=3+3*Math.sin(a)}
   if(mode==='arc'||mode==='loose'){const a=(index-(count-1)/2)*Math.PI/Math.max(count,2);side=Math.sin(a)*(mode==='arc'?4:7);back+=Math.cos(a)*3}
   if(mode==='ring'){const radius=spread?4:2.8;side=radius*Math.sin(theta);back=radius*Math.cos(theta)}
-  const x=leader.x+side*Math.cos(leader.a)-back*Math.sin(leader.a)
-  const z=leader.z+side*Math.sin(leader.a)+back*Math.cos(leader.a)
-  if(open(s,plan,x,z,0))return navigate(s,plan,p,{x,z},6,dt)
+  if(unit?.lane){side=unit.lane;if(unit.rally)back=-6}
+  else if(unit){side*=.86;back*=.72}
+  const anchor=unit?.rally||leader
+  const x=anchor.x+side*Math.cos(anchor.a)-back*Math.sin(anchor.a)
+  const z=anchor.z+side*Math.sin(anchor.a)+back*Math.cos(anchor.a)
+  if(open(s,plan,x,z,0))return navigate(s,plan,p,{x,z},unit&&distance(p,{x,z})>3?8.25:6,dt)
  }
  let dest=leader.traverse?{x:leader.traverse.tx,z:leader.traverse.tz,y:leader.traverse.ty}:leader
  // Hold later rows at the approach while the leader occupies a narrow top.

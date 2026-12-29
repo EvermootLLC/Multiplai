@@ -1,10 +1,11 @@
-import {fieldRows} from './field-language.js?v=brawl1'
-import {phraseControls} from './phrase-book.js?v=brawl1'
-import {battleView} from './field-view.js?v=brawl1'
-import {fieldPanel} from './field-panel.js?v=brawl1'
-import {cityView} from './city-view.js?v=brawl1'
+import {fieldRows} from './field-language.js?v=sides1'
+import {teamSummary} from './team-orders.js?v=sides1'
+import {phraseControls} from './phrase-book.js?v=sides1'
+import {battleView} from './field-view.js?v=sides1'
+import {fieldPanel} from './field-panel.js?v=sides1'
+import {cityView} from './city-view.js?v=sides1'
 import {townHud} from './town-hud.js?v=orders1'
-import {quayFeel} from './quay-feel.js?v=brawl1'
+import {quayFeel} from './quay-feel.js?v=sides1'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=hud7'
 import {landscape} from './highlands.js?v=high1'
@@ -13,30 +14,30 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=cozy1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=brawl1'
-import {flightDeck} from './flight-deck.js?v=brawl1'
-import {shell,prefs} from './quay-shell.js?v=brawl1'
-import {guides} from './quay-art.js?v=brawl1'
-import {counters} from './sandbox.js?v=brawl1'
+import {taxiView} from './taxi-view.js?v=sides1'
+import {flightDeck} from './flight-deck.js?v=sides1'
+import {shell,prefs} from './quay-shell.js?v=sides1'
+import {guides} from './quay-art.js?v=sides1'
+import {counters} from './sandbox.js?v=sides1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=brawl1'
+import {firstOrder,coastline} from './quay-life.js?v=sides1'
 import {gripView} from './grip-view.js?v=orders1'
 import {workstations} from './workstations.js?v=orders1'
-import {registryPanel} from './registry-panel.js?v=brawl1'
+import {registryPanel} from './registry-panel.js?v=sides1'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=orders1'
-import {initial,distance} from './sim.js?v=brawl1'
-import {deskPanel} from './desk-panel.js?v=brawl1'
+import {initial,distance} from './sim.js?v=sides1'
+import {deskPanel} from './desk-panel.js?v=sides1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=orders1'
-import {session} from './session.js?v=brawl1'
-import {target,rows} from './commands.js?v=brawl1'
+import {session} from './session.js?v=sides1'
+import {target,rows} from './commands.js?v=sides1'
 
-import {figures,robotFall} from './figures.js?v=brawl1'
-import {controller} from './controller.js?v=brawl1'
+import {figures,robotFall} from './figures.js?v=sides1'
+import {controller} from './controller.js?v=sides1'
 import {ledge,floorAt} from './traversal.js?v=high1'
-import {capacity,members} from './squad.js?v=orders1'
-import {buildSite} from './build-site.js?v=orders1'
+import {capacity,members} from './squad.js?v=sides1'
+import {buildSite} from './build-site.js?v=sides1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -740,7 +741,7 @@ function frame(now){
   const stage=progress(p.gps)
   const rideStatus=aboard<team.length?'Boarding '+aboard+'/'+team.length:pause?'Waiting':p.gps?.label
   const trip=driver&&p.gps&&(passenger?driver+' · '+(stage?stage+' · ':'')+rideStatus:s.bots[chauffeur].job.waiting?driver+' · '+(boarding?(touch?'Tap Ride':'Ride [E]'):'Walk to the car'):driver+' · Picking you up')
-  const teamStatus=trip||(driving?squadInfo.slice(3):team.some(o=>o.tactic)?team.filter(o=>o.tactic).length+' on field orders':team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':'')
+  const teamStatus=trip||(driving?squadInfo.slice(3):p.teams?teamSummary(p.teams,true):team.some(o=>o.tactic)?team.filter(o=>o.tactic).length+' on field orders':team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':'')
   const blockedExit=driving&&!passenger&&$('use').disabled&&!touch
   ui.prompt(p,driving,jobs.active(),verb,action,prompt||(p.fall?'Recovering…':blockedExit?[teamStatus,label].filter(Boolean).join(' · '):teamStatus))
  }

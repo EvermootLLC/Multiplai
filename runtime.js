@@ -1,5 +1,6 @@
-import {vehicleOrder} from './vehicle-orders.js?v=brawl1'
-import {issue,useWeapon} from './field.js?v=brawl1'
+import {vehicleOrder} from './vehicle-orders.js?v=sides1'
+import {issue,useWeapon} from './field.js?v=sides1'
+import {captainOrder} from './team-orders.js?v=sides1'
 import {startDrivers} from './street-network.js?v=orders1'
 import {subdivision} from './subdivision.js?v=orders1'
 import {cityEdits} from './city.js?v=orders1'
@@ -8,24 +9,24 @@ import {manageSignals} from './signals.js?v=blank1'
 import {requestWalk} from './walk-to.js?v=orders1'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
-import {stopRequest} from './stopover.js?v=brawl1'
-import {gpsRequest,gpsStep} from './gps.js?v=brawl1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=brawl1'
+import {stopRequest} from './stopover.js?v=sides1'
+import {gpsRequest,gpsStep} from './gps.js?v=sides1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=sides1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=brawl1'
-import {blank,labAction,prepare,prepareKnown,obstacles,counters} from './sandbox.js?v=brawl1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=sides1'
+import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=sides1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=orders1'
 import {initializeCareers,careerAction,resume} from './careers.js?v=orders1'
-import {companionRequest,observe} from './companions.js?v=brawl1'
+import {companionRequest,observe} from './companions.js?v=sides1'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=orders1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=brawl1'
-import {initial,player,advance,release} from './sim.js?v=brawl1'
-import {planner} from './amp-plan.js?v=brawl1'
-import {target} from './commands.js?v=brawl1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=sides1'
+import {initial,player,advance,release} from './sim.js?v=sides1'
+import {planner} from './amp-plan.js?v=sides1'
+import {target} from './commands.js?v=sides1'
 import {populate} from './traffic.js?v=orders1'
-import {walkers,pose} from './people.js?v=brawl1'
+import {walkers,pose} from './people.js?v=sides1'
 import {syncBuildings,plots,active} from './plots.js?v=orders1'
-import {answerAccess} from './work-access.js?v=orders1'
+import {answerAccess} from './work-access.js?v=sides1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -85,7 +86,7 @@ function start(plan,send,saved,field,surface){
   // Upgrade only towns that already opted into traffic. Keep occupied car
   // indices and active driving state intact when adding the return lane.
   if(plan.lab&&s.cars.some(c=>c.npc&&c.npc.direction==null))scoped(surface,populate)(s)
-  s.players.forEach((p,i)=>{if(p?.guide>=0&&s.bots[p.guide].owner===i)s.bots[p.guide].leader=i})
+  s.players.forEach((p,i)=>{if(p?.guide>=0&&s.bots[p.guide].owner===i&&!s.bots[p.guide].building)s.bots[p.guide].leader=i})
  }
  let nextAccount=0
  function join(i,identity){
@@ -138,7 +139,8 @@ function start(plan,send,saved,field,surface){
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
    if(m&&a.walk)delete a.walk
-   const miss=m?.guess?fallback=>({localMiss:m.guess,text:m.text,fallback}):null
+   const original=m?.text
+   const miss=m?.guess?fallback=>({localMiss:m.guess,text:original,fallback}):null
    if(local&&s.freeLand&&m?.lab?.op==='walkTo'){
     const reason=requestWalk(s,plan,s.players[i],a,m.lab)
     if(reason)send(i,{reply:reason})
@@ -171,8 +173,9 @@ function start(plan,send,saved,field,surface){
    }
    if(local&&s.freeLand&&!room&&(m?.text||m?.lab?.op==='strike')){
     if(m.lab){const msg=useWeapon(s,plan,i);if(msg)send(i,{reply:msg});return}
-    const reply=issue(s,plan,i,m.text,miss)
+    const reply=issue(s,plan,i,m.text,miss,spawn)
     if(reply){orders.cancel(i);send(i,{reply});return}
+    m.text=captainOrder(m.text,s.players[i].teams)
    }
    if(s.players[i].transit){
     if(m?.lab?.op==='endTransit')send(i,{reply:labAction(s,plan,i,m.lab)})

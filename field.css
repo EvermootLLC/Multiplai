@@ -28,6 +28,10 @@ body.quay #fieldPanel .fieldTabs button{font-size:13px;padding:8px 0}
 #fieldPanel .fieldTabs svg{display:block;margin:0 auto 4px}
 body.quay #fieldPanel .fieldTabs button[aria-pressed=true],body.quay #fieldPanel button.selected{background:var(--mint);color:#102a2a}
 body.quay #fieldPanel button.equipped{border-color:var(--mint);color:var(--mint)}
+body.quay #fieldPanel .splitTeams{color:var(--mint);background:#153d38;border-color:#80f6d05c}
+body.quay #fieldPanel .teamCard{border-left:5px solid var(--side);text-align:left;padding:8px 10px}
+body.quay #fieldPanel .teamCard[aria-pressed=true]{background:#ffffff19;border-color:var(--side);color:white}
+body.quay #fieldPanel .teamCard small{color:#d2dce0}
 body.quay #fieldPanel button.warn{color:#ffaf91;border-color:#ffaf9175}
 body.quay #fieldPanel button.swatch{background:var(--color);border:2px solid #ffffff38;text-shadow:0 1px 4px black;font-size:18px}
 body.quay #fieldPanel button.swatch[aria-pressed=true]{border-color:white;outline:2px solid #141d22}

@@ -1,19 +1,19 @@
 import {startDrivers} from './street-network.js?v=orders1'
-import {requestTransit} from './transit.js?v=orders1'
+import {requestTransit} from './transit.js?v=sides1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=brawl1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=sides1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {car} from './physics.js?v=high1'
-import {townWalkers as walkers} from './people.js?v=brawl1'
+import {townWalkers as walkers} from './people.js?v=sides1'
 import {populate} from './traffic.js?v=orders1'
-import {enlist,unassign} from './squad.js?v=orders1'
+import {enlist,unassign} from './squad.js?v=sides1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=orders1'
-import {forget} from './navigation.js?v=orders1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=orders1'
+import {forget} from './navigation.js?v=sides1'
+import {planDay,buyCar,parkingClear} from './commute.js?v=sides1'
 import {byMap} from './land.js?v=plots1'
-import {hireWorker,route} from './village-life.js?v=orders1'
+import {hireWorker,route} from './village-life.js?v=sides1'
 import {openMarket,cancelShift} from './village-economy.js?v=orders1'
 import {villageLayout} from './village-layout.js?v=orders1'
 import {seedProps,syncSupplies} from './grip.js?v=orders1'
@@ -32,7 +32,7 @@ export function blank(s){
 function safe(s,plan,x,z,r=.55){
  return clear(s,plan,x,z,0)&&![...s.players,...s.bots,...s.people,...s.cars].some(o=>o&&Math.hypot(x-o.x,z-o.z)<(o.model?2.3:r))
 }
-function spawn(s,plan,p,count,hold){
+export function spawn(s,plan,p,count,hold){
  const roster=walkers()
  let added=0
  for(let n=0;n<96&&added<count&&s.people.length<roster.length;n++){
@@ -259,7 +259,8 @@ export function prepare(s,plan,i,text){
 // must not create a car, a crew or a crate while waiting for a prediction.
 export function prepareKnown(s,plan,i,text){
  const p=s.players[i],line=text.toLowerCase().trim(),cmd=line.replace(/^(pip|bolt)[, ]+/, '')
- if(/^(?:build|construct|recruit|craft|gather|create a .*village)/.test(cmd)||/build a .*village/.test(line)){
+ const assignedCrew=p.teams&&/^(pip|bolt)[, ]/.test(line)&&!/village/.test(line)
+ if(!assignedCrew&&(/^(?:build|construct|recruit|craft|gather|create a .*village)/.test(cmd)||/build a .*village/.test(line))){
   const need=/village/.test(line)?6:3
   spawn(s,plan,p,Math.max(0,need-s.people.filter(q=>!q.tester).length),false)
  }

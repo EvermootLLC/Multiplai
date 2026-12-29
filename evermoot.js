@@ -5,13 +5,13 @@ import {connect} from './careers.js?v=orders1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
-import {navigate,forget} from './navigation.js?v=orders1'
+import {navigate,forget} from './navigation.js?v=sides1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=brawl1'
-import {townWalkers as walkers} from './people.js?v=brawl1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=sides1'
+import {townWalkers as walkers} from './people.js?v=sides1'
 import {openMarket} from './village-economy.js?v=orders1'
-import {endIndoorShift} from './village-life.js?v=orders1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=orders1'
+import {endIndoorShift} from './village-life.js?v=sides1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=sides1'
 import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=orders1'
 import {architecture} from './architecture.js?v=town1'
 export {library}
@@ -97,6 +97,18 @@ function siteBlocker(s,t){
 function release(s,t){
  const b=s.bots[t.bot]
  delete b.building;delete b.atWork;b.owner=null;forget(b)
+ if(t.crew){
+  const p=s.players[0],side=p?.teams?.[t.bot]
+  for(const q of [b,...t.crew.map(n=>s.people[n])]){
+   if(!q)continue
+   delete q.building;delete q.atWork;delete q.returnToTeam;forget(q)
+   if(side&&(q===b||side.ids.includes(q.id))){
+    q.leader=0
+    if(q===b)q.owner=0
+   }
+  }
+  delete t.crew
+ }
 }
 export function nearest(s,p){
  if(!p.room||p.room.trip||p.room.flight||p.car>=0||p.ride>=0||p.fall||p.air||p.traverse)return
@@ -186,7 +198,9 @@ export function station(s,plan,p,m,placement){
   if(!b||!instant&&![0,1].includes(m.bot))return 'Choose a plan and guide.'
   if(sites.length>=parcels.length)return 'All 30 sites are occupied. Demolish a building first.'
   const bot=s.bots[m.bot]
-  if(!instant&&(bot.building||bot.job||bot.fall||bot.leader!=null||bot.ride>=0||bot.owner!=null))return 'Guide busy. Ask them to wait or choose the other guide.'
+  const side=!instant&&p.teams?.[m.bot]
+  const led=side&&bot.leader===0&&bot.owner===0&&!p.convoy&&!bot.onFinch&&!bot.onTransit&&!bot.grip
+  if(!instant&&(bot.building||bot.job||bot.fall||bot.ride>=0||!led&&(bot.leader!=null||bot.owner!=null)))return 'Guide busy. Ask them to wait or choose the other guide.'
   if(s.freeLand&&!placement){
    if(m.lot!=null)return 'Choose a plot in City builder.'
    const lot=s.city.nextLot||31,l=layout({lot,id:b.id})
@@ -226,6 +240,16 @@ export function station(s,plan,p,m,placement){
   if(instant){
    sites.push(site);site.ticks=360;completeSite(s,plan,site);enroll(s,site)
    return b.name+' placed on '+chosen.code+'. Visit entrance to go there.'
+  }
+  if(led){
+   site.crew=side.ids.filter(n=>{
+    const q=s.people[n]
+    return q?.leader===0&&!q.fall&&!q.building&&!(q.ride>=0)&&!q.onFinch&&!q.onTransit&&!q.grip
+   })
+   for(const q of [bot,...site.crew.map(n=>s.people[n])]){
+    delete q.tactic;delete q.fight;forget(q)
+    Object.assign(q,{leader:null,building:true,returnToTeam:true})
+   }
   }
   forget(bot);Object.assign(bot,{building:true,goal:null,patrol:false})
   sites.push(site)
@@ -487,7 +511,7 @@ function completeSite(s,plan,t){
   }
   release(s,t)
   const end=t.placement&&approach(t.placement.door,2,1)
-  s.bots[t.bot].goal=end?[end.x,end.z]:[door.x+(door.x<0?3:-3),door.z-3]
+  if(s.bots[t.bot].leader==null)s.bots[t.bot].goal=end?[end.x,end.z]:[door.x+(door.x<0?3:-3),door.z-3]
  }
  t.staff=team.map((_,i)=>({id:8+t.lot*3+i,x:door.x,z:door.z-.7,a:Math.PI,next:0,delay:i*45,done:0}))
  if(t.bot!=null)s.players[0].notice=b.name+' ready on '+parcel(t.lot).code+(b.family==='Tavern'?'. Visit via Build → Restaurant.':'. Visit via Build → Buildings.')
@@ -521,6 +545,17 @@ export function siteStep(s,plan){
   const {b,team,door}=layout(t)
   if(!t.ready){
    const bot=s.bots[t.bot],goal=approach(outside(t).door,1.9)
+   let helping=0
+   if(t.crew)for(const [j,id] of t.crew.entries()){
+    const q=s.people[id]
+    if(!q||q.fall)continue
+    const slot=approach(outside(t).door,1.9+1.3*Math.floor(j/4),(j%2?1:-1)*(1+Math.floor(j%4/2))*1.2)
+    q.atWork=dist(q,slot)<.45
+    if(q.atWork){
+     q.vx=q.vz=0;q.walking=false;q.a=Math.PI+(t.placement?.turn||0)*Math.PI/2
+     helping++
+    }else navigate(s,plan,q,slot,6,1/60)
+   }
    if(bot.fall)continue
    if(dist(bot,goal)>.35){
     // Cross between rows along the open centre avenue, then approach the door.
@@ -539,7 +574,8 @@ export function siteStep(s,plan){
     continue
    }
    bot.vx=bot.vz=0;bot.a=Math.PI+(t.placement?.turn||0)*Math.PI/2;bot.walking=false;bot.atWork=true
-   if(++t.ticks<360)continue
+   t.ticks=Math.min(360,t.ticks+1+Math.min(helping,4)*.25)
+   if(t.ticks<360)continue
    t.obstruction=siteBlocker(s,t)
    t.blocked=!!t.obstruction
    if(t.blocked){t.ticks=359;continue}
