@@ -7,10 +7,10 @@ import {clear,resetMotion} from './traversal.js?v=high1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {roofPad,level} from './floors.js?v=settle1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=guild2'
+import {townWalkers as walkers} from './people.js?v=guild3'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {plazaPad,hospital} from './air-shuttle.js?v=settle1'
-import {gunStep} from './huey.js?v=guild2'
+import {gunStep} from './huey.js?v=guild3'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

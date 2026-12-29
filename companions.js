@@ -1,4 +1,4 @@
-import {blocked,layout,station} from './evermoot.js?v=guild2'
+import {blocked,layout,station} from './evermoot.js?v=guild3'
 import {parcel,parcels} from './land.js?v=plots1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {address} from './amp-language.js?v=squadflight1'
@@ -136,6 +136,8 @@ export function companionRequest(s,plan,p,m){
  if(!/^(what (should (we|i) (do|build)( next)?|does (the |our |my )?town need|s next|next)|whats next|any (ideas|suggestions|advice)|what (do you recommend|do you suggest|can we improve|should i focus on|does tiny town need|is happening in town)|whats happening in town|how can (we|i) improve (tiny town|our town|the town)|suggest (an improvement|something)|(how is|hows) (the |our |my )?town( doing)?|town report|town status|companion(s| advice)|help the town)$/.test(q))return
  if(c.mode==='quiet')return 'Companions are quiet. Change mode in Town → Companions.'
  observe(s,p)
+ if(c.mode==='team'&&s.camp?.crew?.enabled&&s.camp.crew.town?.enabled&&s.bots.every(o=>o.leader===0))
+  return {question:names[n<0?0:n]+' · We’re following you',steps:[c.summary,'Choose “Dismiss squad” to release all followers so we can resume town work.'],options:['Dismiss squad','Open town growth']}
  const a=c.ideas.find(o=>o.who===n)||c.ideas[0]
  return {question:(n<0?names[a?.who??0]:names[n])+' · '+(a?.headline||'Town report'),steps:[c.summary,a?.why||'No urgent changes. Check the current projects.'],options:['Open companions']}
 }

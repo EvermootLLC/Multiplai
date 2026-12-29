@@ -85,9 +85,13 @@ export function settle(s,dt,roster){
    if(p){p.x=0;p.z=8;s.people.push(p)}
   }
   if(!p)continue
-  p.resident={shifts:0,...p.resident,home:plot,moved:false,phase:'moving in',steps:plot>8&&distance(p,door)>20?[...route(w.roads,8,plot,s.sites).path,doorstep({home:plot},s)]:[door,doorstep({home:plot},s)]}
+  p.resident={shifts:0,...p.resident,home:plot,moved:false}
   if(p.resident.shop!=null)p.resident.path=route(w.roads,plot,p.resident.shop,s.sites)?.path||p.resident.path
-  p.wait=0;forget(p)
+  // A new home changes the destination even if no roads have changed
+  // since this commuter's last trip. Plan from their current position.
+  const steps=plot>8&&distance(p,door)>20?route(w.roads,8,plot,s.sites).path:[door]
+  p.wait=0
+  trip(p,'moving in',[...steps,doorstep(p.resident,s)])
  }
  reviewJobs(s,shops)
  if(!s.lab)return

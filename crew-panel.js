@@ -1,4 +1,4 @@
-import {growthReport} from './growth-hud.js?v=guild1'
+import {growthReport} from './growth-hud.js?v=guild3'
 // Update only when the simulation publishes a new camp snapshot. Keep the
 // same buttons, focus and scroll position as the task list changes.
 export function crewPanel({grid,summary,tile,group,send}){
@@ -84,6 +84,7 @@ export function growthPanel({grid,summary,tile,group,send}){
  for(const card of cards){
   card.visit=tile('compass','Visit project','Walk to the site',()=>send({type:'lab',op:'visitGrowth',lot:card.lot}),'primary')
  }
+ const dismiss=tile('people','Dismiss squad','Release all followers for town work',()=>send({type:'order',text:'Dismiss squad'}),'primary')
  const mode=tile('clock','Pause growth','Keep camp active',()=>{})
  mode.onclick=()=>send({type:'lab',op:'growth',value:!on})
  group('Town life')
@@ -93,16 +94,19 @@ export function growthPanel({grid,summary,tile,group,send}){
   node(cell,'small').textContent=text
   return count
  })
- const history=node(grid,'div','crewLog')
+ const history=node(grid,'h3'),visits=new Map()
+ history.textContent='Completed projects'
  const help=node(grid,'div','crewHelp')
  help.textContent='Pip and Bolt each recruit up to two builders. They use town supplies and leave your plots free. Choose Later in Companions to snooze a suggestion.'
  return (s,p)=>{
   const c=s.camp?.crew,d=c?.town
   const tick=Math.floor(s.streetTick/12)
   if(!d||last===d&&lastTick===tick)return
+  const changed=last!==d
   last=d;lastTick=tick
   const report=growthReport(s,p)
   on=report.on
+  dismiss.hidden=!(on&&!p.teams&&!p.onFinch&&!p.transit&&p.car<0&&p.ride<0&&s.bots.every(b=>b.leader===0))
   const next=on?'Pause growth':'Resume growth'
   mode.querySelector('b').textContent=next;mode.ariaLabel=next
   mode.querySelector('small').textContent=on?'Keep camp active':'Enable Teamwork'
@@ -110,12 +114,13 @@ export function growthPanel({grid,summary,tile,group,send}){
   for(const [i,card] of cards.entries()){
    const {goal,label,why,stage,meter,guides,visit}=card
    const job=i?d.parallel:d.current
-   goal.hidden=visit.hidden=!!i&&!job
+   goal.hidden=!!i&&!job
+   visit.hidden=!job
    if(goal.hidden)continue
-   const lot=card.lot=job?.lot??d.history[0]?.lot
+   const lot=card.lot=job?.lot
    const t=lot&&s.sites.find(o=>o.lot===lot)
    visit.disabled=!t
-   const title=t?'Visit '+(job||d.history[0]).name.replace(/^Compact /,''):'Visit project'
+   const title=t?'Visit '+job.name.replace(/^Compact /,''):'Visit project'
    visit.querySelector('b').textContent=title;visit.ariaLabel=title
    visit.querySelector('small').textContent=t?'Walk to entrance':'No site yet'
    meter.hidden=!job||!t
@@ -141,10 +146,24 @@ export function growthPanel({grid,summary,tile,group,send}){
   const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
   const numbers=[homes,ready.length-homes,residents.filter(o=>o.resident.home!==8).length,residents.filter(o=>o.resident.shop!=null).length]
   counters.forEach((el,i)=>el.textContent=numbers[i])
-  history.replaceChildren()
-  if(d.history.length){
-   node(history,'h3').textContent='Completed projects'
-   for(const t of d.history)node(history,'small').textContent=t.name+' · '+t.by+(t.paved?' · Connected':' · No road link')
+  if(!changed)return
+  history.hidden=!d.history.length
+  // Keep buttons stable while the simulation updates. Every visit targets
+  // its own lot even if another project finishes during the click.
+  for(const [lot,button] of visits)if(!d.history.some(t=>t.lot===lot)){
+   button.remove();visits.delete(lot)
+  }
+  for(const t of d.history.slice().reverse()){
+   const lot=t.lot
+   let button=visits.get(lot)
+   if(!button){
+    button=tile('compass','Visit '+t.name.replace(/^Compact /,''),'Walk to entrance',()=>send({type:'lab',op:'visitGrowth',lot}))
+    const desc=button.querySelector('small')
+    desc.id='growthLot'+lot;button.setAttribute('aria-describedby',desc.id)
+    history.after(button);visits.set(lot,button)
+   }
+   button.disabled=!ready.some(o=>o.lot===lot)
+   button.querySelector('small').textContent=t.by+' · '+(button.disabled?'Removed':t.paved?'Connected':'No road link')
   }
  }
 }

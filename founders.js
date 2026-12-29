@@ -1,10 +1,10 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=guild2'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=guild3'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=settle1'
 import {publicWay,hits} from './city.js?v=settle1'
 import {plots,active} from './plots.js?v=settle1'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=settle1'
-import {observe} from './companions.js?v=guild2'
+import {observe} from './companions.js?v=guild3'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -23,12 +23,17 @@ export function townOrder(s,plan,p,a,m){
  const q=m.text&&!veto(m.text)?address(m.text).line.replace(/^(?:pip and |and )?bolt /,''):''
  if(/^(?:open |show |view )?(?:town growth|town plans|town projects|town development)$/.test(q))return 'openGrowth'
  if(op==='visitGrowth'||/^(?:visit|walk to|go to) (?:the )?(?:town project|building site|new town)$/.test(q)){
-  const choice=[d.current,d.parallel,d.history[0]].find(job=>job&&(m.lab?.lot==null||job.lot===m.lab.lot))
-  const t=choice&&s.sites.find(o=>o.lot===choice.lot)
+  const jobs=[d.current,d.parallel,...d.history]
+  const target=jobs.find(job=>job&&(m.lab?.lot==null||job.lot===m.lab.lot)&&s.sites.some(t=>t.lot===job.lot))
+  const t=target&&s.sites.find(o=>o.lot===target.lot)
   if(!t)return 'No town project yet.'
-  for(const side of [2,-2,0]){
-   const end=approach(t.placement.door,3.5,side)
-   if(Math.hypot(p.x-end.x,p.z-end.z)<.7)return 'You are at the project.'
+  const door=t.placement.door
+  if(!p.room&&p.car<0&&p.ride<0&&!p.onFinch&&Math.hypot(p.x-door.x,p.z-door.z)<=1.8)
+   return t.ready?'At the door. Press E or tap Enter.':'At the site. Wait for construction to finish.'
+  // All three stopping points are within the door's 1.8 m interaction
+  // radius and clear of the wall, including rotated entrances.
+  for(const side of [0,.78,-.78]){
+   const end=approach(door,1.18,side)
    if(!requestWalk(s,plan,p,a,end)&&a.walk){
     a.walk.end.project=t.lot
     return 'Walking to '+layout(t).b.name+'.'
@@ -50,19 +55,39 @@ export function townOrder(s,plan,p,a,m){
   d.status=d.current?'Resuming project':'Checking town needs'
  }else {delete d.cost;delete d.reserve}
  s.camp.rev++
- return value?'Town growth on. Pip and Bolt will recruit builders and lead separate crews.':'Town growth paused. Camp duties continue when the crew is active.'
+ if(!value)return 'Town growth paused. Camp duties continue when the crew is active.'
+ if(s.bots.every(o=>o.leader===0))return 'Town growth on. Say “Dismiss squad” to free Pip and Bolt.'
+ return 'Town growth on. Available guides will recruit builders for new projects.'
 }
 
 // Work along one street, facing entrances inwards. Prefer existing road
 // segments, then try clear frontages on both sides of a new avenue.
 function* blocks(s,d,house){
  const directions=house?[0,2]:[2,0]
- for(const road of s.city.items){
+ // Coalesce straight strokes so sampling is independent of pointer speed.
+ // Keep room in the search budget for fallback lanes on crowded maps.
+ let budget=60
+ frontage:for(const road of s.city.items){
   if(road.kind!=='road'||road.public)continue
-  for(let i=1;i<road.points.length;i++){
-   const [x,z]=road.points[i-1],[u,v]=road.points[i]
-   if(Math.abs(z-v)<.5&&Math.abs(x-u)>=16)for(const turn of directions)yield {x:(x+u)/2,z,turn,offset:road.size/2+4.5,existing:true}
-   if(Math.abs(x-u)<.5&&Math.abs(z-v)>=16)for(const turn of [1,3])yield {x,z:(z+v)/2,turn,offset:road.size/2+4.5,existing:true}
+  const pts=road.points
+  for(let i=1;i<pts.length;i++){
+   const a=pts[i-1],b=pts[i]
+   const axis=Math.abs(a[1]-b[1])<.5?0:Math.abs(a[0]-b[0])<.5?1:-1
+   if(axis<0)continue
+   const sign=Math.sign(b[axis]-a[axis])
+   while(i+1<pts.length&&Math.abs(a[1-axis]-pts[i+1][1-axis])<.5&&
+     (pts[i+1][axis]-pts[i][axis])*sign>0)i++
+   const half=Math.abs(pts[i][axis]-a[axis])/2
+   for(let delta=0;delta<=half-8;delta+=26){
+    for(const gap of delta?[delta,-delta]:[0]){
+     const center=(a[axis]+pts[i][axis])/2+gap
+     const [x,z]=axis?[a[0],center]:[center,a[1]]
+     for(const turn of axis?[1,3]:directions){
+      if(!budget--)break frontage
+      yield {x,z,turn,offset:road.size/2+4.5,existing:true}
+     }
+    }
+   }
   }
  }
  const lane=d.lane??8
@@ -84,7 +109,8 @@ function extension(s,x,z){
 function location(s,plan,idea,n,d){
  const lot=s.city.nextLot||31,id=idea.id,l=layout({lot,id})
  const camp=s.camp.crew.site
- let attempts=0
+ let attempts=0,exits
+ const guide=s.bots[n]
  for(const b of blocks(s,d,id.startsWith('House/'))){
   if(++attempts>140)break
   const {turn,offset}=b,k=offset+l.exterior.d/2
@@ -102,8 +128,21 @@ function location(s,plan,idea,n,d){
    street=extension(s,b.x,b.z)
    if(street&&(!canLay(s,plan,street)||s.city.items.some(o=>!o.public&&o.kind==='road'&&o.points.some(([x,z])=>Math.abs(z-b.z)<4&&x>=street.points[0][0]&&x<=street.points[1][0]))))continue
   }
-  if(!waypoints(s,plan,s.bots[n],approach(a.door,1.9)))continue
-  return {placement:{lot,x,z,turn},path,street}
+  const goal=approach(a.door,1.9)
+  let via
+  if(!waypoints(s,plan,guide,goal)){
+   if(!b.existing||Math.hypot(guide.x-camp.x,guide.z-camp.z)>6)continue
+   // The one-metre route grid can miss the footways between the fire,
+   // storage and bedrolls. Validate both legs with full collision checks.
+   exits??=[-1,1].flatMap(side=>[-1,1].map(end=>({x:camp.x+side*1.35,z:camp.z+end*4.5})))
+    .map(p=>waypoints(s,plan,guide,p)).filter(path=>path?.length)
+   for(const out of exits){
+    const next=waypoints(s,plan,out.at(-1),goal)
+    if(next){via=[...out,...next];break}
+   }
+   if(!via)continue
+  }
+  return {placement:{lot,x,z,turn},path,street,via}
  }
 }
 function cost(id){
@@ -275,6 +314,7 @@ function propose(s,plan,p,c,d,now,spawn){
  const t=s.sites.find(t=>t.lot===q.placement.lot)
  if(!t){d.status=msg;d.next=waitFor(s,5);return}
  t.founded=true
+ if(q.via){t.via=q.via;t.routeRev=s.city.rev}
  const name=layout(t).b.name,supplies=kit||d.cost
  if(kit)delete d[housing?'housingKit':'kit']
  else for(const [k,v] of Object.entries(supplies))c.stock[k]-=v

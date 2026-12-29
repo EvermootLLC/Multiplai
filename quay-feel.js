@@ -1,12 +1,12 @@
 import {contactPainter,contactData} from './feel-contacts.js?v=settle1'
-import {feelPlayer} from './feel-player.js?v=guild2'
+import {feelPlayer} from './feel-player.js?v=guild3'
 import {feelDesk} from './feel-desk.js?v=brawl1'
 import {timelines} from './feel-catalog.js?v=brawl1'
-import {localFeedback} from './quay-feel-events.js?v=guild2'
+import {localFeedback} from './quay-feel-events.js?v=guild3'
 import {activityReply} from './feel-activities.js?v=roster1'
 import {workRecipes} from './feel-work.js?v=roster1'
 import {vehicleRecipes} from './feel-vehicles.js?v=camp1'
-import {buildingRecipes} from './feel-buildings.js?v=guild2'
+import {buildingRecipes} from './feel-buildings.js?v=guild3'
 
 const panels='dialog:is(#lab,#townHub,#quayMap,#registry,#timetable,#storeys,#elevation,#routeCrew)'
 const tire=new Set(['driveStart','vehicleLand','brake','drift'])

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {mount,aimVector} from './huey.js?v=guild2'
+import {mount,aimVector} from './huey.js?v=guild3'
 
 // Batched panels keep the entire moving aircraft under a dozen draw calls.
 // Axes match the other airframes, skids at y=0 and nose pointing along +Z.

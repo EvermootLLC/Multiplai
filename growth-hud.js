@@ -43,6 +43,8 @@ export function growthReport(s,p){
   status=!d.enabled?(t&&other?'Both projects paused':t?name+' paused · '+percent+'%':'Town projects paused'):!c.enabled?'Crew paused':p.companions.mode==='quiet'?'Quiet mode':'Advice only'
  }else if(p.teams||s.field?.battle?.start){
   status='Squads on duty · Dismiss to build';hold=true
+ }else if(actions.every(a=>a==='Following')){
+  status='Dismiss squad to free guides';hold=true
  }else if(t&&other){
   const pair=[t,other],blocked=pair.find(q=>q.blocked)
   const active=pair.filter(q=>!q.suspended&&!q.ready)
@@ -70,7 +72,7 @@ export function growthReport(s,p){
   status=name+' · '+(t.ticks?percent+'% built':t.travel>1800?'Route blocked':'Heading to site')
   hold=t.travel>1800&&!t.ticks
  }else if(t||status==='Waiting for a free guide'||actions.every(a=>['Following','Holding','On orders','Travelling','Recovering'].includes(a))){
-  status=actions.every(a=>a==='Following')?'Dismiss squad to free guides':'Waiting for a free guide';hold=true
+  status='Waiting for a free guide';hold=true
  }else if(status==='Waiting for a suggestion'||status==='Watching for new needs'){
   if(p.companions.ideas.some(o=>o.key==='reopen')){status='Reopen a workplace';hold=true}
   else if(Object.values(p.companions.snoozed||{}).some(until=>until>s.streetTick)){status='Suggestion snoozed';hold=true}

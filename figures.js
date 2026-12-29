@@ -1,9 +1,9 @@
-import {dye,armed} from './field-view.js?v=guild2'
-import {fightRig,twoBone} from './brawl-rig.js?v=guild2'
+import {dye,armed} from './field-view.js?v=guild3'
+import {fightRig,twoBone} from './brawl-rig.js?v=guild3'
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=high1'
-import {bones,anchor,spine} from './people.js?v=guild2'
-import {blockShape} from './quay-art.js?v=guild2'
+import {bones,anchor,spine} from './people.js?v=guild3'
+import {blockShape} from './quay-art.js?v=guild3'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
