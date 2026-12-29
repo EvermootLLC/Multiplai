@@ -1,10 +1,11 @@
-import {pads,riderAvailable} from './piloting.js?v=sides1'
-import {plazaPad} from './air-shuttle.js?v=sides1'
-import {layout} from './evermoot.js?v=sides1'
+import {pads,riderAvailable} from './piloting.js?v=camp1'
+import {plazaPad} from './air-shuttle.js?v=camp1'
+import {layout} from './evermoot.js?v=camp1'
 import {width,depth} from './land.js?v=plots1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const actions={KeyH:'land',KeyP:'pickup',KeyG:'unload',KeyF:'exitPilot'}
+const stations={KeyT:'switch seats',KeyN:'next target',KeyB:'switch targets'}
 const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 export function flightDeck(send,stop){
  const deck=document.createElement('div')
@@ -30,6 +31,15 @@ export function flightDeck(send,stop){
     <button data-op="unload"><kbd>G</kbd> Drop off</button>
     <button data-op="exitPilot"><kbd>F</kbd> Exit</button>
    </section>
+   <section id="hueySeats" hidden>
+    <button data-station="KeyT"><kbd>T</kbd> <span>Side gun</span></button>
+    <button data-station="KeyN"><kbd>N</kbd> Target</button>
+    <button data-station="KeyB"><kbd>B</kbd> <span>Field</span></button>
+    <button data-hold="fire"><kbd>Space</kbd> Fire</button>
+   </section>
+  </div>
+  <div id="gunSight" hidden aria-hidden="true"><i></i></div>
+  <div id="gunMeter" hidden><b>Range</b><div><i></i></div>
   </div>`
  const plaza=document.createElement('button')
  plaza.id='pilotPlaza';plaza.hidden=true;plaza.textContent='Pilot Finch'
@@ -37,16 +47,26 @@ export function flightDeck(send,stop){
  plaza.onclick=()=>request('pilot')
  document.body.append(deck,plaza)
  const find=id=>deck.querySelector('#'+id)
+ const caption=deck.querySelector('#instruments strong'),hint=deck.querySelector('#airPanel p')
+ const normalTitle=caption.innerHTML,normalHint=hint.innerHTML
+ const controls=find('hueySeats'),meter=find('gunMeter'),cross=find('gunSight')
+ const [station,cycle,field,fire]=controls.children
+ const order=code=>send({type:'order',text:stations[code]})
  const status=find('airStatus'),altitude=find('altitude'),speed=find('airSpeed'),route=find('airRoute'),seats=find('airSeats')
  const ctx=deck.querySelector('canvas').getContext('2d')
  const held=new Map(),cmd={}
+ let fireTap=false
  for(const b of deck.querySelectorAll('button')){
-  const {hold,op}=b.dataset
+  const {hold,op,station}=b.dataset
+  if(station){b.onclick=()=>order(station);continue}
   if(op){cmd[op]=b;b.onclick=()=>request(op);continue}
   b.onpointerdown=e=>{
+   if(e.button!==0)return
    e.preventDefault();b.setPointerCapture(e.pointerId);held.set(e.pointerId,hold)
+   if(hold==='fire')fireTap=true
   }
-  b.onlostpointercapture=b.onpointerup=b.onpointercancel=e=>held.delete(e.pointerId)
+  b.onlostpointercapture=b.onpointerup=e=>held.delete(e.pointerId)
+  b.onpointercancel=e=>{if(hold==='fire')fireTap=false;held.delete(e.pointerId)}
  }
  const chart=(s,h,ports)=>{
   ctx.setTransform(1,0,0,1,148,134)
@@ -75,12 +95,29 @@ export function flightDeck(send,stop){
   ctx.beginPath();ctx.moveTo(0,-15);ctx.lineTo(10,10);ctx.lineTo(0,6);ctx.lineTo(-10,10);ctx.closePath()
   ctx.lineWidth=3;ctx.strokeStyle='#102b39';ctx.stroke();ctx.fillStyle='white';ctx.fill()
  }
+ let previous=''
  function update(s,p){
   const h=p.room?.flight,active=!!(h?.manual&&h.tick)
   plaza.hidden=!!p.room||p.car>=0||p.ride>=0||!!p.fall||!!p.air||distance(p,plazaPad)>=4.3||!s.sites?.some(t=>t.docked)
   if(deck.hidden===active){
    stop()
    deck.hidden=!active;document.body.classList.toggle('piloting',active)
+  }
+  const g=active&&h.huey,gunner=!!g?.gunner,crew=g?.crew!=null
+  const mode=!active?'':gunner?'gunner':crew?'crew':g?'huey':'finch'
+  if(previous!==mode){
+   previous=mode
+   if(active)stop()
+   document.body.classList.toggle('hueySeat',!!g)
+   document.body.classList.toggle('sideGunner',gunner)
+   controls.hidden=!g
+   caption.innerHTML=g?'HUEY <span>· '+(gunner?'SIDE GUN · .50 CAL':'UTILITY')+'</span>':normalTitle
+   hint.innerHTML=gunner?'<kbd>WASD</kbd> Aim　<kbd>N</kbd> Lock next　<kbd>B</kbd> Switch range':normalHint
+   find('airAxes').hidden=gunner
+   put(station.querySelector('span'),gunner?'Pilot':'Side gun')
+   meter.hidden=field.hidden=cycle.hidden=fire.hidden=!(crew||gunner)
+   cross.hidden=!gunner
+   put(fire.querySelector('kbd'),gunner?'Space':'X')
   }
   if(!active)return
   const ports=pads(s,layout).sort((a,b)=>distance(a,h)-distance(b,h))
@@ -105,12 +142,32 @@ export function flightDeck(send,stop){
   cmd.unload.hidden=!ground||!h.passengers.length
   cmd.exitPilot.hidden=!ground
   cmd.exitPilot.disabled=cmd.unload.disabled=busy
+  if(g){
+   station.disabled=busy
+   if(gunner)cmd.pickup.hidden=cmd.unload.hidden=true
+   put(seats,gunner?'Hover assist · Aim with stick or WASD':crew?'Walker '+(g.crew+1)+' on gun · '+h.passengers.length+'/2 aboard':h.passengers.length+'/2 · Pick up a recruit to crew gun')
+   if(crew||gunner){
+    put(route,g.label)
+    put(field.querySelector('span'),g.practice?'Field':'Range')
+    put(meter.firstChild,g.hot?'Cooling…':g.practice?'Practice · '+g.score+' hits':'Field · Fighters')
+    meter.lastElementChild.firstChild.style.transform='scaleX('+g.heat+')'
+    meter.classList.toggle('hot',g.hot)
+    cross.classList.toggle('locked',!!g.lock)
+    fire.disabled=busy
+   }
+  }
  }
- return {update,clear:()=>held.clear(),held:k=>Number([...held.values()].includes(k)),
+ return {update,clear(){held.clear();fireTap=false},
+  held(k){
+   // A short tap can start and end between two rendered frames.
+   if(k==='fire'&&fireTap){fireTap=false;return 1}
+   return Number([...held.values()].includes(k))
+  },
   key(e,keys){
    if(deck.hidden||e.code==='Escape'||e.ctrlKey||e.metaKey||e.altKey)return false
    e.preventDefault()
-   if(actions[e.code])request(actions[e.code])
+   if(!controls.hidden&&stations[e.code])order(e.code)
+   else if(actions[e.code])request(actions[e.code])
    else keys.add(e.code)
    return true
   }}

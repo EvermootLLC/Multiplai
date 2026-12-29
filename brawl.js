@@ -1,3 +1,4 @@
+import {preferredRange} from './field-brain.js?v=camp1'
 import {clear,onFoot} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
 
@@ -125,7 +126,7 @@ export function engage(s,plan,o,b,key,target,w,d,dt,threats){
  }
  const ready=!(o.cool>0)&&(ranged||!fists||brain.quick||brain.age>.47)
  const range=fists?1.52:w.range*.96
- const spacing=ranged?Math.min(w.range*.55,9):fists?1.19:w.range*.76
+ const spacing=preferredRange(o,w)
  const interval=brain.quick?.77:1.04
  if(Math.floor(brain.age/interval)!==Math.floor((brain.age-dt)/interval))brain.side*=-1
  // Keep a firing lane, circle outside punching distance, then close in.

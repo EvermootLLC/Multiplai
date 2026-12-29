@@ -1,6 +1,6 @@
-import {browsePlans,planButton,planDrawing,catalog,fitsPlot} from './building-catalog.js?v=sides1'
-import {library,layout} from './evermoot.js?v=sides1'
-import {contains,locate,checkLand,entranceBox} from './subdivision.js?v=orders1'
+import {browsePlans,planButton,planDrawing,catalog,fitsPlot} from './building-catalog.js?v=camp1'
+import {library,layout} from './evermoot.js?v=camp1'
+import {contains,locate,checkLand,entranceBox} from './subdivision.js?v=camp1'
 import {parcel} from './land.js?v=plots1'
 
 export function plotTools(panel,state,submit,say){

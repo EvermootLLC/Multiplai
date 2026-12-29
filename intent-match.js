@@ -1,5 +1,5 @@
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=sides1'
+import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=camp1'
 
 // A sentence encoder scores meaning. Literal names, quantities and roles
 // come from the player, never from the nearest example's incidental wording.

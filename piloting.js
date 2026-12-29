@@ -4,11 +4,12 @@ import {terrain} from './terrain.js?v=high1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
 import {clear,resetMotion} from './traversal.js?v=high1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=orders1'
+import {roofPad,level} from './floors.js?v=camp1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=sides1'
+import {townWalkers as walkers} from './people.js?v=camp1'
 import {navigate,forget} from './navigation.js?v=sides1'
-import {plazaPad,hospital} from './air-shuttle.js?v=sides1'
+import {plazaPad,hospital} from './air-shuttle.js?v=camp1'
+import {gunStep} from './huey.js?v=camp1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -18,7 +19,7 @@ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const openPerson=o=>o&&!o.hidden&&!o.resident?.inside&&o.resident?.phase!=='home'&&!(o.ride>=0)&&!o.onFinch&&!o.room
 export const riderAvailable=o=>openPerson(o)&&!o.fall&&!o.building&&!o.air&&!o.traverse&&!o.grip&&!o.resident?.shiftPay&&(!o.resident||['heading home','to market','shopping','moving in'].includes(o.resident.phase))
 const near=(s,h)=>s.people.filter(o=>riderAvailable(o)&&dist(o,h)<15).sort((a,b)=>dist(a,h)-dist(b,h))
-import {approach,transform} from './subdivision.js?v=orders1'
+import {approach,transform} from './subdivision.js?v=camp1'
 export function pads(s,layout){
  return [{...plazaPad,lot:-1,name:'Plaza'},...s.sites.filter(hospital).map(t=>({
   ...roofPad(t,layout),lot:t.lot,name:'Hospital '+parcel(t.lot).code
@@ -96,13 +97,14 @@ function stand(s,plan){
 }
 // A loaner for an empty sandbox uses the same flight model and landing checks
 // as a hospital aircraft. It returns to the pool when the pilot gets out.
-export function startFieldFlight(s,plan,p,layout){
+export function startFieldFlight(s,plan,p,layout,wide=false){
  if(p.visit||p.room||p.car>=0||p.ride>=0||p.air||p.traverse||p.grip||p.fall||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Finish your current trip on foot first.'
  s.sites??=[]
  for(const r of [0,6,10,15])for(let j=0;j<8;j++){
   const a=p.a+j*Math.PI/4,x=p.x+r*Math.sin(a),z=p.z-r*Math.cos(a)
   if(Math.abs(x)>125||Math.abs(z)>113)continue
   const pose={x,y:terrain(x,z),z,yaw:Math.PI-p.a}
+  if(wide&&[...s.bots,...s.people].some(o=>openPerson(o)&&dist(o,pose)<4.8))continue
   const check=danger(s,plan,pose,layout)
   if(check.top>check.base+.01||!safeSpot(s,plan,pose))continue
   p.room={plot:-1,floor:0,x,z,y:pose.y,vx:0,vz:0,car:-1,ride:-1,a:p.a,
@@ -171,6 +173,7 @@ export function pilotRequest(s,plan,p,m,layout){
  const h=p.room?.flight
  if(!h?.manual||!h.tick)return 'Take the controls first.'
  if(m.op==='land'&&!h.landed){
+  if(h.huey)h.huey.gunner=false
   if(h.assist){delete h.assist;return 'Holding altitude.'}
   const pad=pads(s,layout).find(o=>dist(o,h)<10&&h.y>=o.y-.1)
   h.assist=pad||{x:h.x,z:h.z}
@@ -184,6 +187,7 @@ export function pilotRequest(s,plan,p,m,layout){
   return 'Pickup cancelled.'
  }
  if(m.op==='exitPilot')return leave(s,plan,p,h,layout)
+ if(h.huey?.gunner)return 'Switch to the pilot seat to manage passengers.'
  if(m.op==='unload')return unload(s,plan,h,layout)
  if(m.op!=='pickup')return 'Ready for takeoff.'
  if(h.pad!=null&&h.pad>=0)return 'Land near walkers on the ground.'
@@ -225,6 +229,8 @@ export function pilotStep(s,plan,p,input,layout){
  h.tick++
  const sites=pads(s,layout)
  let lift=input.lift||0,side=input.side||0,forward=input.f||0,turn=input.r||0
+ const hover=h.huey?.gunner
+ if(hover)lift=forward=turn=side=0
  if(h.holdLift&&lift<=0)delete h.holdLift
  if(h.waiting.length){boardWalkers(s,plan,h,p);h.holdLift=lift>0}
  if(h.holdLift)lift=0
@@ -242,7 +248,7 @@ export function pilotStep(s,plan,p,input,layout){
   let dx=targetSpeed*forward*sin-side*10*cos,dz=targetSpeed*forward*cos+side*10*sin
   if(assist){dx=cap((assist.x-h.x)*2,5);dz=cap((assist.z-h.z)*2,5)}
   const dv=Math.hypot(dx-h.vx,dz-h.vz)
-  const mix=Math.min(1,step*(input.brake?39:forward||side?16:23)*load/Math.max(.001,dv))
+  const mix=Math.min(1,step*(input.brake||hover?39:forward||side?16:23)*load/Math.max(.001,dv))
   h.vx+=(dx-h.vx)*mix;h.vz+=(dz-h.vz)*mix
   // Resolve each horizontal axis separately to slide along a wall. Nothing
   // below a roof can tunnel through its edge, including on a slow frame.
@@ -286,4 +292,5 @@ export function pilotStep(s,plan,p,input,layout){
  }
  for(const id of h.passengers)Object.assign(s.people[id],{x:h.x,z:h.z,y:h.y+.7})
  h.nearby=near(s,h).length
+ gunStep(s,plan,h,input,step)
 }

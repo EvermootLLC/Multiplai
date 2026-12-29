@@ -1,7 +1,7 @@
 import {population} from './capacity.js?v=density1'
 import {clear as freeStep} from './traversal.js?v=high1'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {settle,residentStep,publicResident} from './village-life.js?v=sides1'
+import {settle,residentStep,publicResident} from './village-life.js?v=camp1'
 import {ground} from './chassis.js?v=high1'
 import {specs} from './catalog.js'
 
@@ -173,5 +173,5 @@ export function impacts(s,plan,before,h){
 export function pose(p){
  const {x,z,a,walking,fall}=p
  const f=p.fight,fight=f&&{move:f.move,phase:f.phase,side:f.side,contact:f.contact,reach:f.reach}
- return {x,z,a,walking,fight,hit:p.hit,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {x,z,a,walking,fight,shieldWall:p.shieldWall,decision:p.decision,hit:p.hit,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

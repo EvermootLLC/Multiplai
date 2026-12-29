@@ -1,10 +1,10 @@
 import {paintRelief} from './relief-map.js?v=high1'
-import {palette} from './field-language.js?v=sides1'
+import {palette} from './field-language.js?v=camp1'
 import {drawPaving} from './paving.js?v=orders1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {width,depth,parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=sides1'
-import {hospital,plazaPad} from './air-shuttle.js?v=sides1'
+import {layout} from './evermoot.js?v=camp1'
+import {hospital,plazaPad} from './air-shuttle.js?v=camp1'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
 const tau=2*Math.PI
@@ -61,6 +61,13 @@ export function minimap(plan,open){
   for(const [kind,x,z,w,d] of plan.blocks){
    if(kind==='house')box(x,z,w,d,'#e28053',.6)
    if(kind==='step'||kind==='bench')box(x,z,w,d,'#c38b5d',.3)
+  }
+  for(const o of s.camp?.items||[]){
+   if(o.kind==='fire')dot(o.x,o.z,1.32,o.lit?'#ff9842':'#aaa18e',.54)
+   else box(o.x,o.z,o.w,Math.max(.55,o.d),o.store?'#f3cb71':'#754b32',.28)
+  }
+  if(s.camp&&!p.onFinch&&!car)for(const o of s.camp.caches){
+   if(o.ready&&Math.hypot(p.x-o.x,p.z-o.z)<19)box(o.x,o.z,1.18,1.18,'#ffe8ac',.32)
   }
   const sites=s.sites||[]
   for(const site of sites){

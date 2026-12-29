@@ -1,5 +1,5 @@
-import {layout,library} from './evermoot.js?v=sides1'
-import {level} from './floors.js?v=orders1'
+import {layout,library} from './evermoot.js?v=camp1'
+import {level} from './floors.js?v=camp1'
 
 export const buildingRecipes={
  buildOrder:['Construction accepted',520,22],

@@ -1,11 +1,12 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=sides1'
-import {level,number} from './floors.js?v=orders1'
+import {figures} from './figures.js?v=camp1'
+import {level,number} from './floors.js?v=camp1'
 import {facade} from './facade.js?v=cozy1'
-import {layout} from './evermoot.js?v=sides1'
+import {layout} from './evermoot.js?v=camp1'
 import {parcel} from './land.js?v=plots1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=sides1'
+import {hueyView} from './huey-view.js?v=camp1'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=camp1'
 
 // Build only the active cutaway and defer legacy lift assets until needed.
 export function floorView(room,scene,box,batch,send){
@@ -60,28 +61,32 @@ export function floorView(room,scene,box,batch,send){
  const aim=new T.Mesh(new T.RingGeometry(3.38,3.53,48),new T.MeshBasicMaterial({transparent:true,opacity:.9,depthWrite:false}))
  aim.rotation.x=-Math.PI/2;aim.visible=false;scene.add(aim)
  const arrivals=[]
- let rig,last,model,active,previous=0,received=0
+ let rig,last,model,active,previous=0,received=0,huey
  const obstacles=[]
  let tilt=1
  function chase(p,cam,dt){
-  const sin=Math.sin(p.yaw),cos=Math.cos(p.yaw)
+  const speed=Math.hypot(p.vx,p.vz)
+  // A three-quarter view reveals the Huey's side station during takeoff.
+  // Ease behind the tail as the pilot accelerates.
+  const offset=p.huey ? .72*Math.max(0,1-speed/12) : 0
+  const sin=Math.sin(p.yaw-offset),cos=Math.cos(p.yaw-offset)
   // Raise the boom near buildings so the camera can see over the ward.
-  let rise=.53
+  let rise=p.huey?.34:.53
   for(const o of obstacles){
    const gap=Math.hypot(Math.max(0,Math.abs(p.x-o.x)-o.w/2),Math.max(0,Math.abs(p.z-o.z)-o.d/2))
-   if(o.h>p.y-3){
+   if(o.h>p.y-3&&(!p.huey||(p.x-o.x)*sin+(p.z-o.z)*cos>0)){
     const steep=Math.atan2(o.h+1-p.y,Math.max(2.6,gap-.6))
     rise=Math.max(rise,Math.min(1.43,steep),1.18-Math.max(0,gap-5)*.044)
    }
   }
   if(!p.landed){
-   const landing=Math.max(0,1-Math.hypot(p.vx,p.vz)/11)
-   rise=Math.max(rise,.53+.58*landing)
+   const landing=Math.max(0,1-speed/11)
+   rise=Math.max(rise,p.huey?.34+.41*landing:.53+.58*landing)
   }
   tilt+=(rise-tilt)*(1-Math.exp(-dt*(rise>tilt?10:4)))
-  const range=(cam.aspect<.82?18:12.8)+Math.min(5,p.y*.1),back=range*Math.cos(tilt)
+  const range=(cam.aspect<.82?p.huey?16:18:p.huey?10.5:12.8)+Math.min(5,p.y*.1),back=range*Math.cos(tilt)
   cam.position.set(p.x-sin*back,p.y+1+range*Math.sin(tilt),p.z-cos*back)
-  const ahead=Math.max(-.4,3.2-tilt*3)
+  const ahead=p.huey?-.55:Math.max(-.4,3.2-tilt*3)
   cam.lookAt(p.x+sin*ahead,p.y+.55,p.z+cos*ahead)
   aim.visible=!p.landed
   aim.position.set(p.x,p.y-(p.clearance||0)+.13,p.z)
@@ -110,6 +115,8 @@ export function floorView(room,scene,box,batch,send){
   }
   const parked=!here&&!q?.flight?.loan&&sites.find(t=>t.docked||t.finch)
   ship.visible=!!q?.flight?.loan||!!here?.pad&&!q.airCall||!!parked
+  if(huey)huey.root.visible=!!q?.flight?.huey
+  if(q?.flight?.huey)ship.visible=false
   for(const entry of arrivals)if(entry)entry.group.visible=false
   if(here?.pad&&q.airCall?.arrived){
    const n=q.airCall.bot
@@ -151,6 +158,16 @@ export function floorView(room,scene,box,batch,send){
   }
   if(cabin&&cabin.parent!==room)room.add(cabin)
   const flying=f?.tick>0
+  if(flying&&f.huey){
+   huey??=hueyView(scene)
+   const dt=Math.min(.06,(time-previous)*.001)
+   previous=time
+   const lead=f.huey.gunner?0:Math.max(0,Math.min(.04,(time-received)*.001))
+   const pose={...f,x:f.x+f.vx*lead,y:f.y+f.vy*lead,z:f.z+f.vz*lead,yaw:f.yaw+f.turn*lead}
+   if(!f.huey.gunner)chase(pose,cam,dt)
+   huey.draw(pose,cam,dt)
+   return scene
+  }
   if(f?.loan||active.pad){
    rig??=medicalFinch(ship)
    const target=flying?scene:room

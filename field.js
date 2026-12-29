@@ -1,26 +1,33 @@
-import {fieldPlan,weaponFor} from './field-language.js?v=sides1'
+import {fieldPlan,weaponFor,loadouts} from './field-language.js?v=camp1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
-import {launch} from './people.js?v=sides1'
+import {launch} from './people.js?v=camp1'
 import {waypoints} from './walk-to.js?v=orders1'
-import {enlist} from './squad.js?v=sides1'
-import {layout,library} from './evermoot.js?v=sides1'
+import {enlist} from './squad.js?v=camp1'
+import {layout,library} from './evermoot.js?v=camp1'
 import {parcel} from './land.js?v=plots1'
-import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=brawl1'
-import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=sides1'
+import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=camp1'
+import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=camp1'
+import {campStatus,harvestCache} from './camp.js?v=camp1'
+import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=camp1'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const title=v=>v[0].toUpperCase()+v.slice(1)
 const xy=o=>({x:o.x,z:o.z})
 const level=o=>o.y??terrain(o.x,o.z)
-const present=o=>o&&!o.fall&&!o.hidden&&!o.room&&!o.onFinch&&!o.onTransit&&!o.transit&&!o.boarding&&!(o.ride>=0)&&!(o.car>=0)&&!o.resident?.inside&&o.resident?.phase!=='home'&&!o.job&&!o.taxi&&!o.building&&!o.grip&&!o.atWork&&!o.resident?.shiftPay
+export const present=o=>o&&!o.fall&&!o.hidden&&!o.room&&!o.onFinch&&!o.onTransit&&!o.transit&&!o.boarding&&!(o.ride>=0)&&!(o.car>=0)&&!o.resident?.inside&&o.resident?.phase!=='home'&&!o.job&&!o.taxi&&!o.building&&!o.grip&&!o.atWork&&!o.resident?.shiftPay
 function actors(s,i){
  const roster=new Map([['player',s.players[i]],['pip',s.bots[0]],['bolt',s.bots[1]]])
  for(const o of s.people)roster.set('walker '+(o.id+1),o)
  return roster
 }
 function location(s,p,name){
+ if(['camp','campfire','camp fire','base','stockpile','palisade'].includes(name)){
+  const kind=['stockpile','palisade'].includes(name)?name:'fire'
+  const item=s.camp?.items.filter(o=>o.kind===kind).sort((a,b)=>dist(p,a)-dist(p,b))[0]
+  return item&&xy(item)
+ }
  if(['area','here','this area','area around me','area around here','area here','around','this spot','nearby','position','this position','plaza'].includes(name))return name==='plaza'?{x:10,z:1}:xy(p)
  if(['vehicle','my car','car','nearest car','nearest vehicle'].includes(name)){
   const car=s.cars.slice().sort((a,b)=>dist(p,a)-dist(p,b))[0]
@@ -116,6 +123,11 @@ export function issue(s,plan,i,text,miss,spawn){
  if(!request)return
  if(request.error)return miss&&request.error.startsWith('Choose one outfit')?miss(request.error):request.error
  const p=s.players[i],roster=actors(s,i),keys=[...roster.keys()].slice(1)
+ const taken=[],caches=new Set()
+ for(const a of roster.values()){
+  if(a.tactic?.op==='cover')taken.push(a.tactic.center)
+  if(a.tactic?.op==='forage')caches.add(a.tactic.id)
+ }
  const changes=[],notes=[],kits=new Map(),assigned=new Set()
  const followers=keys.filter(k=>roster.get(k).leader===i)
  const squad=followers.length?followers:names
@@ -139,6 +151,7 @@ export function issue(s,plan,i,text,miss,spawn){
   const all=[...new Set([...names,...followers,...keys.slice(2).filter(n=>roster.get(n).tester)])]
   if(k==='all')return all
   if(/ (team|squad)$/.test(k))return all.filter(n=>(kits.get(n)||roster.get(n).kit)?.color===k.split(' ')[0])
+  if(Object.hasOwn(loadouts,k))return all.filter(n=>(kits.get(n)||roster.get(n).kit)?.style===k)
   const types={archers:'Ranged',infantry:'Melee',gunners:'Guns'}
   return all.filter(n=>k==='ranged'?weapon(n).speed:weapon(n).category===types[k])
  }
@@ -208,7 +221,7 @@ export function issue(s,plan,i,text,miss,spawn){
   const center=['guard','patrol','post'].includes(op)&&!victim?location(s,p,target):null
   if(['guard','patrol','post'].includes(op)&&!center&&!victim){
    const reason='Choose here, a finished building or a waypoint on the map.'
-   if(!miss||/\b(?:pin|gps|waypoint|marker|there|walker|destination)\b/.test(target)||library.some(b=>b.name.toLowerCase()===target||b.id.split('/').at(-1)===target))return reason
+   if(!miss||/\b(?:pin|gps|waypoint|marker|there|walker|destination|camp|campfire|base|stockpile|palisade)\b/.test(target)||library.some(b=>b.name.toLowerCase()===target||b.id.split('/').at(-1)===target))return reason
    return miss(reason)
   }
   if(op==='duel'&&!versus)group.push(target)
@@ -217,8 +230,8 @@ export function issue(s,plan,i,text,miss,spawn){
   })
   if(op==='formation')changes.push(()=>{
    const shape=({wall:'line',triangle:'wedge',v:'wedge',circle:'ring'}[step.shape]||step.shape)
-   if(!teams)p.formation=shape
-   else for(const j of [0,1])if(group.includes(names[j]))teams[j].formation=shape
+   if(!teams)p.formation=shape==='shield wall'?'line':shape
+   else for(const j of [0,1])if(group.includes(names[j]))teams[j].formation=shape==='shield wall'?'line':shape
   })
   for(const [j,k] of group.entries()){
    const o=roster.get(k)
@@ -237,6 +250,22 @@ export function issue(s,plan,i,text,miss,spawn){
      const enemy=op==='attack'?target:group[(j+1)%group.length]
      tactic={op:'attack',target:enemy}
     }
+   }else if(op==='forage'){
+    const choices=s.camp?.caches.filter(c=>c.ready&&!caches.has(c.id)).sort((a,b)=>dist(o,a)-dist(o,b))||[]
+    const cache=choices.find(q=>dist(o,q)<=4||waypoints(s,plan,o,q))
+    if(!cache)return 'No reachable supplies for that many scavengers. Send one guide or wait for caches to refill.'
+    const {weight,capacity}=campStatus(s.camp,p)
+    if(weight>=capacity)return 'Pack full. Deposit your supplies first.'
+    caches.add(cache.id);tactic={op,id:cache.id,center:xy(cache),best:dist(o,cache),stuck:0}
+   }else if(op==='cover'){
+    const enemy=[...roster.entries()].filter(([id,n])=>n.tactic?.op==='attack'&&!friendly(k,id)&&n.tactic.target===k).sort((a,b)=>dist(o,a[1])-dist(o,b[1]))[0]?.[1]
+    const face=enemy||{x:p.x+Math.sin(p.a)*28,z:p.z-Math.cos(p.a)*28}
+    const q=shelter(s,plan,o,face,taken,sight)
+    if(!q)return 'No clear cover for this group. Face a nearby palisade, barricade or parked car.'
+    taken.push(q);tactic={op,center:q,face:xy(face)}
+   }else if(op==='formation'&&step.shape==='shield wall'){
+    const unit=side(k),lane=teams&&unit!==-1&&!group.includes(names[1-unit])?(unit?1:-1)*Math.max(1.9,group.length*.55):0
+    tactic={op:'wall',index:j,count:group.length,lane}
    }else if(op==='guard'||op==='patrol'){
     const offset=teams&&side(k)===1&&!group.includes(names[0])?.5:0
     const r=meters||(op==='guard'?2.5:7),base=victim||center,angle=(j+offset)*2*Math.PI/group.length
@@ -280,7 +309,7 @@ export function issue(s,plan,i,text,miss,spawn){
  }
  return notes.join('  /  ')
 }
-function sight(s,plan,a,b){
+export function sight(s,plan,a,b){
  const n=Math.ceil(dist(a,b)*2)
  for(let k=1;k<n;k++){
   const t=k/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,y=a.y+(b.y-a.y)*t
@@ -306,6 +335,8 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
  if(!present(o))return
  const d=dist(o,origin)||1
  const dx=(o.x-origin.x)/d,dz=(o.z-origin.z)/d
+ const protectedPower=shieldDamage(o,roster,dx,dz,power)
+ if(protectedPower<power){power=protectedPower;blocked=true}
  o.hp=Math.max(0,(o.hp??100)-power);o.flash=blocked?.08:.21;o.heal=4
  s.field.hitId=(s.field.hitId??0)+1
  o.hit={id:s.field.hitId,phase:0,side,move,power,blocked,dx,dz,ko:!o.hp}
@@ -316,7 +347,7 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
   return
  }
  launch(o,dx,dz,Math.min(9,3.4+power*.11))
- cancelFight(o);delete o.tactic;delete o.aim
+ cancelFight(o);delete o.tactic;delete o.aim;delete o.shieldWall;delete o.decision
  if(o===p&&s.crate.holder===0){s.crate.holder=-1;if(p.step===3)p.step=2}
  for(const a of roster.values()){
   if(a.fight?.target===to||a.tactic?.bout?.target===to)cancelFight(a)
@@ -377,10 +408,11 @@ function approach(s,plan,o,dest,pace,dt){
 export function fieldStep(s,plan,dt){
  const f=s.field
  if(!f)return
- const active=o=>o.tactic||o.fight||o.hit||o.hp!=null||o.flash>0||o.cool>0||o.swing>0||o.hostile>0
+ const active=o=>o.shieldWall||o.decision||o.tactic||o.fight||o.hit||o.hp!=null||o.flash>0||o.cool>0||o.swing>0||o.hostile>0
  if(!s.players[0]||!f.shots.length&&!active(s.players[0])&&!s.bots.some(active)&&!s.people.some(active))return
  const roster=actors(s,0),p=roster.get('player')
- const allies=new Map()
+ const allies=new Map(),taken=[],ranks=new Map()
+ for(const a of roster.values())if(a.tactic?.op==='cover')taken.push(a.tactic.center)
  p.teams?.forEach((team,j)=>{for(const key of sideKeys(team,j))allies.set(key,j)})
  for(const [k,o] of roster){
   if(o.cool>0)o.cool-=dt
@@ -404,8 +436,40 @@ export function fieldStep(s,plan,dt){
  if(p.hostile>0&&present(p)){p.hostile-=dt;threats.push(['player',p])}
  for(const [k,o] of roster){
   const t=o.tactic
+  delete o.decision
+  if(t?.op!=='wall')delete o.shieldWall
   if(!t)continue
-  if(o.leader!==0||!present(o)){delete o.tactic;continue}
+  if(o.leader!==0||!present(o)){delete o.tactic;delete o.shieldWall;continue}
+  if(t.op==='forage'){
+   const q=s.camp?.caches.find(c=>c.id===t.id),d=dist(o,t.center)
+   if(d<t.best-.25){t.best=d;t.stuck=0}
+   if(!q?.ready||d<3.3||t.stuck>6){
+    const msg=!q?.ready?'Cache emptied.':t.stuck>6?'Route blocked.':harvestCache(s,o,t.id)
+    p.notice=title(k)+' · '+msg
+    delete o.tactic;forget(o)
+   }else{
+    t.stuck+=dt;o.decision='Gathering '+q.kind;approach(s,plan,o,t.center,5.5,dt)
+   }
+   continue
+  }
+  if(t.op==='wall'||t.op==='cover'){
+   const wall=t.op==='wall',q=wall?wallSlot(s,plan,p,t,ranks):t.center
+   if(!wall&&s.streetTick%30===0&&sight(s,plan,chest(t.face),chest(q))){
+    delete o.tactic;forget(o);p.notice=title(k)+' · Cover lost. Regrouping.'
+    continue
+   }
+   if(wall&&(p.car>=0||p.ride>=0||p.room||p.onFinch||p.transit)){delete o.shieldWall;delete o.tactic;continue}
+   const arrived=dist(o,q)<.42&&!o.air&&!o.traverse
+   if(wall)o.shieldWall=arrived
+   o.decision=wall?(arrived?'Braced':'Forming wall'):(arrived?'In cover':'Taking cover')
+   if(!arrived){
+    approach(s,plan,o,q,6.8,dt)
+   }else{
+    rest(s,plan,o,dt)
+    o.a=wall?p.a:Math.atan2(t.face.x-o.x,o.z-t.face.z)
+   }
+   continue
+  }
   let goal=t.center,enemy=t.op==='attack'?t.target:null
   if(t.op==='guard'||t.op==='patrol'){
    const ward=roster.get(t.target)
@@ -425,7 +489,18 @@ export function fieldStep(s,plan,dt){
    const b=roster.get(enemy)
    if(!present(b)||t.goals&&b.leader!==o.leader){cancelFight(o);retireTarget(o,enemy,roster);continue}
    const w=weaponFor(o),d=Math.hypot(dist(o,b),level(o)-level(b))
-   if(d<=Math.max(3.5,w.range)&&sight(s,plan,chest(o),chest(b))&&!o.air&&!o.traverse&&Math.abs(level(o)-level(b))<w.range*.85){
+   const line=d<=Math.max(3.5,w.range)&&sight(s,plan,chest(o),chest(b))
+   const decision=decide(s,plan,o,b,w,d,line,b.tactic?.target===k||b.aim===k,taken,sight)
+   if(decision)o.decision=decision.name
+   if(decision?.dest&&!o.fight?.weapon&&!o.traverse&&!o.air){
+    const q=decision.dest
+    taken.push(q)
+    if(t.bout)cancelFight(o)
+    if(dist(o,q)>.38)approach(s,plan,o,q,5.9,dt)
+    else{rest(s,plan,o,dt);o.a=Math.atan2(b.x-o.x,o.z-b.z)}
+    continue
+   }
+   if(line&&!o.air&&!o.traverse&&Math.abs(level(o)-level(b))<w.range*.85){
     const choice=engage(s,plan,o,b,k,enemy,w,d,dt,threats)
     if(choice)strike(s,plan,roster,k,enemy,choice)
     continue

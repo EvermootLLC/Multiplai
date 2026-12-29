@@ -10,21 +10,41 @@ export const arsenal=[
  ['spear','Melee',3.45,24,.85,0,'pike|lance|spears'],
  ['hammer','Melee',2.2,48,1.32,0,'warhammer|war hammer|mace|sledgehammer'],
  ['staff','Melee',2.9,19,.54,0,'baton|quarterstaff|club|bat'],
+ ['gladius','Melee',2.08,22,.51,0,'roman sword|short sword|roman short sword|gladii|gladiuses|gladius and shield|sword and shield'],
+ ['machete','Melee',2.14,24,.6,0,'machetes|bush knife|jungle knife'],
  ['bow','Ranged',28,26,.95,25,'longbow|shortbow|arrows|bows|bow and arrow'],
  ['crossbow','Ranged',36,44,1.6,38,'cross bow|crossbows'],
  ['slingshot','Ranged',15,12,.4,21,'sling|sling shot'],
  ['javelin','Ranged',21,37,1.25,20,'throwing spear|throwing knives'],
+ ['hunting bow','Ranged',32,35,1.24,29,'hunting bows|hunter bow|hunters bow|hunting longbow'],
+ ['recurve','Ranged',26,20,.65,31,'recurve bow|recurve bows|ranger bow|rangers bow|recurves'],
  ['pistol','Guns',23,17,.42,57,'gun|handgun|sidearm|pistols|guns'],
  ['revolver','Guns',28,31,.85,64,'six shooter'],
  ['shotgun','Guns',12,46,1.15,45,'shot gun|shotguns'],
  ['smg','Guns',19,8,.15,53,'submachine gun|machine gun'],
  ['rifle','Guns',39,19,.36,74,'assault rifle|carbine|rifles'],
- ['sniper','Guns',65,60,2.15,92,'sniper rifle|marksman rifle']
+ ['sniper','Guns',65,60,2.15,92,'sniper rifle|marksman rifle'],
+ ['pulse rifle','Guns',30,13,.25,46,'pulse rifles|plasma rifle|laser rifle|space rifle|blaster|pulse carbine'],
+ ['service rifle','Guns',43,22,.46,78,'service rifles|vietnam rifle|jungle rifle|m16|m 16|m16a1|m 16 a1']
 ].map(([name,category,range,power,delay,speed,aliases])=>({name,category,range,power,delay,speed,aliases:aliases.split('|')}))
 export const palette={red:0xef4344,orange:0xff8a32,yellow:0xffd844,green:0x39b76b,teal:0x1ad0ba,blue:0x3574ee,navy:0x263b70,purple:0x9755da,pink:0xff76b8,white:0xfcf4df,gray:0x8596a2,black:0x25303a,brown:0x995333}
-export const styles={knight:'armor|armour|plate|armored|knights',ranger:'archer|scout|hood|rangers',soldier:'military|army|tactical|guard|combat|soldiers',worker:'builder|construction|work|overalls',medic:'doctor|nurse|medical|paramedic',casual:'civilian|normal|shirt|everyday'}
+export const loadouts={
+ legionary:{label:'Roman legionary',weapon:'gladius'},
+ hunter:{label:'Hunter',weapon:'hunting bow'},
+ ranger:{label:'Ranger',weapon:'recurve'},
+ marine:{label:'Space marine',weapon:'pulse rifle'},
+ vietnam:{label:'Vietnam soldier',weapon:'service rifle'}
+}
+export const styles={
+ legionary:'legionaries|legionnaire|legionnaires|legionaire|legionaires|legionairre|legionairres|roman|roman soldier|roman soldiers|roman legionary|roman legionaries|roman legionnaire|roman legionnaires|roman legionairre|roman legionaire|centurion|centurions',
+ hunter:'hunters|trapper|trappers|woodsman',marine:'space marine|space marines|marines|sci fi marine|space trooper|space troopers',
+ vietnam:'vietnam soldier|vietnam soldiers|vietnam era soldier|vietnam era soldiers|vietnam war soldier|vietnam war soldiers|jungle soldier|jungle soldiers',
+ knight:'armor|armour|plate|armored|knights',ranger:'archer|scout|hood|rangers',soldier:'military|army|tactical|guard|combat|soldiers',worker:'builder|construction|work|overalls',medic:'doctor|nurse|medical|paramedic',casual:'civilian|normal|shirt|everyday'
+}
 export const weaponFor=o=>arsenal.find(w=>w.name===o?.kit?.weapon)||arsenal[0]
 export const fieldRows=[
+ ['Role kits','A kit equips the uniform and matching weapon while keeping team colors. Use wear for clothing alone.',Object.values(loadouts).map(k=>'Equip '+k.label+' kit')],
+ ['Field tactics','Give the order to a team, guide or role. A shield wall faces forward.',['Pip form a shield wall','Bolt spread out','Hunters take cover','Rangers guard the camp','Squad patrol the campfire','Both teams break formation','Pip scavenge','Hunters gather supplies']],
  ['Two squads','Split first. Address Pip, Bolt, either color or both teams. Say “Pip alone” for an individual order. Outfits do not change teams.',['Split into two teams, one side is red and one is blue','Team status','Pip, flank left and Bolt, flank right','Red team guard me and blue team patrol here','Pip’s squad equip swords and Bolt’s team equip bows','Both teams hold position','Red team attack blue team','Both teams fight each other','Both teams cease fire','Both teams follow me','Merge teams']],
  ['Squad leaders','Give a leader a field order to direct their whole squad. Rebalance adds new test walkers. Transfer an individual after combat ends.',['Walker 2 join Pip','Assign Walker 1 to blue team','Pip, tell your squad to guard me','Bolt, have your team patrol here','Red team move to my waypoint','Red team build a house and blue team build a workshop','Pip alone hold position','One side is green and the other is yellow']],
  ['Sparring','Practice bouts end with a knockdown. Spawn walkers first to add recruits.',['Pip and Bolt, fight each other','Spawn 4 walkers','Walker 1, duel Walker 2','Squad, fight each other','Everyone cease fire']],
@@ -35,19 +55,28 @@ export const fieldRows=[
  ...['Melee','Ranged','Guns'].map(type=>[type,'Spawn directly in hand. F uses your weapon. Try “Pip equip a bow and attack Bolt”.',arsenal.filter(w=>w.category===type).map(w=>'Equip '+w.name)]),
  ['Driver & passenger','Pick a model or change seats when stopped. Buses and trains run on your lines.',['Drive a Comet','Ride as a passenger','Switch to driver','Exit vehicle','Pilot a helicopter','Ride in a helicopter','Drive bus','Drive train','Ride train']]
 ].map(([title,detail,lines])=>({group:'Field orders',title,detail,lines}))
-export const subject=/^((?:red|blue|orange|yellow|green|teal|navy|purple|pink|white|gray|black|brown) (?:team|squad)|pip bolt|bolt pip|both guides|both bots|guides|bots|pip|bolt|walker \d+|recruit \d+|npc \d+|pedestrian \d+|squad|followers?|recruits|walkers|team|all|everyone|everybody|troops|units|infantry|foot soldiers|swordsmen|melee|archers|marksmen|bowmen|ranged|gunners|shooters|player|myself|me)\b\s*/
+// Resolve multi-word roles before shorter style names ("Vietnam soldier"
+// is a single outfit). Keep ordinary aliases like "guard" as order verbs.
+const roleNames=new Map()
+for(const role of Object.keys(loadouts)){
+ for(const name of [role,...styles[role].split('|')])if(!['archer','scout','hood'].includes(name))roleNames.set(name,role)
+}
+const rolePattern=[...roleNames.keys()].sort((a,b)=>b.length-a.length).join('|')
+const roleWords=new RegExp('\\b(?:'+rolePattern+')\\b','g')
+export const subject=new RegExp('^('+rolePattern+'|(?:red|blue|orange|yellow|green|teal|navy|purple|pink|white|gray|black|brown) (?:team|squad)|pip bolt|bolt pip|both guides|both bots|guides|bots|pip|bolt|walker \\d+|recruit \\d+|npc \\d+|pedestrian \\d+|squad|followers?|recruits|walkers|team|all|everyone|everybody|troops|units|infantry|foot soldiers|swordsmen|melee|archers|marksmen|bowmen|ranged|gunners|shooters|player|myself|me)\\b\\s*')
 const aliases={team:'squad',troops:'all',units:'all',everyone:'all',everybody:'all','both guides':'guides','both bots':'guides',bots:'guides','pip bolt':'guides','bolt pip':'guides',marksmen:'archers',bowmen:'archers','foot soldiers':'infantry',swordsmen:'infantry',melee:'infantry',shooters:'gunners',myself:'player',me:'player',follower:'followers'}
 const clean=t=>t.replace(/^(?:the |my |our |a |an )+/,'').trim()
 export function actorKey(t){
  t=clean(t).replace(/^(?:npc|recruit|pedestrian) /,'walker ')
- return Object.hasOwn(aliases,t)?aliases[t]:t
+ return roleNames.get(t)??(Object.hasOwn(aliases,t)?aliases[t]:t)
 }
 export function equipment(value){
  const key=clean(value).replace(/^(?:some |two )/,'')
  return arsenal.find(w=>key===w.name||w.aliases.includes(key))?.name
 }
 function outfit(value){
- const parts=clean(value).replace(/\b(?:color|colour|uniforms?|outfits?|clothing|clothes|costume|gear|in|to|a|an|like|as|the)\b/g,' ').replace(/\bgrey\b/,'gray').replace(/\bgold\b/,'yellow').replace(/\bviolet\b/,'purple').trim().split(/\s+/)
+ const full=/\b(?:kits?|loadouts?|load outs?)\b/.test(value)
+ const parts=clean(value).replace(roleWords,name=>roleNames.get(name)).replace(/\b(legionary|marine|vietnam|ranger|hunter) armou?r\b/,'$1').replace(/\b(?:color|colour|uniforms?|outfits?|clothing|clothes|costumes?|gear|kits?|loadouts?|load outs?|in|to|a|an|like|as|the)\b/g,' ').replace(/\bgrey\b/,'gray').replace(/\bgold\b/,'yellow').replace(/\bviolet\b/,'purple').trim().split(/\s+/)
  const kit={}
  for(const k of parts){
   if(Object.hasOwn(palette,k)){if(kit.color)return;kit.color=k;continue}
@@ -55,27 +84,41 @@ function outfit(value){
   if(!style||kit.style&&kit.style!==style)return
   kit.style=style
  }
+ if(full){
+  if(!Object.hasOwn(loadouts,kit.style))return
+  kit.weapon=loadouts[kit.style].weapon
+ }
  return kit
 }
 function clause(value,last){
  let t=value.replace(/^(?:hey |hi |hello )?(?:(?:can|could|would|will) you )?(?:please )?(?:make |have |tell |ask |order |command )?(?:all (?:of )?(?=(?:my |the )?(?:troops|followers|walkers|units|guides|recruits)))?(?:my |the )?/,'').replace(/ please$/,'')
  const give=t.match(/^(?:give|hand|arm|outfit) (?:my |the )?(.+)$/)
  if(give)t=give[1]
- const split=t.match(/^(equip|dress|arm) (.+?) (?:with|in|as) (.+)$/)
+ t=t.replace(/^i (?:want to |would like to )?(?=wear |dress |equip |put on |change into )/,'player ')
+ const split=t.match(/^(equip|dress|arm) (?:my |the )?(.+?) (?:with|in|as) (.+)$/)
  if(split&&split[2].match(subject)?.[0]===split[2])t=split[2]+' '+(split[1]==='dress'?'wear':'equip')+' '+split[3]
  const m=t.match(/^((?:pip|bolt) solo)\b\s*/)||t.match(subject)
  let who=m?actorKey(m[1]):last
  t=t.slice(m?.[0].length||0).replace(/^(?:please |to |can you |could you |will you |would you )+/,'')
  if(give&&m&&m[1]==='me'&&!equipment(t)&&!outfit(t))return
  if(give&&m)t='equip '+t
+ const role=t.match(/^(?:become|act as|take the role of|switch to the role of) (?:a |an |the )?(.+)$/)
+ if(m&&role&&roleNames.has(role[1]))t='equip '+role[1]+' kit'
  const set=t.match(/^(?:spawn|create|get|give me|equip|arm|use|draw|wield|carry|take out) (?:me )?(?:with )?(.+?)(?: for (.+))?$/)
  if(set){
   const weapon=equipment(set[1])
   if(weapon)return {who:set[2]?actorKey(set[2]):who||'player',op:'kit',kit:{weapon}}
+  const full=/\b(?:kits?|loadouts?|load outs?)\b/.test(set[1])
+  if(full||t.startsWith('equip ')){
+   const kit=outfit(set[1])
+   if(kit&&Object.hasOwn(loadouts,kit.style))return {who:set[2]?actorKey(set[2]):who||'player',op:'kit',kit}
+   if(full)return {error:'Choose a role kit from Field orders.'}
+  }
   if(/^(?:equip|arm|wield|draw) /.test(t)&&!/^(?:draw|equip|arm) (?:a )?(?:road|path|trail|plot|route|line|bus|train|tool|hammer for work)/.test(t))t='wear '+set[1]
  }
  if(/^(?:unequip|disarm|holster)(?: weapons?| gun)?$/.test(t))return {who:who||'player',op:'kit',kit:{weapon:'fists'}}
  if(/^(?:reset|remove|default) (?:outfit|uniform|colors?|colours?)$/.test(t))return {who:who||'squad',op:'kit',kit:{style:null,color:null}}
+ if(who&&who!=='player'&&/^(?:go )?(?:(?:scavenge|forage|scavenging|foraging)(?: (?:for )?(?:supplies|resources|materials|loot))?|(?:gather|find|collect|fetch|look for) (?:some |more )?(?:camp )?(?:supplies|resources|materials)|(?:do |make )?a supply run)$/.test(t))return {who,op:'forage'}
  const wear=t.match(/^(?:wear|dress|put on|change (?:your |their )?(?:outfits?|uniforms?|clothes|colou?rs?)|change into|switch to|color|colour|be dressed) (.+)$/)
  if(wear&&!/^switch to (?:the )?(?:passenger|driver)/.test(t)){
   const kit=outfit(wear[1])
@@ -97,6 +140,10 @@ function clause(value,last){
  if(/^(?:cease(?: fire)?|hold (?:your )?fire|stop (?:all )?(?:fighting|attacking|shooting|patrolling|guarding|firing)|stand down|disengage|cancel orders)$/.test(t))return {who:m||last?who:'all',op:'cease'}
  if(/^(regroup|rally|fall in|reform|return to me)$/.test(t)||m&&/^(follow me|come here)$/.test(t)&&!['pip','bolt','guides','squad','all'].includes(who))return {who,op:'regroup'}
  if(/^(?:hold|hold (?:your |this )?(?:ground|position|line)|brace|halt|stand fast|dig in)$/.test(t))return {who,op:'hold'}
+ if(/^(?:(?:take|find|seek|use|get to|move to|go for|head for) (?:some |nearby |the nearest )?cover|get (?:down|behind cover)|duck for cover)$/.test(t))return {who,op:'cover'}
+ if(/^(?:spread(?: out)?|fan out|disperse|space out|loosen formation)$/.test(t))return {who,op:'formation',shape:'loose'}
+ if(/^(?:break (?:the )?(?:formation|shield wall|ranks)|lower shields|shields down)$/.test(t))return {who,op:'formation',shape:'column'}
+ if(/^(?:(?:(?:form|form up|form up in|set up|make|use|assume|get into|hold|lock into) (?:a |the )?)?shield ?walls?(?: formation)?|(?:lock|raise|brace) (?:your )?shields|shields up)$/.test(t))return {who,op:'formation',shape:'shield wall'}
  const formation=t.match(/^(?:form|form up in|make|use|follow in) (?:a )?(line|wall|wedge|triangle|column|circle|ring|v|square|diamond|loose|grid|arc)(?: formation)?$/)
  if(formation&&(m||!['line','column','wedge','ring'].includes(formation[1])))return {who,op:'formation',shape:formation[1]}
  const n=t.match(/(?<!\bwalker |\bnpc |\brecruit |\bpedestrian )\b(\d+)(?: ?(?:meters?|metres?|m))?(?: radius)?\b(?=$| (?:around|near|at|here))/)
@@ -109,7 +156,7 @@ function clause(value,last){
 export function fieldPlan(text){
  if(typeof text!=='string'||text.length>180)return
  const raw=words(text.replace(/[;&]/g,' and ').replace(/^(pip|bolt),\s*(?=(?:pip|bolt)\s+(?:and|vs|versus)\s+)/i,'')).replace(/\b(?:bold|volt)\b/g,'bolt').replace(/\b(pip|bolt) and (pip|bolt)\b/g,'$1 $2').replace(/\bbow and arrow\b/g,'bow').replace(/\b(?:suit up in|change your outfit to|change their outfit to)\b/g,'wear').replace(/\b(?:the |my )?(?:player|myself)\b/g,'player').replace(/\b(walker|npc|recruit|pedestrian) (one|two|three|four|five|six|seven|eight|nine|ten)\b/g,(_,a,n)=>a+' '+('one two three four five six seven eight nine ten'.split(' ').indexOf(n)+1)).replace(/\b(?:the |my )?(?:squad members|squad mates|teammates)\b/g,'squad')
- const parts=raw.split(/ (?:and then|and|then|while) /)
+ const parts=raw.replace(/\b(?:gladius|sword) and shield\b/g,'gladius').split(/ (?:and then|and|then|while) /)
  const steps=[]
  for(const part of parts){
   const step=clause(part,steps.at(-1)?.who)

@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import {bones} from './people.js?v=sides1'
+import {bones} from './people.js?v=camp1'
 import {ground} from './chassis.js?v=high1'
-import {weaponFor} from './field-language.js?v=sides1'
+import {weaponFor} from './field-language.js?v=camp1'
 
 const v=(...a)=>new T.Vector3(...a)
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -9,6 +9,9 @@ const mix=(a,b,t)=>a+(b-a)*t
 // Body and gear are separate draw batches. Share their solved transforms for
 // this snapshot without writing back into simulation or save data.
 export const sockets=new WeakMap()
+// Arm-mounted kit shares the same hand solve as strikes. A wall temporarily
+// lends every role a shield, released when the formation changes.
+export const shielded=o=>!!(o.shieldWall||o.kit?.weapon==='gladius'||o.kit?.style==='legionary'&&!weaponFor(o).speed)&&!o.grip&&!o.air&&!o.fall&&!o.traverse&&!o.atWork&&!o.building&&!o.onDuty
 
 // Two fixed-length bones with an elbow / knee pole. Also used by normal
 // grip and climbing poses. Clamp at both limits and avoid a parallel pole.
@@ -29,7 +32,8 @@ export function twoBone(from,goal,l,m,pole){
 // targets in that frame while hips and shoulders turn through the strike.
 const robot=[[-.206,0,.215,.20],[-.464,.55,.31,.29],[.206,0,.215,.20],[.464,.55,.31,.29]]
 export function fightRig(o,bot,now){
- if(!(o.fight||o.hit)||o.fall||o.air||o.traverse||o.grip||o.atWork)return null
+ const shield=shielded(o)
+ if(!(o.fight||o.hit||shield)||o.fall||o.air||o.traverse||o.grip||o.atWork)return null
  const {move,phase:t=0,contact=.5,side=1,reach=1.25}=o.fight||{}
  const w=weaponFor(o),armed=w.name!=='fists',gun=!!w.speed&&w.name!=='javelin'
  const hook=move==='hook',heavy=move==='heavy',swing=move==='swing'
@@ -62,7 +66,7 @@ export function fightRig(o,bot,now){
  const root=new T.Matrix4().makeRotationY(-o.a).setPosition(o.x,o.y??ground(o.x,o.z),o.z)
  const world=root.clone().multiply(body),joints=[]
  const gear={torso:world,hat:world.clone().multiply(head)}
- if(armed||o.kit?.style)sockets.set(o,gear)
+ if(armed||o.kit?.style||shield)sockets.set(o,gear)
  const floor=ground(o.x,o.z)
  const skeleton=bot?robot:bones
  for(const [i,[x,h,u,d]] of skeleton.entries()){
@@ -81,6 +85,9 @@ export function fightRig(o,bot,now){
     goal.set(.31,(bot?1.03:1.21)+.105*recoil,-.5+.11*recoil)
     goal.lerp(v(.48,thrust?1.05:1.57,.02),wind)
     goal.lerp(v(.12,thrust?1.1:.91,-1),drive)
+   }else if(shield&&s===-1){
+    const up=o.shieldWall||block
+    goal.set(up?-.19:-.49,(bot?.76:.86)+(up?.19:0)-squat,-(up?.65:.46))
    }else if(gun&&s===-1){
     goal.set(.02,(bot?1.02:1.2)+.09*recoil,-.62+.09*recoil)
    }else if(punch&&active){
@@ -107,6 +114,10 @@ export function fightRig(o,bot,now){
   const elbow=from.clone().addScaledVector(upper,l),end=elbow.clone().addScaledVector(lower,m)
   const boot=arm?0:move==='kick'&&active?-.87*kick:.12*Math.max(0,step*s)
   joints.push({from,upper,elbow,lower,end,l,m,boot})
+  if(i===1&&shield){
+   const angle=o.shieldWall||block?0:.41
+   gear.shield=root.clone().multiply(new T.Matrix4().makeRotationY(angle).setPosition(end))
+  }
   if(i===3&&armed){
    const pitch=gun?.19*recoil:w.name==='spear'||w.name==='javelin'?-1.49+.31*wind:-.39+1.14*wind-1.38*drive
    gear.weapon=root.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch,.14*drive,gun?0:-.16*wind)).setPosition(end))

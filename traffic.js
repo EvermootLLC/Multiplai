@@ -1,8 +1,8 @@
-import {streetStep} from './street-network.js?v=orders1'
+import {streetStep} from './street-network.js?v=camp1'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles,trafficId} from './capacity.js?v=density1'
 import {laneFor,planLane} from './lane-traffic.js?v=high1'
-import {car,drive,recover} from './physics.js?v=high1'
+import {car,drive,recover} from './physics.js?v=camp1'
 import {specs} from './catalog.js'
 import {ramp} from './chassis.js?v=high1'
 

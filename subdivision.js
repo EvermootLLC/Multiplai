@@ -49,6 +49,7 @@ export function checkLand(s,box,layout,door){
  const landing=door&&entranceBox(door)
  if(landing&&!fits(town,landing))return 'Leave room for the entrance.'
  const shell=door&&s.freeLand?canopy(box,door):box
+ if(s.camp?.items.some(o=>touches(o,shell,.35)||landing&&touches(o,landing,.35)))return 'Move the camp pieces first.'
  for(const t of s.sites||[]){
   const a=t.placement||layout(t)
   const other=door&&s.freeLand?canopy(a.exterior,a.door):a.exterior

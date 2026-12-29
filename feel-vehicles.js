@@ -50,7 +50,7 @@ export function vehicleSample(s,i){
  const job=s.bots?.[guide]?.job
  // Scheduled and manual flights can be cancelled while walking to the pad.
  const f=p.room?.flight?.tick>0?p.room.flight:null
- const flight=f?(f.manual?'Finch':'Air rescue'):p.onFinch?(taxi?.wing?'Twin Finch':'Air taxi'):''
+ const flight=f?(f.huey?'Huey':f.manual?'Finch':'Air rescue'):p.onFinch?(taxi?.wing?'Twin Finch':'Air taxi'):''
  const line=j?.aboard?lines[leg?.line]?.name:null
  const ride=flight||line||modelName(c)||''
  return {

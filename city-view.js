@@ -1,5 +1,5 @@
 import {lineTools} from './line-tools.js?v=orders1'
-import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=sides1'
+import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=camp1'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
 import {distance,hits,metrics,segment,widths} from './city.js?v=orders1'
@@ -343,8 +343,8 @@ export function cityView({scene,stop,send,state,desks,reply}){
    traffic.textContent=title;traffic.parentNode.title=s.roadTraffic?'Remove test drivers':'Run test drivers on the roads you draw'
   }
   if(s.city?.nextLot){
-   const key=s.sites.map(t=>t.lot).join()
-   if(key!==stamp){stamp=key;footprints=s.sites.filter(t=>t.placement).map(t=>t.placement.exterior)}
+   const key=s.sites.map(t=>t.lot).join()+'|'+(s.camp?.layoutRev||0)
+   if(key!==stamp){stamp=key;footprints=s.sites.filter(t=>t.placement).map(t=>t.placement.exterior).concat(s.camp?.items||[])}
   }
   if(s.city)city=s.city
   if(panel.open)lines.update()

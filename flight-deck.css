@@ -48,6 +48,39 @@
 }
 @media(max-width:360px){#airPanel button{padding:7px 10px}}
 
+#hueySeats{grid-column:1/-1}
+#hueySeats [data-hold=fire]{color:#482b15;background:#ffd07a}
+#hueySeats [data-station=KeyT]{color:#133947;background:var(--mint)}
+#gunSight,#gunMeter{position:absolute;left:50%;translate:-50% -50%;pointer-events:none}
+#gunSight{top:50%;width:26px;height:26px;border-radius:50%;border:2px solid white;color:white;filter:drop-shadow(0 1px 2px #162717)}
+#gunSight::before,#gunSight::after,#gunSight i{content:'';position:absolute;top:50%;left:50%;translate:-50% -50%;width:4px;height:4px;background:currentColor;border-radius:4px}
+#gunSight::before{height:2px;box-shadow:-16px 0 currentColor,16px 0 currentColor}
+#gunSight::after{width:2px;box-shadow:0 -16px currentColor,0 16px currentColor}
+#gunSight.locked{border-color:#a8ffef;color:#a8ffef}
+#gunMeter{top:max(46px,env(safe-area-inset-top));min-width:165px;font-size:13px;text-align:center;padding:9px 13px;background:var(--deep);border-radius:12px}
+#gunMeter div{background:#ffffff30;border-radius:4px;overflow:hidden;margin-top:6px;height:5px}
+#gunMeter i{display:block;height:100%;background:var(--gold);transform-origin:left}
+#gunMeter.hot{color:#ffba91}
+#gunMeter.hot i{background:#ff885a}
+.quay.hueySeat #notice{bottom:208px}
+@media(pointer:coarse),(max-width:769px){
+ .quay.hueySeat #instruments canvas{width:90px;height:90px}
+ .quay.hueySeat #airPanel #hueySeats{right:max(14px,env(safe-area-inset-right));bottom:max(258px,env(safe-area-inset-bottom));gap:6px}
+ .quay.hueySeat #airPanel #hueySeats button{padding:8px 11px}
+ .quay.sideGunner #airPanel #hueySeats{bottom:max(18px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(72px,1fr))}
+ .quay.sideGunner #airActions{bottom:max(135px,env(safe-area-inset-bottom));left:auto;right:max(14px,env(safe-area-inset-right));translate:0}
+ .quay.hueySeat #notice{top:max(180px,calc(env(safe-area-inset-top) + 170px));bottom:auto}
+ .quay.sideGunner #stick:after{content:"Aim"}
+ #gunMeter{top:max(144px,calc(env(safe-area-inset-top) + 134px))}
+}
+@media(max-height:520px){
+ .quay.hueySeat #airPanel #hueySeats{top:12px;bottom:auto}
+ .quay.sideGunner #airPanel #hueySeats{top:auto;bottom:10px}
+ .quay.hueySeat #airPanel #airActions{bottom:10px;left:50%;translate:-50% 0;right:auto}
+ .quay.hueySeat #notice{top:auto;bottom:68px}
+ #gunMeter{top:86px;right:12px;left:auto;translate:0 -50%;min-width:124px}
+}
+
 #airTrip{position:fixed;display:flex;align-items:center;gap:16px;top:max(82px,calc(env(safe-area-inset-top) + 74px));left:50%;translate:-50% 0;padding:11px 13px;border-radius:16px;background:var(--deep);border:var(--line);box-shadow:var(--shade);font-weight:700;z-index:3;max-width:94vw;box-sizing:border-box;width:max-content}
 #flightSeats{display:flex;gap:12px;margin:3px 0;font-size:13px;font-weight:750;font-variant-numeric:tabular-nums}
 #flightSeats span:before{content:'●';margin-right:5px}

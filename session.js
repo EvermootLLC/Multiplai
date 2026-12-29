@@ -1,8 +1,8 @@
-import {localIntent} from './local-intent.js?v=sides1'
-import {version} from './runtime.js?v=sides1'
+import {localIntent} from './local-intent.js?v=camp1'
+import {version} from './runtime.js?v=camp1'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
- let ready=false,worker,socket,expired=false,latest,city
+ let ready=false,worker,socket,expired=false,latest,city,camp
  const matcher=!shared&&plan.lab&&plan.freeLand?localIntent(reply,text=>{
   if(ready&&!expired)worker.postMessage({type:'order',text})
  },entries=>{
@@ -37,6 +37,8 @@ export function session(plan,receive,reply,stop){
   if(!shared&&plan.lab){
    if(m.world.city)city=m.world.city
    m.world.city=city
+   if(m.world.camp)camp=m.world.camp
+   m.world.camp=camp
   }
   const initial=!ready
   ready=true
@@ -58,7 +60,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=sides1',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=camp1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})

@@ -1,13 +1,14 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {vehicle,fleet} from './sandbox.js?v=sides1'
-import {station,layout} from './evermoot.js?v=sides1'
-import {taxiRequest} from './air-taxi.js?v=sides1'
-import {startFieldFlight} from './piloting.js?v=sides1'
+import {vehicle,fleet} from './sandbox.js?v=camp1'
+import {station,layout} from './evermoot.js?v=camp1'
+import {taxiRequest} from './air-taxi.js?v=camp1'
+import {startFieldFlight} from './piloting.js?v=camp1'
+import {kitHuey,seatOrder} from './huey.js?v=camp1'
 import {timetable} from './transit-lines.js?v=orders1'
 import {requestTransit} from './transit.js?v=sides1'
-import {capacity,endConvoy,members,unassign,unload} from './squad.js?v=sides1'
+import {capacity,endConvoy,members,unassign,unload} from './squad.js?v=camp1'
 import {aimCar} from './itinerary.js?v=wait1'
-import {requestCar} from './guides.js?v=sides1'
+import {requestCar} from './guides.js?v=camp1'
 import {forget} from './navigation.js?v=sides1'
 import {resetMotion} from './traversal.js?v=high1'
 
@@ -59,6 +60,8 @@ export function vehicleOrder(s,plan,p,text,input){
  }
  if(p.room){
   if(p.room.flight?.manual){
+   const stationChange=seatOrder(s,plan,p.room.flight,line)
+   if(stationChange)return stationChange
    if(exit.test(line))return station(s,plan,p,{op:'exitPilot'})
    if(line==='land')return station(s,plan,p,{op:'land'})
   }
@@ -72,6 +75,13 @@ export function vehicleOrder(s,plan,p,text,input){
   return handoff(s,p,c,bot)
  }
  if(bot>=0&&!ride&&!change)return
+ const huey=line.match(/^(pilot|drive|fly|board|spawn|spawn and pilot|get in|man|use|take|operate|ride in) (?:a |the |my )?(?:huey|uh 1|uh1)(?: helicopter| chopper)?(?: (?:with (?:a |the )?|as (?:a |the )?)?(?:side |door )?(?:50 cal )?(?:minigun|gun|gunner|gunner seat|turret))?$/)
+ if(huey){
+  if(p.car>=0||p.ride>=0)return 'Exit your vehicle first.'
+  const message=startFieldFlight(s,plan,p,layout,true)
+  if(!p.room?.flight)return message
+  return kitHuey(s,plan,p.room.flight,/^(man|take|use|ride in)$/.test(huey[1])||/ as (?:a |the )?(?:side |door )?gunner/.test(line))
+ }
  const match=line.match(/^(drive|pilot|operate|fly|ride|ride in|ride on|ride as a passenger in|board|get in as a passenger in|let me drive|let me pilot|spawn and drive|spawn and pilot) (?:a |an |the |my |nearest |the nearest )?(car|vehicle|van|truck|resident car|traffic|traffic car|comet|outpost|rivet|parcel|anvil|howler|finch|helicopter|chopper|heli|bus|train)(?: ([bt]\d+))?( as a passenger)?$/)
  const current=s.cars[p.car]||s.cars[p.ride]
  if(!match&&!wheel&&!ride&&!change&&!(current&&exit.test(line)))return

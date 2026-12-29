@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {deskX,desks} from './sandbox.js?v=sides1'
+import {deskX,desks} from './sandbox.js?v=camp1'
 
 export const stallColors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86ceff']
 

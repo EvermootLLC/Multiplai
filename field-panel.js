@@ -1,4 +1,5 @@
-import {arsenal,styles,palette,weaponFor} from './field-language.js?v=sides1'
+import {campPanel} from './camp-panel.js?v=camp1'
+import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=camp1'
 
 const node=(tag,text,cls)=>{
  const o=document.createElement(tag)
@@ -8,6 +9,7 @@ const node=(tag,text,cls)=>{
 }
 const cap=v=>v[0].toUpperCase()+v.slice(1)
 const icons={
+ Camp:'M3 20 14 3M21 20 10 3M2 20h20m-14 0 4-7 4 7',
  Tactics:'M4 3l6 3 9 12m-5-1 6-5m-3 5 4 4M20 3l-6 3-9 12m5-1-6-5m3 5-4 4',
  Arsenal:'M3 9h18v11H3zM8 9V5h8v4M3 13h18m-9-1v4',
  Outfits:'M8 4 2 8l3 5 2-1v8h10v-8l2 1 3-5-6-4q-4 6-8 0',
@@ -32,8 +34,8 @@ function selector(name,list,selected){
 export function fieldPanel(state,execute,stop,send,orders){
  const dialog=node('dialog'),launch=button('Field orders',()=>open()),fire=button('Use',()=>strike())
  launch.id='fieldOpen';icon(launch,'Tactics')
- launch.append(node('small','Squads, arsenal, outfits & vehicles · Z'))
- const bar=node('div',null,'fieldLaunch');bar.append(launch)
+ launch.append(node('small','Squads, gear & vehicles · Z'))
+ const bar=node('div',null,'fieldLaunch');const base=button('Camp',()=>open('Camp'),'openCamp');icon(base,'Camp');bar.append(launch,base)
  orders.querySelector('#ask').after(bar)
  const mic=window.SpeechRecognition||window.webkitSpeechRecognition
  if(mic){
@@ -61,6 +63,7 @@ export function fieldPanel(state,execute,stop,send,orders){
  headline.append(node('strong','Field orders'),button('×',()=>dialog.close()))
  headline.lastChild.ariaLabel='Close field orders'
  dialog.append(headline,tabs,content)
+ const camping=campPanel({node,button,send,close:()=>dialog.close()})
  const tell=text=>{dialog.close();execute(text)}
  const action=(label,verb,css)=>button(label,()=>tell(verb),css)
  function draw(){
@@ -71,6 +74,7 @@ export function fieldPanel(state,execute,stop,send,orders){
   function grid(cols=3){const g=node('div',null,'fieldGrid');g.style.setProperty('--cols',cols);content.append(g);return g}
   function label(title){content.append(node('h4',title))}
   const help=t=>content.append(node('p',t))
+  if(tab==='Camp')return camping.paint({s,p,content,grid,help,label,draw})
   if(tab==='Vehicles'){
    const c=s.cars[p.car]||s.cars[p.ride]
    if(p.transit||c){
@@ -80,6 +84,9 @@ export function fieldPanel(state,execute,stop,send,orders){
     help(p.transit?'Drive with forward. Release to brake or hand back control by changing seats.':'Stop before switching. Set a waypoint to ask a guide to drive.')
     return
    }
+   label('Huey · .50 cal side gun')
+   grid(2).append(action('Pilot Huey','Pilot Huey'),action('Man side gun','Man the Huey minigun','splitTeams'))
+   help('T switches seats. Aim with WASD or the stick. Hold Space or Fire. Start with practice rings, then switch targets.')
    label('Motorworks')
    help('Choose a vehicle to board. A missing road model spawns on open ground.')
    for(const model of ['Comet','Outpost','Rivet','Parcel','Anvil','Howler','Traffic',...(s.cars.some(c=>c.residentCar)?['Resident car']:[]),'Helicopter','Bus','Train']){
@@ -93,6 +100,7 @@ export function fieldPanel(state,execute,stop,send,orders){
   const colors=teams?teams.map((t,j)=>[cap(t.color)+' team',cap(t.color)+' · '+(j?'Bolt':'Pip')+' + '+t.ids.length]):
    [...new Set(participants.slice(1).map(([, ,o])=>o.kit?.color).filter(Boolean))].map(t=>[cap(t)+' team',cap(t)+' team'])
   const list=teams?[['Both teams','Both squads'],...colors,['Pip alone','Pip alone',s.bots[0]],['Bolt alone','Bolt alone',s.bots[1]],...participants.filter(([n])=>n!=='Pip'&&n!=='Bolt')]:[...participants,...colors,['Squad','Squad'],['Pip and Bolt','Pip and Bolt']]
+  for(const [k,v] of Object.entries(loadouts))if(participants.some(([,,o])=>o!==p&&o.kit?.style===k))list.push([({legionary:'Legionaries',vietnam:'Vietnam soldiers',marine:'Space marines',hunter:'Hunters',ranger:'Rangers'})[k],v.label+' group'])
   list.push(...['Walkers','Everyone','Infantry','Archers','Gunners'].map(t=>[t,t]))
   if(teams&&['Pip','Bolt'].includes(actor))actor=colors[actor==='Pip'?0:1][0]
   if(!teams&&['Both teams','Pip alone','Bolt alone'].includes(actor))actor=actor==='Bolt alone'?'Bolt':'Pip'
@@ -107,7 +115,7 @@ export function fieldPanel(state,execute,stop,send,orders){
      const card=button(name+' · '+cap(t.color),()=>{actor=colors[j][0];target=colors[1-j][0];draw()},'teamCard')
      card.setAttribute('aria-pressed',String(actor===colors[j][0]))
      card.style.setProperty('--side','#'+palette[t.color].toString(16).padStart(6,'0'))
-     card.append(node('small',(t.ids.length+1)+' members · '+(guide.fall?'Recovering':guide.building?'Building':guide.tactic?cap(guide.tactic.op):cap(t.formation))))
+     card.append(node('small',(t.ids.length+1)+' members · '+(guide.fall?'Recovering':guide.building?'Building':guide.decision|| (guide.tactic?cap(guide.tactic.op):cap(t.formation)))))
      row.append(card)
     }
     grid(3).append(button('Both teams',()=>{actor='Both teams';draw()},actor==='Both teams'?'selected':''),action('Rebalance','Split into two teams '+teams.map(t=>t.color).join(' and ')),action('Merge','Merge teams'))
@@ -118,7 +126,7 @@ export function fieldPanel(state,execute,stop,send,orders){
   who.onchange=()=>{actor=who.value;draw()}
   const person=list.find(a=>a[0]===actor)?.[2]
   const side=teams?colors.findIndex(([k])=>k===actor):-1
-  const note=person?[person.fall?'Recovering':person.tactic?.op||'Ready',weaponFor(person).name,person.kit?.color,person.kit?.style].filter(Boolean).map(cap).join(' · '):side>=0?[(side?'Bolt':'Pip'),...teams[side].ids.map(n=>'Walker '+(n+1))].join(' · '):'Orders apply to the selected group.'
+  const note=person?[person.fall?'Recovering':person.decision||person.tactic?.op||'Ready',weaponFor(person).name,person.kit?.color,person.kit?.style].filter(Boolean).map(cap).join(' · '):side>=0?[(side?'Bolt':'Pip'),...teams[side].ids.map(n=>'Walker '+(n+1))].join(' · '):'Orders apply to the selected group.'
   label('Give orders to')
   content.append(who)
   help(note)
@@ -138,6 +146,8 @@ export function fieldPanel(state,execute,stop,send,orders){
     help('Use F or the weapon button to strike again. Without a lock you target the nearest character.')
    }else{
     grid().append(action('Attack',prefix+'attack '+target),action('Guard',prefix+'guard '+target),action(person?'Duel':teams?'Teams fight':'Free-for-all',person?prefix+'duel '+target:teams?'Both teams fight each other':prefix+'fight each other'))
+    label('Camp & formation')
+    grid().append(...[['Shield wall','form a shield wall'],['Spread out','spread out'],['Take cover','take cover'],['Scavenge','scavenge'],['Guard camp','guard camp'],['Break ranks','break formation']].map(([text,verb])=>action(text,prefix+verb)))
     label('Area & movement')
     grid().append(...[['Patrol here','patrol here'],['Patrol GPS','patrol the waypoint'],['Guard GPS','guard the waypoint'],['Flank left','flank left'],['Advance','advance'],['Flank right','flank right'],['Hold','hold position'],['Fall back','fall back'],['Regroup','regroup']].map(([text,verb])=>action(text,prefix+verb)))
     label('Practice')
@@ -159,9 +169,16 @@ export function fieldPanel(state,execute,stop,send,orders){
    }
    help('Training weapons have unlimited ammunition. Select You to equip yourself, then use F or tap the weapon button.')
   }else{
+   label('Role kits · outfit and weapon')
+   const presets=grid(2)
+   for(const [style,kit] of Object.entries(loadouts)){
+    const b=action(kit.label,prefix+'equip '+style+' kit',style===person?.kit?.style?'equipped':'')
+    b.append(node('small',cap(kit.weapon)));presets.append(b)
+   }
+   help('Kits keep team colors. Hunters keep distance, rangers move for clear shots, marines press forward and soldiers seek cover. Use Shield wall to brace together.')
    label('Uniform')
    const g=grid()
-   for(const style of Object.keys(styles))g.append(button(cap(style),()=>{outfit=style;draw()},outfit===style?'selected':''))
+   for(const style of Object.keys(styles))g.append(button(loadouts[style]?.label||cap(style),()=>{outfit=style;draw()},outfit===style?'selected':''))
    label('Color · '+cap(shade))
    const swatches=grid(7)
    for(const [color,tint] of Object.entries(palette)){
@@ -177,7 +194,9 @@ export function fieldPanel(state,execute,stop,send,orders){
   const b=button(name,()=>{tab=name;draw()})
   icon(b,name);tabs.append(b)
  }
- function open(){
+ function open(preferred){
+  if(preferred)tab=preferred
+  camping.reset()
   const {p}=state()
   if(p.room)return
   if(orders.open){

@@ -105,7 +105,8 @@ function extent(c){
 function deckAt(c,blocks){
  const bottom=c.y+c.pivot-extent(c)
  let deck=0
- for(const [kind,x,z,w,d,height] of blocks){
+ for(const [kind,x,z,w,d,h] of blocks){
+  const height=kind==='camp'?terrain(x,z)+h:h
   if(kind==='rail'||(bottom<height-.01&&height!==c.deck))continue
   if(Math.abs(c.x-x)<w/2+1.55&&Math.abs(c.z-z)<d/2+1.55)deck=Math.max(deck,height)
  }
@@ -113,7 +114,8 @@ function deckAt(c,blocks){
 }
 function walls(c,blocks){
  const bottom=c.y+c.pivot-extent(c)
- for(const [kind,x,z,w,d,height] of blocks){
+ for(const [kind,x,z,w,d,h] of blocks){
+  const height=kind==='camp'?terrain(x,z)+h:h
   if(kind!=='rail'&&(bottom>height||c.deck>=height))continue
   const dx=c.x-x,dz=c.z-z
   const px=w/2+1.55-Math.abs(dx),pz=d/2+1.55-Math.abs(dz)

@@ -14,7 +14,13 @@ body.quay #orders .fieldLaunch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom
 body.quay #orders .fieldLaunch button{padding:7px 10px;min-height:43px}
 body.quay #orders #fieldOpen{flex:1;text-align:left;color:var(--gold);border:1px solid #ffce684f;background:#443927;font-size:15px}
 #fieldOpen small,#fieldPanel small{display:block;font-size:12px;font-weight:500;margin-top:4px}
-#fieldPanel svg,#fieldOpen svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
+#fieldPanel .fieldTabs{--cols:5}
+body.quay #orders .openCamp{display:flex;align-items:center;gap:4px;color:var(--mint);background:#163c34}
+#fieldPanel .campPack{display:grid;grid-template-columns:1fr auto;gap:5px;padding:10px 12px;background:#153c35;color:var(--mint);font:650 14px system-ui;border-radius:12px}
+#fieldPanel .campPack span{grid-column:span 2;color:var(--chalk);font-weight:500;line-height:1.45}
+#fieldPanel .campPlan{display:block;background:#173c36;cursor:crosshair;width:100%;border-radius:10px}
+body.quay #fieldPanel button:disabled{opacity:.55}
+#fieldPanel svg,#fieldOpen svg,#orders .openCamp svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
 #fieldOpen svg{margin-right:8px}
 body.quay #fieldPanel{box-sizing:border-box;width:min(460px,96vw);max-height:92dvh;overflow:auto;padding:15px;background:#21292c;border:1px solid #ffffff24;border-radius:22px;color:var(--chalk);box-shadow:0 14px 50px #0d171854;overscroll-behavior:contain}
 #fieldPanel header{display:flex;align-items:center;justify-content:space-between;font-size:21px}
@@ -24,7 +30,7 @@ body.quay #fieldPanel header button{width:44px;font-size:21px}
 body.quay #fieldPanel select{width:100%;padding:7px 10px;font-size:16px}
 #fieldPanel .fieldTabs,#fieldPanel .fieldGrid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:6px;margin:9px 0;align-items:stretch}
 #fieldPanel .fieldGrid b{align-self:center;font-size:14px}
-body.quay #fieldPanel .fieldTabs button{font-size:13px;padding:8px 0}
+body.quay #fieldPanel .fieldTabs button{font-size:clamp(10px,3vw,13px);padding:8px 0}
 #fieldPanel .fieldTabs svg{display:block;margin:0 auto 4px}
 body.quay #fieldPanel .fieldTabs button[aria-pressed=true],body.quay #fieldPanel button.selected{background:var(--mint);color:#102a2a}
 body.quay #fieldPanel button.equipped{border-color:var(--mint);color:var(--mint)}
