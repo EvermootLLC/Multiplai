@@ -234,8 +234,15 @@ function verges(scene,rng,patches){
   const strip=(u,v,w,d,c)=>quad(c,[u,.008,v],[u,.008,v+d],[u+w,.008,v+d],[u+w,.008,v])
   for(const s of [-1,1]){
    const u=x+s*12.5
-   strip(u-6.3,z-.59,12.6,.24,accent)
-   for(let i=-2;i<=2;i++)strip(u+2*i-.12,z-.59,.24,.24,0xffedcb)
+   // Inset the cream paving stones instead of drawing two coplanar quads.
+   let left=u-6.3
+   for(let i=-2;i<=2;i++){
+    const edge=u+2*i-.12
+    strip(left,z-.59,edge-left,.24,accent)
+    strip(edge,z-.59,.24,.24,0xffedcb)
+    left=edge+.24
+   }
+   strip(left,z-.59,u+6.3-left,.24,accent)
    if(row!==4)for(let i=0;i<3;i++)strip(x+s*17-.6,z-1.18-i*.71,1.2,.48,accent)
   }
  }
@@ -320,12 +327,15 @@ export function shoreline(scene,seed=1729){
  const wave=(...args)=>pieces[4].push(args)
  const foam=0xfff4d8,ink=0x294759,cedar=0x936447,red=0xe45238
  const X=width/2,Z=depth/2
- function tree(x,y,z,h){
+ function tree(x,y,z,h,reserved){
+  const pointed=random()<.74
+  const tip=pointed?(random()<.45?0x499575:0x378769):null
+  if(reserved)return
   box(cedar,x,y+h*.23,z,.16*h,.49*h,.16*h)
-  if(random()<.74){
+  if(pointed){
    const r=h*.31
    fir(0x24675a,x,y+h*.52,z,r,h*.55,r,.33)
-   fir(random()<.45?0x499575:0x378769,x,y+h*.82,z,r*.75,h*.56,r*.75)
+   fir(tip,x,y+h*.82,z,r*.75,h*.56,r*.75)
   }else{
    rock(0x659853,x,y+h*.63,z,h*.36,h*.32,h*.36,.54)
    rock(0x91ad52,x+h*.08,y+h*.82,z,h*.29,h*.3,h*.3,.22)
@@ -335,7 +345,10 @@ export function shoreline(scene,seed=1729){
   // Match land.js rails. The open channels between the headlands show water.
   for(const axis of [0,1]){
    const radius=axis?Z:X
-   for(let i=-radius;i<=radius;i+=4){
+   // Cap both ends on the land. A thin retaining wall closes the gap
+   // between the field (y=-.003) and the waterline (y=-.94).
+   box(0x6c736f,axis?side*(X-.16):0,-.59,axis?0:side*(Z-.16),axis?.32:width,1.174,axis?depth-.64:.32)
+   for(let i=-radius+2;i<radius;i+=4){
     const x=axis?side*(X-.5):i,z=axis?i:side*(Z-.5)
     box(cedar,x,.3,z,.25,.65,.25)
     box(foam,x,.66,z,.27,.09,.27)
@@ -353,7 +366,9 @@ export function shoreline(scene,seed=1729){
    for(let j=0;j<3;j++){
     const a=side*(X+7+random()*4),b=z+8*j-8
     box(0x678875,a,.28,b,8,3,8.1)
-    tree(a,1.78,b,4.5+random()*7)
+    // Keep the shipyard and observatory foundations free of trees.
+    const reserved=side<0?Math.abs(b-26)<9||Math.abs(b-49)<9:Math.abs(b+45)<12||Math.abs(b+25)<9
+    tree(a,1.78,b,4.5+random()*7,reserved)
    }
   }
   for(let i=0;i<12;i++){
@@ -460,16 +475,24 @@ function groves(scene,rng,patches){
  const c=new T.Color(),shadows=[],trees={p:[],rgb:[],root:[]},beds=new Map()
  let batch=trees
  function clump(x,z,h,tree){
-  // Leave the 8.5 m plaza pad, edge lights and rotor approaches clear.
-  // Still consume the same seeded draws so groves elsewhere stay put.
-  const onPad=Math.max(Math.abs(x),Math.abs(z+23))<(tree?7.6:5.9)
   if(Math.abs(z-6)<5||roadDistance(x,z)<(tree?6:5.6))return
+  // Use the crown or blade extent, not just the trunk. Leave the plaza,
+  // landing pad, walkways and the largest 36 x 26 m foundations free.
+  // Suppress geometry without changing the seeded draws of later groves.
+  const r=tree?h*.49:h*1.9+.14
+  const blocked=Math.max(Math.abs(x),Math.abs(z+23))<(tree?7.6:5.9)||
+   Math.abs(x)+r>width/2||Math.abs(z)+r>depth/2||
+   Math.abs(x-10)<14.7+r&&Math.abs(z+5)<6.7+r||
+   Math.abs(z-6)<4.2+r||
+   (z< -37||z>7)&&Math.abs(x)<100&&Math.abs(x-Math.round(x/44)*44)<2.5+r||
+   parcels.some(o=>Math.abs(x-o.x)<18+r&&z>=o.z-r&&z<=o.z+26+r||
+    o.row!==4&&z>=o.z-8.5-r&&z<o.z+r)
   const key=Math.floor((x+16)/32)+16*Math.floor((z+16)/32)
   if(!tree&&!beds.has(key))beds.set(key,{p:[],rgb:[],root:[]})
   batch=tree?trees:beds.get(key)
   const {p,rgb,root}=batch
   function shape(g,tint,u,y,v,w,b,d){
-   if(onPad)return
+   if(blocked)return
    const a=g.attributes.position,n=g.attributes.normal
    c.setHex(tint)
    for(let i=0;i<a.count;i++){
@@ -480,7 +503,7 @@ function groves(scene,rng,patches){
    }
   }
   if(tree){
-   if(!onPad)shadows.push([x,z,h])
+   if(!blocked)shadows.push([x,z,h])
    shape(stem,0x94523b,0,h*.31,0,h*.042,h*.62,h*.04)
    const colors=[[0x17624e,0x4ba657,0x94cc4c],[0x175b51,0x278165,0x65b872],[0xa44532,0xe76e47,0xffb65a],[0x417d3c,0x85b637,0xd1d857]][Math.floor(rng()*4)]
    const wide=h*(.26+rng()*.13)
@@ -504,7 +527,7 @@ function groves(scene,rng,patches){
    // Blades fan away from the flowers. Their dark bases blend into the clump.
    for(let i=0;i<17;i++){
     const a=i*2.4+x,dx=Math.cos(a),dz=Math.sin(a),r=h*(1.04+.86*Math.sin(i*8.5)**2)
-    if(onPad)continue
+    if(blocked)continue
     const u=x+dx*r,v=z+dz*r,b=h*(.23+.62*Math.abs(Math.sin(a*6)))
     const w=.048
     p.push(u-w*dz,0,v+w*dx,u+w*dz,0,v-w*dx,u+dx*.14,b,v+dz*.14)
@@ -532,16 +555,20 @@ function groves(scene,rng,patches){
  }
  for(const {x,z} of parcels){
   const s=rng()<.5?1:-1
-  grove(x+s*15,z+29.5,3.6+rng()*3.6)
-  for(const k of [-1,1])for(let j=0;j<4;j++)clump(x+k*(14+4*rng()),z-2.12,.27+rng()*.3,false)
+  // The last street ends 29 m behind its doors. Keep the southern
+  // planting strip inside the sea wall and away from the roof line.
+  const south=z>depth/2-30
+  grove(x+s*15,z+(south?28.05:28.75),south?1.65+rng()*.25:3.6+rng()*1.8)
+  for(const k of [-1,1])for(let j=0;j<4;j++)clump(x+k*18.76,z+8+j*1.55+rng()*.4,.22+rng()*.09,false)
  }
  // Low planted borders stay outside even the widest blueprint.
  for(const {x,z,row} of parcels)for(const side of [-1,1]){
-  for(let j=0;j<4;j++)clump(x+side*18.97,z+2.5+j*1.13,.48+rng()*.21,false)
-  if(row===1||row===6)grove(x+side*6,z+29.8,4.5+rng()*2)
+  for(let j=0;j<4;j++)clump(x+side*18.76,z+2.5+j*1.13,.23+rng()*.08,false)
+  if(row===1||row===6)grove(x+side*6,z+(row===6?28.05:28.75),row===6?1.65+rng()*.25:4.5+rng()*.9)
  }
  for(let i=0;i<36;i++)clump(-4+rng()*29,-12.8-rng()*1.1,.38+rng()*.49,false)
  for(const data of [trees,...beds.values()]){
+  if(!data.p.length)continue
   const geo=new T.BufferGeometry()
   for(const [name,values] of [['position',data.p],['color',data.rgb],['root',data.root]])geo.setAttribute(name,new T.Float32BufferAttribute(values,3))
   const datum=new Float32Array(data.p.length/3),points=geo.attributes.position

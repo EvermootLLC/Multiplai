@@ -1,13 +1,13 @@
 import {population,vehicles,rush} from './capacity.js?v=density1'
 import {capacity} from './squad.js?v=party1'
-import {stalls,stallColors} from './quay-stalls.js?v=pad2'
+import {stalls,stallColors} from './quay-stalls.js?v=fresh1'
 import {icon} from './quay-icons.js?v=squadflight1'
 import {width,depth} from './land.js?v=squadflight1'
 import {address} from './plots.js?v=squadflight1'
 import {products} from './village-economy.js?v=transit1'
-import {evermootView} from './evermoot-view.js?v=pad2'
+import {evermootView} from './evermoot-view.js?v=fresh1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=pad2'
+import {jump} from './harbor-course.js?v=fresh1'
 import {ramp} from './chassis.js?v=hills1'
 import {desks,deskX,fleet,obstacles} from './sandbox.js?v=pad2'
 // Side profiles also distinguish models when colors look similar.
@@ -31,7 +31,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
  document.querySelector('nav').prepend(launch)
  const dialog=document.createElement('dialog')
  dialog.id='lab'
- dialog.innerHTML='<header><b>Plaza stations</b><button aria-label="Close">×</button></header><div class="tabs"></div><article></article><output role="status"></output><footer><a href="play.html?mode=classic">Original course</a><button>Reset sandbox</button></footer>'
+ dialog.innerHTML='<header><b>Plaza stations</b><button aria-label="Close">×</button></header><div class="tabs"></div><article></article><output role="status"></output><footer><a href="play.html?mode=classic">Original course</a><button>Fresh World</button></footer>'
  document.body.append(dialog)
  const style=document.createElement('style')
  style.textContent=`
@@ -194,7 +194,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   const k=pickStall(ray)
   if(k<0||player.room||player.car>=0||player.ride>=0)return false
   show(k);return true
- },preview:buildings.preview,tap:buildings.tap,render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,stationName:()=>desks[close],update(s,p){
+ },preview:buildings.preview,watch:buildings.watch,tap:buildings.tap,render:buildings.render,use:buildings.use,spot:buildings.spot,dialog,status,show,near:()=>close>=0,stationName:()=>desks[close],update(s,p){
   pickStall.clock(s.minutes)
   world=s;player=p;buildings.update(s,p)
   if(s.training&&!plan.training){

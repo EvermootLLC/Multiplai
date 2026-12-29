@@ -69,7 +69,8 @@ export function transportView(scene){
   part(ink,post,.19,z,.64,.38,.65)
   part(accent,post,1.85,z,.6,1.42,.55)
   part(gold,post,2.4,z,.62,.2,.57)
-  part(steel,post,4.55,q.z+edge/2,.54,.34,edge+.57)
+  // Tie the cap into the underside of both the road and the platform.
+  part(steel,post,4.61,q.z+edge/2,.54,.4,edge+.57)
   part(ink,x,4.94,q.z+(edge+2.45)/2,5,.42,edge-1.62)
   part(gold,x,5.16,z+.35,5,.12,.16)
   part(accent,x,5.86,z+.23,5,.22,.15)
@@ -77,7 +78,8 @@ export function transportView(scene){
   for(const k of [-1,1])part(ivory,x+k*2.08,4.75,z+.12,.17,.46,.37)
   for(const side of [-1,1])part(steel,x+side*2.3,5.53,z+.23,.12,.77,.12)
   if(hub){
-   part(rail,q.x+3.3,9.75,q.z,5,.38,8)
+   part(rail,q.x+4.1,9.75,q.z,3.34,.38,8)
+   part(steel,q.x+1.35,9.21,q.z+3.05,7.6,.44,.54)
    part(steel,x,7.35,q.z+3.05,.55,4.52,.55)
   }
  }
@@ -120,7 +122,8 @@ export function transportView(scene){
     if(bounds.center.distanceToSquared(cam.position)>60*60)continue
     for(const side of [-1,1]){
      for(const d of [-2,-.7,.7,2])body(0x77bacc,x+d,1.62,side*.965,1.13,.66,.03)
-     for(const d of [-2,2])body(ink,x+d,.29,side*.91,.65,.55,.18)
+     // The train's bogies straddle each 1.26 m gauge. Bus tyres sit on the road.
+     for(const d of [-2,2])body(ink,x+d,railcar?.305:.235,side*(railcar?.63:.91),.65,.55,.18)
      body(ivory,x+3.31,.63,side*.69,.04,.22,.35)
      body(0xe53b36,x-3.31,.63,side*.69,.04,.22,.35)
     }

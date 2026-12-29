@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=pad2'
+import {minimap} from './minimap.js?v=fresh1'
 import {icon,loaf} from './quay-icons.js?v=squadflight1'
 import {parcels} from './land.js?v=squadflight1'
 
@@ -49,6 +49,7 @@ export function shell({plan,stop,resize,send,registry,view}){
  menu.ariaLabel='Player settings'
  menu.innerHTML='<header><strong>Player settings</strong><button aria-label="Close settings">×</button></header>'+
  '<section class="saveRow"><span role="status">On this device</span><button id="saveNow">Save now</button></section>'+
+ '<section class="actions"><small>Each game update clears your Tiny Town progress.</small><button id="freshWorld">Fresh World</button></section>'+
  '<label>Graphics<select name="quality"><option value="high">High · full motion</option><option value="balanced">Balanced · HDR</option><option value="fast">Performance</option><option value="low">Battery saver</option></select></label>'+
  '<label>Shadows<select name="shadows"><option value="auto">Auto</option><option value="light">Light</option><option value="soft">Soft</option><option value="off">Off</option></select></label>'+
  '<p id="renderHint"></p>'+
@@ -78,6 +79,9 @@ export function shell({plan,stop,resize,send,registry,view}){
   $('saveNow').textContent='Save now'
  })
  $('saveNow').onclick=()=>{send({type:'save'});$('saveNow').textContent='Saving…'}
+ $('freshWorld').onclick=()=>{
+  if(confirm('Delete this Tiny Town save, including buildings, jobs, money and progress? This cannot be undone.'))send({type:'lab',op:'resetLab'})
+ }
  more.onclick=()=>{stop();menu.showModal();menu.scrollTop=0}
  menu.querySelector('header button').onclick=()=>menu.close()
  let facing=0

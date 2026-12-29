@@ -5,22 +5,26 @@ export const stallColors=['#ffbf66','#8eefe0','#c1acff','#ff9288','#bcea86','#86
 
 // Open counters face the square. Pigments vary per instance in one shared batch.
 export function stalls(scene,colors){
- const parts=[],signs=[],hands=[]
+ const parts=[],signs=[],hands=[],owners=[]
  const wood=0x85482a,pine=0xc37d47,milk=0xffefcc,ink=0x183344,brass=0xf6bf54
  for(const [i,name] of desks.entries()){
   const x=deskX(i),z=-9,paint=parseInt(colors[i].slice(1),16)
-  const add=(color,u,y,v,w,h,d,rot=0,roll=0)=>parts.push([color,x+u,y,z+v,w,h,d,rot,roll])
+  const add=(color,u,y,v,w,h,d,rot=0,roll=0)=>{
+   owners.push(i)
+   parts.push([color,x+u,y,z+v,w,h,d,rot,roll])
+  }
   add(0x675949,0,.015,0,3.75,.027,2.32)
   for(let n=-4;n<=4;n++)add(n%2?0xad6d44:pine,0,.046,n*.25,3.73,.045,.234)
   for(const k of [-1,1]){
-   add(ink,k*1.62,1.49,-.8,.155,3,.155)
+   add(ink,k*1.62,1.55,-.8,.155,3.12,.155)
    add(milk,k*1.62,.33,-.8,.21,.47,.21)
    add(paint,k*1.62,.64,-.8,.21,.14,.21)
    add(brass,k*1.62,3.18,-.8,.21,.19,.21)
    add(wood,k*1.52,3.52,-.8,.09,1,.09)
    add(paint,k*1.29,3.82,-.8,.47,.34,.065)
    add(brass,k*1.52,4.05,-.8,.15,.15,.15)
-   add(ink,k*1.49,1.98,-.53,.07,.46,.07)
+   add(ink,k*1.49,2.04,-.53,.07,.16,.07)
+   add(ink,k*1.49,2.09,-.61,.085,.08,.24)
    add(brass,k*1.49,1.78,-.53,.25,.32,.25)
    for(const y of [1.59,1.96])add(ink,k*1.49,y,-.53,.3,.08,.3)
    add(wood,k*1.32,.56,-.74,.19,.99,.5)
@@ -135,7 +139,7 @@ export function stalls(scene,colors){
  const pick=ray=>{
   const hit=ray.intersectObjects([...signs,mesh],false)[0]
   if(!hit||hit.distance>23)return -1
-  return hit.object===mesh?desks.findIndex((_,i)=>Math.abs(deskX(i)-hit.point.x)<2):signs.indexOf(hit.object)
+  return hit.object===mesh?owners[hit.instanceId]:signs.indexOf(hit.object)
  }
  let last
  pick.clock=minutes=>{

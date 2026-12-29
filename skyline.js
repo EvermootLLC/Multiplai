@@ -5,6 +5,7 @@ import {hospitalWing} from './architecture.js?v=town1'
 const ink=0x213945,glass=0x266482,shine=0x64bed1,white=0xfff9e9,stone=0xd7d2bf,
  gold=0xffb943,brick=0xab543c,wood=0x74412c,slate=0x374e67,teal=0x007f82,red=0xe94335
 const sides=[-1,1]
+const homeEaves={'House/flats':14,'House/terrace':8,'House/villa':6.4}
 
 export function exterior(l,stage,add,palette){
  const {x:cx,w,d,h,kind}=l.exterior
@@ -115,12 +116,12 @@ export function exterior(l,stage,add,palette){
   beam(ink,x,y,x+.11*r,y+.76*r,z-.27,.15,.17)
   box(gold,x,y,z-.4,.32,.32,.11)
  }
- function awning(x,z,y,a,c,depth=1.45){
+ function awning(x,z,y,a,c,depth=1.45,side=-1){
   const n=Math.max(5,Math.ceil(a/.83)|1),k=a/n
   for(let i=0;i<n;i++){
    const u=x+k*(i-(n-1)/2),fabric=i%2?white:c
-   box(fabric,u,y,z-depth/2,k,.14,depth+.06,-.24)
-   box(fabric,u,y-.12*depth-.15,z-depth,k,.35,.11)
+   box(fabric,u,y,z+side*depth/2,k,.14,depth+.06,side*.24)
+   box(fabric,u,y-.12*depth-.15,z+side*depth,k,.35,.11)
   }
  }
  function loaf(x,y,z){
@@ -147,7 +148,7 @@ export function exterior(l,stage,add,palette){
  // Keep projections above head height or tight against the wall.
  if(local||kind==='bakery'||kind==='inn'){
   const shop=kind!=='house',sail=local?trim:0xc04a30
-  const eave=kind==='market'?h-2.52:Math.min(7,h-4)
+  const eave=kind==='market'?h-2.52:homeEaves[l.b.id]??h-4
   for(const side of sides){
    const x=w/2*side,edge=(c,y,z,width,height,len,offset=.14,tilt=0)=>box(c,x+side*offset,y,z,width,height,len,0,tilt*side)
    for(const z of [.22,d-.22])edge(white,eave/2,z,.32,eave,.46,.02)
@@ -176,19 +177,21 @@ export function exterior(l,stage,add,palette){
    }
   }
  }
- // The hospital reads from the rear and side roads too. A glass lift tower is
- // flanked by two ward wings. Crosses stand above the roofs on all four faces.
+ // Bespoke homes each provide the complete shell. Never superimpose the
+ // generic house, whose windows and roof would cut across these elevations.
  if(l.b.id==='House/flats'){
   main(plaster,14)
   for(const y of [2.1,6.6,11.1]){
    windows(y,2.55,glass,white,4)
    for(const x of [-.32,0,.32]){
+    if(y===2.1&&Math.abs(w*x-door)<w*.135+1.72)continue
     box(white,w*x,y-1.38,-.72,w*.27,.25,1.65)
     box(trim,w*x,y-.8,-1.5,w*.27,.94,.12)
     box(wood,w*x,y-.31,-1.5,w*.27,.12,.17)
    }
   }
   block(slate,w*.24,d*.7,w*.26,d*.3,14,15)
+  return
  }else if(l.b.id==='House/terrace'){
   main(plaster,8)
   for(const y of [2,5.7])windows(y,2.25,glass,white,3)
@@ -202,11 +205,14 @@ export function exterior(l,stage,add,palette){
    for(let j=-3;j<=3;j++)box(white,w*x/3+j*w*.04,4.8,-1,.1,.51,.11)
    stack(w*x/3+2,d*.64,8,11)
   }
+  return
  }else if(l.b.id==='House/villa'){
   main(plaster,6.4);windows(1.85);windows(4.8)
   gable(0,d/2,w+.5,d+.5,6.4,1.6,roof,white)
   box(wood,0,3.2,-.85,w,.24,1.9)
-  for(const x of [-.45,-.24,.24,.45])block(white,w*x,-1.55,.32,.32,0,3.2)
+  for(const x of [-.45,-.24,.24,.45])if(Math.abs(w*x-door)>1.9)block(white,w*x,-1.55,.32,.32,0,3.2)
+  stack(w*.32,d*.61,6.4,h,1.24)
+  return
  }else if(kind==='hospital'){
   const snow=0xf4faf8,sea=0x00777e,navy=0x164261
   main(snow,10.6)
@@ -421,7 +427,7 @@ export function exterior(l,stage,add,palette){
    for(const s of sides)spans(w,3.75,x=>block(white,x,d/2+s*(d/2+.04),.51,.48,3.64,top+.52))
   }else if(market){
    awning(0,-.18,3.94,w+.16,trim,1.93)
-   awning(0,d+1.87,3.43,w,red)
+   awning(0,d,3.43,w,red,1.45,1)
    if(top>7){
     for(const s of sides){
      box(wood,0,5.11,s>0?d+.19:-.19,w-.36,.5,.44)
@@ -531,6 +537,7 @@ export function exterior(l,stage,add,palette){
    const x=0,y=12
    block(stone,x,3,6,6,top,h-2)
    taper(roof,x,3,7,h-2,h)
+   box(ink,x,y,-.59,.68,.68,1.44)
    for(let i=0;i<4;i++){
     const a=.57+i*Math.PI/2,cs=Math.cos(a),sn=Math.sin(a)
     beam(wood,x,y,x+6.93*cs,y+6.93*sn,-.96,.46,.4)

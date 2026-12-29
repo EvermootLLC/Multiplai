@@ -1,11 +1,11 @@
 import {serviceView} from './service-view.js?v=dine1'
-import {floorView} from './floor-view.js?v=pad2'
+import {floorView} from './floor-view.js?v=fresh1'
 import {floorNames,number} from './floors.js?v=town1'
 import {plazaPad,nearestHospital} from './air-shuttle.js?v=pad2'
-import {blueprintPreview} from './blueprint-preview.js?v=pad2'
-import {prefs} from './quay-shell.js?v=pad2'
+import {blueprintPreview} from './blueprint-preview.js?v=fresh1'
+import {prefs} from './quay-shell.js?v=fresh1'
 import {architecture} from './architecture.js?v=town1'
-import {facade} from './facade.js?v=dine1'
+import {facade} from './facade.js?v=fresh1'
 import {byMap,parcel} from './land.js?v=squadflight1'
 import {kitFor,jobKit} from './job-kit.js?v=squadflight1'
 import {bakehouseView} from './bakehouse-view.js?v=squadflight1'
@@ -521,5 +521,13 @@ export function evermootView(plan,scene,box,batch,send,dialog,registry){
    hint.textContent=p.visit?u.action+' · '+Math.ceil((240-p.visit.ticks)/60)+'s':u.action+(touch?' · Tap Use':'  [E]')+(u.worker==null?'':' · '+layout(t).team[u.worker].action)
   }
  }
- return {page,render,update,refresh,preview:cam=>preview?.render(cam),spot:()=>spot,use,tap}
+ function watch(site){
+  const focus=layout(site).exterior
+  for(const {roof,t} of groups){
+   const b=layout(t).exterior
+   if(Math.hypot(b.x-focus.x,b.z-focus.z)<210)roof.visible=true
+  }
+  return focus
+ }
+ return {page,render,update,refresh,watch,preview:cam=>preview?.render(cam),spot:()=>spot,use,tap}
 }

@@ -1,4 +1,4 @@
-import {exterior} from './skyline.js?v=quay4'
+import {exterior} from './skyline.js?v=fresh1'
 import * as T from './three.module.min.js'
 
 // Roof profile, plaster, roof, trim. A bakery can belong to two families.

@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {facade} from './facade.js?v=dine1'
+import {facade} from './facade.js?v=fresh1'
 import {layout} from './evermoot.js?v=pad2'
 import {figures} from './figures.js?v=career6'
 
@@ -13,7 +13,15 @@ export function blueprintPreview(){
   '<footer><small>Drag to rotate · Player shown for scale</small><div><button>Front</button><button>Side</button><button>Back</button><button>Roof</button></div></footer>'
  document.body.append(dialog)
  const [close,...views]=dialog.querySelectorAll('button')
- let yaw,pitch,drag,site,model
+ let yaw,pitch,drag,model
+ const bounds=new T.Box3(),center=new T.Vector3(),size=new T.Vector3()
+ const head=dialog.querySelector('header'),foot=dialog.querySelector('footer')
+ let pad
+ function measure(){
+  const mid=innerHeight/2
+  pad=Math.max(.2,Math.min(mid-head.getBoundingClientRect().bottom,foot.getBoundingClientRect().top-mid)/mid-.035)
+ }
+ const observer=new ResizeObserver(()=>{if(dialog.open)measure()})
  const scene=new T.Scene()
  scene.background=new T.Color(0x284654)
  const sun=new T.DirectionalLight(0xfff2de,2.07)
@@ -58,13 +66,14 @@ export function blueprintPreview(){
    g.removeFromParent()
    for(const m of g.children)m.dispose()
   }
+  observer.disconnect()
   model=null;drag=null
  }
  return {
   show(b){
    const t={id:b.id,lot:0,ready:true}
    const l=layout(t)
-   site=l.exterior
+   const site=l.exterior
    model=facade(l,t,3,scene)
    const {x,z,w,d,h}=site
    base.scale.set(w+4,.58,d+6);base.position.set(x,-.3,z-1)
@@ -73,24 +82,29 @@ export function blueprintPreview(){
    draw({players:[{car:-1,ride:-1,x:l.door.x,z:l.door.z-2.77,a:0,y:.04}],people:[]},300,-1)
    dialog.querySelector('strong').textContent=b.name
    dialog.querySelector('p').textContent=b.family+' · '+w+' × '+d+' m · '+h+' m tall'
+   // Include the full plinth, canopies, signs, roof ornaments and towers.
+   bounds.setFromObject(model.roof).expandByObject(edge).expandByObject(base)
+   bounds.getCenter(center);bounds.getSize(size)
+   sun.target.position.copy(center)
+   sun.position.copy(center).add(new T.Vector3(-20,30,-25))
    orient(.44,.34)
    dialog.showModal()
+   measure()
+   for(const el of [dialog,head,foot])observer.observe(el)
   },
   render(camera){
    if(!dialog.open)return null
-   const {x,z,w,d,h}=site
    // Fit the eight corners with margins for the controls, including in portrait.
    const sin=Math.sin(yaw),cos=Math.cos(yaw),up=Math.sin(pitch),flat=Math.cos(pitch)
    const f=Math.tan(camera.fov*Math.PI/360)
-   const pad=Math.max(.36,1-(innerHeight<520?132:210)/innerHeight)
    let distance=0
    for(const u of [-1,1])for(const v of [-1,1])for(const k of [-1,1]){
-    const a=u*(w+4.4)/2,b=v*(d+6.4)/2,y=k*(h+1)/2
+    const a=u*size.x/2,b=v*size.z/2,y=k*size.y/2
     const side=a*cos-b*sin,front=-a*sin-b*cos
     distance=Math.max(distance,front*flat+y*up+Math.max(Math.abs(side)/(camera.aspect*.91),Math.abs(y*flat-front*up)/pad)/f)
    }
-   camera.position.set(x-distance*sin*flat,h*.5+distance*up,z-1-distance*cos*flat)
-   camera.lookAt(x,h*.5,z-1)
+   camera.position.set(-distance*sin*flat,distance*up,-distance*cos*flat).add(center)
+   camera.lookAt(center)
    return scene
   }
  }

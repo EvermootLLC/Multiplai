@@ -4,17 +4,23 @@ export function session(plan,receive,reply,stop){
  let ready=false,worker,socket,expired=false,latest
  const mode=document.getElementById('mode')
  mode.textContent=shared?'Joining room…':'Solo · On this device'
- function lost(){
+ function lost(stale=false){
   if(expired)return
   expired=true;ready=false;stop()
   mode.textContent='Disconnected'
   const dialog=document.createElement('dialog')
   dialog.innerHTML='<p>'+(shared?'Shared room unavailable. Open the room link from a running host.':'Could not start the local simulation. Reload this page to try again.')+'</p><button>Retry</button> <a href="play.html">Play solo</a>'
+  if(stale===true){
+   worker.terminate()
+   dialog.querySelector('p').textContent='A fresh world started in another tab. Reload to join the current town.'
+   dialog.querySelector('button').textContent='Reload'
+  }
   dialog.querySelector('button').onclick=()=>location.reload()
   document.body.append(dialog);dialog.showModal()
  }
  function update(m){
   if(expired)return
+  if(!shared&&m.stale)return lost(true)
   if(!shared&&typeof m.saved==='boolean'){document.dispatchEvent(new CustomEvent('quaysave',{detail:m.saved}));return}
   if(m.reply){reply(m.reply);return}
   if(m.version!==version||!m.world?.players[m.id]){lost();return}
@@ -39,7 +45,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=pad2',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=fresh1',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})

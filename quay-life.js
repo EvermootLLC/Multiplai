@@ -2,7 +2,7 @@ import {goals} from './progress.js?v=goals1'
 import {parcel} from './land.js?v=squadflight1'
 import {layout} from './evermoot.js?v=pad2'
 
-export {shoreline as coastline} from './scenery.js?v=pad2'
+export {shoreline as coastline} from './scenery.js?v=fresh1'
 
 export function firstOrder(send,view,canvas){
  document.body.classList.add('quay')
@@ -45,7 +45,7 @@ export function firstOrder(send,view,canvas){
  return {update(s,p){
   document.body.classList.toggle('indoors',!!p.room)
   const stalled=s.sites?.find(t=>!t.ready&&t.blocked)
-  site=stalled||s.sites?.find(t=>t.bot!=null&&/bakery/i.test(t.id))
+  site=stalled||s.sites?.find(t=>!t.ready&&/bakery/i.test(t.id))||s.sites?.find(t=>/bakery/i.test(t.id))
   if(p.career?.shifts||p.firstLoaf||(!stalled&&site&&s.work?.economy?.firms[site.lot+6]?.relief?.completed))done=true
   const exploring=s.people.some(o=>o.leader===0||o.tester)||s.props.some(o=>!o.kind)||s.training||s.sites?.length||s.work?.state==='working'||s.work?.buildings?.length||s.cars.length
   card.hidden=!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||(!stalled&&done)
@@ -108,9 +108,20 @@ export function firstOrder(send,view,canvas){
  },preview(camera,input){
   if(input.f||input.r||site?.ready)watch=false
   if(!watch||!site||card.hidden)return
-  const {door,exterior:bounds}=layout(site)
-  const d=Math.max(22,bounds.w*(camera.aspect<.8?2.55:1.14))
-  camera.position.set(door.x-d*.42,d*.68,door.z-d*.68)
-  camera.lookAt(bounds.x,bounds.h*.28,door.z+bounds.d*.35)
+  const {x,z,w,h,d}=layout(site).exterior
+  // Fit all eight corners in perspective. Leave space for the eaves,
+  // entrance marker and HUD even on narrow phones and off-centre doors.
+  const sx=Math.sin(.39),cx=Math.cos(.39),sy=Math.sin(.69),cy=Math.cos(.69)
+  const tan=Math.tan(camera.fov*Math.PI/360),height=h*.43
+  let distance=22
+  for(const u of [-w/2-1,w/2+1])for(const v of [-d/2-2.5,d/2+1])for(const y of [-height,h+1-height]){
+   const along=u*sx+v*cx,near=y*sy-along*cy
+   const horizontal=Math.abs(v*sx-u*cx)/(camera.aspect*tan*.89)
+   const vertical=Math.abs(y*cy+along*sy)/(tan*.77)
+   distance=Math.max(distance,near+horizontal,near+vertical)
+  }
+  camera.position.set(x-distance*sx*cy,height+distance*sy,z-distance*cx*cy)
+  camera.lookAt(x,height,z)
+  return site
  }}
 }

@@ -1,5 +1,5 @@
 import {townHud} from './town-hud.js?v=dine1'
-import {transportView} from './transport-view.js?v=quay4'
+import {transportView} from './transport-view.js?v=fresh1'
 import {almanac} from './town-clock.js?v=atlas1'
 import {setTown} from './terrain.js'
 import {film} from './film.js?v=shade1'
@@ -8,25 +8,25 @@ import {stopPanel} from './stop-panel.js?v=wait1'
 import {progress} from './itinerary.js?v=wait1'
 import {taxiView} from './taxi-view.js?v=pad2'
 import {flightDeck} from './flight-deck.js?v=pad2'
-import {shell,prefs} from './quay-shell.js?v=pad2'
+import {shell,prefs} from './quay-shell.js?v=fresh1'
 import {guides} from './quay-art.js?v=hills1'
 import {counters} from './sandbox.js?v=pad2'
 import {rails,width,depth} from './land.js?v=squadflight1'
-import {firstOrder,coastline} from './quay-life.js?v=pad2'
+import {firstOrder,coastline} from './quay-life.js?v=fresh1'
 import {gripView} from './grip-view.js?v=dock1'
 import {workstations} from './workstations.js?v=squadflight1'
 import {registryPanel} from './registry-panel.js?v=pad2'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=pad2'
+import {harborCourse} from './harbor-course.js?v=fresh1'
 import {initial,distance} from './sim.js?v=pad2'
-import {deskPanel} from './desk-panel.js?v=pad2'
+import {deskPanel} from './desk-panel.js?v=fresh1'
 import {ground,ramp} from './chassis.js?v=hills1'
 import {models} from './fleet.js?v=density1'
-import {session} from './session.js?v=pad2'
+import {session} from './session.js?v=fresh1'
 import {target,rows} from './commands.js?v=pad2'
 
 import {figures,robotFall} from './figures.js?v=career6'
-import {controller} from './controller.js?v=pad2'
+import {controller} from './controller.js?v=fresh1'
 import {ledge,floorAt} from './traversal.js?v=hills1'
 import {capacity,members} from './squad.js?v=party1'
 import {buildSite} from './build-site.js?v=party1'
@@ -34,6 +34,9 @@ const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
 setTown(lab)
+// The version belongs to the shipped entry module. Bookmarks and query strings
+// on play.html must never choose or reset a world.
+if(lab)plan.worldRelease=new URL(import.meta.url).searchParams.get('v')||'local'
 if(lab){plan.lab=true;plan.blocks=[...rails,...counters];plan.cars=[];ramp.height=0}
 let s=initial(),p=s.players[0],local=0
 const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:false})
@@ -158,7 +161,7 @@ box(crate,0x9b512d,0,.44,0,.85,.84,.85)
 for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
 const makeCar=await models([],group,shadow,true),cars=[]
 const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,lesson):null
-if(lab)coastline(scene,box,batch)
+if(lab)coastline(scene)
 const obstructionRing=new T.Mesh(new T.RingGeometry(1.08,1.28,40),new T.MeshBasicMaterial({color:0xff962a,depthTest:false,depthWrite:false,transparent:true,opacity:.92,side:T.DoubleSide}))
 obstructionRing.rotation.x=-Math.PI/2;obstructionRing.renderOrder=100;obstructionRing.visible=false
 if(lab)scene.add(obstructionRing)
@@ -503,7 +506,8 @@ function frame(now){
  crate.position.set(s.crate.x,ground(s.crate.x,s.crate.z)+(s.crate.holder>=0?2.15:0),s.crate.z)
  const focus=p.room|| (driving?cars[seat].position:hero.position)
  angle=input.angle=view.update(dt,focus,seat,s.cars,p.fall)
- guide?.preview(cam,input)
+ const watching=guide?.preview(cam,input)
+ const lightFocus=watching?desks.watch(watching):focus
  const obstacle=s.sites?.find(t=>!t.ready&&t.blocked)?.obstruction
  obstructionRing.visible=!!obstacle&&!p.room
  if(obstacle)obstructionRing.position.set(obstacle.x,ground(obstacle.x,obstacle.z)+.09,obstacle.z)
@@ -514,7 +518,7 @@ function frame(now){
   cam.lookAt(p.x,p.y+.45,p.z)
  }
  if(sun.castShadow){
-  const x=Math.round(focus.x),z=Math.round(focus.z)
+  const x=Math.round(lightFocus.x),z=Math.round(lightFocus.z)
   // Refresh on movement between cells, even with a cached depth map.
   sun.shadow.autoUpdate=renderer.shadowMap.type===T.PCFSoftShadowMap&&prefs.quality==='high'
   const interval=renderer.shadowMap.type===T.BasicShadowMap?66:32
@@ -602,7 +606,7 @@ function frame(now){
  airRide?.draw(cam,now)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)
- prepareLight(activeScene,focus)
+ prepareLight(activeScene,lightFocus)
  develop(activeScene,cam,prefs.quality,lines,dt)
  renderer.renderBufferDirect=original
  frames++
