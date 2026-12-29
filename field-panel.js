@@ -1,0 +1,170 @@
+import {arsenal,styles,palette,weaponFor} from './field-language.js?v=orders1'
+
+const node=(tag,text,cls)=>{
+ const o=document.createElement(tag)
+ if(text)o.textContent=text
+ if(cls)o.className=cls
+ return o
+}
+const cap=v=>v[0].toUpperCase()+v.slice(1)
+const icons={
+ Tactics:'M4 3l6 3 9 12m-5-1 6-5m-3 5 4 4M20 3l-6 3-9 12m5-1-6-5m3 5-4 4',
+ Arsenal:'M3 9h18v11H3zM8 9V5h8v4M3 13h18m-9-1v4',
+ Outfits:'M8 4 2 8l3 5 2-1v8h10v-8l2 1 3-5-6-4q-4 6-8 0',
+ Vehicles:'M4 11l2-6h12l2 6M3 11h18v7H3zM6 18v2m12-2v2M6 14h2m8 0h2'
+}
+function button(title,fn,css){
+ const b=node('button',title,css);b.type='button';b.onclick=fn;return b
+}
+function icon(b,key){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true')
+ const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',icons[key])
+ svg.append(path);b.prepend(svg)
+}
+function selector(name,list,selected){
+ const el=node('select')
+ el.setAttribute('aria-label',name)
+ for(const [value,label] of list)el.add(new Option(label,value))
+ if(list.some(([k])=>k===selected))el.value=selected
+ return el
+}
+export function fieldPanel(state,execute,stop,send,orders){
+ const dialog=node('dialog'),launch=button('Field orders',()=>open()),fire=button('Use',()=>strike())
+ launch.id='fieldOpen';icon(launch,'Tactics')
+ launch.append(node('small','Arsenal, outfits & vehicles · Z'))
+ const bar=node('div',null,'fieldLaunch');bar.append(launch)
+ orders.querySelector('#ask').after(bar)
+ const mic=window.SpeechRecognition||window.webkitSpeechRecognition
+ if(mic){
+  const voice=button('Dictate',()=>{
+   if(voice.listening){voice.listening.stop();return}
+   const speech=new mic(),input=orders.querySelector('input'),initial=input.value
+   speech.lang='en-US';speech.maxAlternatives=1
+   speech.onresult=e=>{
+    const text=e.results[0][0].transcript
+    input.value=((/^(?:pip|bolt),\s*$/i.test(initial)&&!/\b(pip|bolt|squad|followers)\b/i.test(text)?initial:'')+text).slice(0,180)
+    input.dispatchEvent(new Event('input'));input.focus()
+   }
+   speech.onerror=()=>{tip.textContent='Voice unavailable. Type your order instead.'}
+   speech.onend=()=>{voice.textContent='Dictate';voice.listening=null}
+   try{speech.start();voice.textContent='Stop';voice.listening=speech}catch{speech.onerror()}
+  })
+  const tip=node('small','Dictation may use your browser’s online speech service. Review before sending.')
+  bar.append(voice,tip);orders.addEventListener('close',()=>voice.listening?.abort())
+ }
+ dialog.id='fieldPanel';dialog.setAttribute('aria-label','Field orders')
+ fire.id='fieldStrike';fire.hidden=true
+ document.body.append(dialog,fire)
+ let actor='Pip',target='Bolt',tab='Tactics',shade='blue',outfit='soldier',kind='Melee',who
+ const headline=node('header'),tabs=node('div',null,'fieldTabs'),content=node('section')
+ headline.append(node('strong','Field orders'),button('×',()=>dialog.close()))
+ headline.lastChild.ariaLabel='Close field orders'
+ dialog.append(headline,tabs,content)
+ const tell=text=>{dialog.close();execute(text)}
+ const action=(label,verb,css)=>button(label,()=>tell(verb),css)
+ function draw(){
+  content.replaceChildren()
+  const {s,p}=state()
+  const participants=[['Player','You',p],['Pip','Pip',s.bots[0]],['Bolt','Bolt',s.bots[1]],...s.people.filter(o=>!o.resident?.inside).map(o=>['Walker '+(o.id+1),'Walker '+(o.id+1),o])]
+  for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.textContent===tab))
+  function grid(cols=3){const g=node('div',null,'fieldGrid');g.style.setProperty('--cols',cols);content.append(g);return g}
+  function label(title){content.append(node('h4',title))}
+  const help=t=>content.append(node('p',t))
+  if(tab==='Vehicles'){
+   const c=s.cars[p.car]||s.cars[p.ride]
+   if(p.transit||c){
+    label(c?.model||'Public transport')
+    grid(2).append(action('Change seats','Change seats','selected'),action('Exit','Exit vehicle'))
+    if(p.freeSeat&&c?.traffic==null)grid(2).append(action('Pip drives','Pip, take the wheel'),action('Bolt drives','Bolt, take the wheel'))
+    help(p.transit?'Drive with forward. Release to brake or hand back control by changing seats.':'Stop before switching. Set a waypoint to ask a guide to drive.')
+    return
+   }
+   label('Motorworks')
+   help('Choose a vehicle to board. A missing road model spawns on open ground.')
+   for(const model of ['Comet','Outpost','Rivet','Parcel','Anvil','Howler','Traffic',...(s.cars.some(c=>c.residentCar)?['Resident car']:[]),'Helicopter','Bus','Train']){
+    const pilot=model==='Helicopter'
+    const row=grid();row.append(node('b',model),action(pilot?'Pilot':'Drive',(pilot?'Pilot ':'Drive ')+model),action('Ride','Ride in '+model))
+   }
+   help('Traffic needs roads. Buses and trains need a line. Ride in a helicopter calls a guide.')
+   return
+  }
+  const colors=[...new Set(participants.slice(1).map(([, ,o])=>o.kit?.color).filter(Boolean))].map(t=>[cap(t)+' team',cap(t)+' team'])
+  const list=[...participants,...colors,...['Squad','Pip and Bolt','Walkers','Everyone','Infantry','Archers','Gunners'].map(t=>[t,t])]
+  who=selector('Give orders to',list,actor)
+  actor=who.value
+  who.onchange=()=>{actor=who.value;draw()}
+  const person=list.find(a=>a[0]===actor)?.[2]
+  const note=person?[person.fall?'Recovering':person.tactic?.op||'Ready',weaponFor(person).name,person.kit?.color,person.kit?.style].filter(Boolean).map(cap).join(' · '):'Orders apply to the selected group.'
+  label('Give orders to')
+  content.append(who)
+  help(note)
+  const prefix=actor+', '
+  if(tab==='Tactics'){
+   const enemies=participants.filter(([name])=>name!==actor)
+   label('Target')
+   const aim=selector('Target',enemies,target)
+   target=aim.value;aim.onchange=()=>{target=aim.value;draw()}
+   content.append(aim)
+   if(actor==='Player'){
+    grid(2).append(action('Attack','Player attack '+target,'selected'),action('Clear target','Player cease fire'))
+    help('Use F or the weapon button to strike again. Without a lock you target the nearest character.')
+   }else{
+    grid().append(action('Attack',prefix+'attack '+target),action('Guard',prefix+'guard '+target),action(person?'Duel':'Free-for-all',prefix+(person?'duel '+target:'fight each other')))
+    label('Area & movement')
+    grid().append(...[['Patrol here','patrol here'],['Patrol GPS','patrol the waypoint'],['Guard GPS','guard the waypoint'],['Flank left','flank left'],['Advance','advance'],['Flank right','flank right'],['Hold','hold position'],['Fall back','fall back'],['Regroup','regroup']].map(([text,verb])=>action(text,prefix+verb)))
+    label('Practice')
+    grid(2).append(action('Pip vs Bolt','Pip and Bolt fight each other','selected'),action('Cease fire','Everyone cease fire','warn'),action('+ 4 walkers','Spawn 4 walkers'),action('Form squad','Form a squad'))
+    help('Sparring ends in a knockdown. Everyone recovers. Guard orders intercept attackers.')
+   }
+  }else if(tab==='Arsenal'){
+   const categories=grid()
+   for(const name of ['Melee','Ranged','Guns'])categories.append(button(name,()=>{kind=name;draw()},kind===name?'selected':''))
+   label('Equip immediately')
+   const g=grid(2)
+   for(const w of arsenal.filter(w=>w.category===kind)){
+    const b=action(cap(w.name),prefix+'equip '+w.name,w===weaponFor(person)&&person?'equipped':'')
+    b.append(node('small',w.power+' hit · '+w.range+' m · '+w.delay+' s'))
+    g.append(b)
+   }
+   help('Training weapons have unlimited ammunition. Select You to equip yourself, then use F or tap the weapon button.')
+  }else{
+   label('Uniform')
+   const g=grid()
+   for(const style of Object.keys(styles))g.append(button(cap(style),()=>{outfit=style;draw()},outfit===style?'selected':''))
+   label('Color · '+cap(shade))
+   const swatches=grid(7)
+   for(const [color,tint] of Object.entries(palette)){
+    const b=button(color===shade?'✓':'',()=>{shade=color;draw()},'swatch')
+    b.style.setProperty('--color','#'+tint.toString(16).padStart(6,'0'))
+    b.ariaLabel=color;b.setAttribute('aria-pressed',String(color===shade));swatches.append(b)
+   }
+   grid(2).append(action('Color only',prefix+'wear '+shade),action('Reset outfit',prefix+'reset outfit'))
+   grid(1).append(action('Wear '+shade+' '+outfit,prefix+'wear '+shade+' '+outfit,'selected'))
+  }
+ }
+ for(const name of Object.keys(icons)){
+  const b=button(name,()=>{tab=name;draw()})
+  icon(b,name);tabs.append(b)
+ }
+ function open(){
+  const {p}=state()
+  if(p.room)return
+  if(orders.open){
+   const guide=orders.querySelector('#ask input').value.match(/^(Pip|Bolt),/)
+   if(guide)actor=guide[1]
+   orders.close()
+  }
+  if(p.car>=0||p.ride>=0||p.transit)tab='Vehicles'
+  stop();draw();dialog.showModal();dialog.scrollTop=0
+ }
+ function strike(){if(!fire.hidden)send({type:'lab',op:'strike'})}
+ function update(p){
+  fire.hidden=(!p.aim&&(!p.kit?.weapon||p.kit.weapon==='fists'))||p.room||p.car>=0||p.ride>=0||p.transit||p.grip||p.onFinch||p.fall
+  if(!fire.hidden){
+   const label=cap(weaponFor(p).name)+(p.aim?' · '+cap(p.aim):'')+(matchMedia('(pointer:coarse)').matches?'':' [F]')
+   if(fire.textContent!==label)fire.textContent=label
+  }
+ }
+ return {open,dialog,strike,update}
+}

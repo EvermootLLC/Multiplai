@@ -141,12 +141,15 @@ export function follow(s,plan,p,owner,dt,index,count){
  // Give walkers room to turn and keep the chase camera clear. Regroup
  // tightly at transit gates and retain the compact legacy course queues.
  const spread=s.freeLand&&!leader.transit
- if(s.lab&&!leader.transit&&['line','column','wedge','ring'].includes(leader.formation)&&!leader.traverse&&!p.trail?.length){
+ if(s.lab&&!leader.transit&&['line','column','wedge','ring','diamond','grid','square','arc','loose'].includes(leader.formation)&&!leader.traverse&&!p.trail?.length){
   const mode=leader.formation,n=index+1,theta=index*2*Math.PI/count
   let side=0,back=spread?3.4:1.8
   if(mode==='line')side=(index-(count-1)/2)*1.65
   if(mode==='column')back=spread?3.4+1.85*index:1.55*n
   if(mode==='wedge'){back=Math.ceil(n/2)*1.45;side=back*(index%2?1:-1);if(spread)back+=1.95}
+  if(mode==='grid'||mode==='square'){const columns=Math.ceil(Math.sqrt(count));side=(index%columns-(columns-1)/2)*2;back+=Math.floor(index/columns)*2}
+  if(mode==='diamond'){const a=theta+Math.PI/2;side=3*Math.cos(a);back+=3+3*Math.sin(a)}
+  if(mode==='arc'||mode==='loose'){const a=(index-(count-1)/2)*Math.PI/Math.max(count,2);side=Math.sin(a)*(mode==='arc'?4:7);back+=Math.cos(a)*3}
   if(mode==='ring'){const radius=spread?4:2.8;side=radius*Math.sin(theta);back=radius*Math.cos(theta)}
   const x=leader.x+side*Math.cos(leader.a)-back*Math.sin(leader.a)
   const z=leader.z+side*Math.sin(leader.a)+back*Math.cos(leader.a)

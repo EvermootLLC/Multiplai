@@ -88,6 +88,10 @@ export async function models(cars,group,shadow,factory=false){
     if(!riders.has(n))riders.set(n,passenger(rig.shell,0,n))
     riders.get(n).visible=true
    }
+   if(c.driver>=0){
+    if(!riders.has('driver'))riders.set('driver',passenger(rig.shell,0,2))
+    riders.get('driver').visible=true
+   }
    if(s.players.some(p=>p?.ride===i)){
     if(!riders.has('player'))riders.set('player',passenger(rig.shell,1,2))
     riders.get('player').visible=true
@@ -97,6 +101,7 @@ export async function models(cars,group,shadow,factory=false){
     if(!riders.has(key))riders.set(key,passenger(rig.shell,o.seat,kind))
     riders.get(key).visible=true
    }
+   if(driver)driver.visible=false
    if(c.traffic!=null){
     driver??=trafficDriver(rig.shell,c.traffic%3)
     driver.visible=c.driver===-4-c.traffic

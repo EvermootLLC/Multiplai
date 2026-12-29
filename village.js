@@ -1,6 +1,6 @@
-import {projects,plots,available,active,obstruction,level} from './plots.js?v=high1'
-import {projectOrder,requirements} from './workshop.js?v=high1'
-import {villageLayout} from './village-layout.js?v=high1'
+import {projects,plots,available,active,obstruction,level} from './plots.js?v=orders1'
+import {projectOrder,requirements} from './workshop.js?v=orders1'
+import {villageLayout} from './village-layout.js?v=orders1'
 
 export const styles={
  tudor:['medieval','tudor','medieval tudor'],

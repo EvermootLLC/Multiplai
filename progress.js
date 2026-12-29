@@ -1,4 +1,4 @@
-import {products} from './village-economy.js?v=high1'
+import {products} from './village-economy.js?v=orders1'
 // Stable IDs persist in the town save. The simulation alone grants rewards.
 export const goals=[
  ['shop','Open for business','Build a bakery or another workplace.',1,30,6,'Buildings'],

@@ -1,4 +1,4 @@
-import {groundRoute,bends} from './gps-route.js?v=high1'
+import {groundRoute,bends} from './gps-route.js?v=orders1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
 
@@ -14,7 +14,7 @@ function straight(s,plan,a,b){
  }
  return true
 }
-function waypoints(s,plan,p,end){
+export function waypoints(s,plan,p,end){
  if(straight(s,plan,p,end))return [end]
  const route=bends(groundRoute(s,plan,p,end,{walk:true})).map(([x,z])=>({x,z}))
  while(route.length&&dist(p,route[0])<.22)route.shift()

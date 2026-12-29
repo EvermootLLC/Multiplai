@@ -1,15 +1,15 @@
-import {approach} from './subdivision.js?v=high1'
+import {approach} from './subdivision.js?v=orders1'
 import {population} from './capacity.js?v=density1'
-import {supplyFor,dock} from './grip.js?v=high1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=high1'
-import {completeWork,preference} from './careers.js?v=high1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=high1'
+import {supplyFor,dock} from './grip.js?v=orders1'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=orders1'
+import {completeWork,preference} from './careers.js?v=orders1'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=orders1'
 import {parcel} from './land.js?v=plots1'
-import {front} from './plots.js?v=high1'
-import {forget,navigate,rest} from './navigation.js?v=high1'
+import {front} from './plots.js?v=orders1'
+import {forget,navigate,rest} from './navigation.js?v=orders1'
 
-import {groundRoute,bends} from './gps-route.js?v=high1'
-import {planDay,buyCar,due,commute} from './commute.js?v=high1'
+import {groundRoute,bends} from './gps-route.js?v=orders1'
+import {planDay,buyCar,due,commute} from './commute.js?v=orders1'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot,sites){

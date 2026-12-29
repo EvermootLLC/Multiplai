@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=high1'
-import {level,number} from './floors.js?v=high1'
+import {figures} from './figures.js?v=orders1'
+import {level,number} from './floors.js?v=orders1'
 import {facade} from './facade.js?v=cozy1'
-import {layout} from './evermoot.js?v=high1'
+import {layout} from './evermoot.js?v=orders1'
 import {parcel} from './land.js?v=plots1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=high1'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=orders1'
 
 // Build only the active cutaway and defer legacy lift assets until needed.
 export function floorView(room,scene,box,batch,send){
@@ -108,8 +108,8 @@ export function floorView(room,scene,box,batch,send){
    obstacles.length=0
    for(const t of sites)obstacles.push((t.placement||layout(t)).exterior)
   }
-  const parked=!here&&sites.find(t=>t.docked||t.finch)
-  ship.visible=!!here?.pad&&!q.airCall||!!parked
+  const parked=!here&&!q?.flight?.loan&&sites.find(t=>t.docked||t.finch)
+  ship.visible=!!q?.flight?.loan||!!here?.pad&&!q.airCall||!!parked
   for(const entry of arrivals)if(entry)entry.group.visible=false
   if(here?.pad&&q.airCall?.arrived){
    const n=q.airCall.bot
@@ -151,7 +151,7 @@ export function floorView(room,scene,box,batch,send){
   }
   if(cabin&&cabin.parent!==room)room.add(cabin)
   const flying=f?.tick>0
-  if(active.pad){
+  if(f?.loan||active.pad){
    rig??=medicalFinch(ship)
    const target=flying?scene:room
    if(ship.parent!==target)target.add(ship)

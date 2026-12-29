@@ -1,17 +1,18 @@
 import {limitX,limitZ} from './land.js?v=plots1'
-import {moveInside} from './evermoot.js?v=high1'
+import {moveInside} from './evermoot.js?v=orders1'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=high1'
-import {helpBuild} from './companions.js?v=high1'
-import {guideStep} from './guides.js?v=high1'
-import {transitStep} from './transit.js?v=high1'
-import {populate,trafficStep} from './traffic.js?v=high1'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=high1'
+import {helpBuild} from './companions.js?v=orders1'
+import {guideStep} from './guides.js?v=orders1'
+import {transitStep} from './transit.js?v=orders1'
+import {populate,trafficStep} from './traffic.js?v=orders1'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=orders1'
 import {onFoot,resetMotion} from './traversal.js?v=high1'
-import {walkInput} from './walk-to.js?v=high1'
-import {remember,forget} from './navigation.js?v=high1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=high1'
-import {workStep,leaveProject} from './workshop.js?v=high1'
+import {walkInput} from './walk-to.js?v=orders1'
+import {remember,forget} from './navigation.js?v=orders1'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=orders1'
+import {workStep,leaveProject} from './workshop.js?v=orders1'
+import {fieldStep} from './field.js?v=orders1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -41,10 +42,11 @@ export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function advance(s,plan,inputs,dt,beforeMove){
  s.players.forEach((p,i)=>{if(p){beforeMove?.(i);move(s,plan,i,inputs[i],dt)}})
  s.players.forEach((p,i)=>{if(p)squadStep(s,plan,i,dt)})
+ if(s.freeLand)fieldStep(s,plan,dt)
  workStep(s,plan,dt)
  walk(s,plan,dt)
  s.bots.forEach((b,n)=>{if(!helpBuild(s,plan,b,n,dt)&&!b.taxi&&!b.building&&!b.fall&&b.leader==null&&!(b.ride>=0))guideStep(s,plan,b,n,dt)})
- for(const c of s.cars)if(c.npc)trafficStep(s,plan,c,dt)
+ for(const c of s.cars)if(c.npc){if(c.reserved===-8&&s.players[0]?.leaveTraffic)drive(c,{f:0,r:0,brake:true},dt);else trafficStep(s,plan,c,dt)}
  const before=beforeCars(s)
  integrate(s.cars,plan.blocks,dt)
  syncRiders(s,plan)
@@ -70,7 +72,7 @@ function exitPoint(s,p,c,valid){
   const x=c.x+dx,z=c.z+dz
   if(others.some(o=>Math.hypot(x-o.x,z-o.z)<.85))continue
   let clear=true
-  for(let k=1;k<=12;k++)if(!valid(c.x+dx*k/12,c.z+dz*k/12,.32,p.car)){clear=false;break}
+  for(let k=1;k<=12;k++)if(!valid(c.x+dx*k/12,c.z+dz*k/12,.32,p.freeSeat?p.ride:p.car)){clear=false;break}
   if(clear)return {x,z}
  }
 }
@@ -78,6 +80,12 @@ function move(s,plan,i,input,dt){
  const p=s.players[i],{cars,bots,crate}=s
  if(p.transit){
   if(p.fall){delete p.transit;return}
+  if(p.transit.manual&&p.transit.aboard&&!p.transit.exit){
+   const j=p.transit,id=j.legs[0].line+'-'+j.unit,clock=p.serviceOffsets??={}
+   const target=input.brake?0:Math.max(0,input.f)
+   j.speed=(j.speed||0)+Math.max(-.06,Math.min(.035,target-(j.speed||0)))
+   clock[id]=(clock[id]||0)+j.speed-1
+  }
   transitStep(s,plan,p,dt);input.action='';return
  }
  if(p.onFinch){input.action='';return}
@@ -98,6 +106,22 @@ function move(s,plan,i,input,dt){
   input.action='';return
  }
  if(p.car>=0||p.ride>=0||p.fall)p.vx=p.vz=0
+ if(p.freeSeat&&p.ride>=0&&(p.leaveTraffic||input.action==='use'||input.action==='enter')){
+  const c=cars[p.ride]
+  if(c.q||c.spin||c.airborne||Math.abs(c.v)>=1){
+   if(c.npc)p.leaveTraffic=true
+   p.notice='Wait for a safe exit.'
+  }else{
+   const spot=exitPoint(s,p,c,valid)
+   delete p.leaveTraffic
+   if(!spot)p.notice='Exit blocked. Change seats and move to open ground.'
+   else{
+    if(c.ownerId==null)c.reserved=null
+    delete p.freeSeat
+    Object.assign(p,spot,{ride:-1});resetMotion(p);input.action='';return
+   }
+  }
+ }
  if(p.ride>=0||p.fall){input.action='';return}
  if(p.car>=0)resetMotion(p)
  if((p.air||p.traverse)&&!['jump','letGo'].includes(input.action))input.action=''

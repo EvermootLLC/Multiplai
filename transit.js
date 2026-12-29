@@ -1,13 +1,13 @@
-import {timetable,vehicle,planRide} from './transit-lines.js?v=high1'
-import {connect} from './careers.js?v=high1'
+import {timetable,vehicle,planRide} from './transit-lines.js?v=orders1'
+import {connect} from './careers.js?v=orders1'
 import {stops,nearestStop,lines,train,journey,service} from './network.js?v=blank1'
-import {forget,navigate} from './navigation.js?v=high1'
+import {forget,navigate} from './navigation.js?v=orders1'
 import {resetMotion,clear} from './traversal.js?v=high1'
-import {groundRoute,bends} from './gps-route.js?v=high1'
+import {groundRoute,bends} from './gps-route.js?v=orders1'
 
 const followers=(s,p)=>{
  const id=s.players.indexOf(p)
- return [...s.bots,...s.people].filter(o=>o.leader===id)
+ return [...s.bots,...s.people].filter(o=>o.leader===id&&!o.tactic)
 }
 export function requestTransit(s,plan,p,m){
  if(m.op==='travelMode'){
@@ -64,9 +64,9 @@ function leave(s,plan,party,station){
 export function transitStep(s,plan,p,h){
  const j=p.transit,l=j.legs[0],table=s.freeLand?timetable(s.city):null
  const stations=table?.stops??stops,routes=table?.lines??lines,line=routes[l.line],name=line.name
- const ride=unit=>table?vehicle(line,unit,s.streetTick):service(l.line,unit,s.streetTick)
+ const ride=unit=>table?vehicle(line,unit,s.streetTick,s.players[0]?.serviceOffsets):service(l.line,unit,s.streetTick)
  const rail=table?line.rail:l.line===train
- const team=j.size>1?followers(s,p):[]
+ const team=j.size>1?followers(s,p).filter(o=>!j.aboard||o.onTransit):[]
  if(!j.aboard){
   const gate=stations[l.start].gate
   // The plaza boulevard is wider. Don't accept an approach in the traffic lane.
@@ -116,7 +116,7 @@ export function transitStep(s,plan,p,h){
  const v=ride(j.unit)
  Object.assign(p,{x:v.x,z:v.z,y:v.y+1,a:table?v.angle+Math.PI/2:l.line===train?(v.dir===1?Math.PI:0):v.dir*Math.PI/2})
  for(const o of team){o.x=p.x;o.y=p.y;o.z=p.z;o.a=p.a}
- j.phase=name+' → '+stations[l.end].code
+ j.phase=name+' → '+stations[l.end].code+(j.manual&&!j.exit?' · Hold forward to drive, release to brake':'')
  if(v.station==null||v.station!==l.end&&!(j.exit&&v.station!==l.start))return
  if(!leave(s,plan,[p,...team],v.station)){
   j.phase='Platform blocked · '+stations[v.station].code

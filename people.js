@@ -1,11 +1,11 @@
 import {population} from './capacity.js?v=density1'
 import {clear as freeStep} from './traversal.js?v=high1'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {settle,residentStep,publicResident} from './village-life.js?v=high1'
+import {settle,residentStep,publicResident} from './village-life.js?v=orders1'
 import {ground} from './chassis.js?v=high1'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=high1'
+import {navigate,rest,forget} from './navigation.js?v=orders1'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -58,7 +58,7 @@ export function anchor(points,a,i){
  const [width,h]=bones[i],p=points[0],q=points[1],t=h/spine
  return [p[0]+(q[0]-p[0])*t+width*Math.cos(a),p[1]+(q[1]-p[1])*t,p[2]+(q[2]-p[2])*t+width*Math.sin(a)]
 }
-function launch(p,dx,dz,speed){
+export function launch(p,dx,dz,speed){
  const a=Math.atan2(dx,-dz),y=(p.y??ground(p.x,p.z))+.68
  p.traverse=null;p.air=false;p.queue=p.vy=p.edge=p.vx=p.vz=0;delete p.y
  if(p.car==null)forget(p)
@@ -172,5 +172,5 @@ export function impacts(s,plan,before,h){
 // Omit integrator history and route decisions from public snapshots.
 export function pose(p){
  const {x,z,a,walking,fall}=p
- return {x,z,a,walking,onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {x,z,a,walking,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
 }

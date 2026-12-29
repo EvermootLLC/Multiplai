@@ -1,5 +1,5 @@
 import {terrain,landscapeField} from './terrain.js?v=high1'
-import {timetable,vehicle,locate} from './transit-lines.js?v=high1'
+import {timetable,vehicle,locate} from './transit-lines.js?v=orders1'
 
 // One static batch for guideways and stations and one for vehicles.
 // The worker handles boarding. Mesh positions use the same tick as riders.
@@ -65,7 +65,7 @@ export function lineView(scene,batch,box,cutaway,getCity){
   if(!cars||tick===last)return
   last=tick;cars.count=0
   for(const l of Object.values(table.lines))for(let u=0;u<l.units;u++){
-   const v=vehicle(l,u,tick)
+   const v=vehicle(l,u,tick,p.serviceOffsets)
    if(Math.hypot(v.x-p.x,v.z-p.z)>140)continue
    for(const offset of l.rail?[-3.27,3.27]:[0]){
     const b=local(cars,offset?locate(l,v.length+v.dir*offset,v.dir):v)

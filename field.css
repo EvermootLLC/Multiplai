@@ -1,0 +1,32 @@
+body.quay #orders .fieldLaunch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+body.quay #orders .fieldLaunch button{padding:7px 10px;min-height:43px}
+body.quay #orders #fieldOpen{flex:1;text-align:left;color:var(--gold);border:1px solid #ffce684f;background:#443927;font-size:15px}
+#fieldOpen small,#fieldPanel small{display:block;font-size:12px;font-weight:500;margin-top:4px}
+#fieldPanel svg,#fieldOpen svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
+#fieldOpen svg{margin-right:8px}
+body.quay #fieldPanel{box-sizing:border-box;width:min(460px,96vw);max-height:92dvh;overflow:auto;padding:15px;background:#21292c;border:1px solid #ffffff24;border-radius:22px;color:var(--chalk);box-shadow:0 14px 50px #0d171854;overscroll-behavior:contain}
+#fieldPanel header{display:flex;align-items:center;justify-content:space-between;font-size:21px}
+body.quay #fieldPanel :is(button,select),#fieldStrike{background:#323f43;color:var(--chalk);border:1px solid #ffffff1f;min-height:44px;min-width:0;border-radius:12px;font:650 14px system-ui;padding:6px 4px}
+body.quay #fieldPanel button:hover{border-color:var(--mint)}
+body.quay #fieldPanel header button{width:44px;font-size:21px}
+body.quay #fieldPanel select{width:100%;padding:7px 10px;font-size:16px}
+#fieldPanel .fieldTabs,#fieldPanel .fieldGrid{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:6px;margin:9px 0;align-items:stretch}
+#fieldPanel .fieldGrid b{align-self:center;font-size:14px}
+body.quay #fieldPanel .fieldTabs button{font-size:13px;padding:8px 0}
+#fieldPanel .fieldTabs svg{display:block;margin:0 auto 4px}
+body.quay #fieldPanel .fieldTabs button[aria-pressed=true],body.quay #fieldPanel button.selected{background:var(--mint);color:#102a2a}
+body.quay #fieldPanel button.equipped{border-color:var(--mint);color:var(--mint)}
+body.quay #fieldPanel button.warn{color:#ffaf91;border-color:#ffaf9175}
+body.quay #fieldPanel button.swatch{background:var(--color);border:2px solid #ffffff38;text-shadow:0 1px 4px black;font-size:18px}
+body.quay #fieldPanel button.swatch[aria-pressed=true]{border-color:white;outline:2px solid #141d22}
+#fieldPanel h4{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--gold);margin:15px 0 7px}
+#fieldPanel p{font-size:13px;color:#c6d2d3;line-height:1.4;margin:6px 0}
+body.quay #fieldStrike{position:fixed;z-index:6;right:16px;bottom:94px;background:#fbd16e;color:#192529;padding:8px 15px;box-shadow:var(--shade)}
+body.cityMode #fieldStrike,body.quay:has(dialog[open]) #fieldStrike{display:none}
+@media(pointer:coarse),(max-width:700px){
+ body.quay #fieldStrike{right:max(14px,env(safe-area-inset-right));bottom:calc(259px + env(safe-area-inset-bottom));max-width:142px;font-size:13px}
+ body.quay #fieldPanel{padding:12px}
+}
+@media(max-height:540px){
+ body.quay #fieldStrike{bottom:130px;right:105px;max-width:116px}
+}

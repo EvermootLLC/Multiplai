@@ -1,7 +1,8 @@
+import {dye,armed} from './field-view.js?v=orders1'
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=high1'
-import {bones,anchor,spine} from './people.js?v=high1'
-import {blockShape} from './quay-art.js?v=high1'
+import {bones,anchor,spine} from './people.js?v=orders1'
+import {blockShape} from './quay-art.js?v=orders1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -60,7 +61,7 @@ export function figures(scene,camera=null){
     const y=bounds.center.y-.9,a=p.a,cos=Math.cos(a),sin=Math.sin(a)
     const swing=p.walking?.19*Math.sin(time*.009+id):0
     farRotation.setFromAxisAngle(axis,-a)
-    box(center.set(p.x,y+1,p.z),farRotation,shirts[id%shirts.length],.77,.72,.43)
+    box(center.set(p.x,y+1,p.z),farRotation,(dye(p)??shirts[id%shirts.length]),.77,.72,.43)
     box(center.set(p.x,y+1.6,p.z),farRotation,faces[id%4],.53,.52,.52)
     box(center.set(p.x,y+1.84,p.z),farRotation,haircuts[id%haircuts.length],.56,.16,.55)
     if(d2<24*24){
@@ -68,7 +69,7 @@ export function figures(scene,camera=null){
      box(center.set(p.x,y+1.32,p.z),farRotation,trim,.8,.085,.46)
      for(const side of [-1,1]){
       const x=p.x+side*(.47*cos-swing*sin),z=p.z+side*(.47*sin+swing*cos)
-      box(center.set(x,y+1.05,z),farRotation,shirts[id%shirts.length],.19,.53,.22)
+      box(center.set(x,y+1.05,z),farRotation,(dye(p)??shirts[id%shirts.length]),.19,.53,.22)
       box(center.set(x,y+.72,z),farRotation,faces[id%4],.18,.19,.2)
       box(center.set(p.x+side*.11*cos+.26*sin,y+1.62,p.z+side*.11*sin-.26*cos),farRotation,ink,.06,.075,.03)
      }
@@ -82,7 +83,7 @@ export function figures(scene,camera=null){
    p={...p,atWork:true,jobLean:lean}
   }
   const {hip,up,right,back,w}=pose(p)
-  const f=p.fall,shirt=shirts[id%shirts.length],face=faces[id%4]
+  const f=p.fall,shirt=(dye(p)??shirts[id%shirts.length]),face=faces[id%4]
   const rotation=new T.Quaternion().setFromRotationMatrix(matrix.makeBasis(right,up,back))
   const at=(x,y,z)=>hip.clone().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(back,z)
   const hair=haircuts[id%haircuts.length],trim=linings[id%linings.length]
@@ -125,6 +126,8 @@ export function figures(scene,camera=null){
    part(0xf4a126,0,1.19,-.05,.74,.07,.79)
    part(0xffe99e,0,1.33,0,.12,.13,.622)
    for(const side of [-1,1])part(0xffce55,side*.203,.37,0,.093,.565,.433)
+  }else if(p.kit?.style){
+   part(trim,0,.04,0,.62,.084,.44)
   }else if(!id){
    // A sun hat and a rolled bedroll give the player a clear rear silhouette.
    part(0xffbc48,0,1.275,0,.668,.208,.645)
@@ -215,6 +218,7 @@ export function figures(scene,camera=null){
      dir.lerp(vec(...f.points[j]).sub(vec(...start)).normalize(),w).normalize()
     }
     if(holding)dir.copy(reach[k])
+    else if(arm&&width>0&&armed(p))dir.copy(back).multiplyScalar(k?-1:-.73).addScaledVector(up,k?.28:-.68).addScaledVector(right,.21).normalize()
     const length=k?m:l
     box(from.clone().addScaledVector(dir,length/2),q.setFromUnitVectors(axis,dir),
      arm?(k?face:shirt):ink,diam,length+.018,diam+.04)

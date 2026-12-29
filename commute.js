@@ -1,11 +1,11 @@
-import {linked} from './street-network.js?v=high1'
-import {publicTrip} from './transit.js?v=high1'
+import {linked} from './street-network.js?v=orders1'
+import {publicTrip} from './transit.js?v=orders1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
-import {steerToPin} from './gps-driver.js?v=high1'
-import {groundRoute} from './gps-route.js?v=high1'
+import {steerToPin} from './gps-driver.js?v=orders1'
+import {groundRoute} from './gps-route.js?v=orders1'
 import {car,recover} from './physics.js?v=high1'
-import {navigate,forget} from './navigation.js?v=high1'
+import {navigate,forget} from './navigation.js?v=orders1'
 
 const distance=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)
 const bay=(s,plot,id)=>{
@@ -95,6 +95,7 @@ export function commute(s,plan,p,h){
  }
  const c=s.cars.find(o=>o.ownerId===p.id)
  if(!c)return false
+ if(!t.ride&&s.players.some(o=>o&&(s.cars[o.car]===c||s.cars[o.ride]===c)))return false
  if(!t.ride){
   if(distance(p,c)>2.35){
    navigate(s,plan,p,c,2.8,h)

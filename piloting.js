@@ -4,11 +4,11 @@ import {terrain} from './terrain.js?v=high1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
 import {clear,resetMotion} from './traversal.js?v=high1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=high1'
+import {roofPad,level} from './floors.js?v=orders1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=high1'
-import {navigate,forget} from './navigation.js?v=high1'
-import {plazaPad,hospital} from './air-shuttle.js?v=high1'
+import {townWalkers as walkers} from './people.js?v=orders1'
+import {navigate,forget} from './navigation.js?v=orders1'
+import {plazaPad,hospital} from './air-shuttle.js?v=orders1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -18,7 +18,7 @@ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const openPerson=o=>o&&!o.hidden&&!o.resident?.inside&&o.resident?.phase!=='home'&&!(o.ride>=0)&&!o.onFinch&&!o.room
 export const riderAvailable=o=>openPerson(o)&&!o.fall&&!o.building&&!o.air&&!o.traverse&&!o.grip&&!o.resident?.shiftPay&&(!o.resident||['heading home','to market','shopping','moving in'].includes(o.resident.phase))
 const near=(s,h)=>s.people.filter(o=>riderAvailable(o)&&dist(o,h)<15).sort((a,b)=>dist(a,h)-dist(b,h))
-import {approach,transform} from './subdivision.js?v=high1'
+import {approach,transform} from './subdivision.js?v=orders1'
 export function pads(s,layout){
  return [{...plazaPad,lot:-1,name:'Plaza'},...s.sites.filter(hospital).map(t=>({
   ...roofPad(t,layout),lot:t.lot,name:'Hospital '+parcel(t.lot).code
@@ -94,6 +94,23 @@ function stand(s,plan){
   s.people.push(o);left--
  }
 }
+// A loaner for an empty sandbox uses the same flight model and landing checks
+// as a hospital aircraft. It returns to the pool when the pilot gets out.
+export function startFieldFlight(s,plan,p,layout){
+ if(p.visit||p.room||p.car>=0||p.ride>=0||p.air||p.traverse||p.grip||p.fall||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Finish your current trip on foot first.'
+ s.sites??=[]
+ for(const r of [0,6,10,15])for(let j=0;j<8;j++){
+  const a=p.a+j*Math.PI/4,x=p.x+r*Math.sin(a),z=p.z-r*Math.cos(a)
+  if(Math.abs(x)>125||Math.abs(z)>113)continue
+  const pose={x,y:terrain(x,z),z,yaw:Math.PI-p.a}
+  const check=danger(s,plan,pose,layout)
+  if(check.top>check.base+.01||!safeSpot(s,plan,pose))continue
+  p.room={plot:-1,floor:0,x,z,y:pose.y,vx:0,vz:0,car:-1,ride:-1,a:p.a,
+   flight:{manual:true,loan:true,tick:0,...pose,vx:0,vy:0,vz:0,turn:0,landed:true,pad:null,passengers:[],waiting:[]}}
+  return 'Finch ready · R to climb, C to descend. Land before exiting.'
+ }
+ return 'Move to open ground for a helicopter.'
+}
 function start(s,plan,p,layout){
  const q=p.room,site=s.sites?.find(t=>hospital(t)&&(q?t.lot+6===q.plot:t.finch&&dist(t.finch,p)<4.8||t.docked&&dist(p,plazaPad)<4.3))
  if(!site||p.visit||q?.flight||q?.trip||q&&q.floor!==3)return 'Board on the hospital helipad or beside a parked helicopter.'
@@ -141,8 +158,8 @@ function leave(s,plan,p,h,layout){
   const spot=safeSpot(s,plan,h)
   if(!spot)return 'No space to exit. Move the helicopter.'
   const site=s.sites.find(t=>t.lot+6===q.plot)
-  if(h.pad===-1){site.docked=true;site.parkYaw=h.yaw}
-  else site.finch={x:h.x,y:h.y,z:h.z,yaw:h.yaw}
+  if(site&&h.pad===-1){site.docked=true;site.parkYaw=h.yaw}
+  else if(site)site.finch={x:h.x,y:h.y,z:h.z,yaw:h.yaw}
   delete p.room;delete plan.interior
   Object.assign(p,spot,{a:Math.PI-h.yaw,vx:0,vz:0});resetMotion(p)
  }
@@ -201,7 +218,7 @@ export function pilotStep(s,plan,p,input,layout){
   }
   return
  }
- if(!h.tick){
+ if(!h.tick&&!h.loan){
   for(const t of s.sites){delete t.finch;delete t.docked;delete t.parkYaw}
   stand(s,plan)
  }

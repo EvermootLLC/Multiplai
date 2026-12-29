@@ -1,7 +1,7 @@
 import {reserve,convoyStep} from './convoy.js?v=high1'
 export {endConvoy} from './convoy.js?v=high1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {follow,navigate,rest,forget} from './navigation.js?v=high1'
+import {follow,navigate,rest,forget} from './navigation.js?v=orders1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Tiny Town fits two extra two-person rows in the Parcel cargo bay.
@@ -9,12 +9,13 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export const capacity=(model,shuttle=false)=>({Parcel:shuttle?11:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
 export const members=(s,id)=>[...s.bots,...s.people].filter(o=>o.leader===id)
 export function enlist(o,id){
+ delete o.tactic
  if(o.leader!==id)forget(o)
  o.leader=id
 }
 export function unassign(s,o){
  const p=s.players[o.leader]
- o.leader=null;forget(o)
+ delete o.tactic;o.leader=null;forget(o)
  if(s.bots.includes(o)){
   o.owner=null
   if(p)p.guide=s.bots.findIndex(b=>b.leader===s.players.indexOf(p))
@@ -43,7 +44,7 @@ export function syncRiders(s,plan){
  }
 }
 export function squadStep(s,plan,id,dt){
- const p=s.players[id],team=members(s,id)
+ const p=s.players[id],team=members(s,id).filter(o=>!o.tactic)
  if(p.onFinch||p.transit?.aboard)return
  const lead=p.car>=0?p.car:p.ride,first=p.ride>=0?2:1
  const slots=lead>=0?capacity(s.cars[lead].model,s.cars[lead].shuttle)-first:0

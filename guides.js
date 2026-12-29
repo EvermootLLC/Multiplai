@@ -1,11 +1,11 @@
 import {signalBrake} from './signals.js?v=blank1'
 import {limitX,limitZ} from './land.js?v=plots1'
 import {aimCar,advanceStop,holdStop} from './itinerary.js?v=wait1'
-import {steerToPin} from './gps-driver.js?v=high1'
-import {groundRoute} from './gps-route.js?v=high1'
+import {steerToPin} from './gps-driver.js?v=orders1'
+import {groundRoute} from './gps-route.js?v=orders1'
 import {drive} from './physics.js?v=high1'
-import {navigate,rest,forget} from './navigation.js?v=high1'
-import {unassign,members,capacity} from './squad.js?v=high1'
+import {navigate,rest,forget} from './navigation.js?v=orders1'
+import {unassign,members,capacity} from './squad.js?v=orders1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 export function exitRide(s,plan,b,c,p){
@@ -114,7 +114,7 @@ export function guideStep(s,plan,b,n,dt){
   }
   if(j.driving){
    if(j.onboard){
-    const team=members(s,b.owner),slots=capacity(c.model,c.shuttle)-2
+    const team=members(s,b.owner).filter(o=>!o.tactic),slots=capacity(c.model,c.shuttle)-2
     if(j.gps&&team.length>slots){finish(s,plan,b,'Squad grew. Call again for a larger vehicle.');return}
     if(team.slice(0,slots).some(o=>o.ride!==j.car)){
      j.boardTime=(j.boardTime||0)+dt

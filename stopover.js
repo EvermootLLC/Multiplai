@@ -1,8 +1,8 @@
 import {advanceStop,aimCar} from './itinerary.js?v=wait1'
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {exitRide,requestCar} from './guides.js?v=high1'
-import {endFlight,leaveFlight,resumeFlight} from './air-taxi.js?v=high1'
-import {members,capacity,enlist,unassign} from './squad.js?v=high1'
+import {exitRide,requestCar} from './guides.js?v=orders1'
+import {endFlight,leaveFlight,resumeFlight} from './air-taxi.js?v=orders1'
+import {members,capacity,enlist,unassign} from './squad.js?v=orders1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const ready=o=>!o.fall&&!o.grip&&!o.building&&!o.resident?.inside&&!o.boarding&&!o.onFinch&&!(o.ride>=0)

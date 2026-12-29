@@ -1,7 +1,10 @@
-import {cityView} from './city-view.js?v=high1'
-import {townHud} from './town-hud.js?v=high1'
-import {quayFeel} from './quay-feel.js?v=feel4'
-import {transportView} from './transport-view.js?v=high1'
+import {fieldRows} from './field-language.js?v=orders1'
+import {battleView} from './field-view.js?v=orders1'
+import {fieldPanel} from './field-panel.js?v=orders1'
+import {cityView} from './city-view.js?v=orders1'
+import {townHud} from './town-hud.js?v=orders1'
+import {quayFeel} from './quay-feel.js?v=orders1'
+import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=hud7'
 import {landscape} from './highlands.js?v=high1'
 import {setTown} from './terrain.js?v=high1'
@@ -9,30 +12,30 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=cozy1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=high1'
-import {flightDeck} from './flight-deck.js?v=high1'
-import {shell,prefs} from './quay-shell.js?v=high1'
-import {guides} from './quay-art.js?v=high1'
-import {counters} from './sandbox.js?v=high1'
+import {taxiView} from './taxi-view.js?v=orders1'
+import {flightDeck} from './flight-deck.js?v=orders1'
+import {shell,prefs} from './quay-shell.js?v=orders1'
+import {guides} from './quay-art.js?v=orders1'
+import {counters} from './sandbox.js?v=orders1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=high1'
-import {gripView} from './grip-view.js?v=high1'
-import {workstations} from './workstations.js?v=high1'
-import {registryPanel} from './registry-panel.js?v=high1'
+import {firstOrder,coastline} from './quay-life.js?v=orders1'
+import {gripView} from './grip-view.js?v=orders1'
+import {workstations} from './workstations.js?v=orders1'
+import {registryPanel} from './registry-panel.js?v=orders1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=high1'
-import {initial,distance} from './sim.js?v=high1'
-import {deskPanel} from './desk-panel.js?v=high1'
+import {harborCourse} from './harbor-course.js?v=orders1'
+import {initial,distance} from './sim.js?v=orders1'
+import {deskPanel} from './desk-panel.js?v=orders1'
 import {ground,ramp} from './chassis.js?v=high1'
-import {models} from './fleet.js?v=high1'
-import {session} from './session.js?v=high1'
-import {target,rows} from './commands.js?v=high1'
+import {models} from './fleet.js?v=orders1'
+import {session} from './session.js?v=orders1'
+import {target,rows} from './commands.js?v=orders1'
 
-import {figures,robotFall} from './figures.js?v=high1'
-import {controller} from './controller.js?v=high1'
+import {figures,robotFall} from './figures.js?v=orders1'
+import {controller} from './controller.js?v=orders1'
 import {ledge,floorAt} from './traversal.js?v=high1'
-import {capacity,members} from './squad.js?v=high1'
-import {buildSite} from './build-site.js?v=high1'
+import {capacity,members} from './squad.js?v=orders1'
+import {buildSite} from './build-site.js?v=orders1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
@@ -240,7 +243,7 @@ function action(){
  if(desks?.near()){desks.show();return}
  if(desks?.use()||jobs.use()||jobs.request())return
  if(canDrop()){input.action='letGo';return}
- if(p.ride>=0){link.send({type:'order',text:p.gps?.hold?'Get out':'Cancel my ride'});return}
+ if(p.ride>=0){link.send({type:'order',text:p.freeSeat?'Exit vehicle':p.gps?.hold?'Get out':'Cancel my ride'});return}
  const recruit=$('use').textContent==='Follow'||recruitGuide>=0
  if(lab&&recruit&&recruitGuide!==followTarget())return
  input.action=recruit?'guide':$('use').dataset.intent==='drive'?'enter':'use'
@@ -259,6 +262,8 @@ $('jump').onpointerdown=e=>{
 $('jump').onlostpointercapture=e=>{if(e.pointerId===jumpPointer)jumpPointer=null}
 $('inspect').onclick=()=>{$('stats').hidden=!$('stats').hidden}
 const orders=$('orders'),field=$('ask').querySelector('input')
+const fieldUI=lab?fieldPanel(()=>({s,p}),execute,stop,m=>link.send(m),orders):null
+const drawField=lab?battleView(scene,cam):null
 let toastTimer
 function execute(line){
  line=line.trim()
@@ -327,7 +332,7 @@ function examples(){
  const list=$('examples')
  list.replaceChildren()
  let previous=''
- const tests=lab?[{group:'Sandbox',title:'Companions',detail:'Ask for a live report or review a proposal. Teamwork lets a free guide join a nearby build.',lines:['Pip, what does our town need?','Bolt, what should we build next?','Open companions']},{group:'Sandbox',title:'Multi-stop GPS',detail:'Tap several map destinations in order. Board once. Get out at stops or say “continue route”. Everyone gets out at the last stop.',lines:['Pip, drive my squad along my route','Bolt, fly us to every waypoint','Get out','Drop off walker 1','Pick up walker 1','Continue route','Next stop','End route']},{group:'Sandbox',title:'GPS navigation',detail:'Tap the town map to pin a destination. Press E or tap Ride when your car arrives. Board a helicopter after it lands.',lines:['Open GPS','Pip, drive me to my waypoint','Bolt, take me there','Bolt, fly me to my map pin','Pip, fly me there','Clear waypoint']},{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to my waypoint','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to my waypoint','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Open Build or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'Draw plots in City builder or let a guide find room.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
+ const tests=lab?[...fieldRows,{group:'Sandbox',title:'Companions',detail:'Ask for a live report or review a proposal. Teamwork lets a free guide join a nearby build.',lines:['Pip, what does our town need?','Bolt, what should we build next?','Open companions']},{group:'Sandbox',title:'Multi-stop GPS',detail:'Tap several map destinations in order. Board once. Get out at stops or say “continue route”. Everyone gets out at the last stop.',lines:['Pip, drive my squad along my route','Bolt, fly us to every waypoint','Get out','Drop off walker 1','Pick up walker 1','Continue route','Next stop','End route']},{group:'Sandbox',title:'GPS navigation',detail:'Tap the town map to pin a destination. Press E or tap Ride when your car arrives. Board a helicopter after it lands.',lines:['Open GPS','Pip, drive me to my waypoint','Bolt, take me there','Bolt, fly me to my map pin','Pip, fly me there','Clear waypoint']},{group:'Sandbox',title:'Helicopter rides',detail:'Call outdoors. Board after landing. Name a lot or use the destination map.',lines:['Pip and Bolt, pick up my squad and fly us to the plaza','Fly my whole squad to my waypoint','Pip, pick me up in a helicopter','Bolt, get a helicopter and fly me to the nearest hospital','Pip, fly me to my waypoint','Bolt, fly me to the plaza','Cancel flight']},{group:'Sandbox',title:'Spawn and arrange',detail:'Open Build or try these commands.',lines:['Pip, spawn a van','Bolt, spawn 4 walkers','Form a wedge','Form a ring','Form a column','Form a line']},{group:'Sandbox',title:'Evermoot buildings',detail:'Draw plots in City builder or let a guide find room.',lines:['Pip, build a bakery','Bolt, build a hospital','Pip, build a library','Bolt, build a blacksmith']}]:[]
  for(const row of [...tests,...rows]){
   if(lab&&['delivery','rescue','pad','finish','north','parking'].includes(row.id))continue
   if(lab&&['cafe','workshop'].includes(row.id)&&!target(s,plan,p,row.id))continue
@@ -394,7 +399,7 @@ function openCommands(i=-1){
   }
   const b=s.bots[i]
   const state=document.createElement('small')
-  state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.leader===local?'Following you':b.fall?'Recovering':'Available'):''
+  state.textContent=b?Math.round(distance(p,b))+' m · '+(b.taxi?'Piloting':b.building?'Building':b.job?'Driving':b.tactic?b.tactic.op+' '+(b.tactic.target||''):b.leader===local?'Following you':b.fall?'Recovering':'Available'):''
   line.append(state);quick.append(line)
   const options=document.createElement('div')
   const directions=p.gps?.hold?[['Continue route','continue route'],['End route','end route']]:p.gps?.next?.length?[['Drive route','drive the route'],['Fly route','fly the route']]:p.gps?[['Drive to pin','drive me to my waypoint'],['Fly to pin','fly me to my waypoint']]:[]
@@ -440,6 +445,10 @@ onkeydown=e=>{
  }
  if(lab&&!p.room&&e.code==='KeyG'&&e.shiftKey){e.preventDefault();builder.open();return}
  if(cockpit?.key(e,keys))return
+ if(lab&&!p.room&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+  if(e.code==='KeyZ'){e.preventDefault();fieldUI.open();return}
+  if(e.code==='KeyF'){e.preventDefault();fieldUI.strike();return}
+ }
  if(!e.ctrlKey&&!e.altKey&&!e.metaKey&&hud?.key(e.code)){e.preventDefault();return}
  if(e.code==='KeyE'&&airRide?.board()){e.preventDefault();return}
  if(lab&&!p.room&&e.code==='KeyE'&&s.cars.some(c=>c.board===local&&distance(p,c)<3.5)){e.preventDefault();input.action='use';return}
@@ -517,7 +526,7 @@ const link=session(plan,(world,i)=>{
  town?.update(world,i)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];fieldUI?.update(p);builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
   view.center(p.room?p.room.a+.63:p.a)
  }
@@ -526,7 +535,7 @@ function frame(now){
  if(!link.ready){if(lastSnapshot){feel.reset();lastSnapshot=0}requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
  const editing=builder?.panel.open
- const paused=feel.menu.open||editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const paused=fieldUI?.dialog.open||feel.menu.open||editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
@@ -580,7 +589,7 @@ function frame(now){
   const working=b.atWork&&!b.fall
   g.userData.animate(b,now,working)
   if(b.fall||b.traverse)robotFall(g,b)
-  else{place(g,b);g.rotation.set(0,b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
+  else{place(g,b);g.rotation.set(0,b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
  })
  while(cars.length>s.cars.length)recycleCar(cars.pop())
  for(let i=0;i<s.cars.length;i++){
@@ -653,7 +662,7 @@ function frame(now){
  $('jump').hidden=driving
  $('jump').disabled=!!p.fall||s.crate.holder===local
  if(lab)textJump(jumpLabel);else text('jump',jumpLabel)
- const label=canDrop()?'Let go':p.fall?'Down':passenger?(p.gps?.hold?'Get out':'End ride'):boarding?'Ride':driving?(car.settled?'Right car':car.airborne||car.q||car.spin?'Wait to exit':Math.abs(car.v)>=2?'Slow to exit':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&(s.crate.hidden||distance(p,s.crate)>=2.2))?'Follow':p.step===4?'Drive':'Pick up'
+ const label=canDrop()?'Let go':p.fall?'Down':passenger?(p.freeSeat?'Exit':p.gps?.hold?'Get out':'End ride'):boarding?'Ride':driving?(car.settled?'Right car':car.airborne||car.q||car.spin?'Wait to exit':Math.abs(car.v)>=2?'Slow to exit':'Exit'):s.crate.holder===local?'Drop':near?'Drive':(p.step===0||lab&&(s.crate.hidden||distance(p,s.crate)>=2.2))?'Follow':p.step===4?'Drive':'Pick up'
  $('use').disabled=canDrop()?false:p.air||move||p.fall?true:passenger?false:driving?(!car.settled&&(car.airborne||!!car.q||!!car.spin||Math.abs(car.v)>=2)):label==='Drive'?!near:label==='Follow'?(lab?followTarget()<0:!s.bots.some(b=>distance(p,b)<8)):label==='Pick up'&&distance(p,s.crate)>=2.2
  recruitGuide=lab&&label==='Follow'&&!$('use').disabled&&!desks.near()&&!desks.spot()&&!jobs.active()&&!p.room?followTarget():-1
  const use=$('use'),intent=label==='Drive'?'drive':'use'
@@ -693,7 +702,7 @@ function frame(now){
   const stage=progress(p.gps)
   const rideStatus=aboard<team.length?'Boarding '+aboard+'/'+team.length:pause?'Waiting':p.gps?.label
   const trip=driver&&p.gps&&(passenger?driver+' · '+(stage?stage+' · ':'')+rideStatus:s.bots[chauffeur].job.waiting?driver+' · '+(boarding?(touch?'Tap Ride':'Ride [E]'):'Walk to the car'):driver+' · Picking you up')
-  const teamStatus=trip||(driving?squadInfo.slice(3):team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':'')
+  const teamStatus=trip||(driving?squadInfo.slice(3):team.some(o=>o.tactic)?team.filter(o=>o.tactic).length+' on field orders':team.length>1?'Squad of '+team.length+' following':team.length?(team[0]===s.bots[0]?'Pip':team[0]===s.bots[1]?'Bolt':'Walker')+' following':'')
   const blockedExit=driving&&!passenger&&$('use').disabled&&!touch
   ui.prompt(p,driving,jobs.active(),verb,action,prompt||(p.fall?'Recovering…':blockedExit?[teamStatus,label].filter(Boolean).join(' · '):teamStatus))
  }
@@ -705,6 +714,7 @@ function frame(now){
  }
  if(!p.room)drawTransit?.(s.streetTick,p,s.lights,cam,focus,!p.transit?.aboard&&!p.onFinch&&!desks?.dialog.open&&cam.position.distanceToSquared(focus)<324)
  airRide?.draw(cam,now)
+ drawField?.(s,rendered[local],view.close)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  if(activeScene===scene)scene.userData.landscape?.(cam,now)
  prepareLight(activeScene,lightFocus)

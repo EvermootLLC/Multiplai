@@ -136,8 +136,11 @@ function fill(nodes,n){
  while(n.track.length<18&&nextLane(nodes,n)){}
 }
 function removeDrivers(s){
- // Traffic cars have no passenger seats available. Preserve every other
- // vehicle reference, including a guide en route to an unoccupied car.
+ // Rebuilding a road retires the route, never the player's occupied car.
+ for(const p of s.players)if(p?.freeSeat&&s.cars[p.ride]?.npc?.street){
+  const c=s.cars[p.ride];delete c.npc;c.driver=-1;c.v=0
+  p.notice='Road changed · Switch seats to drive.'
+ }
  const slots=[],keep=[]
  s.cars.forEach((c,i)=>{if(!c.npc?.street){slots[i]=keep.length;keep.push(c)}})
  if(keep.length===s.cars.length)return

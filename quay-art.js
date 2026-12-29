@@ -30,6 +30,7 @@ export function blockShape(){
 }
 
 // All animated parts belong to one directly pickable mesh per guide.
+import {armed,dye} from './field-view.js?v=orders1'
 export function guides(group,shadow,nameplate,plan){
  const navy=0x153548,steel=0x47606a,glass=0x092335,foam=0xfff6d9,gold=0xffbf42
  const material=new T.MeshLambertMaterial()
@@ -49,7 +50,7 @@ export function guides(group,shadow,nameplate,plan){
    const m=new T.Matrix4().makeRotationZ(roll)
    m.scale(new T.Vector3(w,h,d)).setPosition(x,y,z)
    mesh.setColorAt(parts.length,new T.Color(color))
-   parts.push({parent,m})
+   parts.push({parent,m,color})
   }
   const limbs=[]
   for(const side of [-1,1]){
@@ -127,16 +128,20 @@ export function guides(group,shadow,nameplate,plan){
    head.rotation.set(working?-.15:0,0,idle*(bolt?.025:.061))
    eyes.scale.y=b.fall||time%3640<112?.13:1
    for(const {foot,arm,side} of limbs){
-    arm.rotation.x=working?1.05+side*.64*Math.sin(now*.011):lift*(b.traverse?.kind==='climb'?2.55:1.28)+side*stride
+    arm.rotation.x=side===1&&armed(b)?1.54:working?1.05+side*.64*Math.sin(now*.011):lift*(b.traverse?.kind==='climb'?2.55:1.28)+side*stride
     foot.rotation.x=-side*stride-.82*lift
     foot.updateMatrixWorld()
    }
    body.updateMatrixWorld()
    for(let i=0;i<parts.length;i++){
     const {parent,m}=parts[i]
+    if(parts[i].color===shell&&g.userData.dye!==dye(b)){
+     mesh.setColorAt(i,new T.Color(dye(b)??shell));mesh.instanceColor.needsUpdate=true
+    }
     mesh.setMatrixAt(i,matrix.multiplyMatrices(parent.matrixWorld,m))
    }
-   mesh.instanceMatrix.needsUpdate=true
+   g.userData.dye=dye(b)
+  mesh.instanceMatrix.needsUpdate=true
   }
   return g
  })

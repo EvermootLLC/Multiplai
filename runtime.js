@@ -1,29 +1,31 @@
-import {startDrivers} from './street-network.js?v=high1'
-import {subdivision} from './subdivision.js?v=high1'
-import {cityEdits} from './city.js?v=high1'
+import {vehicleOrder} from './vehicle-orders.js?v=orders1'
+import {issue,useWeapon} from './field.js?v=orders1'
+import {startDrivers} from './street-network.js?v=orders1'
+import {subdivision} from './subdivision.js?v=orders1'
+import {cityEdits} from './city.js?v=orders1'
 import {command,kitchenStep} from './service.js?v=welcome1'
 import {manageSignals} from './signals.js?v=blank1'
-import {requestWalk} from './walk-to.js?v=high1'
+import {requestWalk} from './walk-to.js?v=orders1'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
-import {stopRequest} from './stopover.js?v=high1'
-import {gpsRequest,gpsStep} from './gps.js?v=high1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=high1'
+import {stopRequest} from './stopover.js?v=orders1'
+import {gpsRequest,gpsStep} from './gps.js?v=orders1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=orders1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=high1'
-import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=high1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=high1'
-import {initializeCareers,careerAction,resume} from './careers.js?v=high1'
-import {companionRequest,observe} from './companions.js?v=high1'
-import {startCareer,updateGoals,claimGoals} from './progress.js?v=high1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=high1'
-import {initial,player,advance,release} from './sim.js?v=high1'
-import {planner} from './amp-plan.js?v=high1'
-import {target} from './commands.js?v=high1'
-import {populate} from './traffic.js?v=high1'
-import {walkers,pose} from './people.js?v=high1'
-import {syncBuildings,plots,active} from './plots.js?v=high1'
-import {answerAccess} from './work-access.js?v=high1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=orders1'
+import {blank,labAction,prepare,obstacles,counters} from './sandbox.js?v=orders1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=orders1'
+import {initializeCareers,careerAction,resume} from './careers.js?v=orders1'
+import {companionRequest,observe} from './companions.js?v=orders1'
+import {startCareer,updateGoals,claimGoals} from './progress.js?v=orders1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=orders1'
+import {initial,player,advance,release} from './sim.js?v=orders1'
+import {planner} from './amp-plan.js?v=orders1'
+import {target} from './commands.js?v=orders1'
+import {populate} from './traffic.js?v=orders1'
+import {walkers,pose} from './people.js?v=orders1'
+import {syncBuildings,plots,active} from './plots.js?v=orders1'
+import {answerAccess} from './work-access.js?v=orders1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -162,6 +164,15 @@ function start(plan,send,saved,field,surface){
    if(local&&plan.lab&&m?.lab?.op==='claimGoals'){
     send(i,{reply:claimGoals(s,s.players[i])});return
    }
+   if(local&&s.freeLand&&m?.text){
+    const msg=vehicleOrder(s,plan,s.players[i],m.text,a)
+    if(msg){orders.cancel(i);send(i,{reply:msg});return}
+   }
+   if(local&&s.freeLand&&!room&&(m?.text||m?.lab?.op==='strike')){
+    if(m.lab){const msg=useWeapon(s,plan,i);if(msg)send(i,{reply:msg});return}
+    const reply=issue(s,plan,i,m.text)
+    if(reply){orders.cancel(i);send(i,{reply});return}
+   }
    if(s.players[i].transit){
     if(m?.lab?.op==='endTransit')send(i,{reply:labAction(s,plan,i,m.lab)})
     else if(m)send(i,{reply:'Finish the transit trip first.'})
@@ -239,13 +250,13 @@ function start(plan,send,saved,field,surface){
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
-   return {shuttle:c.shuttle,traffic:c.ownerId!=null?6+c.ownerId:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+   return {shuttle:c.shuttle,residentCar:c.ownerId!=null,traffic:c.ownerId!=null?6+c.ownerId:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}
   })
   inputs.forEach((a,i)=>{
    if(!a)return
    const players=s.players.map((p,j)=>!p?null:j===i?{...p,...pose(p),walkTarget:a.walk?.end}:{...pose(p),account:p.account,car:p.car,ride:p.ride,vx:p.vx,vz:p.vz,y:p.y,vy:p.vy,air:p.air,traverse:p.traverse})
-   send(i,{version,id:i,world:{freeLand:s.freeLand,roadTraffic:s.roadTraffic,city:local&&s.city!==sentCity?s.city:undefined,lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
+   send(i,{version,id:i,world:{field:s.field,freeLand:s.freeLand,roadTraffic:s.roadTraffic,city:local&&s.city!==sentCity?s.city:undefined,lights:s.lights,streetTick:s.streetTick,privateCars:s.privateCars,boardings:s.boardings,minutes:s.minutes,clockRate:s.clockRate,neighborhood:s.neighborhood,lab:!!s.lab,sites:s.sites,airTaxi:s.airTaxi,training:s.training,props:s.props,players,people,bots,cars,crate:s.crate,work:s.work,property:propertyView(s,i)}})
   })
   sentCity=s.city
  }

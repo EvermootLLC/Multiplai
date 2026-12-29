@@ -1,4 +1,4 @@
-import {timetable,vehicle,planRide,colorOf} from './transit-lines.js?v=high1'
+import {timetable,vehicle,planRide,colorOf} from './transit-lines.js?v=orders1'
 const gap=([x,z],[u,v])=>Math.hypot(x-u,z-v)
 export function lineTools(panel,state,submit,say,travel,back,svg){
  const bar=document.createElement('div')
@@ -149,7 +149,7 @@ export function lineTools(panel,state,submit,say,travel,back,svg){
    }
   }
   for(const l of Object.values(table.lines))for(let u=0;u<l.units;u++){
-   const v=vehicle(l,u,s.streetTick||0)
+   const v=vehicle(l,u,s.streetTick||0,s.players?.[0]?.serviceOffsets)
    ctx.save();ctx.translate(...screen([v.x,v.z]));ctx.rotate(v.angle)
    ctx.fillStyle='#112536';ctx.fillRect(-7,-4,14,8)
    ctx.fillStyle='#ffe079';ctx.fillRect(-6,-3,10,6)

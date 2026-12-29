@@ -1,5 +1,5 @@
 import {effects,timelines} from './feel-catalog.js?v=feel4'
-import {createFeelRig,needsFeelRig} from './feel-rig.js?v=feel4'
+import {createFeelRig,needsFeelRig} from './feel-rig.js?v=orders1'
 import {createFeelFilm} from './feel-film.js?v=feel4'
 import {feelSurfaces} from './feel-surfaces.js?v=feel4'
 

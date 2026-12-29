@@ -96,8 +96,9 @@ export function locate(line,length,dir){
  const slope=((t[i+1].rise||0)-(t[i].rise||0))/(t[i+1].length-start)
  return {x:x+ux*d-uz*offset,z:z+uz*d+ux*offset,y:line.y+(t[i].rise||0)+slope*d,slope:slope*dir,angle:Math.atan2(uz*dir,ux*dir)}
 }
-export function vehicle(line,unit,tick){
- const t=(tick+unit*line.cycle/line.units)%line.cycle
+export function vehicle(line,unit,tick,offsets){
+ const adjusted=tick+(offsets?.[line.id+'-'+unit]||0)
+ const t=(adjusted+unit*line.cycle/line.units)%line.cycle
  const {a,b,dir,start,duration}=line.legs.find(l=>t<l.start+l.duration)
  const age=t-start,u=Math.max(0,(age-78)/(duration-78))
  // Short acceleration and braking ramps with constant cruise speed.
