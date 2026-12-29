@@ -1,7 +1,7 @@
 import {citizen} from './character-names.js?v=roster1'
-import {pads,riderAvailable} from './piloting.js?v=hearth1'
-import {plazaPad} from './air-shuttle.js?v=camp1'
-import {layout} from './evermoot.js?v=hearth1'
+import {pads,riderAvailable} from './piloting.js?v=settle1'
+import {plazaPad} from './air-shuttle.js?v=settle1'
+import {layout} from './evermoot.js?v=settle1'
 import {width,depth} from './land.js?v=plots1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

@@ -1,6 +1,6 @@
 import {terrain} from './terrain.js?v=high1'
-import {underBuilding,entranceBox} from './city.js?v=orders1'
-import {plots,active} from './plots.js?v=orders1'
+import {underBuilding,entranceBox} from './city.js?v=settle1'
+import {plots,active} from './plots.js?v=settle1'
 import {limitX,limitZ} from './land.js?v=plots1'
 
 // Camp work uses a separate pack. Existing job supplies, property balances

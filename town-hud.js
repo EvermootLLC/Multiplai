@@ -1,8 +1,8 @@
-import {crewPanel} from './crew-panel.js?v=hearth1'
-import {careerPanel} from './career-panel.js?v=roster1'
-import {sandboxGoals as goals,rank} from './progress.js?v=orders1'
+import {crewPanel,growthPanel} from './crew-panel.js?v=settle1'
+import {careerPanel} from './career-panel.js?v=settle1'
+import {sandboxGoals as goals,rank} from './progress.js?v=settle1'
 import {icon} from './quay-icons.js?v=hud7'
-import {nearby} from './grip.js?v=orders1'
+import {nearby} from './grip.js?v=settle1'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')
@@ -18,7 +18,7 @@ const symbols={
  box:'m3 7 9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 4l9 5'
 }
 const symbol=k=>symbols[k]?'<svg class="qIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>':icon(k)
-const heading={'Camp crew':'people',Town:'stations',Build:'house',Inventory:'box',Companions:'robot',Careers:'jobs',People:'people',Goals:'compass'}
+const heading={'Town growth':'plan','Camp crew':'people',Town:'stations',Build:'house',Inventory:'box',Companions:'robot',Careers:'jobs',People:'people',Goals:'compass'}
 const count=(n,what)=>n+' '+what+(n===1?'':'s')
 export function townHud({builder,stop,desks,registry,send,state,roles}){
  const bar=document.createElement('div'),panel=document.createElement('dialog')
@@ -98,7 +98,10 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
   const station=n=>()=>desks.show(n)
   const group=text=>{const h=document.createElement('h3');h.textContent=text;grid.append(h)}
   watchCrew=null
-  if(name==='Camp crew'){
+  if(name==='Town growth'){
+   watchCrew=growthPanel({grid,summary,tile,group,send})
+   watchCrew(s,p)
+  }else if(name==='Camp crew'){
    watchCrew=crewPanel({grid,summary,tile,group,send})
    watchCrew(s,p)
   }else if(name==='Careers'||name==='People'){
@@ -107,6 +110,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
    const c=p.companions
    summary.textContent=c.mode==='quiet'?'Quiet · Direct commands only':c.summary
    const note=text=>{const d=document.createElement('div');d.textContent=text;grid.append(d)}
+   if(s.camp?.crew?.town)tile('plan','Town growth',s.camp.crew.town.status,()=>visit('Town growth'),'primary').className='campLink'
    const request=(op,idea)=>()=>send({type:'lab',op,key:idea.key,bot:idea.bot})
    if(c.mode!=='quiet'){
     for(const [i,b] of s.bots.entries()){
@@ -137,7 +141,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
     }
    }
    group('How guides help')
-   for(const [value,title,detail,glyph] of [['team','Teamwork','Build and help at camp','people'],['advice','Advice only','Suggest improvements','talk'],['quiet','Quiet','Wait for commands','robot']]){
+   for(const [value,title,detail,glyph] of [['team','Teamwork','Act on ideas and help at camp','people'],['advice','Advice only','Suggest improvements','talk'],['quiet','Quiet','Wait for commands','robot']]){
     tile(glyph,title,detail,()=>send({type:'lab',op:'companionMode',value})).className='helpMode'
     grid.lastChild.setAttribute('aria-pressed',String(c.mode===value))
    }
@@ -201,7 +205,8 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
    summary.textContent=[count(s.people.filter(o=>o.resident).length,'resident'),count(s.sites?.length||0,'site'),count(s.cars.length,'vehicle')].join(' · ')
    if(p.companions)tile('robot','Companions',p.companions.mode==='quiet'?'Quiet mode':p.companions.ideas.length?count(p.companions.ideas.length,'suggestion'):'Pip & Bolt',()=>visit('Companions'),'primary')
    if(p.career)tile('compass','Goals',p.career.bank?p.career.bank+' cr to collect':p.career.xp+' XP',()=>visit('Goals'),'gold')
-   if(s.camp?.crew)tile('people','Camp crew',s.camp.crew.enabled?s.camp.crew.phase:'Paused',()=>visit('Camp crew'),'primary').className='campLink'
+   if(s.camp?.crew?.town)tile('plan','Town growth',s.camp.crew.town.status,()=>visit('Town growth'),'primary')
+   if(s.camp?.crew)tile('people','Camp crew',s.camp.crew.enabled?s.camp.crew.phase:'Paused',()=>visit('Camp crew'),'primary')
    group('Work & property')
    tile('jobs','Job board','Shifts & hiring',station(1))
    if(p.profession)tile('stats','Careers','Skills & contacts',()=>visit('Careers'))
@@ -256,7 +261,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
  tip.id='crewTip';tip.hidden=true;tip.onclick=()=>open('Companions')
  document.body.append(tip)
  const shortcuts={KeyJ:'goals',KeyB:'buildMenu',KeyN:'townMenu',KeyI:'inventoryMenu'}
- return {panel,crew:()=>open('Camp crew'),refreshCrew(s,p){if(panel.open)watchCrew?.(s,p)},companions:()=>open('Companions'),key(code){
+ return {panel,growth:()=>open('Town growth'),crew:()=>open('Camp crew'),refreshCrew(s,p){if(panel.open)watchCrew?.(s,p)},companions:()=>open('Companions'),key(code){
   if(code==='KeyU'&&state().p?.profession&&bar.getClientRects().length){open('Careers');return true}
   if(code==='KeyY'&&bar.getClientRects().length){open('Companions');return true}
   const target=shortcuts[code]

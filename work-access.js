@@ -1,5 +1,5 @@
 import {citizen} from './character-names.js?v=roster1'
-import {plots} from './plots.js?v=orders1'
+import {plots} from './plots.js?v=settle1'
 import {drive} from './physics.js?v=camp1'
 import {navigate,forget,rest} from './navigation.js?v=sides1'
 

@@ -1,18 +1,18 @@
-import {groundRoute,bends} from './gps-route.js?v=orders1'
-import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=camp1'
-import {underBuilding} from './city.js?v=orders1'
-import {connect} from './careers.js?v=roster1'
+import {groundRoute,bends} from './gps-route.js?v=settle1'
+import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=settle1'
+import {underBuilding} from './city.js?v=settle1'
+import {connect} from './careers.js?v=settle1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=hearth1'
-import {townWalkers as walkers} from './people.js?v=hearth1'
-import {openMarket} from './village-economy.js?v=orders1'
-import {endIndoorShift} from './village-life.js?v=roster1'
-import {board,fly,plazaPad} from './air-shuttle.js?v=camp1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=camp1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=settle1'
+import {townWalkers as walkers} from './people.js?v=settle1'
+import {openMarket} from './village-economy.js?v=settle1'
+import {endIndoorShift} from './village-life.js?v=settle1'
+import {board,fly,plazaPad} from './air-shuttle.js?v=settle1'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=settle1'
 import {architecture} from './architecture.js?v=town1'
 export {library}
 const cache=new Map()
@@ -94,7 +94,14 @@ function siteBlocker(s,t){
   return hit(q,q.model|| (s.players.includes(q)?'player':q===s.bots[0]?'Pip':q===s.bots[1]?'Bolt':s.people.includes(q)?'pedestrian':q===s.crate?'crate':q.name||'loose object'))
  }
 }
+export function suspendSite(s,t){
+ if(!t.founded||t.ready||t.suspended)return
+ release(s,t)
+ t.suspended=true
+ delete t.via
+}
 function release(s,t){
+ if(t.suspended)return
  const b=s.bots[t.bot]
  delete b.building;delete b.atWork;b.owner=null;forget(b)
  if(t.crew){
@@ -544,6 +551,7 @@ export function siteStep(s,plan){
  for(const t of s.sites||[]){
   const {b,team,door}=layout(t)
   if(!t.ready){
+   if(t.suspended)continue
    const bot=s.bots[t.bot],goal=approach(outside(t).door,1.9)
    let helping=0
    if(t.crew)for(const [j,id] of t.crew.entries()){

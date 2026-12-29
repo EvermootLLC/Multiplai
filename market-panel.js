@@ -1,5 +1,5 @@
 import {citizen} from './character-names.js?v=roster1'
-import {products,wage,rent} from './village-economy.js?v=orders1'
+import {products,wage,rent} from './village-economy.js?v=settle1'
 
 export function marketPanel(map){
  const box=document.createElement('details')

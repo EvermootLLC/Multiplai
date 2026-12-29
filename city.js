@@ -109,6 +109,19 @@ function valid(o){
   Array.from(a).every(p=>Array.isArray(p)&&p.length===2&&limits.every((lim,i)=>Number.isFinite(p[i])&&Math.abs(p[i])+o.size/2<=lim))&&
   metrics(o)>=(o.kind==='area'?4:1)
 }
+// Public works have their own validation pass. Keep them out of the
+// player's undo stack and respect even empty parcels reserved for later.
+export function publicWay(s,plan,shape,layout,plots,active,commit=false){
+ const city=s.city
+ if(!valid(shape)||city.items.length>=160||city.plots?.some(o=>overlaps(shape,o))||
+    obstruction(s,plan,shape,layout,plots,active))return false
+ if(commit){
+  const rev=city.rev+1
+  plan.city=s.city={...city,rev,items:[...city.items,{...shape,id:rev,public:true}]}
+  if(s.players[0].gps)s.players[0].gps.refresh=0
+ }
+ return true
+}
 export function cityEdits(s,plan,layout,plots,active,develop){
  const undo=[],redo=[]
  function edit(p,m){

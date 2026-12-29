@@ -1,9 +1,9 @@
-import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew} from './camp.js?v=hearth1'
+import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew} from './camp.js?v=settle1'
 import {navigate,rest,forget} from './navigation.js?v=sides1'
-import {waypoints,requestWalk} from './walk-to.js?v=orders1'
+import {waypoints,requestWalk} from './walk-to.js?v=settle1'
 import {terrain} from './terrain.js?v=high1'
 import {clear} from './traversal.js?v=high1'
-import {words,veto} from './amp-language.js?v=squadflight1'
+import {address,veto} from './amp-language.js?v=squadflight1'
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const empty=()=>Object.fromEntries(campResources.map(k=>[k,0]))
@@ -14,11 +14,12 @@ const resources={timber:'timber',salvage:'scrap',forage:'food'}
 const startingDelay=480
 export function startCrew(s){
  s.camp.crew??={enabled:true,stock:empty(),members:{},history:[],next:(s.streetTick||0)+startingDelay,phase:'Finding a campsite'}
+ s.camp.crew.town??={enabled:true,history:[],status:'Establishing camp',next:0}
 }
 export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew
- const line=m.text&&!veto(m.text)?words(m.text):''
- if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|you|the bots) doing)$/.test(line))return 'openCampCrew'
+ const line=m.text&&!veto(m.text)?address(m.text).line:''
+ if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|the bots) doing)$/.test(line)||address(m.text||'').bot<0&&line==='what are you doing')return 'openCampCrew'
  if(m.lab?.op==='visitCrew'||/^(?:(?:walk|go|take me) to|visit) (?:the )?(?:crew|crew camp|community camp)$/.test(line)){
   if(!c.site)return 'The crew is still looking for a clearing.'
   if(p.room||p.car>=0||p.ride>=0||p.onFinch||p.transit||p.fall)return 'Visit the crew on foot outdoors.'
@@ -90,7 +91,7 @@ function needs(c,items,crew){
  if(!chest)projects.push('chest')
  const demand={...empty(),wood:3,food:Math.max(2,crew.length)-c.stock.meal}
  for(const k of projects)for(const [r,n] of Object.entries(campCatalog[k].cost))demand[r]+=n
- for(const r of campResources)demand[r]=Math.max(0,demand[r]-c.stock[r])
+ for(const r of campResources)demand[r]=Math.max(0,demand[r]+(c.town?.cost?.[r]||0)-c.stock[r])
  for(const m of crew){
   const goods=m.cargo||m.task?.goods
   if(goods)for(const k in goods)demand[k]=Math.max(0,demand[k]-goods[k])
@@ -127,7 +128,7 @@ function options(s,plan,o,m,situation,claimed){
   const q=plot(s,plan,c,kind)
   if(q)offer('build',(kind==='fire'?101:kind==='bag'&&!beds.length?90:70)+(m.skill==='Builder'?8:0),'Build '+campCatalog[kind].name.toLowerCase(),kind==='fire'?'Heat and cooking':kind==='bag'?'The crew needs rest':'Store spare supplies',q,132,{kind})
  }
- if(chest&&stock.wood>9&&Object.values(chest.store).reduce((a,b)=>a+b,0)<chest.capacity)
+ if(chest&&stock.wood>9+(c.town?.cost?.wood||0)&&Object.values(chest.store).reduce((a,b)=>a+b,0)<chest.capacity)
   offer('share',51,'Store spare timber','Leave wood for the player',chest,54,{item:chest.id})
  // Reserve specific pickups, account for goods in transit and leave the
  // three starter caches alone. Unreachable sites are retried on a cooldown.
@@ -208,7 +209,7 @@ function complete(s,plan,c,o,m,t){
  }
  if(t.key==='share'){
   const room=item.capacity-Object.values(item.store).reduce((a,b)=>a+b,0)
-  const n=Math.min(room,bag.wood-8,8)
+  const n=Math.min(room,bag.wood-8-(c.town?.cost?.wood||0),8)
   if(n<=0)return
   item.store.wood+=n;bag.wood-=n;s.camp.rev++
   return 'stored '+n+' wood for you'

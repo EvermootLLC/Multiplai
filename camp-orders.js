@@ -1,8 +1,9 @@
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {campAction} from './camp.js?v=hearth1'
-import {requestWalk} from './walk-to.js?v=orders1'
+import {campAction} from './camp.js?v=settle1'
+import {requestWalk} from './walk-to.js?v=settle1'
 
 export const campRows=[
+ {group:'Field orders',title:'Town growth',detail:'Pip and Bolt can act on their own ideas for housing, jobs, shops and services. Track work under Town → Town growth.',lines:['Automate','Build a town','Use your own suggestions','Open town growth','Visit town project','Pause town growth','Resume town growth']},
  {group:'Field orders',title:'Camp crew',detail:'Idle guides and walkers gather supplies, build and care for each other. Inspect their needs under Town → Camp crew.',lines:['Open camp crew','Visit crew camp','Pause autonomy','Resume autonomy']},
  {group:'Field orders',title:'Camp & supplies',detail:'Open Camp to place pieces on the map. Search nearby caches, cook, refill fuel and rest.',lines:['Set up camp','Find supplies','Scavenge','Pip scavenge','Bolt guard camp','Go to camp','Refuel campfire','Cook a meal','Eat a meal','Rest in sleeping bag']},
  {group:'Field orders',title:'Storage & defenses',detail:'Auto-build in front of you or pick exact locations from Camp. Stockpiles supply nearby construction.',lines:['Build a storage chest','Build a stockpile','Deposit supplies','Withdraw supplies','Build a barricade','Build a fence','Build a palisade','Squad take cover']},

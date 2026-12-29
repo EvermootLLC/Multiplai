@@ -1,14 +1,14 @@
 import {citizen,builderName} from './character-names.js?v=roster1'
 import {kitchen} from './service.js?v=roster1'
-import {completeWork} from './careers.js?v=roster1'
-import {paidShift} from './progress.js?v=orders1'
+import {completeWork} from './careers.js?v=settle1'
+import {paidShift} from './progress.js?v=settle1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=hearth1'
-import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=orders1'
-import {hireWorker} from './village-life.js?v=roster1'
-import {ticket,perform,station} from './shift-tasks.js?v=orders1'
-import {front} from './plots.js?v=orders1'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=orders1'
+import {layout} from './evermoot.js?v=settle1'
+import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=settle1'
+import {hireWorker} from './village-life.js?v=settle1'
+import {ticket,perform,station} from './shift-tasks.js?v=settle1'
+import {front} from './plots.js?v=settle1'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=settle1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Tiny Town save.

@@ -185,3 +185,18 @@
  #townHub[data-menu="Camp crew"] section button{padding:10px 8px;gap:6px}
  #townHub[data-menu="Camp crew"] section button svg{display:none}
 }
+
+body:has(#townHub[open]) .ef-holder{display:none}
+#townHub[data-menu="Town growth"] section{overflow-anchor:none}
+#townHub[data-menu="Town growth"] .crewGoal b{display:block;color:var(--gold);font-size:14px;margin-top:10px}
+#townHub[data-menu="Town growth"] .crewGoal small{font-size:13px}
+#townHub[data-menu="Town growth"] button:disabled{opacity:.55}
+#townHub[data-menu="Town growth"] progress{width:100%;height:10px;margin-top:6px;accent-color:var(--mint)}
+#townHub section .growthStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+#townHub .growthStats span{background:#214457;padding:10px 2px;border-radius:12px}
+#townHub .growthStats b{color:var(--mint);font-size:21px;line-height:1}
+@media(max-width:440px){
+ #townHub section .growthStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #townHub[data-menu="Town growth"] section button{padding:10px 8px}
+ #townHub[data-menu="Town growth"] section button svg{display:none}
+}

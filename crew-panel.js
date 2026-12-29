@@ -62,3 +62,61 @@ export function crewPanel({grid,summary,tile,group,send}){
   }
  }
 }
+
+export function growthPanel({grid,summary,tile,group,send}){
+ let last,on
+ const node=(parent,tag,cls)=>{
+  const el=document.createElement(tag)
+  if(cls)el.className=cls
+  parent.append(el)
+  return el
+ }
+ const goal=node(grid,'div','crewGoal')
+ const label=node(goal,'strong'),why=node(goal,'small')
+ const stage=node(goal,'b'),meter=node(goal,'progress')
+ meter.max=360;meter.ariaLabel='Construction progress'
+ const supplies=node(goal,'small')
+ const site=tile('compass','Visit project','Walk to the site',()=>send({type:'lab',op:'visitGrowth'}),'primary')
+ const mode=tile('clock','Pause growth','Keep camp active',()=>{})
+ mode.onclick=()=>send({type:'lab',op:'growth',value:!on})
+ group('Town life')
+ const stats=node(grid,'div','growthStats')
+ const counters=['Homes','Workplaces','Local residents','Employed'].map(text=>{
+  const cell=node(stats,'span'),count=node(cell,'b')
+  node(cell,'small').textContent=text
+  return count
+ })
+ const history=node(grid,'div','crewLog')
+ const help=node(grid,'div','crewHelp')
+ help.textContent='Pip and Bolt use crew supplies and leave your plots free. Choose Later in Companions to snooze a suggestion.'
+ return (s,p)=>{
+  const c=s.camp?.crew,d=c?.town
+  if(!d||last===d)return
+  last=d
+  const idea=d.current||d.idea
+  on=d.enabled&&c.enabled&&p.companions.mode==='team'
+  const next=on?'Pause growth':'Resume growth'
+  mode.querySelector('b').textContent=next;mode.ariaLabel=next
+  mode.querySelector('small').textContent=on?'Keep camp active':'Enable Teamwork'
+  const lot=d.current?.lot??d.history[0]?.lot
+  const t=lot&&s.sites.find(o=>o.lot===lot)
+  site.disabled=!t
+  site.querySelector('small').textContent=d.current?.name||d.history[0]?.name||'No site yet'
+  summary.textContent=(on?'Teamwork':'Paused')+' · '+d.history.length+' completed'
+  label.textContent=idea?.headline||(d.history.length?'Town report':'First steps')
+  why.textContent=idea?(idea.who?'Bolt':'Pip')+' · '+idea.why:d.history.length?'The guides check local housing, jobs and services.':'Free guides start by finding food and lighting a campfire.'
+  stage.textContent=on?d.status:'Town growth paused'
+  meter.hidden=!d.current
+  meter.value=t?.ticks||0
+  supplies.textContent=d.cost?'Crew supplies · '+Object.entries(d.cost).map(([k,n])=>Math.min(n,Math.max(0,c.stock[k]-(k==='wood'?3:0)))+'/'+n+' '+k).join(' · '):d.current?'Materials delivered from camp':''
+  const residents=s.people.filter(o=>o.resident?.moved)
+  const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
+  const numbers=[homes,ready.length-homes,residents.filter(o=>o.resident.home!==8).length,residents.filter(o=>o.resident.shop!=null).length]
+  counters.forEach((el,i)=>el.textContent=numbers[i])
+  history.replaceChildren()
+  if(d.history.length){
+   node(history,'h3').textContent='Completed projects'
+   for(const t of d.history)node(history,'small').textContent=t.name+' · '+t.by+(t.paved?' · Connected':'')
+  }
+ }
+}

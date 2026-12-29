@@ -1,4 +1,4 @@
-import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=hearth1'
+import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=settle1'
 const cost=bag=>campResources.filter(k=>bag[k]).map(k=>bag[k]+' '+k).join(' · ')||'Empty'
 const total=bag=>Object.values(bag).reduce((n,t)=>n+t,0)
 const colors={fire:'#ff9252',stockpile:'#e0b472',fence:'#e9bc82',palisade:'#a97347',barricade:'#a0bdb9',bag:'#6fc498',chest:'#ffcd6d'}

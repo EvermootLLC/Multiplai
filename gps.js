@@ -1,13 +1,13 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {width,depth,byMap,parcel} from './land.js?v=plots1'
-import {approach} from './subdivision.js?v=camp1'
-import {layout} from './evermoot.js?v=hearth1'
-import {vehicle,labAction} from './sandbox.js?v=hearth1'
-import {requestCar,rideCar} from './guides.js?v=hearth1'
+import {approach} from './subdivision.js?v=settle1'
+import {layout} from './evermoot.js?v=settle1'
+import {vehicle,labAction} from './sandbox.js?v=settle1'
+import {requestCar,rideCar} from './guides.js?v=settle1'
 import {members} from './squad.js?v=ranks1'
 import {advanceStop,aimCar,routeOrder,stopCount,maxStops,progress} from './itinerary.js?v=wait1'
 import {ridgeZ} from './hill-roads.js?v=lanes1'
-import {groundRoute,bends} from './gps-route.js?v=orders1'
+import {groundRoute,bends} from './gps-route.js?v=settle1'
 
 const names=['Pip','Bolt']
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

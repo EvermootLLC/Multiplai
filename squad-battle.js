@@ -1,12 +1,12 @@
 import {words,veto} from './amp-language.js?v=squadflight1'
 import {actorKey,loadouts,palette} from './field-language.js?v=ranks1'
 import {captains,sideKeys,title} from './team-orders.js?v=ranks1'
-import {townWalkers} from './people.js?v=hearth1'
+import {townWalkers} from './people.js?v=settle1'
 import {forget} from './navigation.js?v=sides1'
 import {enlist,unassign} from './squad.js?v=ranks1'
 import {clear,resetMotion} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
-import {cancelFight} from './brawl.js?v=ranks1'
+import {cancelFight} from './brawl.js?v=settle1'
 
 const numbers='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')
 const label=['red','blue']

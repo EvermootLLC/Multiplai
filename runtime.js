@@ -1,36 +1,37 @@
-import {vehicleOrder} from './vehicle-orders.js?v=hearth1'
+import {vehicleOrder} from './vehicle-orders.js?v=settle1'
 import {citizen,builderName,actorAliases,displayActors} from './character-names.js?v=roster1'
-import {campOrder,campRequest} from './camp-orders.js?v=hearth1'
-import {startCrew,crewStep,crewCommand} from './camp-crew.js?v=hearth1'
-import {startCamp,campStep} from './camp.js?v=hearth1'
-import {issue,useWeapon} from './field.js?v=hearth1'
+import {campOrder,campRequest} from './camp-orders.js?v=settle1'
+import {townOrder,beforeSite,grow} from './founders.js?v=settle1'
+import {startCrew,crewStep,crewCommand} from './camp-crew.js?v=settle1'
+import {startCamp,campStep} from './camp.js?v=settle1'
+import {issue,useWeapon} from './field.js?v=settle1'
 import {captainOrder} from './team-orders.js?v=ranks1'
 import {startDrivers} from './street-network.js?v=roster1'
-import {subdivision} from './subdivision.js?v=camp1'
-import {cityEdits} from './city.js?v=orders1'
+import {subdivision} from './subdivision.js?v=settle1'
+import {cityEdits} from './city.js?v=settle1'
 import {command,kitchenStep} from './service.js?v=roster1'
 import {manageSignals} from './signals.js?v=blank1'
-import {requestWalk} from './walk-to.js?v=orders1'
+import {requestWalk} from './walk-to.js?v=settle1'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
-import {stopRequest} from './stopover.js?v=hearth1'
-import {gpsRequest,gpsStep} from './gps.js?v=hearth1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=hearth1'
+import {stopRequest} from './stopover.js?v=settle1'
+import {gpsRequest,gpsStep} from './gps.js?v=settle1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=settle1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=hearth1'
-import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=hearth1'
-import {seedProps,manipulate,handsStep} from './grip.js?v=orders1'
-import {initializeCareers,careerAction,resume} from './careers.js?v=roster1'
-import {companionRequest,observe} from './companions.js?v=hearth1'
-import {startCareer,updateGoals,claimGoals} from './progress.js?v=orders1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=hearth1'
-import {initial,player,advance,release} from './sim.js?v=hearth1'
-import {planner} from './amp-plan.js?v=hearth1'
-import {target} from './commands.js?v=hearth1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=settle1'
+import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=settle1'
+import {seedProps,manipulate,handsStep} from './grip.js?v=settle1'
+import {initializeCareers,careerAction,resume} from './careers.js?v=settle1'
+import {companionRequest,observe} from './companions.js?v=settle1'
+import {startCareer,updateGoals,claimGoals} from './progress.js?v=settle1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=settle1'
+import {initial,player,advance,release} from './sim.js?v=settle1'
+import {planner} from './amp-plan.js?v=settle1'
+import {target} from './commands.js?v=settle1'
 import {populate} from './traffic.js?v=roster1'
-import {walkers,pose} from './people.js?v=hearth1'
-import {syncBuildings,plots,active} from './plots.js?v=orders1'
-import {answerAccess} from './work-access.js?v=roster1'
+import {walkers,pose} from './people.js?v=settle1'
+import {syncBuildings,plots,active} from './plots.js?v=settle1'
+import {answerAccess} from './work-access.js?v=settle1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -157,7 +158,7 @@ function start(plan,send,saved,field,surface){
    }
    const room=s.players[i].room
    if(local&&s.freeLand&&!room&&(m?.text||m?.lab)){
-    const crew=crewCommand(s,plan,s.players[i],a,m)
+    const crew=townOrder(s,plan,s.players[i],a,m)??crewCommand(s,plan,s.players[i],a,m)
     if(crew){send(i,{reply:crew});return}
    }
    if(local&&plan.lab&&room){
@@ -255,12 +256,16 @@ function start(plan,send,saved,field,surface){
    }
   })
   if(local&&plan.lab){taxiStep(s,plan,s.players[0]);gpsStep(s,plan,s.players[0])}
+  if(local&&s.freeLand)beforeSite(s,s.players[0])
   if(plan.lab)siteStep(s,plan)
   if(field)settleLand(field,s)
   if(local&&s.freeLand){campStep(s,plan);crewStep(s,plan,s.players[0],spawn)}
   handsStep(s,plan,inputs)
   registryStep(s,1/60)
-  if(local&&plan.lab&&s.streetTick%60===0)observe(s,s.players[0])
+  if(local&&plan.lab&&s.streetTick%60===0){
+   observe(s,s.players[0])
+   if(s.freeLand)grow(s,plan,s.players[0])
+  }
   if(local&&plan.lab&&(s.streetTick%30===0||s.players[0]?.career?.dirty))updateGoals(s,s.players[0])
   for(const p of s.players)if(p?.marker){
    const point=target(s,plan,p,p.marker)

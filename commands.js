@@ -1,14 +1,15 @@
+import {suspendSite} from './evermoot.js?v=settle1'
 import {citizen} from './character-names.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
-import {villageOrder,villageRequest} from './village.js?v=roster1'
-import {projects,active,construction,front,completed} from './plots.js?v=orders1'
+import {villageOrder,villageRequest} from './village.js?v=settle1'
+import {projects,active,construction,front,completed} from './plots.js?v=settle1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=hearth1'
+import {distance} from './sim.js?v=settle1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=hearth1'
+import {requestCar} from './guides.js?v=settle1'
 import {forget} from './navigation.js?v=sides1'
 import {members,unassign,enlist,capacity} from './squad.js?v=ranks1'
-import {goals,projectOrder} from './workshop.js?v=roster1'
+import {goals,projectOrder} from './workshop.js?v=settle1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -160,8 +161,10 @@ export function order(text,s,plan,input,i=0,outcome={}){
   const request=villageRequest(words(text))||villageRequest(address(text).line)
   return villageOrder(s,plan,i,request,outcome)
  }
- const site=b.building&&s.sites?.find(t=>!t.ready&&t.bot===n)
- if(site){
+ const site=b.building&&s.sites?.find(t=>!t.ready&&!t.suspended&&t.bot===n)
+ const called=site?.founded&&!car&&p.ride<0&&!p.onFinch&&!b.fall&&['follow','wait','home','come','patrol'].includes(id)
+ if(called)suspendSite(s,site)
+ else if(site){
   const lot=parcel(site.lot)?.code??site.lot
   if(id==='status'||id==='projectStatus'&&(bot>=0||!projects(s.work).some(active))){
    return name+' · Lot '+lot+' · '+(site.blocked?'Clear people, vehicles and props from the site':site.ticks?'Building '+Math.floor(site.ticks/3.6)+'%':'Walking to site')
@@ -249,9 +252,9 @@ export function order(text,s,plan,input,i=0,outcome={}){
    return 'The pedestrian is heading back to their route.'
   }
   case 'follow':
-   if(!car&&d>=8&&b.campDuty){
+   if(!car&&d>=8&&(b.campDuty||called)){
     enlist(b,i);Object.assign(b,{owner:i,goal:null,patrol:false});p.guide=n
-    return name+' is leaving camp to follow you.'
+    return name+(called?' is leaving the project to follow you.':' is leaving camp to follow you.')
    }
    if(car||d>=8)return refuse('Get within 8 m of '+name+' on foot first.')
    input.bot=n;input.action='guide';return name+' will follow you.'

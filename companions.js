@@ -1,4 +1,4 @@
-import {blocked,layout,station} from './evermoot.js?v=hearth1'
+import {blocked,layout,station} from './evermoot.js?v=settle1'
 import {parcel,parcels} from './land.js?v=plots1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {address} from './amp-language.js?v=squadflight1'
@@ -62,7 +62,11 @@ function readTown(s,p,c){
    const bot=prior!=null&&free(s.bots[prior])?prior:free(s.bots[who])?who:free(s.bots[1-who])?1-who:null
    add(who,'build-'+id+'-'+lot.lot,title+' · '+lot.code,why+(bot==null?' Both guides are busy.':' I checked the lot. It’s clear.'),bot==null?'Check guides':names[bot]+' · Build on '+lot.code,{kind:'build',id,lot:lot.lot,bot})
   }
-  if(!homes&&shops.length||commuters>beds)propose(0,'House/cottage','Build a cottage',commuters?count(commuters,'commuter')+' from outside town. Let’s offer local housing.':'People have somewhere to work, but no local homes.')
+  if(!homes&&shops.length||commuters>beds){
+   const choices=[['cottage','a cottage'],['terrace','a brick townhouse'],['villa','a courtyard villa'],['commoner','a family home']]
+   const [id,label]=choices[s.freeLand?homes%choices.length:0]
+   propose(0,'House/'+id,'Build '+label,commuters?count(commuters,'commuter')+' from outside town. Let’s offer local housing.':'People have somewhere to work, but no local homes.')
+  }
   if(!shops.length){
    if(!titles.some(t=>t.kind==='workshop'))propose(1,'Workshop/bakery','Start a bakery',homes?'We have homes but no workplaces. A bakery adds jobs.':'A bakery gives you a paid shift and gets the town hiring.')
    else add(1,'reopen','No open workplaces','Review closed businesses before adding another.','Review businesses',{kind:'registry'})
@@ -70,6 +74,13 @@ function readTown(s,p,c){
    propose(1,'Market/generalStore','Open a market',seeking+' residents have no job and the open workplaces are fully staffed.')
   }else if(homes&&shops.length&&!sites.some(t=>t.id==='Market/generalStore')){
    propose(1,'Market/generalStore','Add a general store','We have homes and work. A market would add another shopping choice.')
+  }
+  // Grow local services only once there are households to support them.
+  if(s.freeLand&&homes&&commuters<=beds&&shops.length&&sites.some(t=>t.id==='Market/generalStore')&&!suggestions.some(i=>i.kind==='build')){
+   const locals=residents.filter(o=>o.resident.home!==8).length
+   const serves=family=>sites.some(t=>t.ready&&t.id.startsWith(family+'/'))
+   if(locals>=4&&!serves('Medical'))propose(0,'Medical/healerHut','Open a healer’s hut',locals+' locals have no clinic. We can provide care kits and jobs.')
+   else if(locals>=6&&!serves('School'))propose(1,'School/village','Build a village school',locals+' residents live here. A school adds teaching jobs and study kits.')
   }
   const bakery=sites.find(t=>t.ready&&firms[6+t.lot]?.recipe&&!firms[6+t.lot].closed)
   if(bakery&&!p.career.shifts)add(0,'shift'+bakery.lot,'Your first shift','The bakery on '+parcel(bakery.lot).code+' is open. I can take you to its door.','Visit bakery',{kind:'visit',lot:bakery.lot})
@@ -96,7 +107,7 @@ export function companionRequest(s,plan,p,m){
  if(op==='companionMode'){
   if(!modes.includes(m.lab.value))return 'Choose a companion mode.'
   c.mode=m.lab.value;c.showUntil=0;c.last=null;observe(s,p)
-  return {team:'Teamwork on. Idle guides help with your builds.',advice:'Advice only. Guides wait for instructions.',quiet:'Companions quiet. Direct commands still work.'}[c.mode]
+  return {team:'Teamwork on. Free guides act on town needs.',advice:'Advice only. Guides wait for instructions.',quiet:'Companions quiet. Direct commands still work.'}[c.mode]
  }
  if(op==='companionSkip'||op==='companionAccept'){
   if(c.mode==='quiet')return 'Companions are quiet.'
@@ -130,7 +141,7 @@ export function helpBuild(s,plan,b,n,dt){
  const c=s.players[0]?.companions
  if(!c)return false
  const task=c.mode==='team'&&free(b)&&b.order!=='wait'&&b.order!=='home'&&
-  s.sites.find(t=>!t.ready&&t.bot===1-n&&!t.blocked)
+  s.sites.find(t=>!t.ready&&!t.suspended&&t.bot===1-n&&!t.blocked&&(!t.founded||!b.campDuty&&!b.tactic&&!b.fight&&!b.campHold))
  const door=task&&(task.placement||layout(task)).door
  const target=door&&{x:door.x+(door.nx||0)*1.65-(door.nz??-1)*(n?2:-2),z:door.z+(door.nz??-1)*1.65+(door.nx||0)*(n?2:-2)}
  if(!task||distance(b,target)>35||Math.abs(target.z-b.z)>28){

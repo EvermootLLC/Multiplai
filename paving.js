@@ -1,8 +1,8 @@
 import {colorOf} from './transit-lines.js?v=orders1'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
-import {streets} from './gps-route.js?v=orders1'
-import {surfaces,hits} from './city.js?v=orders1'
+import {streets} from './gps-route.js?v=settle1'
+import {surfaces,hits} from './city.js?v=settle1'
 
 export function trace(ctx,{points,kind}){
  ctx.beginPath()

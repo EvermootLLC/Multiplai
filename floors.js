@@ -20,7 +20,7 @@ export function roofPad(t,layout){
  if(t.placement)pad.y+=terrain(t.placement.x,t.placement.z)
  return t.placement?transform(t.placement,pad):pad
 }
-import {transform} from './subdivision.js?v=camp1'
+import {transform} from './subdivision.js?v=settle1'
 export function hospitalPad(e){
  return {x:e.x-e.w/2+4.8,z:e.z-e.d/2+5.22,y:11.3}
 }
