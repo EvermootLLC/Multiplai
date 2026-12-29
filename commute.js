@@ -1,5 +1,5 @@
-import {linked} from './street-network.js?v=camp1'
-import {publicTrip} from './transit.js?v=sides1'
+import {linked} from './street-network.js?v=roster1'
+import {publicTrip} from './transit.js?v=roster1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
 import {steerToPin} from './gps-driver.js?v=camp1'

@@ -1,3 +1,4 @@
+import {citizen} from './character-names.js?v=roster1'
 import {library} from './homes.js?v=town1'
 import {products} from './village-economy.js?v=orders1'
 
@@ -24,7 +25,7 @@ const lead=t=>t.points>=15&&t.shifts>=5
 export const rankOf=t=>t.path?(lead(t)?'Lead ':'')+paths.find(a=>a[0]===t.path)[1]:qualified(t)?'Qualified':t.points>=3?'Skilled':'Apprentice'
 const profile=o=>o.profession??={trades:{},links:{}}
 const training=(o,key)=>profile(o).trades[key]??={points:0,shifts:0}
-export const personName=id=>id==='pip'?'Pip':id==='bolt'?'Bolt':id==='player'?'You':'Walker '+(Number(id.slice(1))+1)
+export const personName=id=>id==='pip'?'Pip':id==='bolt'?'Bolt':id==='player'?'You':citizen(Number(id.slice(1)))
 const identity=(s,o)=>o===s.players[0]?'player':o===s.bots[0]?'pip':o===s.bots[1]?'bolt':'n'+o.id
 export function initializeCareers(s,p){
  if(p.profession)return

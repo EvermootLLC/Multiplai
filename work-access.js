@@ -1,9 +1,10 @@
+import {citizen} from './character-names.js?v=roster1'
 import {plots} from './plots.js?v=orders1'
 import {drive} from './physics.js?v=camp1'
 import {navigate,forget,rest} from './navigation.js?v=sides1'
 
 export const worker=(s,n)=>n<2?s.bots[n]:s.people[n-2]
-export const workerName=n=>n<2?['Pip','Bolt'][n]:'Walker '+(n-1)
+export const workerName=n=>n<2?['Pip','Bolt'][n]:citizen(n-2)
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const driverId=n=>-100-n
 const upright=c=>!c.npc&&!c.q&&!c.airborne&&!c.tipped&&!c.spin&&!c.settled

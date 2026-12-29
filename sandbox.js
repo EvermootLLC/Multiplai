@@ -1,19 +1,20 @@
-import {startDrivers} from './street-network.js?v=camp1'
-import {requestTransit} from './transit.js?v=sides1'
+import {citizen,rollCall} from './character-names.js?v=roster1'
+import {startDrivers} from './street-network.js?v=roster1'
+import {requestTransit} from './transit.js?v=roster1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=camp1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=roster1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {car} from './physics.js?v=camp1'
-import {townWalkers as walkers} from './people.js?v=camp1'
-import {populate} from './traffic.js?v=camp1'
+import {townWalkers as walkers} from './people.js?v=roster1'
+import {populate} from './traffic.js?v=roster1'
 import {enlist,unassign} from './squad.js?v=camp1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=orders1'
 import {forget} from './navigation.js?v=sides1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=camp1'
+import {planDay,buyCar,parkingClear} from './commute.js?v=roster1'
 import {byMap} from './land.js?v=plots1'
-import {hireWorker,route} from './village-life.js?v=camp1'
+import {hireWorker,route} from './village-life.js?v=roster1'
 import {openMarket,cancelShift} from './village-economy.js?v=orders1'
 import {villageLayout} from './village-layout.js?v=orders1'
 import {seedProps,syncSupplies} from './grip.js?v=orders1'
@@ -32,14 +33,15 @@ export function blank(s){
 function safe(s,plan,x,z,r=.55){
  return clear(s,plan,x,z,0)&&![...s.players,...s.bots,...s.people,...s.cars].some(o=>o&&Math.hypot(x-o.x,z-o.z)<(o.model?2.3:r))
 }
-export function spawn(s,plan,p,count,hold){
+export function spawn(s,plan,p,count,hold,showcase=false){
  const roster=walkers()
  let added=0
  for(let n=0;n<96&&added<count&&s.people.length<roster.length;n++){
-  const a=p.a+(n%8-3.5)*.38,d=2.8+Math.floor(n/8)*1.25,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
+  const a=p.a+(showcase?[.22,-.22,.48,-.48,.82,-.82,1.15,-1.15][n%8]:(n%8-3.5)*.38)
+  const d=(showcase?4.5:2.8)+Math.floor(n/8)*1.25,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
   if(!safe(s,plan,x,z,.9))continue
   const o=roster[s.people.length]
-  Object.assign(o,{x,z,a:p.a,labHold:hold,tester:hold})
+  Object.assign(o,{x,z,a:showcase?a+Math.PI:p.a,labHold:hold,tester:hold})
   resetMotion(o);s.people.push(o);added++
  }
  return added
@@ -207,7 +209,10 @@ export function labAction(s,plan,i,m){
   return count>=target?'Two-way traffic active · '+count+' drivers · Keep right.':
    'Limited traffic · '+count+' drivers · Clear vehicle space and start again.'
  }
- case 'spawn':return spawn(s,plan,p,[1,2,4,8,16,32].includes(v)?v:1,true)+' added · '+s.people.length+'/'+population+' walkers'
+ case 'spawn':{
+  const count=spawn(s,plan,p,[1,2,4,8,16,32].includes(v)?v:1,true)
+  return (count?rollCall(s.people.slice(-count)):'No free space')+' · '+s.people.length+'/'+population+' walkers'
+ }
  case 'workers':return spawn(s,plan,p,2,false)+' residents available.'
  case 'shop':if([0,1,2].includes(v))return market(s,plan,p,v);break
  case 'move':{
@@ -215,7 +220,7 @@ export function labAction(s,plan,i,m){
   const q=group.find(q=>q.id===v)
   if(!q||!safe(s,plan,m.x,m.z))return 'Select a free walker and an unoccupied point.'
   unassign(s,q);Object.assign(q,{x:m.x,z:m.z,vx:0,vz:0,labHold:true,tester:true});resetMotion(q)
-  return 'Walker '+(v+1)+' placed.'
+  return citizen(v)+' placed.'
  }
  case 'formation':
   if(!['line','column','wedge','ring','hold','roam'].includes(v))break
@@ -250,7 +255,10 @@ export function prepare(s,plan,i,text){
  const create=cmd.match(/^(?:spawn|create|make) (?:a |an )?(comet|outpost|rivet|parcel|anvil|howler|car|van|vehicle)$/)
  if(create)return vehicle(s,plan,p,fleet.find(m=>m.toLowerCase()===create[1])||(create[1]==='van'?'Parcel':'Comet'))
  const n=cmd.match(/^(?:spawn|add) (?:([1-9]|[12][0-9]|3[0-2]) |a )?(?:walkers?|npcs?|pedestrians?)$/)
- if(n)return spawn(s,plan,p,Number(n[1]||1),true)+' walkers added.'
+ if(n){
+  const count=spawn(s,plan,p,Number(n[1]||1),true)
+  return count?'Joined town · '+rollCall(s.people.slice(-count)):'No free space for another recruit.'
+ }
  const form=cmd.match(/^(?:form|make|follow in) (?:a )?(wedge|line|column|ring)(?: formation)?$/)
  if(form)return labAction(s,plan,i,{op:'formation',value:form[1]})
  if(!s.freeLand)return prepareKnown(s,plan,i,text)

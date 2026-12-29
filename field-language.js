@@ -1,3 +1,4 @@
+import {actorAliases} from './character-names.js?v=roster1'
 import {words,veto} from './amp-language.js?v=squadflight1'
 
 // One vocabulary for the command book, speech transcripts and the simulation.
@@ -36,20 +37,21 @@ export const loadouts={
  vietnam:{label:'Vietnam soldier',weapon:'service rifle'}
 }
 export const styles={
- legionary:'legionaries|legionnaire|legionnaires|legionaire|legionaires|legionairre|legionairres|roman|roman soldier|roman soldiers|roman legionary|roman legionaries|roman legionnaire|roman legionnaires|roman legionairre|roman legionaire|centurion|centurions',
+ legionary:'legionaries|legionnaire|legionnaires|legionaire|legionaires|legionairre|legionairres|roman|romans|roman soldier|roman soldiers|roman legionary|roman legionaries|roman legionnaire|roman legionnaires|roman legionairre|roman legionaire|centurion|centurions',
  hunter:'hunters|trapper|trappers|woodsman',marine:'space marine|space marines|marines|sci fi marine|space trooper|space troopers',
  vietnam:'vietnam soldier|vietnam soldiers|vietnam era soldier|vietnam era soldiers|vietnam war soldier|vietnam war soldiers|jungle soldier|jungle soldiers',
  knight:'armor|armour|plate|armored|knights',ranger:'archer|scout|hood|rangers',soldier:'military|army|tactical|guard|combat|soldiers',worker:'builder|construction|work|overalls',medic:'doctor|nurse|medical|paramedic',casual:'civilian|normal|shirt|everyday'
 }
 export const weaponFor=o=>arsenal.find(w=>w.name===o?.kit?.weapon)||arsenal[0]
 export const fieldRows=[
+ ['Choose a role','Open Commands → Roles. Pick a name or a team, then tap a kit. Spawn creates a new character.',['Spawn a Roman','Spawn 2 space marines','Make Pip a Roman','Bolt be a Vietnam soldier','Make me a space marine','Make my squad hunters','Red team be rangers']],
  ['Role kits','A kit equips the uniform and matching weapon while keeping team colors. Use wear for clothing alone.',Object.values(loadouts).map(k=>'Equip '+k.label+' kit')],
  ['Field tactics','Give the order to a team, guide or role. A shield wall faces forward.',['Pip form a shield wall','Bolt spread out','Hunters take cover','Rangers guard the camp','Squad patrol the campfire','Both teams break formation','Pip scavenge','Hunters gather supplies']],
  ['Two squads','Split first. Address Pip, Bolt, either color or both teams. Say “Pip alone” for an individual order. Outfits do not change teams.',['Split into two teams, one side is red and one is blue','Team status','Pip, flank left and Bolt, flank right','Red team guard me and blue team patrol here','Pip’s squad equip swords and Bolt’s team equip bows','Both teams hold position','Red team attack blue team','Both teams fight each other','Both teams cease fire','Both teams follow me','Merge teams']],
- ['Squad leaders','Give a leader a field order to direct their whole squad. Rebalance adds new test walkers. Transfer an individual after combat ends.',['Walker 2 join Pip','Assign Walker 1 to blue team','Pip, tell your squad to guard me','Bolt, have your team patrol here','Red team move to my waypoint','Red team build a house and blue team build a workshop','Pip alone hold position','One side is green and the other is yellow']],
- ['Sparring','Practice bouts end with a knockdown. Spawn walkers first to add recruits.',['Pip and Bolt, fight each other','Spawn 4 walkers','Walker 1, duel Walker 2','Squad, fight each other','Everyone cease fire']],
- ['Attack & protect','Attack orders pursue a named target. Guards intercept attackers.',['Pip, attack Bolt','Bolt, protect me','Pip, guard Walker 1','Squad, defend the waypoint','Archers, fire at Bolt','Squad, regroup']],
- ['Teams & loadouts','Address infantry, archers, gunners or a uniform color. Combine up to four compatible orders.',['Pip wear red and Bolt wear blue','Red team attack blue team','Pip equip a bow and guard me','Bolt wear blue armor and equip a sword','Walker 1 wear a red medic uniform','Gunners hold fire','Squad equip rifles']],
+ ['Squad leaders','Give a leader a field order to direct their whole squad. Rebalance adds new test walkers. Transfer an individual after combat ends.',['Finn join Pip','Assign Mira to blue team','Pip, tell your squad to guard me','Bolt, have your team patrol here','Red team move to my waypoint','Red team build a house and blue team build a workshop','Pip alone hold position','One side is green and the other is yellow']],
+ ['Sparring','Knockouts last 10 seconds. Spawn recruits and tap their names to choose roles.',['Pip and Bolt, fight each other','Spawn 4 walkers','Mira, duel Finn','Squad, fight each other','Everyone cease fire']],
+ ['Attack & protect','Attack orders pursue a named target. Guards intercept attackers.',['Pip, attack Bolt','Bolt, protect me','Pip, guard Mira','Squad, defend the waypoint','Archers, fire at Bolt','Squad, regroup']],
+ ['Teams & loadouts','Address infantry, archers, gunners or a uniform color. Combine up to four compatible orders.',['Pip wear red and Bolt wear blue','Red team attack blue team','Pip equip a bow and guard me','Bolt wear blue armor and equip a sword','Mira wear a red medic uniform','Gunners hold fire','Squad equip rifles']],
  ['Patrol & maneuver','Use here, a map pin or a finished building. Distances are in metres.',['Pip, patrol here','Bolt, patrol the waypoint 12 meters','Squad, guard the bakery','Infantry, flank left','Squad, hold position','Followers, fall back 8 meters','Squad form a wedge']],
  ['Colors & uniforms','Choose a color, outfit or both. A new color keeps the previous outfit.',['Pip, wear red knight armor','Followers, wear blue','Bolt, dress as a medic','Squad, wear green ranger outfits','Everyone reset outfit']],
  ...['Melee','Ranged','Guns'].map(type=>[type,'Spawn directly in hand. F uses your weapon. Try “Pip equip a bow and attack Bolt”.',arsenal.filter(w=>w.category===type).map(w=>'Equip '+w.name)]),
@@ -90,11 +92,22 @@ function outfit(value){
  }
  return kit
 }
+// Only complete spawn requests allocate people. Ordinary weapon spawns still
+// go through the kit parser, and negative or compound requests cannot spawn.
+export function roleSpawn(text){
+ if(veto(text))return
+ const line=words(text).replace(/^(?:(?:hey |please |can you |could you )|(?:pip|bolt) )+/,'').replace(/ please$/,'')
+ const m=line.match(/^(?:spawn|create|add|summon) (?:me )?(?:(a|an|one|two|three|four|five|six|seven|eight|\d+) )?(.+)$/)
+ if(!m||!roleNames.has(m[2]))return
+ const numbers=['','one','two','three','four','five','six','seven','eight']
+ const count=/^\d+$/.test(m[1])?Number(m[1]):Math.max(1,numbers.indexOf(m[1]))
+ return {style:roleNames.get(m[2]),count}
+}
 function clause(value,last){
  let t=value.replace(/^(?:hey |hi |hello )?(?:(?:can|could|would|will) you )?(?:please )?(?:make |have |tell |ask |order |command )?(?:all (?:of )?(?=(?:my |the )?(?:troops|followers|walkers|units|guides|recruits)))?(?:my |the )?/,'').replace(/ please$/,'')
  const give=t.match(/^(?:give|hand|arm|outfit) (?:my |the )?(.+)$/)
  if(give)t=give[1]
- t=t.replace(/^i (?:want to |would like to )?(?=wear |dress |equip |put on |change into )/,'player ')
+ t=t.replace(/^i (?:want to |would like to )?(?=wear |dress |equip |put on |change into |be |become )/,'player ')
  const split=t.match(/^(equip|dress|arm) (?:my |the )?(.+?) (?:with|in|as) (.+)$/)
  if(split&&split[2].match(subject)?.[0]===split[2])t=split[2]+' '+(split[1]==='dress'?'wear':'equip')+' '+split[3]
  const m=t.match(/^((?:pip|bolt) solo)\b\s*/)||t.match(subject)
@@ -102,8 +115,8 @@ function clause(value,last){
  t=t.slice(m?.[0].length||0).replace(/^(?:please |to |can you |could you |will you |would you )+/,'')
  if(give&&m&&m[1]==='me'&&!equipment(t)&&!outfit(t))return
  if(give&&m)t='equip '+t
- const role=t.match(/^(?:become|act as|take the role of|switch to the role of) (?:a |an |the )?(.+)$/)
- if(m&&role&&roleNames.has(role[1]))t='equip '+role[1]+' kit'
+ const role=t.replace(/^(?:i want you to |you should |you can )?/,'').replace(/^(?:be|become|act as|turn into|into|switch to|change to|take the role of|switch to the role of) /,'').replace(/^(?:a |an |the )/,'')
+ if(m&&roleNames.has(role))t='equip '+role+' kit'
  const set=t.match(/^(?:spawn|create|get|give me|equip|arm|use|draw|wield|carry|take out) (?:me )?(?:with )?(.+?)(?: for (.+))?$/)
  if(set){
   const weapon=equipment(set[1])
@@ -112,7 +125,7 @@ function clause(value,last){
   if(full||t.startsWith('equip ')){
    const kit=outfit(set[1])
    if(kit&&Object.hasOwn(loadouts,kit.style))return {who:set[2]?actorKey(set[2]):who||'player',op:'kit',kit}
-   if(full)return {error:'Choose a role kit from Field orders.'}
+   if(full)return {error:'Choose a kit in Commands → Roles.'}
   }
   if(/^(?:equip|arm|wield|draw) /.test(t)&&!/^(?:draw|equip|arm) (?:a )?(?:road|path|trail|plot|route|line|bus|train|tool|hammer for work)/.test(t))t='wear '+set[1]
  }
@@ -155,7 +168,7 @@ function clause(value,last){
 }
 export function fieldPlan(text){
  if(typeof text!=='string'||text.length>180)return
- const raw=words(text.replace(/[;&]/g,' and ').replace(/^(pip|bolt),\s*(?=(?:pip|bolt)\s+(?:and|vs|versus)\s+)/i,'')).replace(/\b(?:bold|volt)\b/g,'bolt').replace(/\b(pip|bolt) and (pip|bolt)\b/g,'$1 $2').replace(/\bbow and arrow\b/g,'bow').replace(/\b(?:suit up in|change your outfit to|change their outfit to)\b/g,'wear').replace(/\b(?:the |my )?(?:player|myself)\b/g,'player').replace(/\b(walker|npc|recruit|pedestrian) (one|two|three|four|five|six|seven|eight|nine|ten)\b/g,(_,a,n)=>a+' '+('one two three four five six seven eight nine ten'.split(' ').indexOf(n)+1)).replace(/\b(?:the |my )?(?:squad members|squad mates|teammates)\b/g,'squad')
+ const raw=words(actorAliases(text).replace(/[;&]/g,' and ').replace(/^(pip|bolt),\s*(?=(?:pip|bolt)\s+(?:and|vs|versus)\s+)/i,'')).replace(/\b(?:bold|volt)\b/g,'bolt').replace(/\b(pip|bolt) and (pip|bolt)\b/g,'$1 $2').replace(/\bbow and arrow\b/g,'bow').replace(/\b(?:suit up in|change your outfit to|change their outfit to)\b/g,'wear').replace(/\b(?:the |my )?(?:player|myself)\b/g,'player').replace(/\b(walker|npc|recruit|pedestrian) (one|two|three|four|five|six|seven|eight|nine|ten)\b/g,(_,a,n)=>a+' '+('one two three four five six seven eight nine ten'.split(' ').indexOf(n)+1)).replace(/\b(?:the |my )?(?:squad members|squad mates|teammates)\b/g,'squad')
  const parts=raw.replace(/\b(?:gladius|sword) and shield\b/g,'gladius').split(/ (?:and then|and|then|while) /)
  const steps=[]
  for(const part of parts){

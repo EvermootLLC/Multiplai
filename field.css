@@ -12,7 +12,7 @@ body.quay #orders #phraseBook button:first-child{background:transparent;text-ali
 body.quay #orders #phraseBook small{display:block;color:var(--mint);margin-top:4px}
 body.quay #orders .fieldLaunch{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
 body.quay #orders .fieldLaunch button{padding:7px 10px;min-height:43px}
-body.quay #orders #fieldOpen{flex:1;text-align:left;color:var(--gold);border:1px solid #ffce684f;background:#443927;font-size:15px}
+body.quay #orders #fieldOpen{flex:1;white-space:nowrap;text-align:left;color:var(--gold);border:1px solid #ffce684f;background:#443927;font-size:15px}
 #fieldOpen small,#fieldPanel small{display:block;font-size:12px;font-weight:500;margin-top:4px}
 #fieldPanel .fieldTabs{--cols:5}
 body.quay #orders .openCamp{display:flex;align-items:center;gap:4px;color:var(--mint);background:#163c34}
@@ -20,8 +20,30 @@ body.quay #orders .openCamp{display:flex;align-items:center;gap:4px;color:var(--
 #fieldPanel .campPack span{grid-column:span 2;color:var(--chalk);font-weight:500;line-height:1.45}
 #fieldPanel .campPlan{display:block;background:#173c36;cursor:crosshair;width:100%;border-radius:10px}
 body.quay #fieldPanel button:disabled{opacity:.55}
-#fieldPanel svg,#fieldOpen svg,#orders .openCamp svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
-#fieldOpen svg{margin-right:8px}
+#fieldPanel svg,#fieldOpen svg,#orders .openCamp svg,#orders .openRoles svg{width:22px;height:22px;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;fill:none;vertical-align:middle}
+#fieldOpen svg{margin-right:5px}
+body.quay #orders .fieldLaunch .openRoles{display:flex;align-items:center;justify-content:center;gap:5px;background:var(--mint);color:#102b2b;font-weight:850}
+body.quay #orders .fieldLaunch button{padding:7px 9px}
+#rosterLabels{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+body.quay #rosterLabels button{position:absolute;top:0;left:0;pointer-events:auto;touch-action:manipulation;background:#122328e8;border:1px solid #ffffff35;border-left:4px solid var(--nameTint);padding:3px 8px;border-radius:12px;color:#fff;font:750 13px/16px system-ui;min-height:0;min-width:0;box-shadow:0 1px 4px #0003}
+body.quay #rosterLabels button:hover{border-color:var(--nameTint)}
+body.quay #rosterLabels button:disabled{opacity:1;pointer-events:none;color:var(--nameTint)}
+#koTimer.nearby{top:21%;bottom:auto;font-size:14px;padding:6px 12px}
+#koTimer{position:fixed;left:50%;transform:translateX(-50%);bottom:28%;z-index:7;pointer-events:none;background:#201b1cf2;color:#ffdf9e;padding:10px 16px;border-radius:14px;font:750 16px system-ui;white-space:nowrap}
+#fieldPanel .roleRows{display:grid;gap:6px}
+#fieldPanel .roleRow{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:6px}
+body.quay #fieldPanel .rolePick{display:flex;align-items:center;gap:11px;padding:9px 12px;text-align:left;font-size:15px}
+#fieldPanel .rolePick svg{flex:none;width:28px;height:28px;color:var(--accent);stroke-width:1.65}
+#fieldPanel .rolePick small{color:#c5d7d8;margin-top:2px}
+body.quay #fieldPanel .rolePick[aria-pressed=true]{border-color:var(--mint);background:#16463c}
+body.quay #fieldPanel .roleSpawn{background:#26383b;color:var(--mint)}
+@media(max-width:420px){
+ body.quay #orders .fieldLaunch button{font-size:13px;padding:7px}
+ #orders #fieldOpen svg{display:none}
+}
+@media(max-width:350px){
+ #orders .fieldLaunch .openRoles svg,#orders .fieldLaunch .openCamp svg{display:none}
+}
 body.quay #fieldPanel{box-sizing:border-box;width:min(460px,96vw);max-height:92dvh;overflow:auto;padding:15px;background:#21292c;border:1px solid #ffffff24;border-radius:22px;color:var(--chalk);box-shadow:0 14px 50px #0d171854;overscroll-behavior:contain}
 #fieldPanel header{display:flex;align-items:center;justify-content:space-between;font-size:21px}
 body.quay #fieldPanel :is(button,select),#fieldStrike{background:#323f43;color:var(--chalk);border:1px solid #ffffff1f;min-height:44px;min-width:0;border-radius:12px;font:650 14px system-ui;padding:6px 4px}

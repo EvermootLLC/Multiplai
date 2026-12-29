@@ -1,3 +1,4 @@
+import {citizen} from './character-names.js?v=roster1'
 import {progress} from './itinerary.js?v=wait1'
 
 export function stopPanel(send,stop){
@@ -56,7 +57,7 @@ export function stopPanel(send,stop){
   for(const o of rows){
    const row=document.createElement('div'),button=document.createElement('button')
    const join=o.leader!==0
-   row.textContent='Walker '+(o.id+1)
+   row.textContent=citizen(o.id)
    button.textContent=join?'Pick up':'Drop off'
    button.onclick=()=>request('stopWalker',{id:o.id,join})
    row.append(button);list.append(row)

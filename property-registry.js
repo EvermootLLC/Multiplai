@@ -1,10 +1,11 @@
-import {kitchen} from './service.js?v=welcome1'
-import {completeWork} from './careers.js?v=orders1'
+import {citizen,builderName} from './character-names.js?v=roster1'
+import {kitchen} from './service.js?v=roster1'
+import {completeWork} from './careers.js?v=roster1'
 import {paidShift} from './progress.js?v=orders1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=camp1'
+import {layout} from './evermoot.js?v=roster1'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=orders1'
-import {hireWorker} from './village-life.js?v=camp1'
+import {hireWorker} from './village-life.js?v=roster1'
 import {ticket,perform,station} from './shift-tasks.js?v=orders1'
 import {front} from './plots.js?v=orders1'
 import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=orders1'
@@ -15,7 +16,7 @@ export const term=60, startingCash=60
 const town='town'
 const npc=id=>'n'+id
 const account=()=>({cash:startingCash,rent:0,profit:0,lease:0})
-export const label=id=>id===town?'Town':id?.startsWith('n')?'Walker '+(Number(id.slice(1))+1):'Builder '+id?.slice(1)
+export const label=id=>id===town?'Town':id?.startsWith('n')?citizen(Number(id.slice(1))):builderName(Number(id?.slice(1))-1)
 function holder(s,id){
  return id.startsWith('n')?s.people[Number(id.slice(1))]?.resident:s.registry.accounts[id]
 }
@@ -76,7 +77,7 @@ function employment(s,t,actor,op,value){
   const worker=f.relief
   if(!worker?.task||worker.id!==actor||worker.shiftPay==null)return response
   const staff=s.people.find(q=>q.resident?.moved&&q.resident.shop===t.plot&&q.leader==null&&!q.building)
-  worker.task={service:kitchen(f,staff?'Walker '+(staff.id+1):null),indoor:true,stage:-1,wait:0}
+  worker.task={service:kitchen(f,staff?citizen(staff.id):null),indoor:true,stage:-1,wait:0}
   return ''
  }
  if(op==='takeShift'){
@@ -338,7 +339,7 @@ export function transact(s,actor,request){
    case 'salary':{
     const employee=staff.find(p=>p.id===request.worker)
     if(!employee||value<1||value>20)return 'Select an employee and offer 1 to 20 credits.'
-    const worker=employee.resident,name='Walker '+(employee.id+1)
+    const worker=employee.resident,name=citizen(employee.id)
     const minimum=worker.counterPay??Math.min(12,10+Math.floor(worker.shifts/3))
     if(value<minimum){
      worker.counterPay=minimum;worker.payFloor=minimum;action=name+' counters at '+minimum+' per shift'
@@ -379,12 +380,12 @@ export function transact(s,actor,request){
     f.manualHire=!f.manualHire;action=f.manualHire?'Manual hiring':'Auto hiring';break
    case 'hire':{
     if(!hireWorker(s,s.people[value],plot))return 'No vacancy or worker unavailable.'
-    action='Hired Walker '+(value+1);break
+    action='Hired '+citizen(value);break
    }
    case 'release':
     if(!r||r.shop!==plot||r.phase!=='home')return 'Wait until this employee returns home.'
     delete r.raise;delete r.application;delete r.salary;delete r.counterPay;delete r.shop;delete r.path;delete r.slot;f.manualHire=true
-    action='Released Walker '+(value+1);break
+    action='Released '+citizen(value);break
   }
   t.rev++;note(reg,t,action,actor,0)
   return action+'.'

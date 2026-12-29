@@ -1,3 +1,4 @@
+import {citizen} from './character-names.js?v=roster1'
 import {products,wage,rent} from './village-economy.js?v=orders1'
 
 export function marketPanel(map){
@@ -24,7 +25,7 @@ export function marketPanel(map){
    <p>Credits · ${wage} export revenue per shift · ${rent} rent on return home</p>
    <h3>Residents</h3>
    <section><b>Wallet</b><b>Activity</b><b>Rent due</b></section>
-   ${residents.map(({id,resident:r})=>`<section><span>Walker ${id+1} · ${r.cash}</span><span>${r.activity||r.phase} ${r.shop!=null?r.salary+' cr/shift':''}</span><span>${r.home===8?'Commuter':'H'+(r.home+1)} · ${r.due}</span></section>`).join('')}
+   ${residents.map(({id,resident:r})=>`<section><span>${citizen(id)} · ${r.cash}</span><span>${r.activity||r.phase} ${r.shop!=null?r.salary+' cr/shift':''}</span><span>${r.home===8?'Commuter':'H'+(r.home+1)} · ${r.due}</span></section>`).join('')}
    <h3>Local businesses</h3>
    ${Object.entries(e.firms).map(([plot,f])=>{
     const product=f.product??products[f.type]
@@ -34,7 +35,7 @@ export function marketPanel(map){
    }).join('')}
    <p>Exports ${e.exports} · Restocking ${e.imports}</p>
    <h3>Recent payments</h3>
-   ${e.log.slice(0,4).map(t=>`<section><span>Walker ${t.id+1}</span><span>${t.kind} · ${t.kind==='rent'?'H':'W'}${t.plot+1}</span><b>${t.amount>0?'+':''}${t.amount}</b></section>`).join('')}`
+   ${e.log.slice(0,4).map(t=>`<section><span>${citizen(t.id)}</span><span>${t.kind} · ${t.kind==='rent'?'H':'W'}${t.plot+1}</span><b>${t.amount>0?'+':''}${t.amount}</b></section>`).join('')}`
  }
  return {box,update}
 }

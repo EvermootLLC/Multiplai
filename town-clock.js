@@ -1,3 +1,4 @@
+import {citizen} from './character-names.js?v=roster1'
 import {population,vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
 
@@ -80,7 +81,7 @@ export function almanac(scene,sun,send,stop){
    const plot=work||r.phase==='to work'?r.shop:r.store??r.home
    const mobility=r.transport||(!privateCars&&t?'Walking':t?.model?t.model+(t.paid?' · Paid '+t.paid+' cr':''):
     t?.target?(t.wait||'Saving for '+t.target+' · '+Math.max(0,r.cash-r.due)+'/'+t.price+' cr'):'On foot')
-   return '<div><b>Walker '+(id+1)+' · '+status+'</b><br>'+address(r.home)+(r.shop!=null?' → '+address(r.shop):'')+
+   return '<div><b>'+citizen(id)+' · '+status+'</b><br>'+address(r.home)+(r.shop!=null?' → '+address(r.shop):'')+
     '<br>'+mobility+'<br><button data-lot="'+(plot-6)+'">'+state+(r.store!=null&&!work?' '+place(r.store):'')+' · Visit '+(parcel(plot-6,s.sites)?.code??'')+'</button></div>'
   }).join('')
   if(rows!==last){list.innerHTML=rows;last=rows}

@@ -1,6 +1,7 @@
+import {citizen} from './character-names.js?v=roster1'
 // Tiny Town arcade range. World positions, target eligibility, heat and hits
 // stay in the simulation. Only seat changes, aim axes and trigger are inputs.
-import {sight,present} from './field.js?v=camp1'
+import {sight,present} from './field.js?v=roster1'
 import {terrain} from './terrain.js?v=high1'
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n))
 const wrap=n=>Math.atan2(Math.sin(n),Math.cos(n))
@@ -47,7 +48,7 @@ function targets(s,h,a){
    if(present(o))add({x:o.x,y:(o.y??terrain(o.x,o.z))+1.1,z:o.z},key,label)
   }
   for(const [j,b] of s.bots.entries())if(j!==side)addActor(b,j?'bolt':'pip',j?'Bolt':'Pip')
-  for(const o of s.people)if(eligible(o)&&!s.players[0].teams?.[side]?.ids.includes(o.id))addActor(o,'walker '+(o.id+1),'Walker '+(o.id+1))
+  for(const o of s.people)if(eligible(o)&&!s.players[0].teams?.[side]?.ids.includes(o.id))addActor(o,'walker '+(o.id+1),citizen(o.id))
  }
  return options.sort((x,y)=>x.distance-y.distance)
 }

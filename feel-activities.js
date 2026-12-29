@@ -80,7 +80,7 @@ export function activityReply(result,hadSquad){
  if(typeof result!=='string')return
  const car=/^(\w+) is ready\. Use Drive or E\.$/.exec(result)
  if(car)return ['rideReady',car[1]+' ready']
- if(/^Walker \d+ placed\.$/.test(result))return ['walkerMove','Walker placed']
+ if(/^(?:Walker \d+|[A-Z][a-z]+) placed\.$/.test(result))return ['walkerMove','Walker placed']
  const order=/^(Pip|Bolt) · (Holding position|Coming over|Heading home|On patrol)\.$/.exec(result)
  if(order)return ['guideOrder',order[1]+' · '+order[2]]
  if(result==='Squad dismissed.'&&hadSquad)return ['dismiss','Squad released']

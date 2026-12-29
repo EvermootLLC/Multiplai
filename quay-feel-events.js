@@ -1,8 +1,8 @@
 import {trailCues} from './feel-trail.js?v=orders1'
 import {vehicleSample,vehicleCues} from './feel-vehicles.js?v=camp1'
-import {workSample,workCues} from './feel-work.js?v=feel4'
-import {buildingSample,buildingCues} from './feel-buildings.js?v=camp1'
-import {activitySample,activityCues} from './feel-activities.js?v=feel4'
+import {workSample,workCues} from './feel-work.js?v=roster1'
+import {buildingSample,buildingCues} from './feel-buildings.js?v=roster1'
+import {activitySample,activityCues} from './feel-activities.js?v=roster1'
 
 // Observe authoritative local snapshots only. No writes, RPCs or simulation time changes.
 function sample(s,i){

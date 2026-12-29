@@ -1,4 +1,5 @@
-import {streetStep} from './street-network.js?v=camp1'
+import {driverName} from './character-names.js?v=roster1'
+import {streetStep} from './street-network.js?v=roster1'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles,trafficId} from './capacity.js?v=density1'
 import {laneFor,planLane} from './lane-traffic.js?v=high1'
@@ -53,7 +54,7 @@ export function populate(s,target=6){
    if([...s.cars,...s.players,...s.bots,...s.people,s.crate].some(o=>o&&dist(o,p)<(slot>=6?10:5)))continue
    const c=car(model,p.x,p.z,p.a)
    c.driver=-4-id
-   c.npc={id,index:index%course.length,offset:0,hold:0,think:0,speed:0,rest:0,stuck:0,reverse:0}
+   c.npc={id,name:driverName(slot),index:index%course.length,offset:0,hold:0,think:0,speed:0,rest:0,stuck:0,reverse:0}
    if(s.lab)Object.assign(c.npc,{direction,cruise:cruise[slot]??8.5+slot%3*.45})
    s.cars.push(c)
    break

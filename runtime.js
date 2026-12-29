@@ -1,34 +1,35 @@
-import {vehicleOrder} from './vehicle-orders.js?v=camp1'
+import {vehicleOrder} from './vehicle-orders.js?v=roster1'
+import {citizen,builderName,actorAliases,displayActors} from './character-names.js?v=roster1'
 import {campOrder,campRequest} from './camp-orders.js?v=camp1'
 import {startCamp,campStep} from './camp.js?v=camp1'
-import {issue,useWeapon} from './field.js?v=camp1'
-import {captainOrder} from './team-orders.js?v=camp1'
-import {startDrivers} from './street-network.js?v=camp1'
+import {issue,useWeapon} from './field.js?v=roster1'
+import {captainOrder} from './team-orders.js?v=roster1'
+import {startDrivers} from './street-network.js?v=roster1'
 import {subdivision} from './subdivision.js?v=camp1'
 import {cityEdits} from './city.js?v=orders1'
-import {command,kitchenStep} from './service.js?v=welcome1'
+import {command,kitchenStep} from './service.js?v=roster1'
 import {manageSignals} from './signals.js?v=blank1'
 import {requestWalk} from './walk-to.js?v=orders1'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
-import {stopRequest} from './stopover.js?v=camp1'
-import {gpsRequest,gpsStep} from './gps.js?v=camp1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=camp1'
+import {stopRequest} from './stopover.js?v=roster1'
+import {gpsRequest,gpsStep} from './gps.js?v=roster1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=roster1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=camp1'
-import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=camp1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=roster1'
+import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=roster1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=orders1'
-import {initializeCareers,careerAction,resume} from './careers.js?v=orders1'
-import {companionRequest,observe} from './companions.js?v=camp1'
+import {initializeCareers,careerAction,resume} from './careers.js?v=roster1'
+import {companionRequest,observe} from './companions.js?v=roster1'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=orders1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=camp1'
-import {initial,player,advance,release} from './sim.js?v=camp1'
-import {planner} from './amp-plan.js?v=camp1'
-import {target} from './commands.js?v=camp1'
-import {populate} from './traffic.js?v=camp1'
-import {walkers,pose} from './people.js?v=camp1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=roster1'
+import {initial,player,advance,release} from './sim.js?v=roster1'
+import {planner} from './amp-plan.js?v=roster1'
+import {target} from './commands.js?v=roster1'
+import {populate} from './traffic.js?v=roster1'
+import {walkers,pose} from './people.js?v=roster1'
 import {syncBuildings,plots,active} from './plots.js?v=orders1'
-import {answerAccess} from './work-access.js?v=camp1'
+import {answerAccess} from './work-access.js?v=roster1'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
@@ -91,6 +92,8 @@ function start(plan,send,saved,field,surface){
   s.players.forEach((p,i)=>{if(p?.guide>=0&&s.bots[p.guide].owner===i&&!s.bots[p.guide].building)s.bots[p.guide].leader=i})
  }
  let nextAccount=0
+ for(const o of s.people)o.name=citizen(o.id)
+ s.bots.forEach((b,i)=>b.name=i===0?'Pip':'Bolt')
  function join(i,identity){
   if(!Number.isInteger(i)||i<0||i>=6||inputs[i])return
   s.players[i]??=player(plan.spawn[0]+(i%3)*1.5,plan.spawn[1]+Math.floor(i/3)*1.5)
@@ -102,6 +105,7 @@ function start(plan,send,saved,field,surface){
   else if(!p.account){
    do{p.account='p'+(++nextAccount)}while(s.registry?.accounts[p.account]||s.players.some(o=>o&&o!==p&&o.account===p.account))
   }
+  p.name=builderName(Number(p.account.slice(1))-1)
   register(s)
   if(local&&plan.lab){startCareer(s,p);initializeCareers(s,p);observe(s,p)}
   if(local&&s.freeLand)startCamp(s,plan)
@@ -143,6 +147,7 @@ function start(plan,send,saved,field,surface){
    const m=pending[i].shift()
    if(m&&a.walk)delete a.walk
    const original=m?.text
+   if(original&&local&&s.freeLand)m.text=actorAliases(original)
    const miss=m?.guess?fallback=>({localMiss:m.guess,text:original,fallback}):null
    if(local&&s.freeLand&&m?.lab?.op==='walkTo'){
     const reason=requestWalk(s,plan,s.players[i],a,m.lab)
@@ -185,7 +190,7 @@ function start(plan,send,saved,field,surface){
    if(local&&s.freeLand&&!room&&(m?.text||m?.lab?.op==='strike')){
     if(m.lab){const msg=useWeapon(s,plan,i);if(msg)send(i,{reply:msg});return}
     const reply=issue(s,plan,i,m.text,miss,spawn)
-    if(reply){orders.cancel(i);send(i,{reply});return}
+    if(reply){orders.cancel(i);send(i,{reply:typeof reply==='string'?displayActors(reply):reply});return}
     m.text=captainOrder(m.text,s.players[i].teams)
    }
    if(s.players[i].transit){
@@ -256,7 +261,7 @@ function start(plan,send,saved,field,surface){
    const point=target(s,plan,p,p.marker)
    if(!point||Math.hypot(p.x-point[0],p.z-point[1])<2)p.marker=null
   }
-  s.players.forEach((p,i)=>{if(p?.notice){send(i,{reply:p.notice});delete p.notice}})
+  s.players.forEach((p,i)=>{if(p?.notice){send(i,{reply:typeof p.notice==='string'?displayActors(p.notice):p.notice});delete p.notice}})
  }
  let local=false
  function snapshot(){
@@ -266,7 +271,7 @@ function start(plan,send,saved,field,surface){
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
-   return {shuttle:c.shuttle,residentCar:c.ownerId!=null,traffic:c.ownerId!=null?6+c.ownerId:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+   return {shuttle:c.shuttle,driverName:driver<=-4?(c.ownerId!=null?citizen(c.ownerId):c.npc?.name):undefined,residentCar:c.ownerId!=null,traffic:c.ownerId!=null?6+c.ownerId:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}
   })
   const campStamp=local&&s.camp?[s.camp.rev,s.camp.survey,Math.floor(s.streetTick/60)].join('/'):null

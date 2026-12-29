@@ -1,4 +1,4 @@
-import {careerPanel} from './career-panel.js?v=orders1'
+import {careerPanel} from './career-panel.js?v=roster1'
 import {sandboxGoals as goals,rank} from './progress.js?v=orders1'
 import {icon} from './quay-icons.js?v=hud7'
 import {nearby} from './grip.js?v=orders1'
@@ -19,7 +19,7 @@ const symbols={
 const symbol=k=>symbols[k]?'<svg class="qIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+symbols[k]+'"/></svg>':icon(k)
 const heading={Town:'stations',Build:'house',Inventory:'box',Companions:'robot',Careers:'jobs',People:'people',Goals:'compass'}
 const count=(n,what)=>n+' '+what+(n===1?'':'s')
-export function townHud({builder,stop,desks,registry,send,state}){
+export function townHud({builder,stop,desks,registry,send,state,roles}){
  const bar=document.createElement('div'),panel=document.createElement('dialog')
  bar.id='townDock';bar.role='navigation';bar.ariaLabel='Town shortcuts'
  panel.id='townHub'
@@ -214,6 +214,7 @@ export function townHud({builder,stop,desks,registry,send,state}){
    const crate=s.crate.holder===i
    const hand=(op,o)=>()=>send({type:'grip',op,id:o?.id})
    summary.textContent=(s.property?.wallet.cash??60)+' credits · '+(held?'Carrying '+held.name:crate?'Carrying the delivery crate':'Hands free')
+   if(roles)tile('people','Roles & outfits','You, Pip, Bolt or any recruit',roles,'primary')
    if(held)tile('box','Place '+held.name,'Put down here',hand('place',held),'primary')
    if(crate)tile('box','Drop crate','Put down here',()=>send({type:'action',action:'use'}),'primary')
    if(helper)tile('people','Follower · Drop',helper.name,hand('helper',helper))

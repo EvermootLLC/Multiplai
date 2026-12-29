@@ -99,7 +99,7 @@ export function workCues(a,b,cue,now,gap){
  // Management changes are receipts of this operator's accepted commands.
  // An NPC wage review or somebody else's shop must not trigger a cue.
  const action=a.action!==b.action||a.plot!==b.plot?b.action:''
- if(action&&/^(?:Manual hiring|Auto hiring|New hires earn |Walker \d+ (?:accepts|counters) |Hired Walker |Released Walker |Offer sent\.|Request declined\.)/.test(action))
+ if(action&&/^(?:Manual hiring|Auto hiring|New hires earn |(?:Walker \d+|[A-Z][a-z]+) (?:accepts|counters) |Hired |Released |Offer sent\.|Request declined\.)/.test(action))
   cue('staff',action.length<=25?action:'Pay updated')
  const j=b.job,k=a.job
  if(!j){

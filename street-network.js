@@ -1,6 +1,7 @@
 // Connect sampled centre lines where strokes cross or a side street ends
 // on another lane. The graph is local to a worker and never serialized.
 import {car,drive,recover} from './physics.js?v=camp1'
+import {driverName} from './character-names.js?v=roster1'
 import {specs} from './catalog.js'
 import {vehicles,trafficId,through,rush} from './capacity.js?v=density1'
 const cache=new WeakMap()
@@ -162,7 +163,7 @@ export function startDrivers(s,plan,target=through){
   for(let j=0;j<list.length;j++){
    const idx=(Math.floor(list.length*(i+.5)/slots)+j)%list.length,a=list[idx]
    if(a.next.length!==2||Math.abs(a.x)>127||Math.abs(a.z)>115)continue
-   const id=trafficId(total),n={id,street:true,ring:!!ring,direction:i%2?-1:1,gear:1,rest:0,track:[a.i,ring?list[(idx+1)%list.length].i:a.forward??a.next[i%2]]}
+   const id=trafficId(total),n={id,name:driverName(total),street:true,ring:!!ring,direction:i%2?-1:1,gear:1,rest:0,track:[a.i,ring?list[(idx+1)%list.length].i:a.forward??a.next[i%2]]}
    fill(nodes,n)
    if(n.track.length<7)continue
    const b=nodes[n.track[5]],angle=Math.atan2(b.x-a.x,a.z-b.z),offset=ring?1.9:Math.min(1.65,a.size*.21)

@@ -1,13 +1,14 @@
+import {citizen} from './character-names.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
-import {villageOrder,villageRequest} from './village.js?v=camp1'
+import {villageOrder,villageRequest} from './village.js?v=roster1'
 import {projects,active,construction,front,completed} from './plots.js?v=orders1'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=camp1'
+import {distance} from './sim.js?v=roster1'
 import {amp} from './catalog.js'
 import {requestCar} from './guides.js?v=camp1'
 import {forget} from './navigation.js?v=sides1'
 import {members,unassign,enlist,capacity} from './squad.js?v=camp1'
-import {goals,projectOrder} from './workshop.js?v=camp1'
+import {goals,projectOrder} from './workshop.js?v=roster1'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],
@@ -206,7 +207,7 @@ export function order(text,s,plan,input,i=0,outcome={}){
   }
   case 'roster':{
    const team=members(s,i),vehicle=car||s.cars[p.ride]
-   const names=team.map(o=>o===s.bots[0]?'Pip':o===s.bots[1]?'Bolt':'Walker '+(o.id+1))
+   const names=team.map(o=>o===s.bots[0]?'Pip':o===s.bots[1]?'Bolt':citizen(o.id))
    return (names.join(', ')||'Squad empty')+(vehicle?' · '+team.filter(o=>o.ride>=0).length+' aboard · '+(capacity(vehicle.model,vehicle.shuttle)-(car?1:2))+' lead car seats':'')
   }
   case 'board':

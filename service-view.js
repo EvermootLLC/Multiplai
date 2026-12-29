@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {galley} from './galley.js?v=welcome1'
-import {hint,meal,stations,choices,perks,nearestStation,recipes} from './service.js?v=welcome1'
+import {galley} from './galley.js?v=roster1'
+import {hint,meal,stations,choices,perks,nearestStation,recipes} from './service.js?v=roster1'
 
 export function serviceView(send){
  let k,plot,drawRoom,screen='',name,pay
@@ -118,7 +118,7 @@ export function serviceView(send){
    }
    if(i===7||i===8){
     const o=k.tables[i-7]
-    if(o.recipe!=null){label=(i===7?'A':'B')+' · '+recipes[o.recipe].short;detail=Math.ceil(o.left)+' s';urgent=o.left<15;fill=o.left/o.patience}
+    if(o.recipe!=null){label=(i===7?'A':'B')+' · '+recipes[o.recipe].short;detail=(o.name?o.name+' · ':'')+Math.ceil(o.left)+' s';urgent=o.left<15;fill=o.left/o.patience}
     if(o.dirty)detail=o.bussing?'Bus '+Math.ceil(o.bussing)+' s':'Clear'
    }
    const percent=Math.round(100*fill)+'%'

@@ -1,16 +1,17 @@
+import {citizen} from './character-names.js?v=roster1'
 import {drawPaving} from './paving.js?v=orders1'
 import {population,vehicles,rush} from './capacity.js?v=density1'
 import {capacity} from './squad.js?v=camp1'
-import {stalls,stallColors} from './quay-stalls.js?v=camp1'
+import {stalls,stallColors} from './quay-stalls.js?v=roster1'
 import {icon} from './quay-icons.js?v=hud7'
 import {width,depth} from './land.js?v=plots1'
 import {address} from './plots.js?v=orders1'
 import {products} from './village-economy.js?v=orders1'
-import {evermootView} from './evermoot-view.js?v=camp1'
+import {evermootView} from './evermoot-view.js?v=roster1'
 import * as T from './three.module.min.js'
-import {jump} from './harbor-course.js?v=orders1'
+import {jump} from './harbor-course.js?v=roster1'
 import {ramp} from './chassis.js?v=high1'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=camp1'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=roster1'
 // Side profiles also distinguish models when colors look similar.
 function profile(model){
  const [paint,outline,window]={
@@ -172,7 +173,7 @@ export function deskPanel(plan,scene,box,batch,send,stop,registry,lesson){
   const list=world.people.filter(q=>!q.resident&&!q.building&&!(q.ride>=0))
   const key=list.map(q=>q.id).join()
   if(select.dataset.key!==key){
-   select.dataset.key=key;select.replaceChildren(...list.map(q=>new Option('Walker '+(q.id+1),q.id)))
+   select.dataset.key=key;select.replaceChildren(...list.map(q=>new Option(citizen(q.id),q.id)))
   }
   draw()
  }

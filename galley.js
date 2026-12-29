@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {stations} from './service.js?v=welcome1'
+import {stations} from './service.js?v=roster1'
 
 // A fixed cutaway with a clear central aisle. Static joinery and animated
 // props use the same palette but only the moving instance buffers change.

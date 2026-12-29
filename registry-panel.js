@@ -1,6 +1,7 @@
+import {citizen} from './character-names.js?v=roster1'
 import {products} from './village-economy.js?v=orders1'
 import {front,address} from './plots.js?v=orders1'
-import {label,term,startingCash} from './property-registry.js?v=camp1'
+import {label,term,startingCash} from './property-registry.js?v=roster1'
 
 const name=t=>t.estate?t.estate+' · '+address(t.plot):(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+address(t.plot)+' '+t.kind
 export function registryPanel(send,stop){
@@ -181,13 +182,13 @@ export function registryPanel(send,stop){
    const staff=people.filter(p=>p.resident.shop===t.plot)
    const applicants=people.filter(p=>p.resident.application?.plot===t.plot)
    lines.push((t.estate||'W'+(t.plot+1)+' · '+products[firm.type].name)+' · '+(firm.closed?'Closed':(firm.wage??12)+' cr/shift · '+(2-staff.length)+' NPC vacancies · '+(!j&&!firm.closed?'Player shift open · ':'')+applicants.length+' applying'))
-   for(const p of staff)if(p.resident.raise)lines.push('Walker '+(p.id+1)+' requests '+p.resident.raise+' cr')
+   for(const p of staff)if(p.resident.raise)lines.push(citizen(p.id)+' requests '+p.resident.raise+' cr')
   }
   board.replaceChildren(...[...lines,...(world.work.economy?.jobs||[])].map(text=>{
    const line=document.createElement('p');line.textContent=text;return line
   }))
   el('#balance').textContent=label(me)+' · '+money(wallet.cash)+' available · '+money(wallet.rent+wallet.lease)+' rent earned · '+money(wallet.profit)+' profits · '+money(wallet.earned||0)+' wages'+Object.entries(wallet.items||{}).map(([k,n])=>' · '+k+' × '+n).join('')
-  const options=[...d.builders.filter(v=>v!==me).map(v=>[Number(v.slice(1)),label(v)]),...people.map(p=>[100000+p.id,'Walker '+(p.id+1)])]
+  const options=[...d.builders.filter(v=>v!==me).map(v=>[Number(v.slice(1)),label(v)]),...people.map(p=>[100000+p.id,citizen(p.id)])]
   const targets=options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')
   for(const t of titles){
    const own=t.owner===me,l=t.lease
@@ -211,7 +212,7 @@ export function registryPanel(send,stop){
        el('#receipt').textContent='Enter a positive whole-credit amount.';return
       }
       const check=card.querySelector('.check')
-      const detail=op==='salary'?'Offer Walker '+(worker+1)+' '+money(value)+' per shift':op==='wage'?'Pay new hires '+money(value)+' per shift':op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+(firm.product??products[value]).name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
+      const detail=op==='salary'?'Offer '+citizen(worker)+' '+money(value)+' per shift':op==='wage'?'Pay new hires '+money(value)+' per shift':op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+(firm.product??products[value]).name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
        op==='notice'?'End after the paid term':op==='withdraw'?'Withdraw listing':
        ({buy:'Buy for ',list:'List for ',offer:'Offer for ',rent:'Pay '})[op]+money(value)+(['rent','offer'].includes(op)?' per '+term+'s · up to 3 prepaid terms':'')
       check.innerHTML='<span></span><button class="confirm">Confirm</button><button>Cancel</button>'
@@ -282,17 +283,17 @@ export function registryPanel(send,stop){
      for(const p of staff){
       const row=document.createElement('div'),r=p.resident
       row.style.width='100%'
-      row.textContent='Walker '+(p.id+1)+' · '+money(r.salary)+'/shift'+(r.counterPay?' · Counters at '+money(r.counterPay):r.raise?' · Requests '+money(r.raise):'')+' '
+      row.textContent=citizen(p.id)+' · '+money(r.salary)+'/shift'+(r.counterPay?' · Counters at '+money(r.counterPay):r.raise?' · Requests '+money(r.raise):'')+' '
       const input=document.createElement('input')
       input.type='number';input.min=1;input.max=20;input.value=r.counterPay??r.raise??r.salary
-      input.setAttribute('aria-label','Salary offer for Walker '+(p.id+1))
+      input.setAttribute('aria-label','Salary offer for '+citizen(p.id))
       row.append(input)
       card.action('salary','Offer pay',()=>input.valueAsNumber,p.id)
       row.append(actions.lastChild);team.append(row)
-      if(p.resident.phase==='home')card.action('release','Release Walker '+(p.id+1),p.id)
+      if(p.resident.phase==='home')card.action('release','Release '+citizen(p.id),p.id)
 
      }
-     if(!firm.closed&&staff.length<2)for(const p of people)if(p.resident.application?.plot===t.plot||p.resident.moved&&p.resident.shop==null&&p.resident.phase==='home')card.action('hire',(p.resident.application?.plot===t.plot?'Accept applicant ':'Hire Walker ')+(p.id+1),p.id)
+     if(!firm.closed&&staff.length<2)for(const p of people)if(p.resident.application?.plot===t.plot||p.resident.moved&&p.resident.shop==null&&p.resident.phase==='home')card.action('hire',(p.resident.application?.plot===t.plot?'Accept applicant ':'Hire ')+citizen(p.id),p.id)
      team.append(...actions.querySelectorAll('[data-op=release],[data-op=hire]'))
     }
    }

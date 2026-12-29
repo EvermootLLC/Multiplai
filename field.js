@@ -1,16 +1,17 @@
-import {fieldPlan,weaponFor,loadouts} from './field-language.js?v=camp1'
+import {rollCall} from './character-names.js?v=roster1'
+import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=roster1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
-import {launch} from './people.js?v=camp1'
+import {launch} from './people.js?v=roster1'
 import {waypoints} from './walk-to.js?v=orders1'
 import {enlist} from './squad.js?v=camp1'
-import {layout,library} from './evermoot.js?v=camp1'
+import {layout,library} from './evermoot.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=camp1'
 import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=camp1'
 import {campStatus,harvestCache} from './camp.js?v=camp1'
-import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=camp1'
+import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=roster1'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const title=v=>v[0].toUpperCase()+v.slice(1)
@@ -54,7 +55,7 @@ function manage(s,plan,i,request,spawn){
  if(original.some(o=>!available(o,i)))return 'Wait for your squad to return or recover before changing teams.'
  if(request.op==='assign'){
   const {id,side}=request,unit=old[side],o=s.people[id]
-  if(!unit||!o||!available(o,i)||o.leader!==i&&!o.tester)return 'Choose a free recruit and a team, like “Walker 2 join Pip”.'
+  if(!unit||!o||!available(o,i)||o.leader!==i&&!o.tester)return 'Choose a free recruit and a team, like “Finn join Pip”.'
   if(unit.ids.includes(id))return 'Walker '+(id+1)+' is already with '+title(names[side])+'.'
   if([...original,o].some(q=>q.fight||q.tactic?.op==='attack')||s.field.shots.length)return 'Say “Everyone cease fire” before changing sides.'
   const captain=s.bots[side]
@@ -116,6 +117,19 @@ function manage(s,plan,i,request,spawn){
 // a duel, before assigning anyone. The client can send only words.
 export function issue(s,plan,i,text,miss,spawn){
  const teams=s.players[i].teams
+ const role=roleSpawn(text)
+ if(role){
+  const {style,count}=role,player=s.players[i],kit=loadouts[style]
+  if(count<1||count>32)return 'Choose 1 to 32 recruits.'
+  if(!present(player)||player.air||player.traverse)return 'Spawn recruits on foot outdoors.'
+  const people=s.people.slice()
+  if(spawn({...s,people},plan,player,count,true,true)!==count)return 'Not enough open ground or room for those recruits.'
+  const recruits=people.slice(s.people.length)
+  for(const o of recruits)o.kit={style,weapon:kit.weapon}
+  s.people.push(...recruits)
+  s.field??={shots:[]}
+  return kit.label+' · '+rollCall(recruits)
+ }
  const team=teamRequest(text,teams)
  if(team?.error)return team.error
  if(team?.op)return manage(s,plan,i,team,spawn)
@@ -215,7 +229,7 @@ export function issue(s,plan,i,text,miss,spawn){
   }
   const victim=roster.get(target)
   if(victim&&!present(victim))return title(target)+' is busy or recovering.'
-  if(['attack','duel'].includes(op)&&!victim&&rival<0)return 'Name a target, like Bolt, me or Walker 1.'
+  if(['attack','duel'].includes(op)&&!victim&&rival<0)return 'Name a target, like Bolt, me or Mira.'
   if(op==='duel'&&!versus&&group.length!==1)return 'Name one opponent or say “fight each other”.'
   if(op==='spar'&&group.length<2)return 'Choose two fighters, like Pip and Bolt.'
   const center=['guard','patrol','post'].includes(op)&&!victim?location(s,p,target):null
@@ -291,7 +305,7 @@ export function issue(s,plan,i,text,miss,spawn){
    if(k==='player'&&tactic?.op!=='attack')return 'Choose Pip, Bolt or a recruit for that order.'
    if(!assign(k,tactic))return duplicate
   }
-  const label=op==='kit'?Object.values(step.kit).filter(Boolean).join(' ')||'original outfit':op==='move'?step.direction:op==='formation'?step.shape:op
+  const label=op==='kit'?[step.kit.color,loadouts[step.kit.style]?.label||step.kit.style,step.kit.weapon].filter(Boolean).join(' · ')||'original outfit':op==='move'?step.direction:op==='formation'?step.shape:op
   const address=teams&&group.length>1?(versus||who==='guides'?'Both teams':names.includes(who)?title(who)+'’s team':title(who))+' ('+group.length+')':title(who)
   notes.push(address+' · '+label+(step.target?' '+(target||step.target):''))
  }
@@ -347,6 +361,7 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
   return
  }
  launch(o,dx,dz,Math.min(9,3.4+power*.11))
+ o.fall.until=10
  cancelFight(o);delete o.tactic;delete o.aim;delete o.shieldWall;delete o.decision
  if(o===p&&s.crate.holder===0){s.crate.holder=-1;if(p.step===3)p.step=2}
  for(const a of roster.values()){
@@ -355,7 +370,7 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
   if(a.aim===to)delete a.aim
  }
  s.field.shots=s.field.shots.filter(q=>q.to!==to&&q.from!==to)
- p.notice=title(from)+' wins · '+title(to)+' is recovering.'
+ p.notice=(roster.get(from)?.name||title(from))+' knocked out '+(o.name||title(to))+' · 10 s'
 }
 function contact(s,plan,roster,k,f){
  const o=roster.get(k),b=roster.get(f.target),w=weaponFor(o)

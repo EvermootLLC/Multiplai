@@ -1,7 +1,8 @@
+import {citizen} from './character-names.js?v=roster1'
 import {population} from './capacity.js?v=density1'
 import {clear as freeStep} from './traversal.js?v=high1'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {settle,residentStep,publicResident} from './village-life.js?v=camp1'
+import {settle,residentStep,publicResident} from './village-life.js?v=roster1'
 import {ground} from './chassis.js?v=high1'
 import {specs} from './catalog.js'
 
@@ -20,7 +21,7 @@ const routes=[
 export function walkers(size=routes.length){
  return Array.from({length:size},(_,i)=>{
   const route=routes[i%routes.length],start=Math.floor(i/routes.length)%route.length
-  return {x:route[start][0],z:route[start][1],a:0,id:i,next:(start+1)%route.length,pace:1.3+.12*(i%4),wait:0,walking:false}
+  return {x:route[start][0],z:route[start][1],a:0,id:i,name:citizen(i),next:(start+1)%route.length,pace:1.3+.12*(i%4),wait:0,walking:false}
  })
 }
 export const townWalkers=()=>walkers(population)
@@ -86,7 +87,10 @@ function constrain(a,b,length,share){
 }
 function solve(s,plan,p,h){
  const f=p.fall
- for(let k=0;k<2;k++){
+ // Count a combat knockout from impact. Once at rest the pose can sleep
+ // through the hold, avoiding hundreds of redundant ragdoll solves.
+ if(f.until&&f.rest>.65)f.age+=h
+ else for(let k=0;k<2;k++){
   const old=f.points,dt=h/2
   const pts=old.map((q,i)=>q.map((v,j)=>v+(v-f.prev[i][j])*.997-(j===1?12*dt*dt:0)))
   f.prev=old;f.points=pts;f.age+=dt
@@ -112,13 +116,14 @@ function solve(s,plan,p,h){
   const slow=Math.hypot(x-old[0][0],y-old[0][1],z-old[0][2])<.4*dt
   f.rest=slow&&y<ground(x,z)+.34?f.rest+dt:0
  }
- f.blend=Math.max(0,Math.min(1,(.9-f.rest)/.42,(4.5-f.age)/.42))
+ f.blend=f.until?Math.max(0,Math.min(1,(f.until-f.age-1e-7)/.42)):
+  Math.max(0,Math.min(1,(.9-f.rest)/.42,(4.5-f.age)/.42))
  if(!f.blend){
   // Find clear footing if a vehicle stopped over the landing spot.
   for(let ring=0;ring<=14;ring++)for(let i=0;i<(ring?16:1);i++){
    const x=p.x+ring*.45*Math.cos(i*Math.PI/8),z=p.z+ring*.45*Math.sin(i*Math.PI/8)
    if(!free(plan,x,z,.32)||!clearCar(s,x,z,2.14))continue
-   p.x=x;p.z=z;p.a=f.a;p.fall=null;p.grace=1;return
+   p.x=x;p.z=z;p.a=f.a;p.fall=null;p.grace=1;if(f.until){delete p.hp;delete p.heal}return
   }
  }
 }
@@ -173,5 +178,5 @@ export function impacts(s,plan,before,h){
 export function pose(p){
  const {x,z,a,walking,fall}=p
  const f=p.fight,fight=f&&{move:f.move,phase:f.phase,side:f.side,contact:f.contact,reach:f.reach}
- return {x,z,a,walking,fight,shieldWall:p.shieldWall,decision:p.decision,hit:p.hit,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend}:null}
+ return {name:p.name,x,z,a,walking,fight,shieldWall:p.shieldWall,decision:p.decision,hit:p.hit,kit:p.kit,hp:p.hp,swing:p.swing,flash:p.flash,tactic:p.tactic&&{op:p.tactic.op,target:p.tactic.target,center:p.tactic.center,r:p.tactic.r},onTransit:p.onTransit,onFinch:p.onFinch,boarding:p.boarding,grip:p.grip,resident:publicResident(p),building:p.building,atWork:p.atWork||p.resident?.phase==="working",y:p.y,air:p.air,vy:p.vy,traverse:p.traverse,leader:p.leader,ride:p.ride,seat:p.seat,fall:fall?{points:fall.points,a:fall.a,blend:fall.blend,remaining:fall.until?Math.max(0,Math.ceil(fall.until-fall.age-1e-7)):undefined}:null}
 }

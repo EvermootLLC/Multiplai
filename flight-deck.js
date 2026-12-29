@@ -1,6 +1,7 @@
-import {pads,riderAvailable} from './piloting.js?v=camp1'
+import {citizen} from './character-names.js?v=roster1'
+import {pads,riderAvailable} from './piloting.js?v=roster1'
 import {plazaPad} from './air-shuttle.js?v=camp1'
-import {layout} from './evermoot.js?v=camp1'
+import {layout} from './evermoot.js?v=roster1'
 import {width,depth} from './land.js?v=plots1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -145,7 +146,7 @@ export function flightDeck(send,stop){
   if(g){
    station.disabled=busy
    if(gunner)cmd.pickup.hidden=cmd.unload.hidden=true
-   put(seats,gunner?'Hover assist · Aim with stick or WASD':crew?'Walker '+(g.crew+1)+' on gun · '+h.passengers.length+'/2 aboard':h.passengers.length+'/2 · Pick up a recruit to crew gun')
+   put(seats,gunner?'Hover assist · Aim with stick or WASD':crew?citizen(g.crew)+' on gun · '+h.passengers.length+'/2 aboard':h.passengers.length+'/2 · Pick up a recruit to crew gun')
    if(crew||gunner){
     put(route,g.label)
     put(field.querySelector('span'),g.practice?'Field':'Range')

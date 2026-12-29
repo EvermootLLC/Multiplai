@@ -1,5 +1,6 @@
 // The shift is part of the existing paid contract. Inputs select stations,
 // never food, revenue, scores, timers or customer outcomes.
+import {guestName} from './character-names.js?v=roster1'
 export const recipes=[
  {name:'Seared fish',short:'Fish',raw:'Fish',prep:'Fillet',cook:4,color:0xf99566},
  {name:'Garden salad',short:'Salad',raw:'Greens',prep:'Chop',cook:0,color:0x7ed05d},
@@ -21,7 +22,7 @@ export function kitchen(f,helper){
 function seat(k,i){
  const recipe=(k.seq++ + (k.day-1)*2)%3
  const patience=k.rush?Math.max(26,38-k.day*2):Math.max(40,92-k.day*7)+(k.perk===3?20:0)
- k.tables[i]={recipe,patience,left:patience}
+ k.tables[i]={name:guestName(k.seq-1),recipe,patience,left:patience}
 }
 function load(k){
  for(let i=0;i<2;i++)if(!k.tables[i].dirty&&k.tables[i].recipe==null&&k.tables[i].delay<=0&&k.served+k.tables.filter(o=>o.recipe!=null).length<k.target)seat(k,i)

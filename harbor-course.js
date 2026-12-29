@@ -1,3 +1,4 @@
+import {citizen} from './character-names.js?v=roster1'
 import {paintRelief} from './relief-map.js?v=high1'
 import {drawPaving} from './paving.js?v=orders1'
 import {streets} from './gps-route.js?v=orders1'
@@ -5,7 +6,7 @@ import {traceHills} from './hill-roads.js?v=lanes1'
 import {grounds} from './scenery.js?v=high1'
 import {width,depth} from './land.js?v=plots1'
 import {groundsChart} from './chart.js?v=hud7'
-import {marketPanel} from './market-panel.js?v=orders1'
+import {marketPanel} from './market-panel.js?v=roster1'
 import {plots,address} from './plots.js?v=orders1'
 import * as T from './three.module.min.js'
 
@@ -200,11 +201,11 @@ function lesson(plan,target,send,stopDriving){
    const scroll=panel.querySelector('article')?.scrollTop||0
    panel.innerHTML='<strong>'+residents+'/'+(2*homes)+' residents · '+hired+'/'+(2*jobs)+' jobs filled</strong>'+
     '<p>'+shifts+(shifts===1?' shift':' shifts')+' finished · '+nails+(nails===1?' nail':' nails')+' added to shared stock</p>'+
-    '<section><b>Walker</b><b>Home</b><b>Workshop</b></section>'+
+    '<section><b>Name</b><b>Home</b><b>Workshop</b></section>'+
     list.map(p=>{
      const {home,shop,phase}=p.resident
      const label=(n,k)=>n==null?'Seeking job':n===8?'Commuter':k+(n+1)+' '+address(n)
-     return '<section><span>Walker '+(p.id+1)+'<em>'+phase+'</em></span><span>'+label(home,'H')+'</span><span>'+label(shop,'W')+'</span></section>'
+     return '<section><span>'+citizen(p.id)+'<em>'+phase+'</em></span><span>'+label(home,'H')+'</span><span>'+label(shop,'W')+'</span></section>'
     }).join('')
    if(plan.lab){
     const list=document.createElement('article'),details=document.createElement('details')

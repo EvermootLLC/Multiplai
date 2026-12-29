@@ -1,5 +1,7 @@
+import {citizen} from './character-names.js?v=roster1'
+import {rolePicker} from './role-picker.js?v=roster1'
 import {campPanel} from './camp-panel.js?v=camp1'
-import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=camp1'
+import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=roster1'
 
 const node=(tag,text,cls)=>{
  const o=document.createElement(tag)
@@ -12,7 +14,7 @@ const icons={
  Camp:'M3 20 14 3M21 20 10 3M2 20h20m-14 0 4-7 4 7',
  Tactics:'M4 3l6 3 9 12m-5-1 6-5m-3 5 4 4M20 3l-6 3-9 12m5-1-6-5m3 5-4 4',
  Arsenal:'M3 9h18v11H3zM8 9V5h8v4M3 13h18m-9-1v4',
- Outfits:'M8 4 2 8l3 5 2-1v8h10v-8l2 1 3-5-6-4q-4 6-8 0',
+ Roles:'M8 4 2 8l3 5 2-1v8h10v-8l2 1 3-5-6-4q-4 6-8 0',
  Vehicles:'M4 11l2-6h12l2 6M3 11h18v7H3zM6 18v2m12-2v2M6 14h2m8 0h2'
 }
 function button(title,fn,css){
@@ -34,8 +36,12 @@ function selector(name,list,selected){
 export function fieldPanel(state,execute,stop,send,orders){
  const dialog=node('dialog'),launch=button('Field orders',()=>open()),fire=button('Use',()=>strike())
  launch.id='fieldOpen';icon(launch,'Tactics')
- launch.append(node('small','Squads, gear & vehicles · Z'))
- const bar=node('div',null,'fieldLaunch');const base=button('Camp',()=>open('Camp'),'openCamp');icon(base,'Camp');bar.append(launch,base)
+ launch.title='Squads, gear & vehicles · Z'
+ const bar=node('div',null,'fieldLaunch')
+ const base=button('Camp',()=>open('Camp'),'openCamp');icon(base,'Camp')
+ const roles=button('Roles',()=>open('Roles'),'openRoles');icon(roles,'Roles')
+ roles.title='Change outfits and weapons or spawn characters'
+ bar.append(roles,launch,base)
  orders.querySelector('#ask').after(bar)
  const mic=window.SpeechRecognition||window.webkitSpeechRecognition
  if(mic){
@@ -67,9 +73,10 @@ export function fieldPanel(state,execute,stop,send,orders){
  const tell=text=>{dialog.close();execute(text)}
  const action=(label,verb,css)=>button(label,()=>tell(verb),css)
  function draw(){
+  headline.firstChild.textContent=tab==='Roles'?'Roles & outfits':'Field orders'
   content.replaceChildren()
   const {s,p}=state()
-  const participants=[['Player','You',p],['Pip','Pip',s.bots[0]],['Bolt','Bolt',s.bots[1]],...s.people.filter(o=>!o.resident?.inside).map(o=>['Walker '+(o.id+1),'Walker '+(o.id+1),o])]
+  const participants=[['Player','You · '+p.name,p],['Pip','Pip',s.bots[0]],['Bolt','Bolt',s.bots[1]],...s.people.filter(o=>!o.resident?.inside).map(o=>[o.name,o.name+(o.fall?.remaining?' · KO':o.kit?.style?' · '+(loadouts[o.kit.style]?.label||cap(o.kit.style)):''),o])]
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.textContent===tab))
   function grid(cols=3){const g=node('div',null,'fieldGrid');g.style.setProperty('--cols',cols);content.append(g);return g}
   function label(title){content.append(node('h4',title))}
@@ -126,8 +133,8 @@ export function fieldPanel(state,execute,stop,send,orders){
   who.onchange=()=>{actor=who.value;draw()}
   const person=list.find(a=>a[0]===actor)?.[2]
   const side=teams?colors.findIndex(([k])=>k===actor):-1
-  const note=person?[person.fall?'Recovering':person.decision||person.tactic?.op||'Ready',weaponFor(person).name,person.kit?.color,person.kit?.style].filter(Boolean).map(cap).join(' · '):side>=0?[(side?'Bolt':'Pip'),...teams[side].ids.map(n=>'Walker '+(n+1))].join(' · '):'Orders apply to the selected group.'
-  label('Give orders to')
+  const note=person?[person.fall?.remaining?'Knocked out':person.fall?'Recovering':person.decision||person.tactic?.op||'Ready',weaponFor(person).name,person.kit?.color,loadouts[person.kit?.style]?.label||person.kit?.style].filter(Boolean).map(cap).join(' · '):side>=0?[(side?'Bolt':'Pip'),...teams[side].ids.map(citizen)].join(' · '):'Orders apply to the selected group.'
+  label(tab==='Roles'?'Choose a character or squad':'Give orders to')
   content.append(who)
   help(note)
   const prefix=actor+', '
@@ -135,7 +142,7 @@ export function fieldPanel(state,execute,stop,send,orders){
    const enemies=participants.filter(([name])=>name!==actor&&name+' alone'!==actor)
    if(side>=0){
     enemies.unshift(colors[1-side])
-    if(target===(side?'Bolt':'Pip')||teams[side].ids.some(n=>target==='Walker '+(n+1)))target=colors[1-side][0]
+    if(target===(side?'Bolt':'Pip')||teams[side].ids.some(n=>target===citizen(n)))target=colors[1-side][0]
    }
    label('Target')
    const aim=selector('Target',enemies,target)
@@ -169,14 +176,11 @@ export function fieldPanel(state,execute,stop,send,orders){
    }
    help('Training weapons have unlimited ammunition. Select You to equip yourself, then use F or tap the weapon button.')
   }else{
-   label('Role kits · outfit and weapon')
-   const presets=grid(2)
-   for(const [style,kit] of Object.entries(loadouts)){
-    const b=action(kit.label,prefix+'equip '+style+' kit',style===person?.kit?.style?'equipped':'')
-    b.append(node('small',cap(kit.weapon)));presets.append(b)
-   }
-   help('Kits keep team colors. Hunters keep distance, rangers move for clear shots, marines press forward and soldiers seek cover. Use Shield wall to brace together.')
-   label('Uniform')
+   label('Tap a role to equip '+(actor==='Player'?'yourself':actor))
+   rolePicker({button,node,content,prefix,person,loadouts,tell})
+   help('A role changes the outfit and weapon. + Spawn adds a new character. Team colors stay the same.')
+   help('Try “'+(actor==='Player'?'Make me a Roman':actor+', be a Roman')+'” or “Spawn 3 space marines”.')
+   label('Outfit only · keep weapon')
    const g=grid()
    for(const style of Object.keys(styles))g.append(button(loadouts[style]?.label||cap(style),()=>{outfit=style;draw()},outfit===style?'selected':''))
    label('Color · '+cap(shade))
@@ -194,18 +198,19 @@ export function fieldPanel(state,execute,stop,send,orders){
   const b=button(name,()=>{tab=name;draw()})
   icon(b,name);tabs.append(b)
  }
- function open(preferred){
+ function open(preferred,member){
   if(preferred)tab=preferred
+  if(member)actor=member
   camping.reset()
   const {p}=state()
   if(p.room)return
   if(orders.open){
    const guide=orders.querySelector('#ask input').value.match(/^(Pip|Bolt),/)
-   if(guide)actor=guide[1]
+   if(guide&&!member)actor=guide[1]
    orders.close()
   }
   if(p.car>=0||p.ride>=0||p.transit)tab='Vehicles'
-  stop();draw();dialog.showModal();dialog.scrollTop=0
+  stop();document.exitPointerLock?.();draw();dialog.showModal();dialog.scrollTop=0
  }
  function strike(){if(!fire.hidden)send({type:'lab',op:'strike'})}
  function update(p){

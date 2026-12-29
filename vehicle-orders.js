@@ -1,11 +1,11 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {vehicle,fleet} from './sandbox.js?v=camp1'
-import {station,layout} from './evermoot.js?v=camp1'
-import {taxiRequest} from './air-taxi.js?v=camp1'
-import {startFieldFlight} from './piloting.js?v=camp1'
-import {kitHuey,seatOrder} from './huey.js?v=camp1'
+import {vehicle,fleet} from './sandbox.js?v=roster1'
+import {station,layout} from './evermoot.js?v=roster1'
+import {taxiRequest} from './air-taxi.js?v=roster1'
+import {startFieldFlight} from './piloting.js?v=roster1'
+import {kitHuey,seatOrder} from './huey.js?v=roster1'
 import {timetable} from './transit-lines.js?v=orders1'
-import {requestTransit} from './transit.js?v=sides1'
+import {requestTransit} from './transit.js?v=roster1'
 import {capacity,endConvoy,members,unassign,unload} from './squad.js?v=camp1'
 import {aimCar} from './itinerary.js?v=wait1'
 import {requestCar} from './guides.js?v=camp1'
@@ -145,5 +145,5 @@ export function vehicleOrder(s,plan,p,text,input){
  }
  Object.assign(p,{x:c.x,z:c.z,a:c.a,vx:0,vz:0});resetMotion(p)
  if(p.marker==='car')p.marker=null
- return c.model+(asPassenger?c.ownerId!=null?' · Resident passenger':c.npc?' · Riding with traffic':' · Passenger · Set a waypoint and say “Pip, take the wheel”.':' · Driver · Steer with WASD or the stick.')
+ return c.model+(asPassenger?c.ownerId!=null?' · Resident passenger':c.npc?' · Riding with '+(c.npc.name||'traffic'):' · Passenger · Set a waypoint and say “Pip, take the wheel”.':' · Driver · Steer with WASD or the stick.')
 }

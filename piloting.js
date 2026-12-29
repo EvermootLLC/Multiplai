@@ -1,3 +1,4 @@
+import {citizen} from './character-names.js?v=roster1'
 import {terrain} from './terrain.js?v=high1'
 // Finch is simulated by the solo worker. Controls are axes and requests only.
 // The exterior model faces +Z. Altitudes are measured at the skids.
@@ -6,10 +7,10 @@ import {clear,resetMotion} from './traversal.js?v=high1'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {roofPad,level} from './floors.js?v=camp1'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=camp1'
+import {townWalkers as walkers} from './people.js?v=roster1'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {plazaPad,hospital} from './air-shuttle.js?v=camp1'
-import {gunStep} from './huey.js?v=camp1'
+import {gunStep} from './huey.js?v=roster1'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -196,7 +197,7 @@ export function pilotRequest(s,plan,p,m,layout){
  if(!h.waiting.length)return 'Land within 15 m of an available walker.'
  h.timer=720;h.holdLift=true
  for(const id of h.waiting){s.people[id].boarding=true;forget(s.people[id])}
- return 'Boarding · '+h.waiting.map(i=>'Walker '+(i+1)).join(', ')
+ return 'Boarding · '+h.waiting.map(i=>citizen(i)).join(', ')
 }
 function boardWalkers(s,plan,h,p){
  h.timer--
@@ -207,11 +208,11 @@ function boardWalkers(s,plan,h,p){
   const valid=h.timer>0&&riderAvailable(o)
   if(valid&&dist(o,door)>.66){navigate(s,plan,o,door,3.9,step);continue}
   delete o.boarding;h.waiting.splice(h.waiting.indexOf(id),1)
-  if(!valid){p.notice='Walker '+(id+1)+' could not reach the door.';continue}
+  if(!valid){p.notice=citizen(id)+' could not reach the door.';continue}
   h.passengers.push(id)
   Object.assign(o,{onFinch:true,walking:false,vx:0,vz:0})
   forget(o)
-  p.notice='Walker '+(id+1)+' aboard · '+h.passengers.length+'/2 seats'
+  p.notice=citizen(id)+' aboard · '+h.passengers.length+'/2 seats'
  }
 }
 export function pilotStep(s,plan,p,input,layout){

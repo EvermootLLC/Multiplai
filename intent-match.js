@@ -1,5 +1,6 @@
+import {actorAliases,displayActors} from './character-names.js?v=roster1'
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=camp1'
+import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=roster1'
 
 // A sentence encoder scores meaning. Literal names, quantities and roles
 // come from the player, never from the nearest example's incidental wording.
@@ -12,7 +13,7 @@ const colored=Object.keys(palette)
 const plainActor=k=>k==='guides'?'Pip and Bolt':k==='all'?'Everyone':title(k)
 export function decode(text){
  if(typeof text!=='string'||text.length>180||veto(text)||/&|[;!?.]\s*\w/.test(text))return
- let q=words(text).replace(/\b(?:volt|bold)\b/g,'bolt')
+ let q=words(actorAliases(text)).replace(/\b(?:volt|bold)\b/g,'bolt')
   .replace(/\b(pip|bolt) and (bolt|pip)\b/g,'$1 $2')
   .replace(/\b(?:squad members|teammates|squad mates)\b/g,'squad')
   .replace(/\b(walker|recruit|npc|pedestrian) (one|two|three|four|five|six|seven|eight|nine|ten)\b/g,(_,a,b)=>a+' '+numeral.indexOf(b))
@@ -135,7 +136,7 @@ export function rank(ctx,embedding,index){
  if(!top||top.score<.55||top.score<bestRaw-.13)return {options:[]}
  // A close embedding can still mean the opposite, especially for two
  // people named together. Never offer an attack beside a protective order.
- const options=matches.filter(o=>violent.test(o.cmd)===violent.test(top.cmd)&&o.score>=Math.max(.50,top.score-.09)).slice(0,3).map(o=>o.order)
+ const options=matches.filter(o=>violent.test(o.cmd)===violent.test(top.cmd)&&o.score>=Math.max(.50,top.score-.09)).slice(0,3).map(o=>displayActors(o.order))
  const auto=top.safe&&top.score>=.73&&margin>=.085&&top.score>=bestRaw-.002&&
   !/\b(stop|quit|cancel|avoid|why|should|how do|how can|would happen|what happens|example|help|instead|unable|trouble|doesnt|broken|will not|dangerous|tried|suppose|imagine|wrong|away|lack|anything|something|somebody)\b/.test(ctx.q)
  return {options,auto,score:top.score,margin}
