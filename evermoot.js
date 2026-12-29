@@ -61,7 +61,7 @@ export function syncSites(plan,sites=[]){
  for(let i=plan.blocks.length-1;i>=0;i--)if(['estate','shuttle'].includes(plan.blocks[i][0]))plan.blocks.splice(i,1)
  for(const t of sites)if(t.ready){
   const {x,z,w,d,h}=layout(t).exterior
-  plan.blocks.push(['estate',x,z,w,d,h])
+  plan.blocks.push(['estate',x,z,w,d,h,layout(t).door.x])
   if(t.finch)plan.blocks.push(...parkedHull(t.finch))
   if(t.docked)plan.blocks.push(...parkedHull({...plazaPad,yaw:t.parkYaw||0}))
  }
@@ -138,7 +138,7 @@ export function station(s,plan,p,m){
    const x=p.x+offset,z=p.z+dz
    if(!clear(s,plan,x,z,0))continue
    delete p.room;delete p.visit;delete plan.interior
-   Object.assign(p,{x,z,a:0,vx:0,vz:0,visitSeq:(p.visitSeq||0)+1});resetMotion(p)
+   Object.assign(p,{x,z,a:x>10?-Math.PI/2:Math.PI/2,vx:0,vz:0,visitSeq:(p.visitSeq||0)+1});resetMotion(p)
    return 'Back in Tiny Town.'
   }
   return 'The entrance is blocked.'
@@ -410,7 +410,7 @@ function completeSite(s,plan,t){
   s.bots[t.bot].goal=[door.x+(door.x<0?3:-3),door.z-3]
  }
  t.staff=team.map((_,i)=>({id:8+t.lot*3+i,x:door.x,z:door.z-.7,a:Math.PI,next:0,delay:i*45,done:0}))
- if(t.bot!=null)s.players[0].notice=b.name+' ready on '+parcel(t.lot).code+'. Visit via Build → Buildings.'
+ if(t.bot!=null)s.players[0].notice=b.name+' ready on '+parcel(t.lot).code+(b.family==='Tavern'?'. Visit via Build → Restaurant.':'. Visit via Build → Buildings.')
 }
 export function moveInside(s,plan,p,input){
  const q=p.room

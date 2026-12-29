@@ -1,6 +1,6 @@
 import {goals} from './progress.js?v=goals1'
 import {parcel} from './land.js?v=squadflight1'
-import {layout} from './evermoot.js?v=pad2'
+import {layout} from './evermoot.js?v=welcome1'
 
 export {shoreline as coastline} from './scenery.js?v=fresh1'
 
@@ -10,6 +10,13 @@ export function firstOrder(send,view,canvas){
  card.id='firstOrder'
  card.innerHTML='<header><span>FIRST ORDER</span><button aria-label="Minimize guide">−</button></header><strong></strong><p></p><progress max="100"></progress><button class="primary"></button>'
  const [collapse,primary]=card.querySelectorAll('button')
+ const restaurant=document.createElement('button')
+ restaurant.id='firstRestaurant';restaurant.textContent='Build a restaurant'
+ restaurant.onclick=()=>{
+  view.cancel();watch=true
+  send({type:'order',text:guide+', build a restaurant'})
+ }
+ card.append(restaurant)
  const consult=document.createElement('button')
  consult.hidden=true;consult.id='askCrew'
  consult.onclick=()=>document.getElementById('crewTip').click()
@@ -45,7 +52,18 @@ export function firstOrder(send,view,canvas){
  return {update(s,p){
   document.body.classList.toggle('indoors',!!p.room)
   const stalled=s.sites?.find(t=>!t.ready&&t.blocked)
-  site=stalled||s.sites?.find(t=>!t.ready&&/bakery/i.test(t.id))||s.sites?.find(t=>/bakery/i.test(t.id))
+  const previous=site
+  const food=t=>t.id.startsWith('Tavern/')||/bakery/i.test(t.id)
+  const first=s.sites?.filter(food)||[]
+  site=stalled||first.find(t=>!t.ready)||first.find(t=>t.lot===previous?.lot)||first[0]
+  const dining=site?.id.startsWith('Tavern/')
+  if(site||done)restaurant.hidden=true
+  if(dining&&site.lot!==previous?.lot&&!done&&!p.career?.shifts){
+   minimize(false)
+   watch=!site.ready
+  }
+  label(card.querySelector('header span'),dining?'RESTAURANT':'FIRST ORDER')
+  card.classList.toggle('dining',!!dining)
   if(p.career?.shifts||p.firstLoaf||(!stalled&&site&&s.work?.economy?.firms[site.lot+6]?.relief?.completed))done=true
   const exploring=s.people.some(o=>o.leader===0||o.tester)||s.props.some(o=>!o.kind)||s.training||s.sites?.length||s.work?.state==='working'||s.work?.buildings?.length||s.cars.length
   card.hidden=!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||(!stalled&&done)
@@ -63,7 +81,7 @@ export function firstOrder(send,view,canvas){
   if(tip&&crew){
    const idea=crew.ideas.find(o=>o.kind!=='goals')
    tip.hidden=!idea||crew.mode==='quiet'||!!stalled||!!p.room||!!p.gps||!!p.marker||p.onFinch||p.car>=0||p.ride>=0||!!p.fall||!!p.transit||(!done&&!small)||(!done&&crew.showUntil<=s.streetTick)
-   consult.hidden=card.hidden||!!stalled||small||!site?.ready||idea?.kind!=='build'
+   consult.hidden=dining||card.hidden||!!stalled||small||!site?.ready||idea?.kind!=='build'
    if(!consult.hidden)label(consult,(idea.who?'Bolt':'Pip')+' · '+idea.headline+'  ›')
    if(!tip.hidden)label(tip,(idea.who?'Bolt':'Pip')+' · '+idea.headline+'  ›')
    document.getElementById('townMenu')?.classList.toggle('crewReady',!!idea&&crew.mode!=='quiet'&&crew.showUntil>s.streetTick)
@@ -82,14 +100,16 @@ export function firstOrder(send,view,canvas){
   if(!site){
    const n=s.bots.findIndex(b=>!b.job&&!b.building&&b.owner==null&&b.leader==null)
    if(n<0){
+    restaurant.hidden=true
     const follower=s.bots.findIndex(b=>b.leader===0&&!b.job&&!b.building)
     const name=follower===0?'Pip':'Bolt'
-    if(follower>=0)state('Gather your crew','Let '+name+' leave your squad to work on the bakery.','Ask '+name+' to wait',()=>send({type:'order',text:name+', wait here'}))
+    if(follower>=0)state('Gather your crew','Let '+name+' leave your squad to start building.','Ask '+name+' to wait',()=>send({type:'order',text:name+', wait here'}))
     else state('Guides busy','Check their progress or use Place now in Build → Buildings.','Check guides',()=>document.getElementById('commands').click())
     return
    }
    guide=n===1?'Bolt':'Pip'
-   state('The first loaf','Build a bakery with '+guide+' and earn your first shift’s pay.','Build with '+guide,()=>{
+   if(restaurant.hidden)restaurant.hidden=false
+   state('Choose a kitchen',guide+' builds it. You work the first paid shift.','Build a bakery',()=>{
     view.cancel();watch=true;send({type:'order',text:guide+', build a bakery'})
    })
    return
@@ -98,10 +118,13 @@ export function firstOrder(send,view,canvas){
   const {door}=layout(site)
   if(!site.ready){
    const helper=s.bots.find(o=>o.support?.lot===site.lot&&o.support.working)
-   state(helper?'Pip & Bolt building':guide+' is building',site.blocked?'Move people, cars and props off the lot.':site.ticks?(site.ticks<120?'Laying the floor…':site.ticks<240?'Raising the walls…':'Fitting out the bakery…'):'Heading to the construction site…',watch?'Back to player':'Watch build',()=>{watch=!watch},site.ticks/3.6)
+   state(helper?'Pip & Bolt building':guide+' is building',site.blocked?'Move people, cars and props off the lot.':site.ticks?(site.ticks<120?'Laying the floor…':site.ticks<240?'Raising the walls…':dining?'Setting up the kitchen…':'Fitting out the bakery…'):'Heading to the construction site…',watch?'Back to player':'Watch build',()=>{watch=!watch},site.ticks/3.6)
   }else{
    const near=Math.hypot(p.x-door.x,p.z-door.z)<1.8
-   state('Bakery open',near?'Go inside and choose Take shift.':'Travel to the door to start your paid shift.',near?'Enter bakery':'Go to bakery',()=>{
+   const title=dining?layout(site).b.name:'Bakery open'
+   const tip=dining?(near?'Enter and choose Run service.':'Visit lot '+parcel(site.lot).code+' for a paid dinner shift.'):(near?'Go inside and choose Take shift.':'Travel to the door to start your paid shift.')
+   const place=dining?'restaurant':'bakery'
+   state(title,tip,(near?'Enter ':'Go to ')+place,()=>{
     watch=false;view.cancel();send({type:'lab',op:near?'enterSite':'visitSite',lot:site.lot})
    })
   }

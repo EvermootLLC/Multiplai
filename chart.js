@@ -9,7 +9,7 @@ const plans=new Map(library.map(b=>[b.id,b]))
 const types={
  House:['Home','#285779'],Medical:['Health','#97404b'],Market:['Shop','#126559'],
  Workshop:['Work','#705039'],School:['School','#5f528a'],Farm:['Farm','#396432'],
- 'Food Production':['Food','#8a5030'],Office:['Office','#475980'],Tavern:['Inn','#8a5030'],
+ 'Food Production':['Food','#8a5030'],Office:['Office','#475980'],Tavern:['Diner','#8a5030'],
  Church:['Faith','#685489'],Civic:['Civic','#555086'],Military:['Guard','#545947'],
  'Resource Gathering':['Supply','#69502d'],'Resource Processing':['Mill','#69502d'],
  'Construction & Building':['Works','#69502d'],Infrastructure:['Works','#445a65'],
@@ -36,7 +36,7 @@ export function directory(sites=[],estates=[]){
   const [kind,color]=types[b?.family]||['Site','#113b4a']
   const label=!ready?(site.blocked?'Hold':'Build'):name.length<=6?name:kind
   const area=district([1,2,4,5,6].indexOf(q.row))
-  const terms=fold([q.code,area.name,name,kind,b?.family,lead,status,jobs].join(' '))
+  const terms=fold([q.code,area.name,name,kind,b?.family,b?.family==='Tavern'?'inn restaurant dinner cook chef':'',lead,status,jobs].join(' '))
   entries.set(q.lot,{q,name,ready,status,lead,terms,label,color,area})
  }
  return entries
@@ -189,7 +189,7 @@ export function groundsChart(map,send){
    row.style.borderLeft='5px solid #'+entry.area.accent.toString(16).padStart(6,'0')
    if(ready){
     const caption=document.createElement('em')
-    caption.textContent=entry.area.name;label.append(caption)
+    caption.textContent=(entry.label==='Diner'?'Restaurant · ':'')+entry.area.name;label.append(caption)
    }else{
     const tag=document.createElement('em')
     tag.textContent=lead+' · '+status

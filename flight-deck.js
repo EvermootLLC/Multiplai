@@ -1,6 +1,6 @@
 import {pads,riderAvailable} from './piloting.js?v=pad2'
 import {plazaPad} from './air-shuttle.js?v=pad2'
-import {layout} from './evermoot.js?v=pad2'
+import {layout} from './evermoot.js?v=welcome1'
 import {width,depth} from './land.js?v=squadflight1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

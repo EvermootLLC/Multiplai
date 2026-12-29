@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=fresh1'
+import {prefs} from './quay-shell.js?v=welcome1'
 import {ground} from './chassis.js?v=hills1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -30,8 +30,14 @@ export function clearance(origin,delta,blocks,cars,seat){
  for(const block of blocks){
   const kind=block[0],x=block[1],z=block[2],w=block[3],d=block[4],h=block[5]
   const rx=kind==='tree'?Math.max(w/2,1.78):w/2,rz=kind==='tree'?Math.max(d/2,1.35):d/2
-  if(x+rx<minX||x-rx>maxX||z+rz<minZ||z-rz>maxZ)continue
-  test(x,h/2,z,w/2,h/2,d/2)
+  const front=kind==='estate'?1.05:0
+  if(x+rx<minX||x-rx>maxX||z+rz<minZ||z-rz-2*front>maxZ)continue
+  if(front&&Number.isFinite(block[6]))test(block[6],3.14,z-rz-1,2.59,.54,1)
+  // Entrance trim extends past the collision footprint on the street side.
+  // A focus already in the trim margin must still be able to look away.
+  if(front&&delta.z>0&&origin.z<=z-rz&&origin.z>=z-rz-front-.21&&
+     Math.abs(origin.x-x)<=rx+.21&&origin.y<h+.21)return 0
+  test(x,h/2,z-front/2,w/2,h/2,(d+front)/2)
   if(kind==='tree')test(x+.17,3.61,z,1.61,1.65,1.35)
  }
  cars.forEach((c,i)=>{
@@ -169,7 +175,20 @@ export function controller(canvas,cam,plan,tap,notify){
   else target.lerp(anchor,1-Math.exp(-(vehicle?24:28)*h))
   ready=true
   // Looking around a vehicle rotates only the lens, never the simulation input.
-  const heading=yaw+orbit
+  let heading=yaw+orbit
+  // Along a shopfront, swing the lens out over the pavement so the sign
+  // doesn't force a close-up. Movement and precision aim keep their heading.
+  if(plan.siteKey&&!vehicle&&!aim&&Math.abs(Math.cos(heading))<.45){
+   let swing=0
+   for(const b of plan.blocks){
+    if(b[0]!=='estate'||!Number.isFinite(b[6]))continue
+    const gap=b[2]-b[4]/2-target.z
+    if(gap<0||gap>3.6)continue
+    const weight=clamp((3.6-gap)/1.5,0,1)*clamp((7-Math.abs(target.x-b[6]))/3,0,1)
+    swing=Math.max(swing,weight)
+   }
+   heading+=Math.sign(Math.sin(heading))*.42*swing*clamp((.45-Math.abs(Math.cos(heading)))/.32,0,1)
+  }
   const sin=Math.sin(heading),cos=Math.cos(heading),flat=range*Math.cos(tilt)
   delta.set(-flat*sin+offset*cos,range*Math.sin(tilt),flat*cos+offset*sin)
   delta.y=Math.max(.28-target.y,delta.y)

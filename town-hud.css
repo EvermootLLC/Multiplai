@@ -152,3 +152,14 @@
 
 #firstOrder #askCrew{width:100%;margin-top:8px;padding:8px;min-height:40px;color:var(--gold);font-size:13px;background:#234357}
 #firstOrder #askCrew[hidden],#firstOrder.small #askCrew{display:none}
+
+#firstOrder #firstRestaurant{width:100%;background:#224758;color:#ffdc92;border:1px solid #ffdc9245;min-height:42px;font-size:14px;padding:7px;margin-top:9px}
+#firstOrder:not(.small) .loaf{width:44px;top:32px}
+#firstOrder.dining .loaf{display:none}
+#firstOrder.dining strong{max-width:none}
+#firstOrder.small #firstRestaurant,#firstOrder #firstRestaurant[hidden]{display:none}
+@media(max-width:590px) and (min-height:501px) and (orientation:portrait){
+ .quay:not(.indoors,.onShift,.airPassenger,.airCall,.piloting):has(#minimap:not([hidden])) #notice:not([hidden]){
+  bottom:calc(var(--dockFloor) + 252px)
+ }
+}

@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {galley} from './galley.js?v=dine1'
-import {hint,meal,stations,choices,perks,nearestStation,recipes} from './service.js?v=dine1'
+import {galley} from './galley.js?v=welcome1'
+import {hint,meal,stations,choices,perks,nearestStation,recipes} from './service.js?v=welcome1'
 
 export function serviceView(send){
  let k,plot,drawRoom,screen='',name,pay
@@ -9,6 +9,9 @@ export function serviceView(send){
  root.innerHTML='<header><div><b></b><small></small></div><button>Pause</button></header><section></section><footer><b></b><small></small></footer><article></article>'
  document.body.append(root)
  const [header,pads,foot,menu]=root.children
+ const ticket=document.createElement('aside')
+ ticket.innerHTML='<small></small><b></b>'
+ pads.append(ticket)
  const act=value=>{if(k)send({type:'lab',op:'kitchen',plot,value})}
  window.addEventListener('keydown',e=>{
   if(!k||e.metaKey||e.altKey||e.ctrlKey||/^Key[WASD]$|^Arrow/.test(e.code))return
@@ -38,10 +41,11 @@ export function serviceView(send){
   add('small',name.toUpperCase()+'  /  DAY '+k.day)
   add('h2',k.mode==='lost'?'Three guests left':k.mode==='paused'?'Service paused':'Dinner service')
   add('p','Serve '+k.target+' guests for '+pay+' cr plus tips. Three walkouts end the run. '+(k.helper?k.helper+' clears tables in 6 seconds.':'Clear dirty plates and wash them in the sink.'))
-  add('div','Fish → Prep → Pan → Plates')
+  add('div','Fish → Prep → Pan → Ready → Plates')
   add('div','Greens → Prep → Plates for salad')
-  add('div','Greens → Prep → Pan → Plates for soup')
-  add('p','Tap stations to walk and work, or move with WASD and press E. Collect food before it burns.')
+  add('div','Soup · Greens → Prep → Pan → Ready → Plates')
+  add('p','Tap a station or use WASD and E. Collect from the pan when it says Ready. Take the plate to table A or B to serve.')
+  if(k.day===1)add('p','Follow the gold buttons for your first shift.')
   const option=(text,i)=>{const b=add('button',text);b.onclick=()=>act(i)}
   if(k.mode==='paused')option('Resume service',16)
   else if(k.day>1){
@@ -66,9 +70,15 @@ export function serviceView(send){
   const [next,tip]=hint(k)
   set(header.firstChild.firstChild,(k.rush?'Rush ':'Day ')+k.day+' · '+k.served+'/'+k.target+' served · +'+k.tips+' cr')
   set(header.firstChild.lastChild,'Walkouts '+k.lost+'/3  ·  Streak '+k.combo+'  ·  '+k.plates+' clean')
-  set(foot.firstChild,k.messageTime>0?k.message:k.rush&&k.left<=0?'Dinner rush · +2 cr per dish':tip)
+  set(foot.firstChild,k.messageTime>0&&k.message?k.message:k.rush&&k.left<=0?'Dinner rush · +2 cr per dish':tip)
   set(foot.lastChild,'Holding · '+meal(k.hand)+(k.helper?'   /   '+k.helper+' on dishes':''))
   const near=nearestStation(k)
+  const pending=k.tables.filter(t=>t.recipe!=null)
+  ticket.hidden=k.rush||!pending.length
+  if(!ticket.hidden){
+   set(ticket.firstChild,pending.length===1?'ORDER':'ORDERS')
+   set(ticket.lastChild,k.tables.map((t,i)=>t.recipe==null?'':(i?'B':'A')+' · '+recipes[t.recipe].name).filter(Boolean).join('   /   '))
+  }
   pins.forEach((el,i)=>{
    let label=stations[i][0],detail='',urgent=false,fill=0
    if(k.left>0&&k.work===i)fill=1-k.left/(i===9?1.25:.85)

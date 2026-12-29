@@ -91,7 +91,8 @@ export function almanac(scene,sun,send,stop){
   const locals=s.people.filter(o=>parcel(o.resident?.home-6))
   const employed=locals.filter(o=>o.resident.shop!=null).length
   const owners=locals.filter(o=>o.resident.schedule?.model).length
-  const summary=locals.length+' residents · '+employed+' employed · '+owners+' car owners · '+s.people.length+'/'+population+' people · '+s.cars.length+'/'+vehicles+' vehicles'
+  const commuters=s.people.filter(o=>o.resident?.home===8&&o.resident.shop!=null).length
+  const summary=locals.length+' residents · '+employed+' employed locally · '+commuters+' commuting in · '+owners+' car owners · '+s.people.length+'/'+population+' people · '+s.cars.length+'/'+vehicles+' vehicles'
   const stats=panel.querySelector('small')
   if(stats.textContent!==summary)stats.textContent=summary
   panel.querySelector('footer').hidden=s.neighborhood===true||s.people.length>population-4||privateCars&&s.cars.length>vehicles-4||

@@ -39,12 +39,17 @@ export function hint(k){
  if(h?.state==='burnt')return [6,'Throw the burnt food away']
  if(h?.state==='raw')return [2,h.id?'Chop greens':'Fillet fish']
  const need=id=>k.tables.findIndex(t=>t.recipe===id)
- if(h?.state==='plated')return need(h.id)>=0?[7+need(h.id),'Serve '+recipes[h.id].short]:[6,'No matching guest · recycle plate']
+ if(h?.state==='plated')return need(h.id)>=0?[7+need(h.id),'Serve '+recipes[h.id].short+' at table '+(need(h.id)?'B':'A')]:[6,'No matching guest · recycle plate']
  if(h?.state==='hot'||h?.state==='cut'&&h.id===1&&need(1)>=0)return k.plates?[5,'Plate the '+recipes[h.id].short]:[6,'No plates · discard, then clear a table']
  const free=k.pans.findIndex(o=>!o)
  if(h)return free<0?[6,'Pans full · discard or wait']:[3+free,h.id?'Simmer herb soup':'Sear the fillet']
- const ready=k.pans.findIndex(o=>o&&o.left<=0)
- if(ready>=0&&k.plates)return [3+ready,k.pans[ready].burnt?'Remove burnt food':'Pick up cooked food']
+ // Finish the hot dish before starting another order on the guided shift.
+ const ready=k.pans.findIndex(o=>o&&!o.burnt&&o.left<=0)
+ if(ready>=0&&k.plates)return [3+ready,'Collect '+recipes[k.pans[ready].id].short+' from Pan '+(ready+1)]
+ const burnt=k.pans.findIndex(o=>o?.burnt)
+ if(burnt>=0)return [3+burnt,'Remove burnt food']
+ const soon=k.pans.findIndex(o=>o&&o.left>0&&(k.day===1||o.left<=1.5))
+ if(soon>=0&&k.plates)return [-1,'Collect from Pan '+(soon+1)+' when it says Ready']
  const dirty=k.tables.findIndex(t=>t.dirty)
  if(dirty>=0&&!k.tables[dirty].bussing&&(!k.plates||!k.helper))return [7+dirty,'Clear the dirty plate']
  const order=k.tables.find(t=>t.recipe!=null&&!k.pans.some(o=>o?.id===t.recipe))
@@ -68,7 +73,7 @@ export function command(k,value){
   return
  }
  if(k.mode!=='open'||k.left>0||!stations[value])return
- k.targetStation=value;k.message=''
+ k.targetStation=value;k.message='';k.messageTime=0
 }
 function tell(k,text){k.message=text;k.messageTime=2.4}
 function interact(k,i){

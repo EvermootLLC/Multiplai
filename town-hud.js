@@ -135,7 +135,7 @@ export function townHud({stop,desks,registry,send,state}){
    summary.textContent='Choose a blueprint, give your crew a project or place something nearby.'
    const diner=s.sites?.find(t=>t.id.startsWith('Tavern/'))
    const bot=s.bots.findIndex(b=>!b.job&&!b.building&&!b.fall&&b.leader==null&&b.owner==null&&!(b.ride>=0))
-   tile('shop','Restaurant',diner?diner.ready?'Visit the entrance to run service':'Construction underway':bot<0?'Choose a Tavern blueprint':(bot?'Bolt':'Pip')+' builds The Crooked Fox',diner?diner.ready?()=>send({type:'lab',op:'visitSite',lot:diner.lot}):station(5):bot<0?station(5):()=>send({type:'lab',op:'blueprint',bot,value:'Tavern/fox'}))
+   tile('shop','Restaurant',diner?diner.ready?'Visit the door · Enter → Run service':'Construction underway':bot<0?'Search for restaurant in Buildings':(bot?'Bolt':'Pip')+' builds The Crooked Fox',diner?diner.ready?()=>send({type:'lab',op:'visitSite',lot:diner.lot}):station(5):bot<0?station(5):()=>send({type:'lab',op:'blueprint',bot,value:'Tavern/fox'}))
    tile('house','Buildings','Evermoot plans and lots',station(5))
    tile('tools','Workshop','Houses, villages and props',station(4))
    tile('car','Motorworks','Vehicles and traffic',station(0))
@@ -144,7 +144,8 @@ export function townHud({stop,desks,registry,send,state}){
    tile('bin','Demolish','Review before removing',station(6))
    grid.append(stations)
   }else if(name==='Town'){
-   summary.textContent=(s.sites?.length||0)+' building sites · '+s.people.length+' pedestrians · '+s.cars.length+' vehicles'
+   const count=(n,what)=>n+' '+what+(n===1?'':'s')
+   summary.textContent=[count(s.sites?.length||0,'building site'),count(s.people.length,'pedestrian'),count(s.cars.length,'vehicle')].join(' · ')
    if(p.profession)tile('jobs','Careers','Specialties and friendships',()=>open('Careers'))
    if(p.companions)tile('people','Companions','Pip & Bolt · '+(p.companions.mode==='quiet'?'Quiet':p.companions.ideas.length+' suggestion'+(p.companions.ideas.length===1?'':'s')),()=>open('Companions'))
    if(p.career)tile('compass','Goals',p.career.xp+' XP · '+p.career.bank+' cr available',()=>open('Goals'))
