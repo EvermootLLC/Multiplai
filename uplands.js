@@ -1,10 +1,11 @@
+import {plants,nodes,displaced} from './forest.js?v=grove1'
 import * as T from './three.module.min.js'
-import {spacing,cols,rows,landscape,naturalHeight} from './highlands.js?v=high1'
+import {spacing,cols,rows,landscape} from './highlands.js?v=high1'
 import {landscapeField} from './terrain.js?v=high1'
 
 // Render the same two triangles per survey cell the worker samples. Split
 // indices into 12 cullable tiles, retaining smooth normals across the joins.
-export function uplands(scene,texture,rng){
+export function uplands(scene,texture){
  const field=landscapeField()||landscape()
  const n=cols*rows,grid=new T.BufferGeometry()
  const vec=(name,k)=>{const a=new T.BufferAttribute(new Float32Array(n*k),k);grid.setAttribute(name,a);return a}
@@ -32,7 +33,7 @@ export function uplands(scene,texture,rng){
  const grass=new T.Color(0x98bf69),mint=new T.Color(0x56aa75),shade=new T.Color(0x408564)
  const oat=new T.Color(0xd7bd69),rock=new T.Color(0x9e957c),sand=new T.Color(0xe4cd91)
  const tint=new T.Color(),up=new T.Vector3(),light=new T.Vector3(-.52,.75,.39).normalize()
- const plants=planting(scene,rng,field),occlusion=new Float32Array(n)
+ const plants=planting(scene,field),occlusion=new Float32Array(n)
  let version=-1
  function refresh(city,footprints=[]){
   const grade=version!==field.revision
@@ -66,80 +67,12 @@ export function uplands(scene,texture,rng){
  scene.userData.gradeLandscape=refresh
 }
 
-// Lightweight decorative stands. All parts share the same clearance test,
+// Lightweight harvestable stands. All parts share the same clearance test,
 // so a newly drawn lane removes its whole tree, including its ground shade.
-function planting(scene,rng,field){
- const plants=[],crown=new T.IcosahedronGeometry(1),cone=new T.ConeGeometry(1,1,7)
- const trunk=new T.CylinderGeometry(.65,1,1,6,1,true)
- const flowers=[0xffca39,0xfff7c4,0xf79165,0xc3a4ff]
- const palettes=[[0x206749,0x3a9950,0x94c63f],[0x347442,0x8ab54a,0xcad957],
-  [0xaf522d,0xee8831,0xffc34b],[0x9c3f32,0xd65a3b,0xff9652]]
- function plant(x,z,h,kind){
-  if(Math.abs(x)>128||Math.abs(z)>116||Math.hypot(x,z+23)<10)return
-  if(Math.abs(x)<33&&z>=-13&&z<=21)return
-  if(h>2&&plants.some(p=>p.h>2&&(x-p.x)**2+(z-p.z)**2<12))return
-  const parts=[]
-  const add=(g,color,u,y,v,w,b,d)=>parts.push({g,color,u,y,v,w,b,d,angle:rng()*Math.PI})
-  const pine=kind==='pine'
-  if(pine||kind==='tree'){
-   add(trunk,0x855038,0,h*.29,0,h*.039,h*.71,h*.039)
-   if(pine){
-    for(let i=0;i<3;i++){
-     const w=h*(.29-.052*i)
-     add(cone,[0x1b5a49,0x26785a,0x50a76a][i],0,h*(.4+i*.19),0,w,h*.54,w)
-    }
-   }else{
-    const colors=palettes[Math.floor((x>32||z>38?4:2)*rng())]
-    const r=h*(.29+rng()*.09)
-    add(crown,colors[0],0,h*.54,0,r,.28*h,r)
-    for(let i=0;i<3;i++){
-     const t=x+2.094*i
-     add(crown,colors[1],Math.sin(t)*.45*r,h*(.63+.09*rng()),Math.cos(t)*.45*r,.77*r,.22*h,.78*r)
-    }
-    add(crown,colors[2],.06*h,.83*h,0,.77*r,.21*h,.72*r)
-   }
-  }else if(kind==='stone'){
-   add(crown,0x817e70,0,h*.14,0,h,h*.67,h*.75)
-   add(crown,0xada68e,h*.8,h*.08,-.36*h,h*.53,h*.38,h*.47)
-  }else{
-   add(crown,rng()<.55?0x79ae3c:0x4b944b,0,h*.33,0,h,h*.69,h*.89)
-   if(rng()<.68){
-    const col=flowers[Math.floor(rng()*flowers.length)]
-    for(let i=0;i<3;i++)add(crown,col,(rng()-.5)*h,h*(.85+.16*rng()),(rng()-.5)*h,.105,.106,.106)
-   }
-  }
-  plants.push({x,z,h,r:Math.max(.85,h*(h>2?.51:1.45)),parts})
- }
- // Clear sight lines between groups. The centre stays open for construction.
- for(const [x,z,h] of [[-9,-19,5.4],[-12,-23,7],[24,-20,6],[31,-26,5.4],[28,-31,7]]){
-  plant(x,z,h,x<0?'tree':'pine')
- }
- for(let i=0;i<62;i++){
-  const x=rng()*238-119,z=rng()*216-108
-  const summit=naturalHeight(x,z)>5.3
-  const n=2+Math.floor(rng()*4)
-  for(let j=0;j<n;j++){
-   const u=x+rng()*14-7,v=z+rng()*12-6
-   if(Math.abs(u-10)<10&&v<0&&v>-62)continue
-   plant(u,v,3.6+rng()*4.8,rng()<(summit?.87:.24)?'pine':'tree')
-  }
-  if(summit)plant(x,z,1+rng()*.9,'stone')
-  for(let j=0;j<4;j++)plant(x+16*rng()-8,z+16*rng()-8,.45+rng()*.61,'shrub')
- }
- for(let i=0;i<100;i++){
-  const x=rng()*244-122,z=rng()*218-109
-  for(let j=0;j<3;j++)plant(x+rng()*4-2,z+rng()*3-1.5,.25+rng()*.39,'shrub')
- }
- for(let i=0;i<48;i++){
-  const x=rng()*42-11,z=-14-rng()*12
-  if(x<6||x>15||z< -22)plant(x,z,.32+rng()*.46,'shrub')
- }
- // Frame the low saddle with two outcrops visible from the starting meadow.
- for(const [x,z,h,kind] of [
-  [-3,-50,6.6,'pine'],[1,-54,8.4,'pine'],[4,-50,4.9,'pine'],[1,-47,2.5,'stone'],
-  [17,-39,5.9,'tree'],[22,-43,8.3,'pine'],[19,-47,5.6,'pine'],[16,-37,1.7,'stone'],
-  [21,-38,1.2,'stone'],[18,-35,.6,'shrub'],[14,-38,.55,'shrub'],[6,-51,.75,'shrub']
- ])plant(x,z,h,kind)
+function planting(scene,field){
+ const crown=new T.IcosahedronGeometry(1),cone=new T.ConeGeometry(1,1,7)
+ const trunk=new T.CylinderGeometry(.72,1,1,7)
+ const shapes={trunk,crown,cone}
  const material=new T.MeshLambertMaterial()
  // Lower nearby crowns out of the chase camera's sightline. Keep the
  // overhead view intact and offset the test by local elevation.
@@ -152,25 +85,63 @@ function planting(scene,rng,field){
  }
  const meshes=new Map()
  for(const g of [crown,trunk,cone]){
-  const count=plants.reduce((n,p)=>n+p.parts.filter(a=>a.g===g).length,0)
-  const mesh=new T.InstancedMesh(g,material,count)
-  mesh.receiveShadow=true;mesh.userData.wild=true;scene.add(mesh);meshes.set(g,mesh)
+  const count=plants.reduce((n,p)=>n+p.parts.filter(a=>shapes[a.g]===g).length,0)
+  const mesh=new T.InstancedMesh(g,material,count+(g===cone?0:nodes.filter(q=>(q.resource==='wood')===(g===trunk)).length))
+  mesh.receiveShadow=true;mesh.userData.wild=true;mesh.userData.resources=[];scene.add(mesh);meshes.set(g,mesh)
  }
  const obj=new T.Object3D(),c=new T.Color()
+ const falling=[],transform=new T.Matrix4(),pivot=new T.Matrix4(),axis=new T.Vector3()
+ // Only update instances of the broken node. The rest of the stand stays
+ // batched. Spent nodes cannot receive clicks during the fall animation.
+ scene.userData.animateHarvest=(tick,reduced)=>{
+  for(let j=falling.length-1;j>=0;j--){
+   const {cut,x,y,z,wood,parts}=falling[j]
+   const t=reduced?1:Math.min(1,Math.max(0,(tick-cut.at)/(wood?56:28)))
+   const scale=Math.max(.0001,1-Math.max(0,(t-.62)/.38)**2)
+   const angle=wood?-Math.min(1,t*t*2.2)*1.48:0
+   axis.set(Math.cos(cut.a),0,Math.sin(cut.a))
+   pivot.makeRotationAxis(axis,angle).scale(obj.scale.setScalar(scale)).setPosition(x,y,z)
+   for(const {mesh,i,base} of parts){
+    transform.multiplyMatrices(pivot,base)
+    if(!wood){
+     transform.elements[12]+=Math.cos(i*2.4)*t*.94
+     transform.elements[13]+=t*(1.3-1.65*t)
+     transform.elements[14]+=Math.sin(i*2.4)*t*.94
+    }
+    mesh.setMatrixAt(i,transform);mesh.instanceMatrix.needsUpdate=true
+   }
+   if(t>=1)falling.splice(j,1)
+  }
+ }
  return (city,boxes,shade)=>{
+  falling.length=0
   for(const m of meshes.values())m.count=0
-  for(const {x,z,h,r,parts} of plants){
-   if(boxes.some(b=>Math.abs(x-b.x)<b.w/2+r+2.3&&Math.abs(z-b.z)<b.d/2+r+2.3))continue
-   if(city?.clear(x,z,r))continue
-   const y=field.at(x,z)
+  for(const plant of plants){
+   const {x,z,h,r,parts,id}=plant
+   if(displaced(plant,boxes,city?.clear))continue
+   const y=field.at(x,z),cut=city?.cuts?.[id],wood=plant.resource==='wood'
+   const broken=cut?.until?{cut,x,y,z,wood,parts:[]}:null
+   if(broken){
+    falling.push(broken)
+    const mesh=meshes.get(wood?trunk:crown),i=mesh.count++
+    mesh.userData.resources[i]=null
+    obj.position.set(x,y+(wood?.12:0),z)
+    obj.rotation.y=x
+    if(wood)obj.scale.set(.045*h,.38,.045*h)
+    else obj.scale.set(.55*h,.19,.48*h)
+    obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix)
+    mesh.setColorAt(i,c.setHex(wood?0xbc7540:0x736c67))
+   }
    for(const part of parts){
-    const mesh=meshes.get(part.g),i=mesh.count++
+    const mesh=meshes.get(shapes[part.g]),i=mesh.count++
+    mesh.userData.resources[i]=broken?null:id
     obj.position.set(x+part.u,y+part.y,z+part.v)
     obj.rotation.y=part.angle
     obj.scale.set(part.w,part.b,part.d);obj.updateMatrix()
     mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,c.setHex(part.color))
+    if(broken)broken.parts.push({mesh,i,base:obj.matrix.clone().setPosition(part.u,part.y,part.v)})
    }
-   if(h<.8)continue
+   if(broken||h<.8)continue
    const span=Math.max(1.7,h*.55)
    for(let j=Math.max(0,Math.floor((z+120-span)/2));j<=Math.min(rows-1,(z+120+span)/2);j++)
     for(let i=Math.max(0,Math.floor((x+132-span)/2));i<=Math.min(cols-1,(x+132+span)/2);i++){

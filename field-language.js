@@ -1,3 +1,4 @@
+import {materialOrder} from './gather.js?v=grove1'
 import {actorAliases} from './character-names.js?v=roster1'
 import {words,veto} from './amp-language.js?v=squadflight1'
 
@@ -132,6 +133,8 @@ function clause(value,last){
  }
  if(/^(?:unequip|disarm|holster)(?: weapons?| gun)?$/.test(t))return {who:who||'player',op:'kit',kit:{weapon:'fists'}}
  if(/^(?:reset|remove|default) (?:outfit|uniform|colors?|colours?)$/.test(t))return {who:who||'squad',op:'kit',kit:{style:null,color:null}}
+ const resource=who&&who!=='player'&&materialOrder(t)
+ if(resource?.action==='harvest')return {who,op:'harvest',kind:resource.kind}
  if(who&&who!=='player'&&/^(?:go )?(?:(?:scavenge|forage|scavenging|foraging)(?: (?:for )?(?:supplies|resources|materials|loot))?|(?:gather|find|collect|fetch|look for) (?:some |more )?(?:camp )?(?:supplies|resources|materials)|(?:do |make )?a supply run)$/.test(t))return {who,op:'forage'}
  const wear=t.match(/^(?:wear|dress|put on|change (?:your |their )?(?:outfits?|uniforms?|clothes|colou?rs?)|change into|switch to|color|colour|be dressed) (.+)$/)
  if(wear&&!/^switch to (?:the )?(?:passenger|driver)/.test(t)){

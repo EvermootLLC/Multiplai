@@ -1,12 +1,12 @@
 import {contactPainter,contactData} from './feel-contacts.js?v=ward2'
-import {feelPlayer} from './feel-player.js?v=ward2'
-import {feelDesk} from './feel-desk.js?v=brawl1'
-import {timelines} from './feel-catalog.js?v=brawl1'
-import {localFeedback} from './quay-feel-events.js?v=ward2'
+import {feelPlayer} from './feel-player.js?v=grove1'
+import {feelDesk} from './feel-desk.js?v=grove1'
+import {timelines} from './feel-catalog.js?v=grove1'
+import {localFeedback} from './quay-feel-events.js?v=grove1'
 import {activityReply} from './feel-activities.js?v=roster1'
 import {workRecipes} from './feel-work.js?v=roster1'
 import {vehicleRecipes} from './feel-vehicles.js?v=camp1'
-import {buildingRecipes} from './feel-buildings.js?v=ward2'
+import {buildingRecipes} from './feel-buildings.js?v=grove1'
 
 const panels='dialog:is(#lab,#townHub,#quayMap,#registry,#timetable,#storeys,#elevation,#routeCrew)'
 const tire=new Set(['driveStart','vehicleLand','brake','drift'])
@@ -53,6 +53,8 @@ export function quayFeel(T,{scene,cam,renderer,stop},lab){
  }
  function hud({context:c}){
   const name=c.name,vehicle=name in vehicleRecipes,work=name in workRecipes,building=name in buildingRecipes
+  // Material fragments are already instanced at the node in field-view.
+  if(!c.preview&&name.startsWith('harvest'))return {draw(){}}
   const tint=notice.has(name)?'#ff906a':palette[name]||(vehicle?'#88deff':work||c.goal||name==='reward'?gold:building?'#b7faa2':mint)
   const tracks=tire.has(name),floor=tracks||ground.has(name)
   const size=tracks?1.55:name==='jump'?.66:name==='land'?1.02:floor&&vehicle?1.9:.55
@@ -276,5 +278,5 @@ export function quayFeel(T,{scene,cam,renderer,stop},lab){
  document.addEventListener('visibilitychange',reset)
  window.addEventListener('pagehide',teardown)
  motion.addEventListener('change',preference)
- return {observe,render,shortcut,reset,reply,suspend,get reduced(){return motion.matches},film:player.film,menu:desk.menu}
+ return {observe,render,shortcut,reset,reply,suspend,get reduced(){return motion.matches},get enabled(){return active},film:player.film,menu:desk.menu}
 }

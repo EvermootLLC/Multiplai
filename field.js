@@ -1,18 +1,20 @@
-import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ward2'
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=grove1'
 import {rollCall} from './character-names.js?v=roster1'
-import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=ranks1'
+import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=grove1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
-import {launch} from './people.js?v=ward2'
+import {launch} from './people.js?v=grove1'
 import {waypoints} from './walk-to.js?v=ward2'
 import {enlist} from './squad.js?v=ward2'
-import {layout,library} from './evermoot.js?v=ward2'
+import {layout,library} from './evermoot.js?v=grove1'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ward2'
 import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ward2'
-import {campStatus,harvestCache} from './camp.js?v=ward2'
-import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=ranks1'
+import {approachNode,candidates,reservations,strikeNode,reach} from './gather.js?v=grove1'
+import {nodes,standing} from './forest.js?v=grove1'
+import {campStatus,harvestCache} from './camp.js?v=grove1'
+import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=grove1'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const title=v=>v[0].toUpperCase()+v.slice(1)
@@ -149,7 +151,7 @@ export function issue(s,plan,i,text,miss,spawn){
   startBattle(s,s.players[i])
   return 'Both squads ready · 3 seconds'
  }
- const taken=[],caches=new Set()
+ const taken=[],caches=new Set(),claims=reservations(s)
  for(const a of roster.values()){
   if(a.tactic?.op==='cover')taken.push(a.tactic.center)
   if(a.tactic?.op==='forage')caches.add(a.tactic.id)
@@ -276,6 +278,18 @@ export function issue(s,plan,i,text,miss,spawn){
      const enemy=op==='attack'?target:group[(j+1)%group.length]
      tactic={op:'attack',target:enemy}
     }
+   }else if(op==='harvest'){
+    if(!s.camp)return 'Gathering requires a camp.'
+    const {weight,capacity}=campStatus(s.camp,p)
+    if(weight>=capacity)return 'Pack full. Deposit your supplies first.'
+    for(const q of candidates(s,o,step.kind).filter(q=>!claims.has(q.id)).slice(0,5)){
+     const center=approachNode(s,plan,o,q)
+     if(!center)continue
+     claims.add(q.id)
+     tactic={op,id:q.id,kind:q.resource,center,best:dist(o,center),stuck:0,elapsed:0,gained:0}
+     break
+    }
+    if(!tactic)return 'No reachable '+step.kind+' for that many gatherers. Send a smaller group.'
    }else if(op==='forage'){
     const choices=s.camp?.caches.filter(c=>c.ready&&!caches.has(c.id)).sort((a,b)=>dist(o,a)-dist(o,b))||[]
     const cache=choices.find(q=>dist(o,q)<=4||waypoints(s,plan,o,q))
@@ -317,7 +331,7 @@ export function issue(s,plan,i,text,miss,spawn){
    if(k==='player'&&tactic?.op!=='attack')return 'Choose Pip, Bolt or a recruit for that order.'
    if(!assign(k,tactic))return duplicate
   }
-  const label=op==='kit'?[step.kit.color,loadouts[step.kit.style]?.label||step.kit.style,step.kit.weapon].filter(Boolean).join(' · ')||'original outfit':op==='move'?step.direction:op==='formation'?step.shape:op
+  const label=op==='harvest'?'Gather '+step.kind:op==='kit'?[step.kit.color,loadouts[step.kit.style]?.label||step.kit.style,step.kit.weapon].filter(Boolean).join(' · ')||'original outfit':op==='move'?step.direction:op==='formation'?step.shape:op
   const address=teams&&group.length>1?(versus||who==='guides'?'Both teams':names.includes(who)?title(who)+'’s team':title(who))+' ('+group.length+')':title(who)
   notes.push(address+' · '+label+(step.target?' '+(target||step.target):''))
  }
@@ -479,6 +493,21 @@ export function fieldStep(s,plan,dt){
   if(t.rank&&f.battle&&t.op==='hold'){
    rest(s,plan,o,dt)
    o.a=t.rank.a;o.shieldWall=o.kit?.style==='legionary';o.decision=o.shieldWall?'Braced':'Formed up'
+   continue
+  }
+  if(t.op==='harvest'){
+   const node=nodes[t.id],d=dist(o,t.center)
+   if(d<t.best-.2){t.best=d;t.stuck=0}
+   let msg
+   o.decision='Gathering '+t.kind
+   if(!node||!standing(s).includes(node))msg='Resource no longer available.'
+   else if(t.stuck>6)msg='Route blocked.'
+   else if(d>.23&&dist(o,node)>reach(node)-.45){
+    t.stuck+=dt;approach(s,plan,o,t.center,5.5,dt)
+   }else{
+    rest(s,plan,o,dt);msg=strikeNode(s,o,t)
+   }
+   if(msg){p.notice=title(k)+' · '+msg;delete o.tactic;forget(o)}
    continue
   }
   if(t.op==='forage'){

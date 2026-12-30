@@ -1,9 +1,10 @@
-import {dye,armed} from './field-view.js?v=ward2'
-import {fightRig,twoBone} from './brawl-rig.js?v=ward2'
+import {swing as toolSwing} from './gather.js?v=grove1'
+import {dye,armed} from './field-view.js?v=grove1'
+import {fightRig,twoBone} from './brawl-rig.js?v=grove1'
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=high1'
-import {bones,anchor,spine} from './people.js?v=ward2'
-import {blockShape} from './quay-art.js?v=ward2'
+import {bones,anchor,spine} from './people.js?v=grove1'
+import {blockShape} from './quay-art.js?v=grove1'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -84,7 +85,7 @@ export function figures(scene,camera=null){
    p={...p,atWork:true,jobLean:lean}
   }
   const {hip,up,right,back,w}=pose(p)
-  const combat=fightRig(p,false,time)
+  const combat=fightRig(p,false,time),tool=toolSwing(p)
   if(combat){
    combat.world.extractBasis(right,up,back)
    hip.set(0,.68,0).applyMatrix4(combat.world)
@@ -199,7 +200,10 @@ export function figures(scene,camera=null){
    const climb=p.traverse
    let reach
    const holding=arm&&!f&&!climb&&p.grip
-   if(holding||arm&&climb&&climb.t<.77){
+   if(tool&&arm&&width>0){
+    const goal=at(tool.x,tool.y-.68,tool.z)
+    reach=twoBone(from,goal,l,m,vec(0,-1,0).addScaledVector(right,.46))
+   }else if(holding||arm&&climb&&climb.t<.77){
     const grip=p.grip,side=Math.sign(width)
     const handle=grip?vec(Math.cos(grip.a),0,-Math.sin(grip.a)):right
     if(handle.dot(right)<0)handle.negate()
@@ -222,7 +226,7 @@ export function figures(scene,camera=null){
      dir.lerp(vec(...f.points[j]).sub(vec(...start)).normalize(),w).normalize()
     }
     if(combat)dir.copy(k?combat.joints[i].lower:combat.joints[i].upper).transformDirection(combat.root)
-    else if(holding)dir.copy(reach[k])
+    else if(holding||tool&&reach)dir.copy(reach[k])
     else if(arm&&width>0&&armed(p))dir.copy(back).multiplyScalar(k?-1:-.73).addScaledVector(up,k?.28:-.68).addScaledVector(right,.21).normalize()
     const length=k?m:l
     box(from.clone().addScaledVector(dir,length/2),q.setFromUnitVectors(axis,dir),

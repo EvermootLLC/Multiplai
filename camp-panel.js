@@ -1,4 +1,5 @@
-import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=ward2'
+import {materials,candidates,progress,reservations} from './gather.js?v=grove1'
+import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=grove1'
 const cost=bag=>campResources.filter(k=>bag[k]).map(k=>bag[k]+' '+k).join(' · ')||'Empty'
 const total=bag=>Object.values(bag).reduce((n,t)=>n+t,0)
 const colors={fire:'#ff9252',stockpile:'#e0b472',fence:'#e9bc82',palisade:'#a97347',barricade:'#a0bdb9',bag:'#6fc498',chest:'#ffcd6d'}
@@ -68,6 +69,25 @@ export function campPanel({node,button,send,close}){
     if(fire)help((fire.lit?'Fire lit':'Fire out')+' · '+fire.fuel+' s fuel left')
    }
    if(c.crew)grid(1).append(button('Camp crew · '+(c.crew.enabled?c.crew.phase:'Paused'),()=>{close();send({type:'order',text:'Open camp crew'})},'splitTeams'))
+   label('Gather resources')
+   const gather=grid(3),busy=reservations(s)
+   for(const [kind,info] of Object.entries(materials)){
+    const q=candidates(s,p,kind).find(o=>!busy.has(o.id))
+    const b=cmd(info.verb+' '+kind,'harvest',{kind})
+    b.disabled=!q
+    const icon=node('i')
+    icon.style.cssText='display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:50%;background:'+info.color
+    b.prepend(icon)
+    b.append(node('small',q?Math.ceil(Math.hypot(q.x-p.x,q.z-p.z))+' m · +'+progress(c,q).left:'Unavailable'))
+    gather.append(b)
+   }
+   help('Tap a tree, grey rock or orange-veined deposit to walk over and gather. Move to stop. Try “Pip chop wood and Bolt mine iron”.')
+   if(!c.ironTools){
+    const upgrade=cmd('Craft iron tools','upgrade')
+    upgrade.append(node('small','2 iron · 2 wood · 1 stone · Double yield per swing'))
+    grid(1).append(upgrade)
+   }else help('Iron tools equipped · Double yield per swing')
+   if(c.pack.iron)grid(1).append(cmd('Make 2 scrap from 1 iron','forge'))
    label('Supply runs')
    const items=['timber','salvage','forage'].map(k=>c.caches.filter(o=>o.ready&&o.kind===k).map(o=>({...o,distance:Math.hypot(p.x-o.x,p.z-o.z)})).sort((a,b)=>a.distance-b.distance)[0]).filter(Boolean).sort((a,b)=>a.distance-b.distance)
    for(const q of items){

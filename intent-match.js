@@ -1,6 +1,6 @@
 import {actorAliases,displayActors} from './character-names.js?v=roster1'
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=ranks1'
+import {subject,actorKey,arsenal,palette,styles} from './field-language.js?v=grove1'
 
 // A sentence encoder scores meaning. Literal names, quantities and roles
 // come from the player, never from the nearest example's incidental wording.

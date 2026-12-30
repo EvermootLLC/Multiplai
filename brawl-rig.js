@@ -1,7 +1,7 @@
 import * as T from './three.module.min.js'
-import {bones} from './people.js?v=ward2'
+import {bones} from './people.js?v=grove1'
 import {ground} from './chassis.js?v=high1'
-import {weaponFor} from './field-language.js?v=ranks1'
+import {weaponFor} from './field-language.js?v=grove1'
 
 const v=(...a)=>new T.Vector3(...a)
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -11,7 +11,7 @@ const mix=(a,b,t)=>a+(b-a)*t
 export const sockets=new WeakMap()
 // Arm-mounted kit shares the same hand solve as strikes. A wall temporarily
 // lends every role a shield, released when the formation changes.
-export const shielded=o=>!!(o.shieldWall||o.kit?.weapon==='gladius'||o.kit?.style==='legionary'&&!weaponFor(o).speed)&&!o.grip&&!o.air&&!o.fall&&!o.traverse&&!o.atWork&&!o.building&&!o.onDuty
+export const shielded=o=>!o.harvest?.elapsed&&!!(o.shieldWall||o.kit?.weapon==='gladius'||o.kit?.style==='legionary'&&!weaponFor(o).speed)&&!o.grip&&!o.air&&!o.fall&&!o.traverse&&!o.atWork&&!o.building&&!o.onDuty
 
 // Two fixed-length bones with an elbow / knee pole. Also used by normal
 // grip and climbing poses. Clamp at both limits and avoid a parallel pole.

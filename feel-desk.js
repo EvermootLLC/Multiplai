@@ -1,4 +1,4 @@
-import {effects,timelines} from './feel-catalog.js?v=brawl1'
+import {effects,timelines} from './feel-catalog.js?v=grove1'
 
 const categories=[...new Set(effects.map(e=>e.category))]
 const routes=new Map(effects.map(e=>[e.id,Object.entries(timelines).filter(([,t])=>t.ids.includes(e.id))]))

@@ -1,20 +1,62 @@
+import {swing,materials} from './gather.js?v=grove1'
+import {nodes} from './forest.js?v=grove1'
 import * as T from './three.module.min.js'
-import {palette,weaponFor} from './field-language.js?v=ranks1'
+import {palette,weaponFor} from './field-language.js?v=grove1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=ward2'
+import {sockets,shielded} from './brawl-rig.js?v=grove1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
 const defaults={knight:iron,medic:edge,soldier:0x568053,ranger:0x248166,worker:0xe69436,casual:0x55cabb,legionary:0xc42f31,hunter:0xe59229,marine:0x526eb6,vietnam:0x627644}
 export const dye=o=>palette[o.kit?.color]??defaults[o.kit?.style]
-export const armed=o=>o.kit?.weapon&&o.kit.weapon!=='fists'&&!o.grip&&!o.fall&&!o.air&&!o.traverse&&!o.atWork
+export const armed=o=>!o.harvest?.elapsed&&o.kit?.weapon&&o.kit.weapon!=='fists'&&!o.grip&&!o.fall&&!o.air&&!o.traverse&&!o.atWork
 export function battleView(scene,cam){
  // Bound the cost of equipment, missiles and status bars to one draw call.
  const batch=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),2048)
  batch.count=0;batch.frustumCulled=false;batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
  scene.add(batch)
  const matrix=new T.Matrix4(),root=new T.Matrix4(),joint=new T.Matrix4(),pose=new T.Object3D(),color=new T.Color()
- let count,spectating
+ let count,spectating,camp
+ function tool(o,bot){
+  const grip=swing(o,bot)
+  if(!grip)return
+  const {rx,x,y,z}=grip
+  joint.copy(root).multiply(matrix.makeRotationX(rx).setPosition(x,y,z))
+  const add=(color,y,z,w,h,d,a=0)=>part(color,0,y,z,w,h,d,a,0,joint)
+  add(leather,.32,0,.081,1.03,.083)
+  add(gold,.66,0,.116,.115,.116)
+  add(camp?.ironTools?glow:bronze,-.18,0,.11,.09,.12)
+  add(iron,.8,0,.145,.21,.26)
+  if(o.harvest.kind==='wood'){
+   add(iron,.8,-.155,.13,.285,.18)
+   add(edge,.8,-.258,.085,.355,.066)
+  }else for(const k of [-1,1]){
+   add(iron,.752,k*.21,.12,.12,.27,k*.34)
+   add(edge,.657,k*.361,.071,.081,.166,k*.82)
+  }
+  const info=materials[o.harvest.kind],cut=camp.cuts[o.harvest.id]
+  const fraction=(cut?.left??info.units)/info.units
+  if(!spectating){
+   joint.makeRotationFromQuaternion(cam.quaternion).setPosition(o.x,(o.y??terrain(o.x,o.z))+2.42,o.z)
+   add(ink,0,0,1.35,.145,.05)
+   part(info.color,.62*(fraction-1),0,.035,1.24*fraction,.078,.04,0,0,joint)
+  }
+ }
+ function chips(s){
+  if(!camp?.cuts)return
+  for(const id in camp.cuts){
+   const cut=camp.cuts[id],age=(s.streetTick-cut.at)/60
+   if(age<0||age>.52)continue
+   const q=nodes[id],wood=q.resource==='wood'
+   const y=terrain(q.x,q.z)+(wood?.76:q.h*.58)
+   root.makeRotationY(-cut.a).setPosition(q.x,y,q.z)
+   for(let i=0;i<(cut.until?16:7);i++){
+    const t=i*2.4,size=(.085+i%3*.025)*(1-age/.55)
+    const color=wood?i%2?0xe8a768:0x8e4927:q.resource==='iron'?i%2?gold:0xec6930:i%2?0x7d8893:edge
+    part(color,Math.sin(t)*2.5*age,(2.3+i%4*.52-7*age)*age,(wood?.13:q.h*.58)+Math.cos(t)*2.35*age,size,size*.8,size*(wood?2:1),t+age*10,age*14)
+   }
+  }
+ }
  function part(c,x,y,z,w,h,d,rx=0,rz=0,base=root){
   if(count>=batch.instanceMatrix.count)return
   pose.position.set(x,y,z);pose.rotation.set(rx,0,rz);pose.scale.set(w,h,d);pose.updateMatrix()
@@ -206,6 +248,7 @@ export function battleView(scene,cam){
   else root.makeRotationY(-o.a).setPosition(x,y,z)
   if(o.kit?.style&&!o.atWork&&!o.onDuty&&!o.building)clothes(o,bot,gear?.hat)
   if(armed(o))weapon(o,bot,gear?.weapon)
+  if(o.harvest?.elapsed)tool(o,bot)
   if(o.haul){
    const y=bot?1.15:1.02
    part(0x7f4d35,0,y,.42,.58,.56,.34)
@@ -233,9 +276,11 @@ export function battleView(scene,cam){
    part(o.flash>0?0xffffff:player?0x49ffc2:0xff9355,.57*(v-1),0,.035,1.14*v,.086,.04)
   }
  }
- return (s,p,hidden)=>{
+ return (s,p,hidden,particles=true)=>{
   count=0;spectating=!!(s.field?.battle&&hidden)
-  if(s.field||s.camp?.crew?.started){
+  camp=s.camp
+  if(particles)chips(s)
+  if(s.field||p.harvest||s.camp?.crew?.started){
    if(!hidden)person(p,false,true)
    for(const [j,o] of s.bots.entries())person(o,true,false,p.teams?.[j])
    for(const o of s.people)if(o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))

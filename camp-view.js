@@ -79,7 +79,7 @@ export function campView(scene){
    add(oak,x,y,0,.251,.247,1.247)
    for(const s of sides)add(sawn,x,y,.625*s,.19,.189,.018)
   }
-  for(let i=0;i<Math.min(4,a.stone+a.scrap);i++)add(i<a.stone?0xaaa69a:steel,0,.362+Math.floor(i/2)*.306,-.29+i%2*.579,.657,.293,.556)
+  for(let i=0;i<Math.min(4,a.stone+a.scrap+(a.iron||0));i++)add(i<(a.iron||0)?0xe47b41:i<(a.iron||0)+a.stone?0xaaa69a:steel,0,.362+Math.floor(i/2)*.306,-.29+i%2*.579,.657,.293,.556)
   for(let i=0;i<Math.min(3,a.cloth+a.food+a.meal);i++){
    add(i<a.cloth?linen:teal,.687,.297+i*.231,0,.592,.223,1.12)
    add(bark,.687,.297+i*.231,0,.084,.237,1.142)

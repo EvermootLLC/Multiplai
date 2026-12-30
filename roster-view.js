@@ -1,6 +1,6 @@
 import {Vector3} from './three.module.min.js'
 import {terrain} from './terrain.js?v=high1'
-import {palette} from './field-language.js?v=ranks1'
+import {palette} from './field-language.js?v=grove1'
 
 // Skip labels behind a building or a palisade. Clip the camera-to-head ray
 // against each footprint before comparing elevations at the nearer face.

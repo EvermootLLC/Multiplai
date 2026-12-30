@@ -1,4 +1,4 @@
-import {uplands} from './uplands.js?v=high1'
+import {uplands} from './uplands.js?v=grove1'
 import {district} from './districts.js?v=quay4'
 import {paintHills,roadDistance} from './hill-roads.js?v=lanes1'
 import {elevation} from './terrain.js?v=high1'
@@ -40,7 +40,7 @@ function grain(random,paving=false){
 // Partition the flat field into nonoverlapping faces. No almost-coplanar roads
 // fighting grass or showing through the ankles of a walking character.
 export function grounds(scene,seed=1729,freeLand=false){
- if(freeLand)return uplands(scene,grain(sequence(seed)),sequence(seed+173))
+ if(freeLand)return uplands(scene,grain(sequence(seed)))
  const random=sequence(seed),layers=[]
  function rect(x,z,w,d,color,paved=false){
   layers.push({left:x-w/2,right:x+w/2,top:z-d/2,bottom:z+d/2,color,paved})

@@ -1,7 +1,7 @@
 import {trailCues} from './feel-trail.js?v=ward2'
 import {vehicleSample,vehicleCues} from './feel-vehicles.js?v=camp1'
 import {workSample,workCues} from './feel-work.js?v=roster1'
-import {buildingSample,buildingCues} from './feel-buildings.js?v=ward2'
+import {buildingSample,buildingCues} from './feel-buildings.js?v=grove1'
 import {activitySample,activityCues} from './feel-activities.js?v=roster1'
 
 // Observe authoritative local snapshots only. No writes, RPCs or simulation time changes.
@@ -13,7 +13,7 @@ function sample(s,i){
  const room=p.room?.plot??null
  const vehicle=vehicleSample(s,i)
  return {
-  i,pin:p.walkTarget,account:p.account,seq:p.visitSeq||0,hit:s.field?.hitId||0,x:point.x??p.x,y:point.y||0,z:point.z??p.z,
+  i,tick:s.streetTick,harvest:p.harvest,pin:p.walkTarget,account:p.account,seq:p.visitSeq||0,hit:s.field?.hitId||0,x:point.x??p.x,y:point.y||0,z:point.z??p.z,
   air:!!p.air,vy:p.vy||0,fall:!!p.fall,traverse:p.traverse?.kind||'',
   room,floor:p.room?.floor||0,ride:vehicle.ride,seat,vehicle,
   activities:activitySample(s,i),work:workSample(s,i),buildings:buildingSample(s,i),
@@ -50,6 +50,15 @@ export function localFeedback(emit,clear){
   workCues(a.work,b.work,cue,now,gap)
   if(!cut&&!displaced){
    trailCues(s,s.players[i],a,b,now,gap,emit)
+   // A completed swing can remove the job in the very same snapshot.
+   // The worker's receipt survives termination, cancellation and coalescing.
+   if(a.harvest&&gap<350){
+    const strike=s.camp?.cuts?.[a.harvest.id]
+    if(strike?.at>a.tick&&strike.at<=b.tick&&b.tick-strike.at<12){
+     const event={wood:'harvestWood',stone:'harvestStone',iron:'harvestIron'}[a.harvest.kind]
+     if(event)cue(event,'',strike.until?.74:.48)
+    }
+   }
    // Group simultaneous contacts into one beat. Ignore old hit reactions,
    // distant crowds and a player fall already covered by the impact cue.
    if(b.hit>a.hit&&b.room==null&&!b.ride&&!b.fall&&gap<350){

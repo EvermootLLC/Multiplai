@@ -1,9 +1,11 @@
+import {standing} from './forest.js?v=grove1'
+import {materials} from './gather.js?v=grove1'
 import {paintRelief} from './relief-map.js?v=high1'
-import {palette} from './field-language.js?v=ranks1'
-import {drawPaving} from './paving.js?v=ward2'
+import {palette} from './field-language.js?v=grove1'
+import {drawPaving} from './paving.js?v=grove1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {width,depth,parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=ward2'
+import {layout} from './evermoot.js?v=grove1'
 import {hospital,plazaPad} from './air-shuttle.js?v=ward2'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
@@ -65,6 +67,9 @@ export function minimap(plan,open){
   for(const o of s.camp?.items||[]){
    if(o.kind==='fire')dot(o.x,o.z,1.32,o.lit?'#ff9842':'#aaa18e',.54)
    else box(o.x,o.z,o.w,Math.max(.55,o.d),o.store?'#f3cb71':'#754b32',.28)
+  }
+  if(s.camp&&!p.onFinch&&!car)for(const q of standing(s)){
+   if((q.x-p.x)**2+(q.z-p.z)**2<26**2)dot(q.x,q.z,.88,materials[q.resource].color,.36)
   }
   if(s.camp&&!p.onFinch&&!car)for(const o of s.camp.caches){
    if(o.ready&&Math.hypot(p.x-o.x,p.z-o.z)<19)box(o.x,o.z,1.18,1.18,'#ffe8ac',.32)

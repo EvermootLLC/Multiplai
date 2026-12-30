@@ -1,4 +1,4 @@
-import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew} from './camp.js?v=ward2'
+import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew} from './camp.js?v=grove1'
 import {navigate,rest,forget} from './navigation.js?v=sides1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
 import {terrain} from './terrain.js?v=high1'

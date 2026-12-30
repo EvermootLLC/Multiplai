@@ -1,8 +1,10 @@
+import {materialOrder,requestHarvest} from './gather.js?v=grove1'
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {campAction} from './camp.js?v=ward2'
+import {campAction} from './camp.js?v=grove1'
 import {requestWalk} from './walk-to.js?v=ward2'
 
 export const campRows=[
+ {group:'Field orders',title:'Chopping & mining',detail:'Tap a tree, grey boulder or orange-veined iron deposit, or choose a resource in Camp. Move to stop swinging. Craft iron tools to double each hit. Gathered materials go in the camp pack.',lines:['Chop a tree','Mine stone','Mine iron','Find iron','Pip chop wood','Bolt mine iron','Pip gather wood and Bolt mine stone','Craft iron tools','Make scrap']},
  {group:'Field orders',title:'Town growth',detail:'Pause growth to draw your own roads in Build → City builder. Pip and Bolt build along curves and diagonals. Add neighborhood plans a third district and resumes growth.',lines:['Open town growth','Pause growth','Resume growth','Build along my roads','Extend road','Add neighborhood','Visit town project','Build a town','Automate','Use your own suggestions','Extend the road network','Build another neighborhood','Pause town growth','Resume town growth']},
  {group:'Field orders',title:'Camp crew',detail:'Idle guides and walkers gather supplies, build and care for each other. Inspect their needs under Town → Camp crew.',lines:['Open camp crew','Visit crew camp','Pause autonomy','Resume autonomy']},
  {group:'Field orders',title:'Camp & supplies',detail:'Open Camp to place pieces on the map. Search nearby caches, cook, refill fuel and rest.',lines:['Set up camp','Find supplies','Scavenge','Pip scavenge','Bolt guard camp','Go to camp','Refuel campfire','Cook a meal','Eat a meal','Rest in sleeping bag']},
@@ -11,6 +13,8 @@ export const campRows=[
 ]
 const pieces={campfire:'fire','camp fire':'fire',fire:'fire',bedroll:'bag','sleeping bag':'bag',chest:'chest',storage:'chest','storage chest':'chest',stockpile:'stockpile','stock pile':'stockpile',fence:'fence',palisade:'palisade','palisade wall':'palisade',barricade:'barricade','defensive wall':'palisade',defenses:'barricade'}
 const commands=[
+ [/^(?:make|upgrade|build|craft|forge) (?:iron (?:axe and pick|tools|pickaxe|axe)|tools)$/,'upgrade'],
+ [/^(?:make scrap|forge fittings|turn iron into scrap)$/,'forge'],
  [/^(?:make|start|set up|setup|create|pitch|build|establish) (?:a |our |my )?(?:base )?camp(?: here)?$/,'setup'],
  [/^(?:scavenge|forage|search cache|scavenge for supplies|collect supplies|loot cache|gather camp supplies)$/,'scavenge'],
  [/^(?:find|locate|walk to|go to) (?:the )?(?:next |nearest )?(cache|supplies|timber|salvage|forage)$/,'search'],
@@ -38,12 +42,16 @@ export function campOrder(text){
   const m=t.match(re)
   if(m)return {action,kind:m[1]}
  }
+ const harvest=materialOrder(t)
+ if(harvest)return harvest
  const build=t.match(/^(build|make|place|craft|create|put down|set up|pitch|dismantle|remove) (?:a |my |the )?(.+?)(?: here)?$/)
  if(build&&Object.hasOwn(pieces,build[2]))return {action:['dismantle','remove'].includes(build[1])?'dismantle':'build',kind:pieces[build[2]]}
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function campRequest(s,plan,p,a,m){
  const {action,kind}=m
+ if(action==='stopHarvest')return 'Gathering stopped.'
+ if(action==='harvest'||action==='locate')return requestHarvest(s,plan,p,a,m)
  if(m.helper){
   const bot=s.bots[m.helper==='pip'?0:1],name=m.helper==='pip'?'Pip':'Bolt'
   if(!bot||bot.owner!=null&&bot.owner!==0||bot.ride>=0||bot.building||bot.job||bot.taxi||bot.onFinch||bot.onTransit||bot.fall||bot.grip||bot.tactic?.op==='attack')return name+' is busy. Choose a free guide.'

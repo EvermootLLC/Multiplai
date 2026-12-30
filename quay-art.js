@@ -1,3 +1,4 @@
+import {swing} from './gather.js?v=grove1'
 import * as T from './three.module.min.js'
 import {floorAt} from './traversal.js?v=high1'
 
@@ -30,9 +31,9 @@ export function blockShape(){
 }
 
 // All animated parts belong to one directly pickable mesh per guide.
-import {armed,dye} from './field-view.js?v=ward2'
-import {fightRig} from './brawl-rig.js?v=ward2'
-import {anchor} from './people.js?v=ward2'
+import {armed,dye} from './field-view.js?v=grove1'
+import {fightRig} from './brawl-rig.js?v=grove1'
+import {anchor} from './people.js?v=grove1'
 export function guides(group,shadow,nameplate,plan){
  const navy=0x153548,steel=0x47606a,glass=0x092335,foam=0xfff6d9,gold=0xffbf42
  const material=new T.MeshLambertMaterial()
@@ -164,7 +165,7 @@ export function guides(group,shadow,nameplate,plan){
    const idle=b.fall||b.air||b.walking||working?0:Math.sin(time*.0028)
    shade.visible=!b.fall
    shade.position.y=.04+floorAt(plan,b.x,b.z,b.y||0)-(b.y||0)
-   const rig=fightRig(b,true,now)
+   const rig=fightRig(b,true,now),tool=swing(b,true)
    body.position.setFromMatrixPosition(rig?.body||identity)
    body.quaternion.setFromRotationMatrix(rig?.body||identity)
    if(rig)head.quaternion.setFromRotationMatrix(rig.head)
@@ -175,7 +176,7 @@ export function guides(group,shadow,nameplate,plan){
    eyes.scale.y=b.fall||rig?.flinch>.4||time%3640<112?.13:rig?.59:1
    for(const eye of brows)eye.rotation.z=rig?-Math.sign(eye.position.x)*.51:0
    for(const {foot,arm,side} of limbs){
-    arm.rotation.x=side===1&&armed(b)?1.54:working?1.05+side*.64*Math.sin(now*.011):lift*(b.traverse?.kind==='climb'?2.55:1.28)+side*stride
+    arm.rotation.x=tool&&side===1?tool.arm:side===1&&armed(b)?1.54:working?1.05+side*.64*Math.sin(now*.011):lift*(b.traverse?.kind==='climb'?2.55:1.28)+side*stride
     foot.rotation.x=-side*stride-.82*lift
     foot.updateMatrixWorld()
    }

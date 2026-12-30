@@ -5,8 +5,9 @@ import {limitX,limitZ} from './land.js?v=plots1'
 
 // Camp work uses a separate pack. Existing job supplies, property balances
 // and workshop reservations stay with their respective owners.
-export const campResources=['wood','stone','cloth','scrap','food','meal']
-const capacity=32,reach=4,pieceLimit=100
+export const campResources=['wood','stone','cloth','scrap','food','meal','iron']
+export const capacity=32
+const reach=4,pieceLimit=100
 const recipe=(name,cost,w,d,h,detail)=>({name,cost,w,d,h,detail})
 export const campCatalog={
  fire:recipe('Campfire',{wood:3,stone:3},1.35,1.35,.46,'Cook food and keep your sleeping bag warm.'),
@@ -23,7 +24,7 @@ const loot={
  timber:{wood:9,stone:3},salvage:{scrap:3,cloth:2,wood:3},forage:{food:3,cloth:2,stone:1}
 }
 export const campGain=kind=>Object.hasOwn(loot,kind)?{...loot[kind]}:{}
-const sum=a=>campResources.reduce((n,k)=>n+(a[k]||0),0)
+export const sum=a=>campResources.reduce((n,k)=>n+(a[k]||0),0)
 const empty=()=>Object.fromEntries(campResources.map(k=>[k,0]))
 function combine(bags){
  const out={}
@@ -102,6 +103,13 @@ function cacheSites(){
 export function startCamp(s,plan){
  s.camp??={rev:0,layoutRev:0,serial:0,items:[],caches:cacheSites(),energy:100,tick:0,
   pack:{wood:7,stone:4,cloth:3,scrap:2,food:1,meal:0}}
+ const c=s.camp
+ c.cuts??={}
+ c.forestRev??=0
+ c.pack.iron??=0
+ for(const o of c.items)if(o.store)o.store.iron??=0
+ // A saved walk has no input session after reload. Keep the node's damage.
+ delete s.players[0].harvest
  syncCamp(plan,s.camp)
  survey(s,plan)
 }
@@ -109,6 +117,9 @@ export function campStep(s,plan){
  const c=s.camp
  if(!c||++c.tick<60)return
  c.tick=0
+ for(const [id,cut] of Object.entries(c.cuts))if(cut.until<=s.streetTick){
+  delete c.cuts[id];c.forestRev++;c.rev++
+ }
  // Even an empty pack far from home can recover enough energy to forage.
  if(c.energy<25)c.energy++
  for(const o of c.items)if(o.lit&&--o.fuel<=0){o.lit=false;c.rev++}
@@ -138,7 +149,7 @@ function pay(c,p,cost){
   for(const a of sources){const used=Math.min(left,a[k]);a[k]-=used;left-=used}
  }
 }
-function blocked(o){
+export function blocked(o){
  return !o||o.air||o.fall||o.traverse||o.room||o.onTransit||o.transit||o.onFinch||o.boarding||o.ride>=0||o.car>=0||o.building||o.grip||o.job||o.taxi||o.fight
 }
 export function harvestCache(s,actor,id){
@@ -273,6 +284,19 @@ export function campAction(s,plan,p,m){
   const rev=c.rev,reply=harvestCache(s,p,m.id??cache.id)
   if(c.rev!==rev)c.energy-=6
   return reply
+ }
+ if(m.action==='upgrade'){
+  if(c.ironTools)return 'Iron tools already equipped.'
+  const error=pay(c,p,{iron:2,wood:2,stone:1})
+  if(error)return 'Iron tools need 2 iron, 2 wood and 1 stone.'
+  c.ironTools=true;c.rev++
+  return 'Iron axe and pick equipped. Your crew gathers twice as much per swing.'
+ }
+ if(m.action==='forge'){
+  if(!c.pack.iron)return 'Mine iron or withdraw it from storage.'
+  if(sum(c.pack)>=capacity)return 'Free one pack slot to make fittings.'
+  c.pack.iron--;c.pack.scrap+=2;c.rev++
+  return 'Made 2 scrap from 1 iron. Use it for chests and defenses.'
  }
  if(m.action==='eat'){
   const available=campStatus(c,p).available

@@ -1,8 +1,9 @@
+import {clearance} from './forest.js?v=grove1'
 import {colorOf} from './transit-lines.js?v=orders1'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
 import {streets} from './gps-route.js?v=ward2'
-import {surfaces,hits} from './city.js?v=ward2'
+import {surfaces} from './city.js?v=ward2'
 
 export function trace(ctx,{points,kind}){
  ctx.beginPath()
@@ -194,25 +195,14 @@ export function paving(scene){
   if(!city)return
   // Camps can occupy the meadow before the first building reserves a lot.
   // Building footprints are immutable for a given lot in the current world.
-  const revision=camp?.layoutRev||0
+  const revision=(camp?.layoutRev||0)+'/'+(camp?.forestRev||0)
   if(city===last&&campRev===revision&&sites.length===lots.length&&sites.every((t,i)=>t.lot===lots[i]))return
   const boxes=sites.filter(t=>t.placement).map(t=>t.placement.exterior).concat(camp?.items||[])
   const repaint=city!==last&&(!last||city.blank!==last.blank||city.items.length!==last.items.length||
    city.items.some((o,i)=>o.id==null||o.id!==last.items[i].id))
   last=city;campRev=revision;lots=sites.map(t=>t.lot)
   if(scene.userData.gradeLandscape){
-   const roads=surfaces(city)
-   const clear=(x,z,r)=>{
-    if(roads){
-     const a=Math.ceil(x-r-.6),b=Math.floor(x+r+.6),c=Math.ceil(z-r-.6),d=Math.floor(z+r+.6)
-     for(let j=c;j<=d;j++)for(let i=a;i<=b;i++){
-      const k=roads.index(i,j)
-      if(roads.road[k]||roads.walk[k])return true
-     }
-    }
-    return city.lines?.some(o=>hits(o,[x,z],r+3.6))
-   }
-   scene.userData.gradeLandscape({clear},boxes)
+   scene.userData.gradeLandscape({clear:clearance(city),cuts:camp?.cuts},boxes)
    // The uplands refresh their own instanced plants and shade. A campsite,
    // building or transit edit alone never changes the painted terrain.
    if(!repaint||!ctx&&!city.items.length)return

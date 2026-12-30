@@ -1,16 +1,18 @@
-import {campRows} from './camp-orders.js?v=ward2'
-import {syncCamp} from './camp.js?v=ward2'
-import {campView} from './camp-view.js?v=camp1'
-import {fieldRows} from './field-language.js?v=ranks1'
-import {teamSummary} from './team-orders.js?v=ranks1'
-import {phraseControls} from './phrase-book.js?v=ranks1'
-import {battleScore,battleFrame} from './battle-score.js?v=ranks1'
-import {battleView} from './field-view.js?v=ward2'
-import {rosterView} from './roster-view.js?v=ranks1'
-import {fieldPanel} from './field-panel.js?v=ward2'
-import {cityView} from './city-view.js?v=ward2'
+import {materials as deposits,nearby,progress as resourceProgress} from './gather.js?v=grove1'
+import {nodes} from './forest.js?v=grove1'
+import {campRows} from './camp-orders.js?v=grove1'
+import {syncCamp} from './camp.js?v=grove1'
+import {campView} from './camp-view.js?v=grove1'
+import {fieldRows} from './field-language.js?v=grove1'
+import {teamSummary} from './team-orders.js?v=grove1'
+import {phraseControls} from './phrase-book.js?v=grove1'
+import {battleScore,battleFrame} from './battle-score.js?v=grove1'
+import {battleView} from './field-view.js?v=grove1'
+import {rosterView} from './roster-view.js?v=grove1'
+import {fieldPanel} from './field-panel.js?v=grove1'
+import {cityView} from './city-view.js?v=grove1'
 import {townHud} from './town-hud.js?v=ward2'
-import {quayFeel} from './quay-feel.js?v=ward2'
+import {quayFeel} from './quay-feel.js?v=grove1'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
 import {landscape} from './highlands.js?v=high1'
@@ -19,27 +21,27 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=roster1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=ward2'
-import {flightDeck} from './flight-deck.js?v=ward2'
-import {shell,prefs} from './quay-shell.js?v=ward2'
-import {guides} from './quay-art.js?v=ward2'
-import {counters} from './sandbox.js?v=ward2'
+import {taxiView} from './taxi-view.js?v=grove1'
+import {flightDeck} from './flight-deck.js?v=grove1'
+import {shell,prefs} from './quay-shell.js?v=grove1'
+import {guides} from './quay-art.js?v=grove1'
+import {counters} from './sandbox.js?v=grove1'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=ward2'
+import {firstOrder,coastline} from './quay-life.js?v=grove1'
 import {gripView} from './grip-view.js?v=ward2'
 import {workstations} from './workstations.js?v=ward2'
-import {registryPanel} from './registry-panel.js?v=ward2'
+import {registryPanel} from './registry-panel.js?v=grove1'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=ward2'
-import {initial,distance} from './sim.js?v=ward2'
-import {deskPanel} from './desk-panel.js?v=ward2'
+import {harborCourse} from './harbor-course.js?v=grove1'
+import {initial,distance} from './sim.js?v=grove1'
+import {deskPanel} from './desk-panel.js?v=grove1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=guild2'
-import {session} from './session.js?v=ward2'
-import {target,rows} from './commands.js?v=ward2'
+import {session} from './session.js?v=grove1'
+import {target,rows} from './commands.js?v=grove1'
 
-import {figures,robotFall} from './figures.js?v=ward2'
-import {controller} from './controller.js?v=ward2'
+import {figures,robotFall} from './figures.js?v=grove1'
+import {controller} from './controller.js?v=grove1'
 import {ledge,floorAt} from './traversal.js?v=high1'
 import {capacity,members} from './squad.js?v=ward2'
 import {buildSite} from './build-site.js?v=ward2'
@@ -124,9 +126,15 @@ const view=controller(canvas,cam,plan,(x,y,mouse)=>{
  const hit=ray.intersectObjects(bots.filter(g=>g.visible),true)[0]
  if(!hit){
   if(!lab||desks.pick(ray))return lab
-  if(!mouse||!link.ready||p.car>=0||p.ride>=0||p.fall||p.transit||p.onFinch||p.air||p.traverse||jobs.active()||document.querySelector('dialog[open]'))return false
-  const point=ray.intersectObjects(scene.children.filter(m=>m.userData.terrain),false)[0]?.point
-  if(!point)return false
+  if(!link.ready||p.car>=0||p.ride>=0||p.fall||p.transit||p.onFinch||p.air||p.traverse||jobs.active()||document.querySelector('dialog[open]'))return false
+  const groundHit=ray.intersectObjects(scene.children.filter(m=>m.userData.terrain),false)[0]
+  // Use the live instance mapping after culling for roads and lots.
+  const resource=s.camp&&ray.intersectObjects(scene.children.filter(m=>m.userData.wild),false).find(h=>{
+   const id=h.object.userData.resources[h.instanceId]
+   return id!=null&&h.distance<(groundHit?.distance??Infinity)&&h.distance>3.6
+  })
+  if(!resource&&(!mouse||!groundHit))return false
+  const point=(resource||groundHit).point
   // Do not target invisible ground behind an exterior or a parked car.
   const bounds=new T.Box3(),v=new T.Vector3()
   const nearer=(x,z,w,d,y,h)=>{
@@ -138,6 +146,10 @@ const view=controller(canvas,cam,plan,(x,y,mouse)=>{
    if(b&&nearer(b.x,b.z,b.w,b.d,ground(b.x,b.z),b.h))return false
   }
   if(s.cars.some(c=>nearer(c.x,c.z,3,3,c.y,2*c.pivot)))return false
+  if(resource){
+   link.send({type:'lab',op:'camp',action:'harvest',id:resource.object.userData.resources[resource.instanceId]})
+   return true
+  }
   link.send({type:'lab',op:'walkTo',x:point.x,z:point.z})
   return true
  }
@@ -243,12 +255,19 @@ function textJump(label){
  if(elem.ariaLabel!==label){elem.ariaLabel=label;elem.querySelector('span').textContent=label}
 }
 function canDrop(){return p.traverse?.kind==='climb'&&p.traverse.t<=.32}
+let resourceTarget
+function gather(){
+ if(!resourceTarget)return false
+ link.send({type:'lab',op:'camp',action:p.harvest?'stopHarvest':'harvest',id:resourceTarget.id})
+ return true
+}
 function action(){
  if(airRide?.board())return
  if(p.room){desks.use();return}
  if(p.ride<0&&s.cars.some(c=>c.board===local&&distance(p,c)<3.5)){input.action='use';return}
  if(desks?.near()){desks.show();return}
  if(desks?.use()||jobs.use()||jobs.request())return
+ if(gather())return
  if(canDrop()){input.action='letGo';return}
  if(p.ride>=0){link.send({type:'order',text:p.freeSeat?'Exit vehicle':p.gps?.hold?'Get out':'Cancel my ride'});return}
  const recruit=$('use').textContent==='Follow'||recruitGuide>=0
@@ -363,7 +382,7 @@ function reply(result){
  $('notice').textContent=result
  $('notice').hidden=false
  clearTimeout(toastTimer)
- toastTimer=setTimeout(()=>$('notice').hidden=true,3500)
+ toastTimer=setTimeout(()=>$('notice').hidden=true,/Move to stop\.$/.test(result)?1200:3500)
 }
 function examples(){
  const query=$('search').value.trim().toLowerCase()
@@ -501,6 +520,7 @@ onkeydown=e=>{
  if(p.room&&e.code==='KeyR'){registry.show();return}
  if(desks&&e.code==='KeyL'){desks.show();return}
  if(desks&&e.code==='KeyE'&&desks.near()){desks.show();return}
+ if(e.code==='KeyE'&&resourceTarget){e.preventDefault();if(!e.repeat)gather();return}
  if(hands.key(e.code)){e.preventDefault();return}
  if(e.code==='Tab'&&!e.shiftKey){e.preventDefault();view.lock();return}
  if(e.code==='KeyK'){view.swap();return}
@@ -647,7 +667,7 @@ function frame(now){
  bots.forEach((g,i)=>{
   const b=s.bots[i];g.visible=!b.onTransit&&!b.onFinch&&!b.job?.driving&&!(b.ride>=0)
   if(g.userData.label)g.userData.label.visible=distance(p,b)<19&&!b.fall
-  const working=b.atWork&&!b.fall
+  const working=(b.atWork||b.harvest?.elapsed)&&!b.fall
   if(b.fall||b.traverse)robotFall(g,b)
   else{place(g,b);g.rotation.set(0,b.leader!=null||b.campDuty||b.fight||b.hit||b.tactic||b.kit||b.walking||b.air||working?-b.a:-Math.atan2(p.x-b.x,b.z-p.z),0)}
   g.userData.animate(b,now,working)
@@ -710,6 +730,10 @@ function frame(now){
  const driver=chauffeur>=0?(chauffeur?'Bolt':'Pip'):null
  lesson.update({city:s.city,gps:p.gps,riding:driver||(driving?'manual':null),sites:s.sites,course:p.step,work:s.work,people:s.people,marker,place:marker&&rows.find(r=>r.id===p.marker).title,vehicles:s.cars.map((c,i)=>({id:plan.cars[i]??"traffic-"+i,escort:p.convoy?.car===i,traffic:c.traffic,a:c.a,crashed:c.tipped||!!c.spin,pos:[c.x,c.z],driver:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)?null:1})),props:[[0,0,s.crate.x,0,s.crate.z]]},{pos:[p.x,p.z]})
  const touch=matchMedia('(pointer:coarse)').matches
+ // Keep concurrent building announcements clear of the axe and pick.
+ const toast=$('notice'),liftToast=touch&&innerWidth<=590&&innerHeight>=640&&p.harvest?.elapsed
+ const bottom=liftToast?'60%':''
+ if(toast.style.bottom!==bottom)toast.style.bottom=bottom
  $('brake').hidden=$('boost').hidden=!driving||passenger
  const text=(id,t)=>{if($(id).textContent!==t)$(id).textContent=t}
  let near=null,reach=3.4
@@ -738,12 +762,20 @@ function frame(now){
  if(jobs.active()){
   $('use').disabled=false;text('use',jobs.verb())
  }
+ resourceTarget=s.camp&&!p.room&&!p.air&&!p.traverse&&!p.fall&&!p.grip&&!p.onFinch&&!p.transit&&!driving&&!boarding&&!jobs.active()&&!desks.near()&&!desks.spot()&&s.crate.holder!==local&&
+  (p.harvest?nodes[p.harvest.id]:label==='Follow'&&nearby(s,p))
+ if(resourceTarget){
+  recruitGuide=-1;use.disabled=false
+  const q=resourceTarget,info=deposits[q.resource]
+  text('use',p.harvest?p.harvest.gained?'Stop · +'+p.harvest.gained:p.harvest.elapsed?'Stop':'Stop walk':info.verb+' '+q.resource)
+ }
  const turn=p.gps?.path?.find(([x,z])=>Math.hypot(x-p.x,z-p.z)>3)
  const goal=(p.gps&&(turn||[p.gps.x,p.gps.z]))||marker||[null,plan.pad,[s.crate.x,s.crate.z],null,s.cars.length?[s.cars[0].x,s.cars[0].z]:null,plan.finish][p.step]
  
  $('arrow').hidden=!goal
  if(goal)$('arrow').style.transform='rotate('+(Math.atan2(goal[0]-p.x,p.z-goal[1])-angle)+'rad)'
- const prompt=move?.hang?(touch?'Release to climb · Let go to drop':'Release Space to climb · C to drop'):
+ const prompt=resourceTarget&&p.harvest?.elapsed?
+  deposits[resourceTarget.resource].name+' · '+resourceProgress(s.camp,resourceTarget).left+' left':move?.hang?(touch?'Release to climb · Let go to drop':'Release Space to climb · C to drop'):
   move?(move.kind==='vault'?'Vaulting':'Climbing'):edge?(touch?jumpLabel:'Space · '+jumpLabel)+(edge.kind==='climb'?' · Hold to grab':''):
   p.air?(touch?'Hold Jump toward a ledge':'Hold Space toward a ledge'):''
  const team=members(s,local),aboard=team.filter(o=>o.ride>=0).length
@@ -778,7 +810,8 @@ function frame(now){
  if(!p.room)drawTransit?.(s.streetTick,p,s.lights,cam,focus,!p.transit?.aboard&&!p.onFinch&&!desks?.dialog.open&&cam.position.distanceToSquared(focus)<324)
  airRide?.draw(cam,now)
  drawCamp?.(s,p)
- drawField?.(s,rendered[local],view.close||ringside)
+ scene.userData.animateHarvest?.(s.streetTick,feel.reduced||!feel.enabled)
+ drawField?.(s,rendered[local],view.close||ringside,feel.enabled&&!feel.reduced)
  const activeScene=desks?.preview(cam)??(p.room?desks.render(p.room,now,view.close?local:-1,cam):scene)
  drawScore?.(s.field?.battle,s.streetTick,editing||activeScene!==scene||!!watching||p.room||driving)
  drawNames?.(s,p,editing||activeScene!==scene||!!watching,!!duel?.battle&&ringside)

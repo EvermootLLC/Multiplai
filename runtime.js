@@ -1,11 +1,12 @@
-import {vehicleOrder} from './vehicle-orders.js?v=ward2'
+import {vehicleOrder} from './vehicle-orders.js?v=grove1'
 import {citizen,builderName,actorAliases,displayActors} from './character-names.js?v=roster1'
-import {campOrder,campRequest} from './camp-orders.js?v=ward2'
-import {townOrder,beforeSite,grow} from './founders.js?v=ward2'
-import {startCrew,crewStep,crewCommand} from './camp-crew.js?v=ward2'
-import {startCamp,campStep} from './camp.js?v=ward2'
-import {issue,useWeapon} from './field.js?v=ward2'
-import {captainOrder} from './team-orders.js?v=ranks1'
+import {harvestStep} from './gather.js?v=grove1'
+import {campOrder,campRequest} from './camp-orders.js?v=grove1'
+import {townOrder,beforeSite,grow} from './founders.js?v=grove1'
+import {startCrew,crewStep,crewCommand} from './camp-crew.js?v=grove1'
+import {startCamp,campStep} from './camp.js?v=grove1'
+import {issue,useWeapon} from './field.js?v=grove1'
+import {captainOrder} from './team-orders.js?v=grove1'
 import {startDrivers} from './street-network.js?v=guild2'
 import {subdivision} from './subdivision.js?v=ward2'
 import {cityEdits} from './city.js?v=ward2'
@@ -14,22 +15,22 @@ import {manageSignals} from './signals.js?v=blank1'
 import {requestWalk} from './walk-to.js?v=ward2'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
-import {stopRequest} from './stopover.js?v=ward2'
-import {gpsRequest,gpsStep} from './gps.js?v=ward2'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=ward2'
+import {stopRequest} from './stopover.js?v=grove1'
+import {gpsRequest,gpsStep} from './gps.js?v=grove1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=grove1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=ward2'
-import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=ward2'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=grove1'
+import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=grove1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=ward2'
 import {initializeCareers,careerAction,resume} from './careers.js?v=ward2'
-import {companionRequest,observe} from './companions.js?v=ward2'
+import {companionRequest,observe} from './companions.js?v=grove1'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=ward2'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=ward2'
-import {initial,player,advance,release} from './sim.js?v=ward2'
-import {planner} from './amp-plan.js?v=ward2'
-import {target} from './commands.js?v=ward2'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=grove1'
+import {initial,player,advance,release} from './sim.js?v=grove1'
+import {planner} from './amp-plan.js?v=grove1'
+import {target} from './commands.js?v=grove1'
 import {populate} from './traffic.js?v=guild2'
-import {walkers,pose} from './people.js?v=ward2'
+import {walkers,pose} from './people.js?v=grove1'
 import {syncBuildings,plots,active} from './plots.js?v=ward2'
 import {answerAccess} from './work-access.js?v=ward2'
 export const version=1
@@ -148,6 +149,7 @@ function start(plan,send,saved,field,surface){
    if(++age[i]>21){a.lift=a.side=a.f=a.r=0;a.brake=true;a.hold=a.drift=a.boost=false}
    const m=pending[i].shift()
    if(m&&a.walk)delete a.walk
+   if(m&&s.players[i].harvest)delete s.players[i].harvest
    const original=m?.text
    if(original&&local&&s.freeLand)m.text=actorAliases(original)
    const miss=m?.guess?fallback=>({localMiss:m.guess,text:original,fallback}):null
@@ -259,7 +261,7 @@ function start(plan,send,saved,field,surface){
   if(local&&s.freeLand)beforeSite(s,s.players[0])
   if(plan.lab)siteStep(s,plan)
   if(field)settleLand(field,s)
-  if(local&&s.freeLand){campStep(s,plan);crewStep(s,plan,s.players[0],spawn)}
+  if(local&&s.freeLand){campStep(s,plan);harvestStep(s,inputs[0]);crewStep(s,plan,s.players[0],spawn)}
   handsStep(s,plan,inputs)
   registryStep(s,1/60)
   if(local&&plan.lab&&s.streetTick%60===0){
