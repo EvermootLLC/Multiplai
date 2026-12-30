@@ -216,6 +216,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
    tile('coin','Production market','Own, hire & sell',()=>registry.show('industry'))
    tile('shop','Businesses','Open a shop',station(2))
    group('Around town')
+   tile('compass','Scenarios','Try other game modes',openModes)
    tile('clock','Neighborhood','Clock & routines',()=>$('townTime').click())
    tile('map','Town map','Routes & places',()=>$('quayTip').click())
    tile('car','Road traffic','Test your roads',station(0))
@@ -253,11 +254,28 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
   if(!panel.open)panel.showModal()
   grid.scrollTop=0
  }
+ let leaving=false
+ function openModes(){
+  if(leaving)return
+  leaving=true
+  stop()
+  const go=e=>{
+   clearTimeout(timer)
+   document.removeEventListener('quaysave',go)
+   if(!e?.detail&&!confirm('The town could not be saved. Leave for scenarios anyway?')){leaving=false;return}
+   location.assign('./scenarios.html?v=ops1')
+  }
+  const timer=setTimeout(go,3000)
+  document.addEventListener('quaysave',go,{once:true})
+  send({type:'save'})
+ }
  launch('commands','talk','Commands','C')
  launch('buildMenu','house','Build','B',()=>open('Build'))
  launch('townMenu','stations','Town','N',()=>open('Town'))
  launch('inventoryMenu','jobs','Inventory','I',()=>open('Inventory'))
  launch('mapMenu','map','Map','O',()=>$('quayTip').click())
+ launch('modesMenu','compass','Modes','',openModes)
+ $('modesMenu').title='Play a scenario'
  stations.onclick=()=>{panel.close();desks.show()}
  stations.remove()
  const tip=document.createElement('button')

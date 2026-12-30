@@ -1,0 +1,236 @@
+import * as T from './three.module.min.js'
+import {scenario} from './scenario-game.js?v=ops1'
+import {environment} from './scenario-world.js?v=ops1'
+import {figures,robotFall} from './figures.js?v=keys1'
+import {guides} from './quay-art.js?v=keys1'
+import {battleView} from './field-view.js?v=keys1'
+import {controller} from './controller.js?v=keys1'
+
+const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
+const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}
+const $=id=>document.getElementById(id)
+const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup'}
+
+export function start(root,id,hard,{icon,home,lobby,free}){
+ const m=scenario(id,hard,free),{s,p,plan,bots,input,info}=m
+ const level=free?'Free Play':hard?'Veteran':'Standard'
+ const menu=lobby+(free?'&level=free':hard?'&level=veteran':'')
+ const next={vietnam:'western',western:'marine',marine:'vietnam'}[id]
+ root.innerHTML=`
+  <canvas id="world" aria-label="${info.name}"></canvas>
+  <div class="top">
+   <button id="pause" aria-label="Pause">${icon('pause')}</button>
+   <section class="brief"><small>${info.name} · ${level}</small>
+   <strong id="goal"></strong><span id="detail"></span><div id="charge" hidden><i></i></div></section>
+  </div>
+  <aside class="tracking"><canvas id="radar" aria-label="Mission radar" width="300" height="300"></canvas><b>${icon(free?'fire':'clock')}<span id="time"></span></b></aside>
+  <div id="mark">${icon('flag')}<b></b></div><div id="lock" hidden></div>
+  <div id="notice" role="status"></div>
+  <div class="readout"><strong><i id="hp"></i><span id="health"></span> HP</strong>
+  <span id="weapon"></span></div>
+  <div class="tools"><button id="orders">${icon('radio')} Squad <kbd>Q</kbd></button>
+   <button id="act" class="primary">${icon('go')} <span></span><kbd>E</kbd></button></div>
+  <div id="stick"><i></i></div>
+  <div class="combat"><button id="jump">${icon('jump')}<span>Jump</span></button>
+   <button id="fire">${icon('fire')}<span>Fire</span><kbd>F</kbd></button></div>
+  <p class="help">WASD move · Shift sprint · Drag to look · Click to walk or target · Hold F to fire · Space jump</p>
+  <dialog></dialog>`
+ const canvas=$('world'),dialog=root.querySelector('dialog')
+ const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.1,210)
+ const drawEnv=environment(m,scene),draw=figures(scene,cam),kits=battleView(scene,cam)
+ const robots=guides(()=>{const g=new T.Group();scene.add(g);return g},()=>new T.Object3D(),()=>{},plan)
+ const resize=()=>{
+  const w=canvas.clientWidth,h=canvas.clientHeight
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.75,Math.sqrt(1400000/(w*h))))
+  renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()
+ }
+ window.addEventListener('resize',resize);resize()
+ const keys=new Set(),pos=new T.Vector3(),projected=new T.Vector3()
+ const ray=new T.Raycaster(),floor=new T.Plane(new T.Vector3(0,1,0),0)
+ const view=controller(canvas,cam,plan,tap,notify)
+ view.center(0)
+ let angle=0,jump=false,trigger=false,hold=false,stickX=0,stickY=0,who='both',hit=0,burst=0
+ function notify(line){m.notice=line;m.noticeAt=m.ticks}
+ function screen(o,height){
+  projected.set(o.x,(o.y||0)+height,o.z).project(cam)
+  if(projected.z>1||projected.z< -1)return null
+  return {x:(projected.x+1)*innerWidth/2,y:(1-projected.y)*innerHeight/2}
+ }
+ function tap(x,y){
+  if(dialog.open)return true
+  const pick=m.foes.filter(o=>!o.down).map(o=>{
+   const t=screen(o,1.25)
+   return {o,d:t?Math.hypot(t.x-x,t.y-y):Infinity}
+  }).sort((a,b)=>a.d-b.d)[0]
+  if(pick?.d<36){
+   m.selected=pick.o
+   if(m.focus()===pick.o)burst=12
+   else notify('Target behind cover or out of range')
+   return true
+  }
+  ray.setFromCamera({x:x*2/innerWidth-1,y:1-y*2/innerHeight},cam)
+  const pt=ray.ray.intersectPlane(floor,new T.Vector3())
+  if(pt)m.walk({x:clamp(pt.x,-24.5,24.5),z:clamp(pt.z,-25.5,25.5)})
+  return true
+ }
+ function act(){
+  const q=m.objective()
+  if(!input.walk&&!q.close)view.center(Math.atan2(q.pt.x-p.x,p.z-q.pt.z))
+  m.interact()
+ }
+ function release(){
+  keys.clear();jump=trigger=hold=false;burst=stickX=stickY=0
+  $('stick').firstChild.style.transform='';view.cancel()
+ }
+ function modal(kind){
+  release()
+  const out=m.result
+  let html='<small>'+info.title+' &nbsp; · &nbsp; ' +level+'</small>'
+  if(kind==='orders'){
+   html+='<h2>Squad orders</h2><p>'+bots.map(b=>b.name+' · '+(b.fall?'Recovering':stances[b.stance])).join(' &nbsp; / &nbsp; ')+'</p>'+
+   '<div class="who">'+['both','pip','bolt'].map(k=>'<button value="'+k+'" aria-pressed="'+(k===who)+'">'+(k==='both'?'Both':k==='pip'?'Pip':'Bolt')+'</button>').join('')+'</div>'+
+   '<div class="verbs">'+Object.entries(stances).map(([k,v])=>'<button value="'+k+'">'+v+'</button>').join('')+'</div>'+
+   (free?'<small>My weapon</small><div class="weapons">'+m.options.map(k=>'<button aria-pressed="'+(k===m.gear)+'">'+k+'</button>').join('')+'</div>':'')+
+   '<form><input aria-label="Squad order" autocomplete="off" placeholder="Pip, cover me" maxlength="85" required><button class="primary">Send</button></form><button id="resume">Back to '+(free?'Free Play':'mission')+'</button>'
+  }else{
+   html+='<h2>'+(out?(out.ok?'Mission complete':'Mission failed'):'Paused')+'</h2>'+
+    (out?'<p>'+out.reason+'</p><div class="score"><b>'+out.score+' pts</b><b>'+m.kos+' KOs</b><b>'+clock(m.ticks/60)+'</b></div>':
+     '<p><strong>'+info.name+' · '+info.region+'</strong><br>'+(free?'Walk freely, switch weapons in Squad or start a combat drill. Knockouts are temporary.':info.lead)+'</p><p>Drag to look. Walk with WASD, the stick or a tap. Use the highlighted action or E to travel and interact. Hold Fire or F to aim at the nearest visible enemy. Tap an enemy to pick a target. Choose Squad or Q for orders.</p>')+
+    (!out?'<button class="primary" id="resume">Resume</button>':'')+
+    '<button id="retry" class="'+(out?'primary':'')+'">'+icon('restart')+(out?'Try again':'Restart')+'</button>'+
+    (out?.ok?'<a href="'+menu+'&mode='+next+'">Next scenario '+icon('arrow')+'</a>':'')+
+    '<div class="exits"><a href="'+menu+'">All modes</a><a href="'+home+'">'+icon('home')+' Tiny Town</a></div>'
+  }
+  dialog.innerHTML=html;dialog.dataset.kind=kind
+  if(!dialog.open)dialog.showModal()
+  if($('resume'))$('resume').onclick=()=>dialog.close()
+  if($('retry'))$('retry').onclick=()=>location.reload()
+  if(kind==='orders'){
+   const run=text=>{m.command(text,who);dialog.close()}
+   dialog.querySelectorAll('.who button').forEach(b=>b.onclick=()=>{who=b.value;modal('orders')})
+   dialog.querySelectorAll('.verbs button').forEach(b=>b.onclick=()=>run(b.value))
+   dialog.querySelectorAll('.weapons button').forEach(b=>b.onclick=()=>{m.equip(b.textContent);dialog.close()})
+   dialog.querySelector('form').onsubmit=e=>{e.preventDefault();run(dialog.querySelector('input').value)}
+  }
+ }
+ dialog.oncancel=e=>{if(m.result)e.preventDefault()}
+ $('pause').onclick=()=>modal('pause')
+ $('orders').onclick=()=>modal('orders')
+ $('act').onclick=act
+ function press(el,fn){
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);fn(true)}
+  el.onlostpointercapture=()=>fn(false)
+  el.oncontextmenu=e=>e.preventDefault()
+ }
+ press($('fire'),on=>{trigger=on;if(on)burst=8})
+ press($('jump'),on=>{hold=on;if(on)jump=true})
+ const stick=$('stick')
+ function drag(e){
+  const rect=stick.getBoundingClientRect(),r=rect.width/2
+  const x=e.clientX-rect.left-r,y=e.clientY-rect.top-r,n=Math.max(r*.74,Math.hypot(x,y))
+  stickX=x/n;stickY=-y/n
+  stick.firstChild.style.transform='translate('+stickX*r*.63+'px,'+(-stickY*r*.63)+'px)'
+ }
+ stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);drag(e)}
+ stick.onpointermove=e=>{if(stick.hasPointerCapture(e.pointerId))drag(e)}
+ stick.onlostpointercapture=()=>{stickX=stickY=0;stick.firstChild.style.transform=''}
+ window.addEventListener('keydown',e=>{
+  if(dialog.open||e.ctrlKey||e.altKey||e.metaKey)return
+  if(['Space','Escape','Tab'].includes(e.code))e.preventDefault()
+  if(e.repeat)return
+  keys.add(e.code)
+  switch(e.code){
+   case 'Escape':modal('pause');break
+   case 'KeyQ':modal('orders');break
+   case 'KeyE':act();break
+   case 'KeyF':burst=8;break
+   case 'KeyK':view.swap();break
+   case 'Tab':view.lock();break
+   case 'Space':jump=true;break
+  }
+ })
+ window.addEventListener('keyup',e=>keys.delete(e.code))
+ window.addEventListener('blur',release)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!dialog.open)modal('pause')})
+ const ctx=$('radar').getContext('2d')
+ function radar(q){
+  ctx.clearRect(0,0,300,300)
+  ctx.save();ctx.translate(150,150);ctx.rotate(-angle);ctx.scale(5,5);ctx.translate(-p.x,-p.z)
+  ctx.lineWidth=.45;ctx.strokeStyle='#b7dece88';ctx.strokeRect(-25,-26,50,52)
+  ctx.fillStyle='#abced44f'
+  for(const {x,z,w,d} of m.props)ctx.fillRect(x-w/2,z-d/2,w,d)
+  function dot(o,color,size=1.15){
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(o.x,o.z,size,0,Math.PI*2);ctx.fill()
+  }
+  for(const o of m.foes)if(!o.down)dot(o,'#ff7767')
+  for(const [i,b] of bots.entries())dot(b,b.fall?'#72808c':i?'#ffa854':'#3df5d2')
+  if(m.scout)dot(m.scout,'white')
+  if(!free){
+  ctx.strokeStyle='#ffe380';ctx.lineWidth=.63;ctx.beginPath()
+  ctx.arc(q.pt.x,q.pt.z,q.range,0,Math.PI*2);ctx.stroke()
+  const n=26/Math.max(26,q.distance)
+  dot({x:p.x+(q.pt.x-p.x)*n,z:p.z+(q.pt.z-p.z)*n},'#ffe380',1.35)
+  }
+  ctx.restore()
+  ctx.beginPath();ctx.moveTo(150,131);ctx.lineTo(162,165);ctx.lineTo(150,159);ctx.lineTo(138,165);ctx.closePath()
+  ctx.fillStyle='white';ctx.fill()
+ }
+ const goals={vietnam:['scout','Huey'],western:['bank','depot'],marine:['relay','relay']}
+ const mark=$('mark'),lock=$('lock'),bar=$('charge'),text=$('act').querySelector('span')
+ let prevHp=100,prevTick=-1
+ function hud(dt){
+  const q=m.objective(),hp=Math.ceil(p.hp??100),carry=s.crate.holder===0
+  put($('time'),free?m.kos+' KO':clock(Math.ceil(Math.max(0,m.seconds))))
+  put($('goal'),q.title)
+  put($('detail'),id==='marine'&&m.stage?Math.floor(m.charge)+'% sent · '+Math.ceil(m.link)+'% link · '+(q.close?'Clear all waves':'Return to the circle!'):q.detail)
+  bar.hidden=!(id==='marine'&&m.stage);bar.firstChild.style.width=m.charge+'%'
+  put(text,q.close?q.action:input.walk?'Stop walking':'Go to '+goals[id][m.stage?1:0])
+  if(hp<prevHp)hit=.32
+  prevHp=hp;hit=Math.max(0,hit-dt)
+  root.style.setProperty('--hit',String(hit))
+  put($('health'),String(hp));$('hp').style.width=hp+'%'
+  put($('weapon'),carry?'Carrying payroll':m.reload?'Reloading…':m.gear+' · '+m.ammo+'/'+m.mag)
+  $('fire').disabled=carry
+  put($('notice'),m.ticks-m.noticeAt<155?m.notice:'')
+  const t=screen(q.pt,2.6)
+  mark.hidden=!t||q.close||t.x<22||t.x>innerWidth-22||t.y<82||t.y>innerHeight-100
+  if(!mark.hidden){
+   mark.style.left=t.x+'px';mark.style.top=t.y+'px';put(mark.lastChild,Math.ceil(q.distance)+' m')
+  }
+  const target=!carry&&m.focus(),aim=target&&screen(target,1.35)
+  lock.hidden=!aim
+  if(aim){lock.style.left=aim.x+'px';lock.style.top=aim.y+'px'}
+  if(m.ticks-prevTick>=3||prevTick<0){radar(q);prevTick=m.ticks}
+ }
+ const key=key=>Number(keys.has(key))
+ let last=0,acc=0
+ function frame(now){
+  requestAnimationFrame(frame)
+  const dt=last?Math.min(.12,(now-last)/1000):.016;last=now
+  if(dialog.open)return
+  acc+=dt
+  while(acc>=1/60&&!m.result){
+   m.step({f:key('KeyW')-key('KeyS')+stickY,r:key('KeyD')-key('KeyA')+stickX,angle,
+    hold:hold||key('Space'),jump,boost:key('ShiftLeft')||key('ShiftRight')||Math.hypot(stickX,stickY)>.97,
+    fire:trigger||key('KeyF')||burst>0})
+   burst=Math.max(0,burst-1);jump=false;acc-=1/60
+  }
+  angle=view.update(dt,pos.set(p.x,p.y||0,p.z),-1,[],p.fall)
+  cam.updateMatrixWorld()
+  drawEnv(cam,dt,now)
+  robots.forEach((g,i)=>{
+   const b=bots[i]
+   if(b.fall||b.traverse)robotFall(g,b)
+   else{g.position.set(b.x,b.y||0,b.z);g.rotation.set(0,-b.a,0)}
+   g.userData.animate(b,now,false)
+  })
+  draw(s,now,view.close?0:-1)
+  kits(s,p,view.close,false)
+  renderer.render(scene,cam)
+  hud(dt)
+  if(m.result)modal('outcome')
+ }
+ requestAnimationFrame(frame)
+}
