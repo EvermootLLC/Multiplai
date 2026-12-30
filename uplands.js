@@ -32,6 +32,11 @@ export function uplands(scene,texture){
  const clamp=t=>Math.min(1,Math.max(0,t))
  const grass=new T.Color(0x98bf69),mint=new T.Color(0x56aa75),shade=new T.Color(0x408564)
  const oat=new T.Color(0xd7bd69),rock=new T.Color(0x9e957c),sand=new T.Color(0xe4cd91)
+ const theme=scene.userData.scenario
+ const palette={western:[0xe9a05d,0xd28947,0xbc683c,0xffc77c,0xb75535,0xffda93],
+  vietnam:[0x729642,0x418450,0x235a43,0xa39b47,0x777f61,0xc8ad75],
+  marine:[0x536687,0x384666,0x2a3554,0x7978ab,0x8a7baf,0xb49adb]}[theme]
+ if(palette)[grass,mint,shade,oat,rock,sand].forEach((c,i)=>c.setHex(palette[i]))
  const tint=new T.Color(),up=new T.Vector3(),light=new T.Vector3(-.52,.75,.39).normalize()
  const plants=planting(scene,field),occlusion=new Float32Array(n)
  let version=-1
@@ -72,7 +77,16 @@ export function uplands(scene,texture){
 function planting(scene,field){
  const crown=new T.IcosahedronGeometry(1),cone=new T.ConeGeometry(1,1,7)
  const trunk=new T.CylinderGeometry(.72,1,1,7)
+ const theme=scene.userData.scenario
  const shapes={trunk,crown,cone}
+ // Keep the same harvest IDs and hit targets across visual biomes.
+ function biome(part,plant){
+  if(!theme||plant.resource==='iron'||plant.resource==='stone')return part.color
+  const trunk=part.g==='trunk',crown=part.y/plant.h>.67
+  if(theme==='western')return trunk?0x905021:plant.resource?(crown?0xdca54c:0x918440):0xc69249
+  if(theme==='marine')return trunk?0x313452:plant.resource?(crown?0x60edec:0x4166a2):0xb285eb
+  return trunk?0x563523:crown?0x50a54a:0x196245
+ }
  const material=new T.MeshLambertMaterial()
  // Lower nearby crowns out of the chase camera's sightline. Keep the
  // overhead view intact and offset the test by local elevation.
@@ -138,8 +152,24 @@ function planting(scene,field){
     obj.position.set(x+part.u,y+part.y,z+part.v)
     obj.rotation.y=part.angle
     obj.scale.set(part.w,part.b,part.d);obj.updateMatrix()
-    mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,c.setHex(part.color))
-    if(broken)broken.parts.push({mesh,i,base:obj.matrix.clone().setPosition(part.u,part.y,part.v)})
+    if(theme==='vietnam'&&wood){
+     // Fan the harvestable canopies into low palms, keeping the same trunk
+     // anchor and per-part matrices for felling and regrowth.
+     if(part.g==='trunk')obj.scale.y*=1.25
+     else{
+      const pine=part.g==='cone'
+      const a=part.angle+part.y*3
+      obj.position.set(x+Math.sin(a)*h*.145,y+h*.73,z+Math.cos(a)*h*.145)
+      obj.rotation.set(pine?1.97:.36,a,0,'YXZ')
+      obj.scale.set(.15*h,(pine?.63:.09)*h,(pine?.086:.34)*h)
+     }
+     obj.updateMatrix();obj.rotation.set(0,0,0)
+    }
+    if(theme==='marine'&&wood&&part.g!=='trunk'){
+     obj.scale.x*=.72;obj.scale.y*=1.42;obj.scale.z*=.72;obj.updateMatrix()
+    }
+    mesh.setMatrixAt(i,obj.matrix);mesh.setColorAt(i,c.setHex(biome(part,plant)))
+    if(broken)broken.parts.push({mesh,i,base:obj.matrix.clone().setPosition(obj.position.x-x,obj.position.y-y,obj.position.z-z)})
    }
    if(broken||h<.8)continue
    const span=Math.max(1.7,h*.55)

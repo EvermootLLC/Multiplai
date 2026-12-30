@@ -1,32 +1,37 @@
 import * as T from './three.module.min.js'
-import {hueyView} from './huey-view.js?v=keys1'
+import {hueyView} from './huey-view.js?v=ops2'
 
 // Static scenery is grouped by geometry. The same site descriptors supply the
 // simulation's cover, climbable surfaces, camera obstacles and render poses.
 export function environment(m,scene){
+ const sandbox=!!m.sandbox
  const jungle=m.id==='vietnam',west=m.id==='western',space=m.id==='marine'
  let seed=13420
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const pick=a=>a[Math.floor(rnd()*a.length)]
  const pi=Math.PI
  const sky=space?0x100f32:west?0xf18a59:0x609caa,haze=space?0x896fbd:west?0xffd790:0xf1eac3
+ if(!sandbox){
  scene.fog=new T.FogExp2(haze,space?.011:west?.016:.029)
  scene.background=new T.Color(sky)
- const sphere=new T.Mesh(new T.SphereGeometry(160,36,18),new T.ShaderMaterial({
+ }
+ const sphere=new T.Mesh(new T.SphereGeometry(sandbox?249:160,36,18),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,
-  uniforms:{top:{value:new T.Color(sky)},bottom:{value:new T.Color(haze)},night:{value:space}},
+  uniforms:{brightness:{value:1},top:{value:new T.Color(sky)},bottom:{value:new T.Color(haze)},night:{value:space}},
   vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform vec3 top,bottom;uniform bool night;varying vec3 v;
+  fragmentShader:`uniform float brightness;uniform vec3 top,bottom;uniform bool night;varying vec3 v;
    void main(){vec3 d=normalize(v);vec3 c=mix(bottom,top,smoothstep(-.03,night?.32:.54,d.y));float f=distance(d,normalize(vec3(-.35,.23,-1.)));
    if(!night)c+=vec3(1.,.83,.51)*(1.-smoothstep(.065,.07,f)+.32*exp(-f*4.));
-   gl_FragColor=vec4(c,1.);
+   gl_FragColor=vec4(c*brightness,1.);
    #include <colorspace_fragment>
    }`
  }))
  sphere.renderOrder=-10;scene.add(sphere)
+ if(!sandbox){
  const sun=new T.DirectionalLight(space?0xa7e6ff:west?0xffbe85:0xffe3ae,space?2.05:2.4)
  sun.position.set(-24,35,-18);scene.add(sun)
  scene.add(new T.HemisphereLight(space?0xded8ff:0xfff4dc,space?0xa789ee:west?0xffcf96:0x9bb6ae,space?1.45:1.68))
+ }
  const batches=new Map(),base=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(.5,.5,1,10),
   leaf=new T.OctahedronGeometry(.5),rock=new T.DodecahedronGeometry(.5),cone=new T.ConeGeometry(.5,1,9)
  const shape=new T.Object3D(),flat=new T.MeshLambertMaterial({flatShading:true}),glow=new T.MeshBasicMaterial()
@@ -77,6 +82,7 @@ export function environment(m,scene){
   const g=new T.Mesh(new T.RingGeometry(r-width,r,64),new T.MeshBasicMaterial({color,transparent:true,opacity:.82,side:T.DoubleSide}))
   g.rotation.x=-pi/2;g.position.set(x,height,z);scene.add(g);return g
  }
+ if(!sandbox){
  const ground=space?0x354058:west?0xd59051:0x73914d
  box(ground,0,-.26,0,200,.5,200)
  if(space){
@@ -158,13 +164,14 @@ export function environment(m,scene){
   }
  }
  if(west)for(let i=0;i<22;i++)cactus((i%2?1:-1)*(19+rnd()*5),rnd()*45-23,1.6+rnd()*1.6)
+ }
  const shadowGeo=new T.CircleGeometry(1,20)
  const shadowMat=new T.MeshBasicMaterial({color:0x081025,transparent:true,opacity:.23,depthWrite:false})
  function shade(x,z,w,d){
   const g=new T.Mesh(shadowGeo,shadowMat)
   g.rotation.x=-pi/2;g.position.set(x,.066,z);g.scale.set(w,d,1);scene.add(g);return g
  }
- const chopper=jungle?hueyView(scene):null
+ const chopper=jungle&&!sandbox?hueyView(scene):null
  const heli={x:17,z:8,y:0,yaw:0,turn:0,landed:true,passengers:[],huey:{yaw:0,pitch:0,rings:[],heat:0}}
  for(const {type,x,z,w,d,h,detail} of m.props){
   shade(x+.18,z+.15,w*.77,d*.77)
@@ -210,12 +217,12 @@ export function environment(m,scene){
    box(ink,a,1.2,z,.37,2.4,1.8)
    for(const j of [-1,1]){
     box(wood,a-n*.27,1.26,z+j*.4,.16,1.14,.77)
-    for(const off of [1.25,4.14])box(trim,a-n*1.29,1.41,z+j*off,.15,2.85,.15)
+    for(const off of [1.25,d/2-.36])box(trim,a-n*1.29,1.41,z+j*off,.15,2.85,.15)
     for(const y of h>6?[1.49,4.2]:[1.49]){
-     box(trim,a,y,z+j*2.7,.44,1.52,1.95)
-     box(0x314957,a,y,z+j*2.7,.49,1.32,1.75)
-     box(trim,a,y,z+j*2.7,.52,1.4,.09)
-     box(trim,a,y,z+j*2.7,.52,.09,1.86)
+     box(trim,a,y,z+j*(d<8?2.36:2.7),.44,1.52,1.95)
+     box(0x314957,a,y,z+j*(d<8?2.36:2.7),.49,1.32,1.75)
+     box(trim,a,y,z+j*(d<8?2.36:2.7),.52,1.4,.09)
+     box(trim,a,y,z+j*(d<8?2.36:2.7),.52,.09,1.86)
     }
    }
   }else if(type==='wagon'){
@@ -232,6 +239,7 @@ export function environment(m,scene){
    cyl(0x98522d,x,6,z,3.6,3.4)
    for(const y of [4.6,6,7.4])cyl(ink,x,y,z,3.68,.17)
    stamp(cone,0x455353,x,8.1,z,4.4,1.1,4.4)
+   if(sandbox)sign('DRY CREEK',x,6,z+1.87,0)
   }else if(type==='relay'||type==='tower'){
    const relay=type==='relay',c=relay?teal:0xf67883
    cyl(ink,x,h*.5,z,w*.65,h)
@@ -257,7 +265,7 @@ export function environment(m,scene){
    for(let i=0;i<5;i++)box(0x394669,a,1+i*.7,z,.24,.41,6)
   }
  }
- if(west){
+ if(west&&!sandbox){
   for(const n of [-1,1])box(ink,21+n,.1,0,.14,.17,60)
   for(let i=-27;i<28;i++)box(wood,21,.05,i,3,.13,.3)
   box(0x933727,21,.92,13,3.2,.55,10)
@@ -272,6 +280,11 @@ export function environment(m,scene){
   const mesh=new T.InstancedMesh(g,lit?glow:flat,rows.length)
   rows.forEach(([a,c],i)=>{mesh.setMatrixAt(i,a);mesh.setColorAt(i,c)})
   scene.add(mesh)
+ }
+ if(sandbox)return (cam,editing)=>{
+  sphere.visible=!editing
+  sphere.position.copy(cam.position)
+  sphere.material.uniforms.brightness.value=space?1:.14+.86*scene.backgroundIntensity
  }
  const gold=new T.Group()
  if(west){

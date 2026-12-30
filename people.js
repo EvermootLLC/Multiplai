@@ -2,7 +2,7 @@ import {citizen} from './character-names.js?v=roster1'
 import {population} from './capacity.js?v=density1'
 import {clear as freeStep} from './traversal.js?v=high1'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {settle,residentStep,publicResident} from './village-life.js?v=keys1'
+import {settle,residentStep,publicResident} from './village-life.js?v=ops2'
 import {ground} from './chassis.js?v=high1'
 import {specs} from './catalog.js'
 

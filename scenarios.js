@@ -50,19 +50,21 @@ if(!Object.hasOwn(missions,id)){
   for(const el of levels)el.setAttribute('aria-pressed',String(el===b))
   document.querySelectorAll('.card').forEach(a=>{
    const v=missions[a.dataset.mode]
-   a.href=lobby+'&mode='+a.dataset.mode+(['','&level=veteran','&level=free'][i])
+   a.href=i===2?home+'&sandbox='+a.dataset.mode:lobby+'&mode='+a.dataset.mode+(i?'&level=veteran':'')
    a.querySelector('small').textContent=(i===2?'Free play':v.kind)+'  /  '+v.name
-   a.querySelector('p').textContent=i===2?'Explore '+v.region+' with Pip and Bolt. Test your '+v.gear.toLowerCase()+' or switch weapons and start a drill.':v.lead
+   a.querySelector('p').textContent=i===2?'Build a base in '+v.region+', recruit a squad and explore by road or helicopter.':v.lead
   })
-  document.querySelector('#difficulty').textContent=i===2?'Free Play · Untimed exploration and optional combat drills.':i?'Veteran · More enemies, faster fire and 25% less time.':'Standard · Learn each mission with Pip and Bolt.'
+  document.querySelector('#difficulty').textContent=i===2?'Free Play · Each map saves its own sandbox.':i?'Veteran · More enemies, faster fire and 25% less time.':'Standard · Learn each mission with Pip and Bolt.'
  })
  if(params.get('level')==='veteran')levels[1].click()
  if(params.get('level')==='free')levels[2].click()
+}else if(params.get('level')==='free'){
+ location.replace(home+'&sandbox='+id)
 }else{
  document.title=missions[id].name+' · Tiny Town'
  root.style.setProperty('--accent',missions[id].color)
  root.innerHTML='<div class="loading"><small>'+missions[id].title+'</small><h2>'+missions[id].name+'</h2>Loading mission…</div>'
- import('./scenario-client.js?v=ops1').then(({start})=>start(root,id,params.get('level')==='veteran',{icon,home,lobby,free:params.get('level')==='free'})).catch(e=>{
+ import('./scenario-client.js?v=ops2').then(({start})=>start(root,id,params.get('level')==='veteran',{icon,home,lobby,free:params.get('level')==='drill'})).catch(e=>{
   console.error(e)
   root.innerHTML='<div class="loading">Could not start this mission. Check WebGL 2 and reload.<p><a href="'+lobby+'">Return to modes</a></p></div>'
  })

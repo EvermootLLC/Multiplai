@@ -1,42 +1,43 @@
 import {vehicleAccess} from './vehicle-access.js?v=keys1'
-import {vehicleOrder,shareVehicle} from './vehicle-orders.js?v=keys1'
+import {vehicleOrder,shareVehicle} from './vehicle-orders.js?v=ops2'
 import {citizen,builderName,actorAliases,displayActors} from './character-names.js?v=roster1'
 import {harvestStep} from './gather.js?v=freight1'
 import {campOrder,campRequest} from './camp-orders.js?v=haul2'
-import {townOrder,beforeSite,grow} from './founders.js?v=keys1'
+import {townOrder,beforeSite,grow} from './founders.js?v=ops2'
 import {startCrew,crewStep,crewCommand} from './camp-crew.js?v=keys1'
 import {startCamp,campStep} from './camp.js?v=freight1'
-import {issue,useWeapon} from './field.js?v=keys1'
+import {issue,useWeapon} from './field.js?v=ops2'
 import {captainOrder} from './team-orders.js?v=keys1'
 import {startDrivers} from './street-network.js?v=guild2'
-import {subdivision} from './subdivision.js?v=ward2'
+import {subdivision} from './subdivision.js?v=ops2'
 import {cityEdits} from './city.js?v=ward2'
 import {command,kitchenStep} from './service.js?v=roster1'
 import {manageSignals} from './signals.js?v=blank1'
 import {requestWalk} from './walk-to.js?v=ward2'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
-import {stopRequest} from './stopover.js?v=keys1'
-import {gpsRequest,gpsStep} from './gps.js?v=keys1'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=keys1'
+import {stopRequest} from './stopover.js?v=ops2'
+import {gpsRequest,gpsStep} from './gps.js?v=ops2'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=ops2'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=keys1'
-import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=keys1'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=ops2'
+import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=ops2'
 import {seedProps,manipulate,handsStep} from './grip.js?v=ward2'
 import {initializeCareers,careerAction,resume} from './careers.js?v=trade1'
-import {companionRequest,observe} from './companions.js?v=keys1'
+import {companionRequest,observe} from './companions.js?v=ops2'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=trade1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=keys1'
-import {initial,player,advance,release} from './sim.js?v=keys1'
-import {planner} from './amp-plan.js?v=keys1'
-import {target} from './commands.js?v=keys1'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=ops2'
+import {initial,player,advance,release} from './sim.js?v=ops2'
+import {planner} from './amp-plan.js?v=ops2'
+import {target} from './commands.js?v=ops2'
 import {populate} from './traffic.js?v=guild2'
-import {walkers,pose} from './people.js?v=keys1'
+import {walkers,pose} from './people.js?v=ops2'
 import {syncBuildings,plots,active} from './plots.js?v=ward2'
 import {answerAccess} from './work-access.js?v=ward2'
 export const version=1
 const neutral=()=>({f:0,r:0,lift:0,side:0,angle:0,brake:false,boost:false,drift:false,action:'',bot:-1})
 const axis=v=>Number.isFinite(v)?Math.min(1,Math.max(-1,v)):0
+import {validMap,mapBlocks,startOutpost} from './free-map.js?v=ops2'
 export function runtime(plan,send,saved=null){
  const field=plan.lab&&plan.freeLand?landscape():null
  const surface=field||!!plan.lab
@@ -44,6 +45,12 @@ export function runtime(plan,send,saved=null){
 }
 function start(plan,send,saved,field,surface){
  const s=saved??initial(),inputs=[],pending=[],age=[]
+ const scenario=plan.lab&&plan.freeLand&&validMap(plan.scenario)
+ if(scenario){
+  if(saved&&saved.scenario!==scenario)throw Error('Wrong scenario save')
+  s.scenario=scenario
+  plan={...plan,spawn:[0,9]}
+ }
  if(plan.lab&&!saved)blank(s)
  if(plan.lab&&plan.freeLand){
   s.freeLand=true;s.relief=1
@@ -68,7 +75,7 @@ function start(plan,send,saved,field,surface){
   }
   s.relief=1
  }
- plan={...plan,blocks:plan.lab?[...rails,...(s.freeLand?[]:counters),...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
+ plan={...plan,blocks:plan.lab?[...rails,...(scenario?mapBlocks(scenario):[]),...(s.freeLand?[]:counters),...(s.training?obstacles:[])]:plan.blocks.filter(b=>b[0]!=='house')}
  syncBuildings(plan,s.work)
  if(plan.lab){
   restoreSites(s,plan);taxiHull(plan,s.airTaxi)
@@ -112,7 +119,7 @@ function start(plan,send,saved,field,surface){
   p.name=builderName(Number(p.account.slice(1))-1)
   register(s)
   if(local&&plan.lab){startCareer(s,p);initializeCareers(s,p);observe(s,p)}
-  if(local&&s.freeLand){startCamp(s,plan);startCrew(s)}
+  if(local&&s.freeLand){startCamp(s,plan);startCrew(s);if(scenario&&!saved)startOutpost(s,p)}
   inputs[i]=neutral();pending[i]=[];age[i]=0
  }
  function disconnect(i){

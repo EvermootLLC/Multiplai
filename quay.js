@@ -9,12 +9,12 @@ import {fieldRows} from './field-language.js?v=keys1'
 import {teamSummary} from './team-orders.js?v=keys1'
 import {phraseControls} from './phrase-book.js?v=keys1'
 import {battleScore,battleFrame} from './battle-score.js?v=keys1'
-import {battleView} from './field-view.js?v=keys1'
+import {battleView} from './field-view.js?v=ops2'
 import {rosterView} from './roster-view.js?v=keys1'
 import {fieldPanel} from './field-panel.js?v=keys1'
-import {cityView} from './city-view.js?v=keys1'
-import {townHud} from './town-hud.js?v=ops1'
-import {quayFeel} from './quay-feel.js?v=keys1'
+import {cityView} from './city-view.js?v=ops2'
+import {townHud} from './town-hud.js?v=ops2'
+import {quayFeel} from './quay-feel.js?v=ops2'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
 import {landscape} from './highlands.js?v=high1'
@@ -23,27 +23,27 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=roster1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=keys1'
-import {flightDeck} from './flight-deck.js?v=keys1'
-import {shell,prefs} from './quay-shell.js?v=keys1'
-import {guides} from './quay-art.js?v=keys1'
-import {counters} from './sandbox.js?v=keys1'
+import {taxiView} from './taxi-view.js?v=ops2'
+import {flightDeck} from './flight-deck.js?v=ops2'
+import {shell,prefs} from './quay-shell.js?v=ops2'
+import {guides} from './quay-art.js?v=ops2'
+import {counters} from './sandbox.js?v=ops2'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=keys1'
+import {firstOrder,coastline} from './quay-life.js?v=ops2'
 import {gripView} from './grip-view.js?v=ward2'
 import {workstations} from './workstations.js?v=ward2'
-import {registryPanel} from './registry-panel.js?v=keys1'
+import {registryPanel} from './registry-panel.js?v=ops2'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=trade1'
-import {initial,distance} from './sim.js?v=keys1'
-import {deskPanel} from './desk-panel.js?v=keys1'
+import {harborCourse} from './harbor-course.js?v=ops2'
+import {initial,distance} from './sim.js?v=ops2'
+import {deskPanel} from './desk-panel.js?v=ops2'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=keys1'
-import {session} from './session.js?v=keys1'
-import {target,rows} from './commands.js?v=keys1'
+import {session} from './session.js?v=ops2'
+import {target,rows} from './commands.js?v=ops2'
 
-import {figures,robotFall} from './figures.js?v=keys1'
-import {controller} from './controller.js?v=keys1'
+import {figures,robotFall} from './figures.js?v=ops2'
+import {controller} from './controller.js?v=ops2'
 import {ledge,floorAt} from './traversal.js?v=high1'
 import {closestEntry} from './vehicle-access.js?v=keys1'
 import {capacity,members} from './squad.js?v=keys1'
@@ -51,15 +51,22 @@ import {buildSite} from './build-site.js?v=trade1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
+const region=lab&&new URLSearchParams(location.search).get('sandbox')
+let sandbox=null
+if(region){
+ const module=await import('./free-view.js?v=ops2')
+ sandbox=module.freeView(region,plan)
+}
 const fieldLand=lab?landscape():null
 setTown(fieldLand)
 // The version belongs to the shipped entry module. Bookmarks and query strings
 // on play.html must never choose or reset a world.
 if(lab)plan.worldRelease=new URL(import.meta.url).searchParams.get('v')||'local'
-if(lab){plan.lab=true;plan.freeLand=true;plan.blocks=[...rails];plan.cars=[];ramp.height=0}
+if(lab){plan.lab=true;plan.freeLand=true;plan.blocks=[...rails,...(sandbox?.blocks||[])];plan.cars=[];ramp.height=0}
 let s=initial(),p=s.players[0],local=0
 const canvas=$('world'),renderer=new T.WebGLRenderer({canvas,antialias:false})
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.15,lab?260:170)
+scene.userData.scenario=plan.scenario
 scene.background=new T.Color(0x9cd4e9)
 scene.fog=new T.Fog(0xa7d6e7,lab?80:48,lab?193:116)
 const sun=new T.DirectionalLight(0xffdaa0,5.85)
@@ -218,7 +225,7 @@ function recycleCar(g){
  spares.get(key).push(g)
 }
 const desks=lab?deskPanel(plan,scene,box,batch,m=>link.send(m),stop,registry,lesson):null
-if(lab)coastline(scene)
+if(lab&&!sandbox)coastline(scene)
 const obstructionRing=new T.Mesh(new T.RingGeometry(1.08,1.28,40),new T.MeshBasicMaterial({color:0xff962a,depthTest:false,depthWrite:false,transparent:true,opacity:.92,side:T.DoubleSide}))
 obstructionRing.rotation.x=-Math.PI/2;obstructionRing.renderOrder=100;obstructionRing.visible=false
 if(lab)scene.add(obstructionRing)
@@ -576,8 +583,10 @@ const prepareLight=hdr?lighting(scene,sky):()=>{}
 renderer.toneMapping=T.ACESFilmicToneMapping
 renderer.toneMappingExposure=.89
 const drawTransit=lab?transportView(scene,plan.freeLand?()=>s?.city:null):null
+const skyFrame=sandbox?.decorate(scene)
 const hud=lab?townHud({builder,stop,desks,registry,roles:()=>fieldUI.open('Roles','Player'),send:m=>link.send(m),state:()=>({s,p,i:local})}):null
 const town=lab?almanac(scene,sun,m=>link.send(m),stop):null
+const freeTools=sandbox?.controls({stop,execute,fieldUI,builder,send:m=>link.send(m)})
 const develop=film(renderer)
 let prev=performance.now(),sample=prev,frames=0,angle=0,shadowTime=-Infinity
 function place(model,data){
@@ -600,8 +609,9 @@ const link=session(plan,(world,i)=>{
  town?.update(world,i)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];hud?.refreshCrew(s,p);fieldUI?.update(p);builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];hud?.refreshCrew(s,p);fieldUI?.update(p);freeTools?.update(p);builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
+  freeTools?.ready(p)
   view.center(p.room?p.room.a+.63:p.a)
  }
 },reply,stop)
@@ -622,7 +632,7 @@ function frame(now){
  if(!link.ready){if(lastSnapshot){feel.reset();lastSnapshot=0}requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
  const editing=builder?.panel.open
- const paused=actions?.panel.open||fieldUI?.dialog.open||feel.menu.open||editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const paused=freeTools?.panel.open||actions?.panel.open||fieldUI?.dialog.open||feel.menu.open||editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
@@ -828,6 +838,7 @@ function frame(now){
  prepareLight(activeScene,lightFocus)
  try{
  if(activeScene===scene)builder?.paint(s.city)
+ skyFrame?.(cam,editing)
  if(editing){
   feel.suspend()
   const lens=builder.draw(),fog=scene.fog,intensity=sun.intensity

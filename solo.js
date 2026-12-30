@@ -1,10 +1,11 @@
-import {runtime,run,version} from './runtime.js?v=keys1'
+import {runtime,run,version} from './runtime.js?v=ops2'
 import {ramp} from './chassis.js?v=high1'
 let db,game,lab,epoch,resetting=false
 const generation=()=>crypto.getRandomValues(new Uint32Array(4)).join('-')
-function restore(release){
+import {validMap} from './free-map.js?v=ops2'
+function restore(release,map){
  return new Promise((resolve,reject)=>{
-  const open=indexedDB.open(lab?'multiplai-little-quay-lab':'multiplai-little-quay',1)
+  const open=indexedDB.open(map?'multiplai-free-'+map:lab?'multiplai-little-quay-lab':'multiplai-little-quay',1)
   open.onupgradeneeded=()=>open.result.createObjectStore('saves')
   open.onerror=()=>reject(open.error)
   open.onsuccess=()=>{
@@ -86,7 +87,7 @@ onmessage=async e=>{
  if(!game){
   lab=e.data.plan.lab
   if(lab)ramp.height=0
-  const saved=await restore(e.data.plan.worldRelease||'local').catch(failed)
+  const saved=await restore(e.data.plan.worldRelease||'local',lab&&e.data.plan.freeLand&&validMap(e.data.plan.scenario)).catch(failed)
   if(resetting)return
   if(lab&&saved?.training)ramp.height=.9
   game=runtime(e.data.plan,(_,data)=>postMessage(data),saved)

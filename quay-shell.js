@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=keys1'
+import {minimap} from './minimap.js?v=ops2'
 import {icon,loaf} from './quay-icons.js?v=hud7'
 import {parcel,parcels} from './land.js?v=plots1'
 
@@ -138,7 +138,7 @@ export function shell({plan,stop,resize,send,registry,view}){
    return b&&(p.room?.plot===t.lot+6||Math.abs(b.x-p.x)<=b.w/2+2&&Math.abs(b.z-p.z)<=b.d/2+2)
   })
   const plot=custom?parcel(custom.lot):!s.freeLand&&parcels.find(q=>Math.abs(q.x-p.x)<=22&&p.z>=q.z-7&&p.z<q.z+33)
-  const district=plot?'Lot '+plot.code:'Tiny Town'
+  const district=plot?'Lot '+plot.code:plan.region&&innerWidth<500?({vietnam:'Monsoon',marine:'Aster',western:'Dry Creek'})[plan.scenario]:plan.region||'Tiny Town'
   if(district!==sector){sector=district;map.title=district+' · Open map'}
   if(!p.marker)put(title,district==='Central plaza'&&innerWidth<1111?'Plaza':district)
   info.hidden=!car

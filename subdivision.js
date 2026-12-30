@@ -1,3 +1,4 @@
+import {outpost} from './free-map.js?v=ops2'
 import {plots,active} from './plots.js?v=ward2'
 import {streets} from './gps-route.js?v=ward2'
 import {entranceBox,underBuilding} from './city.js?v=ward2'
@@ -49,6 +50,7 @@ export function checkLand(s,box,layout,door){
  const landing=door&&entranceBox(door)
  if(landing&&!fits(town,landing))return 'Leave room for the entrance.'
  const shell=door&&s.freeLand?canopy(box,door):box
+ if(s.scenario&&outpost(s.scenario).some(o=>touches(o,shell,.55)||landing&&touches(o,landing,.4)))return 'Leave the scenario landmarks clear.'
  if(s.camp?.items.some(o=>touches(o,shell,.35)||landing&&touches(o,landing,.35)))return 'Move the camp pieces first.'
  for(const t of s.sites||[]){
   const a=t.placement||layout(t)

@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js'
-import {scenario} from './scenario-game.js?v=ops1'
-import {environment} from './scenario-world.js?v=ops1'
-import {figures,robotFall} from './figures.js?v=keys1'
-import {guides} from './quay-art.js?v=keys1'
-import {battleView} from './field-view.js?v=keys1'
-import {controller} from './controller.js?v=keys1'
+import {scenario} from './scenario-game.js?v=ops2'
+import {environment} from './scenario-world.js?v=ops2'
+import {figures,robotFall} from './figures.js?v=ops2'
+import {guides} from './quay-art.js?v=ops2'
+import {battleView} from './field-view.js?v=ops2'
+import {controller} from './controller.js?v=ops2'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -14,7 +14,7 @@ const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup
 
 export function start(root,id,hard,{icon,home,lobby,free}){
  const m=scenario(id,hard,free),{s,p,plan,bots,input,info}=m
- const level=free?'Free Play':hard?'Veteran':'Standard'
+ const level=free?'Combat drill':hard?'Veteran':'Standard'
  const menu=lobby+(free?'&level=free':hard?'&level=veteran':'')
  const next={vietnam:'western',western:'marine',marine:'vietnam'}[id]
  root.innerHTML=`
@@ -93,7 +93,7 @@ export function start(root,id,hard,{icon,home,lobby,free}){
    '<div class="who">'+['both','pip','bolt'].map(k=>'<button value="'+k+'" aria-pressed="'+(k===who)+'">'+(k==='both'?'Both':k==='pip'?'Pip':'Bolt')+'</button>').join('')+'</div>'+
    '<div class="verbs">'+Object.entries(stances).map(([k,v])=>'<button value="'+k+'">'+v+'</button>').join('')+'</div>'+
    (free?'<small>My weapon</small><div class="weapons">'+m.options.map(k=>'<button aria-pressed="'+(k===m.gear)+'">'+k+'</button>').join('')+'</div>':'')+
-   '<form><input aria-label="Squad order" autocomplete="off" placeholder="Pip, cover me" maxlength="85" required><button class="primary">Send</button></form><button id="resume">Back to '+(free?'Free Play':'mission')+'</button>'
+   '<form><input aria-label="Squad order" autocomplete="off" placeholder="Pip, cover me" maxlength="85" required><button class="primary">Send</button></form><button id="resume">Back to '+(free?'drill':'mission')+'</button>'
   }else{
    html+='<h2>'+(out?(out.ok?'Mission complete':'Mission failed'):'Paused')+'</h2>'+
     (out?'<p>'+out.reason+'</p><div class="score"><b>'+out.score+' pts</b><b>'+m.kos+' KOs</b><b>'+clock(m.ticks/60)+'</b></div>':
@@ -101,6 +101,7 @@ export function start(root,id,hard,{icon,home,lobby,free}){
     (!out?'<button class="primary" id="resume">Resume</button>':'')+
     '<button id="retry" class="'+(out?'primary':'')+'">'+icon('restart')+(out?'Try again':'Restart')+'</button>'+
     (out?.ok?'<a href="'+menu+'&mode='+next+'">Next scenario '+icon('arrow')+'</a>':'')+
+    (free?'<a class="primary" href="'+home+'&sandbox='+id+'">Return to Free Play</a>':'')+
     '<div class="exits"><a href="'+menu+'">All modes</a><a href="'+home+'">'+icon('home')+' Tiny Town</a></div>'
   }
   dialog.innerHTML=html;dialog.dataset.kind=kind

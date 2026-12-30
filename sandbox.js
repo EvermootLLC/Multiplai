@@ -4,18 +4,18 @@ import {startDrivers} from './street-network.js?v=guild2'
 import {requestTransit} from './transit.js?v=trade1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=keys1'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=ops2'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {car} from './physics.js?v=guild2'
-import {townWalkers as walkers} from './people.js?v=keys1'
+import {townWalkers as walkers} from './people.js?v=ops2'
 import {populate} from './traffic.js?v=guild2'
 import {enlist,unassign} from './squad.js?v=keys1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
 import {planDay,buyCar,parkingClear} from './commute.js?v=keys1'
 import {byMap} from './land.js?v=plots1'
-import {hireWorker,route} from './village-life.js?v=keys1'
+import {hireWorker,route} from './village-life.js?v=ops2'
 import {openMarket,cancelShift} from './village-economy.js?v=trade1'
 import {villageLayout} from './village-layout.js?v=ward2'
 import {seedProps,syncSupplies} from './grip.js?v=ward2'
@@ -49,9 +49,16 @@ export function spawn(s,plan,p,count,hold,showcase=false){
 }
 export function vehicle(s,plan,p,model,pickup){
  if(!fleet.includes(model)||s.cars.length>=vehicles)return 'Choose another test or reset the sandbox.'
+ // Give a newly boarded vehicle room to accelerate past the camp and
+ // assembled ranks. Fall back to a safe parked spot in crowded settlements.
+ for(const runway of s.scenario&&!pickup?[true,false]:[false])
  for(const d of [5,9,14,20])for(const turn of [0,1.57,-1.57,3.14]){
   const a=p.a+turn,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
   if(Math.abs(x)>limitX(plan)-4||Math.abs(z)>limitZ(plan)-4||!safe(s,plan,x,z,3.4)||s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<5.5)||plan.blocks.some(([,u,v,w,h])=>Math.abs(x-u)<w/2+2.7&&Math.abs(z-v)<h/2+2.7))continue
+  if(runway&&[2,4,6,8,10].some(n=>{
+   const u=x+Math.sin(a)*n,v=z-Math.cos(a)*n
+   return !safe(s,plan,u,v,2)||plan.blocks.some(([,cx,cz,w,h])=>Math.abs(u-cx)<w/2+1.85&&Math.abs(v-cz)<h/2+1.85)
+  }))continue
   if(!pickup&&!p.gps&&!p.marker&&!s.cars.some(c=>c.driver===-1&&c.reserved==null)&&p.car<0&&p.ride<0)p.marker='car'
   const c=car(model,x,z,pickup?Math.atan2(pickup.x-x,z-pickup.z):a)
   if(s.freeLand&&p.account)c.ownerAccount=p.account
