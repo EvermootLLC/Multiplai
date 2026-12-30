@@ -7,10 +7,11 @@ export const industries={
  smith:{name:'Blacksmith',lead:'Bolt',role:'Blacksmith',cost:{wood:3,stone:3,iron:1},w:3.4,d:2.5,h:3.68,feed:'iron',units:1,product:'scrap',batch:2,detail:'1 iron → 2 scrap'}
 }
 export const tradeKinds=Object.keys(industries)
+export const firmFor=(s,k)=>s.work?.economy?.firms?.[1001+tradeKinds.indexOf(k)]
 export const tradeSite=o=>o.communal&&Object.hasOwn(industries,o.kind)
 export const tradeFor=name=>({ 'lumber camp':'lumber','logging camp':'lumber',mine:'mine',sawmill:'mill','saw mill':'mill',blacksmith:'smith',smithy:'smith',forge:'smith' })[name]
 export const industryOn=(s,p)=>s.camp.crew.enabled&&s.camp.crew.town.enabled&&p.companions?.mode==='team'&&!p.teams&&!s.field?.battle?.start
-export const canMill=s=>s.camp.items.some(o=>o.kind==='mill'&&o.worker&&o.communal)
+export const canMill=s=>s.camp.items.some(o=>o.kind==='mill'&&o.worker&&o.communal&&!o.stopped)
 export function bill(id,milled){
  const timber=milled?{wood:1,planks:4}:{wood:5}
  return id.startsWith('House/')?{...timber,stone:2}:{...timber,stone:3,scrap:1}
@@ -22,8 +23,21 @@ export function staff(s,free,active){
  const posts=Object.fromEntries(sites.map(site=>[site.kind,site]))
  const hands=free.filter(({o})=>!s.bots.includes(o)).sort((a,b)=>Number(!!a.o.hiredBuilder)-Number(!!b.o.hiredBuilder))
  const assigned=new Set()
+ // A manual contract persists through time off and explicit commands.
+ for(const site of sites){
+  const f=firmFor(s,site.kind)
+  if(f?.manualHire&&f.employee!=null)assigned.add(s.people[f.employee]?.name)
+ }
  for(const m of Object.values(c.members))delete m.trade
  for(const site of sites){
+  const f=firmFor(s,site.kind)
+  if(f?.manualHire||f?.closed){
+   const person=hands.find(({o})=>o.id===f.employee)?.o
+   if(active&&!f.closed&&person)site.worker=person.name
+   else delete site.worker
+   site.status=f.closed?'Closed':!active?'Paused':f.employee==null?'Hiring needed':'Off duty'
+   continue
+  }
   const name=site.worker
   if(!active||assigned.has(name)||!hands.some(({o})=>o.name===name)){
    delete site.worker
@@ -35,6 +49,8 @@ export function staff(s,free,active){
  for(const k of ['mill','smith','lumber','mine']){
   const site=posts[k]
   if(!site||!active)continue
+  const f=firmFor(s,k)
+  if(f?.closed||f?.manualHire&&!site.worker)continue
   if(!site.worker){
    const match=hands.find(({o,m})=>!assigned.has(o.name)&&!m.task?.trade)
    if(!match)continue
@@ -42,6 +58,10 @@ export function staff(s,free,active){
    assigned.add(site.worker)
   }
   c.members[site.worker].trade=k
+ }
+ for(const site of sites){
+  const f=firmFor(s,site.kind)
+  if(f&&!f.manualHire&&!f.closed&&active)f.employee=hands.find(({o})=>o.name===site.worker)?.o.id??null
  }
  return posts
 }
@@ -75,7 +95,7 @@ export function tradeStatus(c,posts,demand,fire){
   const wanted=spec.raw||[k]
   site.need=Object.fromEntries(wanted.filter(key=>demand[key]>0).map(key=>[key,demand[key]]))
   const doing=m.task?.trade===site.kind
-  site.status=doing?m.task.label:m.cargo?'Hauling to stockpile':!Object.keys(site.need).length?'Stocked':
+  site.status=site.stopped&&!doing&&!m.cargo?site.stopped:doing?m.task.label:m.cargo?'Hauling to stockpile':!Object.keys(site.need).length?'Stocked':
    site.kind==='smith'&&!fire?.lit?'Waiting for heat':k&&c.stock[spec.feed]<spec.units?'Needs '+spec.feed:
    m.task?m.task.label:'Ready'
  }

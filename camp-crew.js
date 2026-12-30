@@ -1,8 +1,9 @@
-import {industries,tradeFor,tradeSite,tradeKinds,industryOn,staff,nextWorks,targets,tradeStatus} from './industry.js?v=works1'
+import {startLoad,cancelLoad,payInputs,finishLoad,supplyTown} from './industry-market.js?v=trade1'
+import {firmFor,industries,tradeFor,tradeSite,tradeKinds,industryOn,staff,nextWorks,targets,tradeStatus} from './industry.js?v=trade1'
 import {population} from './capacity.js?v=density1'
 import {nodes,standing} from './forest.js?v=grove1'
-import {reservations,reach,progress,strikeNode} from './gather.js?v=works1'
-import {crewCatalog as campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew,crewPile,toolCost,sum} from './camp.js?v=works1'
+import {reservations,reach,progress,strikeNode} from './gather.js?v=trade1'
+import {crewCatalog as campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew,crewPile,toolCost,sum} from './camp.js?v=trade1'
 import {navigate,rest,forget} from './navigation.js?v=sides1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
 import {terrain} from './terrain.js?v=high1'
@@ -35,6 +36,7 @@ export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew
  const line=m.text&&!veto(m.text)?address(m.text).line:''
  if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|the bots) doing)$/.test(line)||address(m.text||'').bot<0&&line==='what are you doing')return 'openCampCrew'
+ if(/^(?:show |open |view )?(?:production market|material market|materials market|industrial businesses)$/.test(line))return 'openMaterials'
  if(/^(?:show |open |view )?(?:town production|production|industry|industries|production jobs|production report)$/.test(line))return 'openCampCrew'
  const order=line.match(/^(build|establish|start|set up|prioritize|visit|walk to|go to) (?:a |the )?(lumber camp|logging camp|mine|saw ?mill|blacksmith|forge|smithy)$/)
  const trade=order?tradeFor(order[2]):m.lab?.op==='visitTrade'&&tradeKinds.includes(m.lab.kind)?m.lab.kind:null
@@ -59,7 +61,9 @@ export function crewCommand(s,plan,p,input,m){
   if(!pile)return 'The crew is gathering 4 wood and 1 stone for its stockpile.'
   if(p.room||p.car>=0||p.ride>=0||p.onFinch||p.transit||p.fall)return 'Visit the stockpile on foot outdoors.'
   if(gap(p,pile)<2.8)return 'At the crew stockpile. Open Camp crew for supplies.'
-  for(const [x,z] of [[0,-2.45],[2.45,0],[-2.45,0],[0,2.45]]){
+  const approaches=[[0,-2.45],[2.45,0],[-2.45,0],[0,2.45],[1.9,1.9],[-1.9,1.9]]
+  approaches.sort((a,b)=>gap(p,at(pile,...a))-gap(p,at(pile,...b)))
+  for(const [x,z] of approaches){
    if(!requestWalk(s,plan,p,input,at(pile,x,z))&&input.walk)return 'Walking to the crew stockpile.'
   }
   return 'The stockpile approach is blocked.'
@@ -137,7 +141,7 @@ function plot(s,plan,c,kind){
  }
 }
 const possible=(stock,cost)=>Object.entries(cost).every(([k,n])=>stock[k]>=n)
-function needs(c,items,crew,posts,active){
+function needs(s,c,items,crew,posts,active){
  const fire=items.find(o=>o.kind==='fire'),beds=items.filter(o=>o.kind==='bag'),chest=items.find(o=>o.kind==='chest')
  const hungry=crew.some(m=>m.hunger>=65)
  const quota=Math.min(4,crew.length)
@@ -153,7 +157,7 @@ function needs(c,items,crew,posts,active){
  for(const [k,n] of Object.entries(targets(c,posts,active)))demand[k]=Math.max(demand[k],n)
  if(!c.ironTools)for(const [k,n] of Object.entries(toolCost))demand[k]+=n
  for(const k of projects)for(const [r,n] of Object.entries(campCatalog[k].cost))demand[r]+=n
- const supply={...c.stock}
+ const stockBefore={...c.stock},supply={...stockBefore}
  for(const r of campResources)demand[r]+=c.town?.reserve?.[r]||c.town?.cost?.[r]||0
  for(const m of crew){
   const goods=m.blocked?null:m.task?.goods||m.cargo
@@ -169,7 +173,8 @@ function needs(c,items,crew,posts,active){
   const spec=industries[m.task.trade]
   demand[spec.feed]+=spec.units
  }
- for(const r of campResources)demand[r]=Math.max(0,demand[r]-supply[r])
+ if(active)supplyTown(s,demand,pile)
+ for(const r of campResources)demand[r]=Math.max(0,demand[r]-supply[r]+stockBefore[r]-c.stock[r])
  tradeStatus(c,posts,demand,fire)
  c.phase=!pile?'Build the stockpile':!fire?'Build a campfire':!fire.lit?'Rekindle the fire':!c.ironTools?'Craft iron tools':!beds.length?'Make a bed':hungry?'Feed the crew':!chest?'Build shared storage':beds.length<quota?'Prepare sleeping bags':'Maintain camp'
  return {fire,beds,chest,pile,hungry,projects,demand,posts,expansion}
@@ -202,11 +207,11 @@ function options(s,plan,o,m,situation,claimed){
  if(pile&&fire?.lit){
   if(!c.ironTools&&possible(stock,toolCost))
    offer('tools',110,'Craft iron tools','Double the yield per swing',pile,108,{item:pile.id})
-  if(!posts.smith?.worker&&demand.scrap&&stock.iron>(c.ironTools?0:2)&&sum(stock)<pile.capacity)
+  if((!posts.smith?.worker||posts.smith.stopped)&&demand.scrap&&stock.iron>(c.ironTools?0:2)&&sum(stock)<pile.capacity)
    offer('forge',98,'Forge fittings','Turn 1 iron into 2 scrap',pile,72,{item:pile.id})
  }
  const station=posts[m.trade],specialty=industries[m.trade]
- if(station&&specialty.product&&demand[specialty.product]&&pile&&
+ if(station&&!station.stopped&&specialty.product&&demand[specialty.product]&&pile&&
     (m.trade!=='smith'||fire?.lit)&&stock[specialty.feed]>=specialty.units&&
     sum(stock)+specialty.batch-specialty.units<=pile.capacity){
   offer('process'+station.id,104,m.trade==='smith'?'Forge fittings':'Saw planks',specialty.detail,station,102,
@@ -235,8 +240,8 @@ function options(s,plan,o,m,situation,claimed){
   const k=q.resource
   if(!demand[k]||situation.taken.has(q.id))continue
   const post=posts[k==='wood'?'lumber':'mine']
-  const specialist=post?.worker===o.name
-  if(post?.worker&&!specialist&&situation.specialists.has(post.worker))continue
+  const specialist=post?.worker===o.name&&!post.stopped
+  if(post?.worker&&!post.stopped&&!specialist&&!c.members[post.worker]?.blocked)continue
   const units=progress(s.camp,q).left
   const starter=Math.hypot(q.x-10,q.z-1)<15
   const score=(specialist?105:!pile&&k!=='iron'?99:75)+(m.skill==='Gatherer'?7:0)+Math.min(5,demand[k])*2
@@ -286,7 +291,8 @@ function route(s,plan,o,t){
   if(path)return path
  }
 }
-function release(o,m,failed=false,now=0){
+function release(s,o,m,failed=false,now=0){
+ cancelLoad(s,m)
  if(failed&&m.task){
   m.retry??={};m.retry[m.task.key]=now+600
   m.blocked=true
@@ -309,6 +315,7 @@ function complete(s,plan,c,o,m,t){
   if(!m.cargo)return
   const pile=s.camp.items.find(crewPile)
   if(pile&&item!==pile||!pile&&gap(o,c.site)>3)return
+  if(m.contract)return finishLoad(s,o,m)
   const moved=[]
   let room=(pile?.capacity||96)-sum(bag)
   for(const [k,n] of Object.entries(m.cargo)){
@@ -325,6 +332,7 @@ function complete(s,plan,c,o,m,t){
   const def=industries[t.trade]
   if(!item||item.worker!==o.name||m.cargo||bag[def.feed]<def.units)return
   if(t.trade==='smith'&&!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit))return
+  payInputs(s,m)
   bag[def.feed]-=def.units
   m.cargo={[def.product]:def.batch}
   item.output[def.product]=(item.output[def.product]||0)+def.batch
@@ -383,19 +391,19 @@ function work(s,plan,c,o,m){
  const t=m.task
  if(!t)return
  const now=s.streetTick
- if(t.key.startsWith('drop')&&t.item!==s.camp.items.find(crewPile)?.id){release(o,m);return}
+ if(t.key.startsWith('drop')&&t.item!==s.camp.items.find(crewPile)?.id){release(s,o,m);return}
  const post=t.trade&&s.camp.items.find(a=>a.id===t.item)
- if((t.trade||t.establish)&&(!industryOn(s,s.players[0])||t.trade&&post?.worker!==o.name)){
-  release(o,m);return
+ if((t.trade||t.establish)&&(!industryOn(s,s.players[0])||t.trade&&(post?.worker!==o.name||firmFor(s,t.trade)?.closed))){
+  release(s,o,m);return
  }
  const q=t.cache&&s.camp.caches.find(a=>a.id===t.cache)
  if(t.cut&&!standing(s).includes(nodes[t.cut.id])||t.cache&&!q?.ready||t.item&&!s.camp.items.some(a=>a.id===t.item)){
-  release(o,m);return
+  release(s,o,m);return
  }
  let path=routeCache.get(o)
  if(!path){
   path=route(s,plan,o,t)
-  if(!path){release(o,m,true,now);return}
+  if(!path){release(s,o,m,true,now);return}
   routeCache.set(o,path)
  }
  o.campDuty=true
@@ -405,13 +413,13 @@ function work(s,plan,c,o,m){
   delete o.campWork
   const to=path[0]||t,d=gap(o,to)
   if(!t.check||t.check.x!==to.x||t.check.z!==to.z||d<t.check.d-.15)t.check={...to,d,since:now}
-  if(now-t.check.since>150){release(o,m,true,now);return}
+  if(now-t.check.since>150){release(s,o,m,true,now);return}
   navigate(s,plan,o,to,m.energy<18||m.hunger>=90?3.4:5.45,1/60)
   return
  }
  rest(s,plan,o,1/60)
  if(t.report){
-  if(gap(o,post)>3){release(o,m,true,now);return}
+  if(gap(o,post)>3){release(s,o,m,true,now);return}
   o.a=Math.atan2(post.x-o.x,post.z-o.z)
   o.campWork=true
   t.checkIn=(t.checkIn||0)+1
@@ -420,7 +428,7 @@ function work(s,plan,c,o,m){
  }
  if(t.post){
   o.a=Math.atan2(c.site.x-o.x,o.z-c.site.z)
-  release(o,m)
+  release(s,o,m)
   return
  }
  if(gap(o,t)>.1)o.a=Math.atan2(t.x-o.x,o.z-t.z)
@@ -435,13 +443,13 @@ function work(s,plan,c,o,m){
   }
   if(!result)return
   if(t.cut.gained){m.done++;m.energy=clamp(m.energy-4);remember(c,o,'gathered '+t.cut.gained+' '+t.cut.kind)}
-  release(o,m,!t.cut.gained,now)
+  release(s,o,m,!t.cut.gained,now)
   return
  }
  if(--t.work>0)return
  const message=complete(s,plan,c,o,m,t)
  if(message){m.done++;remember(c,o,message)}
- release(o,m,!message,now)
+ release(s,o,m,!message,now)
 }
 
 export function crewStep(s,plan,p,spawn){
@@ -462,7 +470,7 @@ export function crewStep(s,plan,p,spawn){
   if(replacement){
    for(const o of [...s.bots,...s.people]){
     const m=c.members[o.name]
-    if(m?.task&&!m.task.cache)release(o,m)
+    if(m?.task&&!m.task.cache)release(s,o,m)
    }
    c.site=replacement
   }
@@ -489,7 +497,7 @@ export function crewStep(s,plan,p,spawn){
   let m=c.members[o.name]
   if(why){
    if(m){
-    if(m.task||o.campDuty)release(o,m)
+    if(m.task||o.campDuty)release(s,o,m)
     m.away=why
    }
    continue
@@ -503,7 +511,7 @@ export function crewStep(s,plan,p,spawn){
    m.hunger=clamp(m.hunger+.46+(m.task?.cache ? .14 : 0))
    m.energy=clamp(m.energy-(m.task ? .55 : .24)-(m.hunger>=88 ? .32 : 0))
    if(m.task&&!m.cargo&&m.task.score<98&&(m.energy<=14||m.hunger>=90&&(c.stock.meal||c.stock.food))&&
-    !/^(bed|nap|eat)/.test(m.task.key))release(o,m)
+    !/^(bed|nap|eat)/.test(m.task.key))release(s,o,m)
   }
   if(m.task)claimed.add(m.task.key)
   free.push({o,m})
@@ -513,9 +521,8 @@ export function crewStep(s,plan,p,spawn){
   const minds=free.map(a=>a.m)
   const items=s.camp.items.filter(o=>o.communal)
   const posts=staff(s,free,active)
-  const situation=needs(c,items,minds,posts,active)
+  const situation=needs(s,c,items,minds,posts,active)
   situation.sites={}
-  situation.specialists=new Set(free.filter(({m})=>m.trade&&!m.blocked&&!m.task&&!m.cargo&&m.energy>22&&m.hunger<78).map(({o})=>o.name))
   situation.taken=reservations(s)
   situation.nodes=standing(s)
   if(!free.length)c.phase='Waiting for free hands'
@@ -542,7 +549,8 @@ export function crewStep(s,plan,p,spawn){
    for(const task of choices.slice(0,3)){
     if(--budget<0)break
     const path=route(s,plan,o,task)
-    if(!path){m.task=task;release(o,m,true,now);continue}
+    if(!path){m.task=task;release(s,o,m,true,now);continue}
+    if(task.trade&&!startLoad(s,m,task.trade))continue
     m.task=task;claimed.add(task.key);delete m.blocked
     if(task.cut)situation.taken.add(task.cut.id)
     forget(o);routeCache.set(o,path)

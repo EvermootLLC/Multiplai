@@ -1,5 +1,5 @@
 import {nodes,standing} from './forest.js?v=grove1'
-import {capacity,sum,blocked} from './camp.js?v=works1'
+import {capacity,sum,blocked} from './camp.js?v=trade1'
 import {requestWalk,waypoints} from './walk-to.js?v=ward2'
 
 export const materials={

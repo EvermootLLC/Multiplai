@@ -1,5 +1,5 @@
 import {timetable,vehicle,planRide} from './transit-lines.js?v=orders1'
-import {connect} from './careers.js?v=ward2'
+import {connect} from './careers.js?v=trade1'
 import {stops,nearestStop,lines,train,journey,service} from './network.js?v=blank1'
 import {forget,navigate} from './navigation.js?v=sides1'
 import {resetMotion,clear} from './traversal.js?v=high1'

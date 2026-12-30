@@ -6,7 +6,7 @@ import {traceHills} from './hill-roads.js?v=lanes1'
 import {grounds} from './scenery.js?v=grove1'
 import {width,depth} from './land.js?v=plots1'
 import {groundsChart} from './chart.js?v=hud7'
-import {marketPanel} from './market-panel.js?v=ward2'
+import {marketPanel} from './market-panel.js?v=trade1'
 import {plots,address} from './plots.js?v=ward2'
 import * as T from './three.module.min.js'
 

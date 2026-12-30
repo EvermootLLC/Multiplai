@@ -1,10 +1,10 @@
-import {suspendSite} from './evermoot.js?v=works1'
+import {suspendSite} from './evermoot.js?v=trade1'
 import {citizen} from './character-names.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
 import {villageOrder,villageRequest} from './village.js?v=ward2'
 import {projects,active,construction,front,completed} from './plots.js?v=ward2'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=works1'
+import {distance} from './sim.js?v=trade1'
 import {amp} from './catalog.js'
 import {requestCar} from './guides.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
@@ -135,7 +135,7 @@ export function target(s,plan,p,id){
  }
  if(id==='cafe'||id==='workshop'){
   if(s.lab){
-   const shop=Object.entries(s.work?.economy?.firms||{}).find(([,f])=>id!=='cafe'||f.type===2)
+   const shop=Object.entries(s.work?.economy?.firms||{}).find(([,f])=>!f.industry&&(id!=='cafe'||f.type===2))
    return shop?front(+shop[0],s.sites):null
   }
   const [,x,z,,d]=plan.blocks.find(([kind,x,z])=>z<0&&(id==='cafe'?kind==='cafe':kind==='shop'&&x>0))

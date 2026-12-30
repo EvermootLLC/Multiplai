@@ -1,5 +1,5 @@
 import {citizen} from './character-names.js?v=roster1'
-import {products,wage,rent} from './village-economy.js?v=ward2'
+import {products,wage,rent} from './village-economy.js?v=trade1'
 
 export function marketPanel(map){
  const box=document.createElement('details')
@@ -28,6 +28,7 @@ export function marketPanel(map){
    ${residents.map(({id,resident:r})=>`<section><span>${citizen(id)} · ${r.cash}</span><span>${r.activity||r.phase} ${r.shop!=null?r.salary+' cr/shift':''}</span><span>${r.home===8?'Commuter':'H'+(r.home+1)} · ${r.due}</span></section>`).join('')}
    <h3>Local businesses</h3>
    ${Object.entries(e.firms).map(([plot,f])=>{
+    if(f.industry)return '<section><b>'+f.product.name+'</b><span>'+Object.entries(f.inventory).map(([k,n])=>n+' '+k).join(' · ')+'</span><span>'+f.payroll+' wages</span></section>'
     const product=f.product??products[f.type]
     return `<section><b>W${Number(plot)+1} ${product.name}</b><span>${product.item} · ${f.closed?'Closed':f.price??product.price}</span><span>${f.stock} in stock</span></section>
     <section><span>${f.sold} sold</span><span>${f.till} in till</span><span>${f.payroll} wages</span></section>

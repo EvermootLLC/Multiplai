@@ -1,6 +1,6 @@
 import {disembark} from './squad.js?v=ward2'
 import {linked} from './street-network.js?v=guild2'
-import {publicTrip} from './transit.js?v=ward2'
+import {publicTrip} from './transit.js?v=trade1'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
 import {steerToPin} from './gps-driver.js?v=ward2'
@@ -30,6 +30,9 @@ function clearBay(s,plot,spot){
 export function parkingClear(s,plot,index){
  if(!parcel(plot-6,s.sites))return false
  const spot=bay(s,plot,index)
+ // Avoid materializing a new car on top of a walker arriving at the
+ // adjacent property. The buyer keeps their money and retries later.
+ if(s.people?.some(o=>!o.resident?.inside&&!(o.ride>=0)&&!o.onTransit&&!o.onFinch&&distance(spot,o)<2.8))return false
  return clearBay(s,plot,spot)&&![...s.cars,...s.players,...s.bots].some(o=>o&&distance(spot,o)<4)
 }
 // Keep a stable slot for each household member, even when jobs change.

@@ -1,11 +1,11 @@
-import {industries,tradeKinds} from './industry.js?v=works1'
+import {industries,tradeKinds} from './industry.js?v=trade1'
 import {districts,districtCounts} from './growth-plan.js?v=ward2'
 import {growthReport} from './growth-hud.js?v=works1'
 const quantities=bag=>Object.entries(bag).filter(([,n])=>n>0).map(([k,n])=>n+' '+k).join(' · ')
 const stockpile=items=>items.find(o=>o.kind==='stockpile'&&o.communal)
 // Update only when the simulation publishes a new camp snapshot. Keep the
 // same buttons, focus and scroll position as the task list changes.
-export function crewPanel({grid,summary,tile,group,send}){
+export function crewPanel({grid,summary,tile,group,send,registry}){
  const node=(parent,tag,cls)=>{
   const el=document.createElement(tag)
   if(cls)el.className=cls
@@ -21,6 +21,7 @@ export function crewPanel({grid,summary,tile,group,send}){
  const depot=node(grid,'div','crewGoal')
  const stage=node(depot,'strong'),goods=node(depot,'small'),transit=node(depot,'small'),gear=node(depot,'b')
  const walk=tile('compass','Visit stockpile','Watch deliveries',()=>send({type:'lab',op:'visitPile'}),'primary')
+ tile('coin','Production market','Own, hire & sell',()=>registry.show('industry'),'primary')
  group('Town production')
  const stations=tradeKinds.map(kind=>{
   const spec=industries[kind]
@@ -84,7 +85,7 @@ export function crewPanel({grid,summary,tile,group,send}){
    node(heading,'b').textContent=name
    node(heading,'span').textContent=!active?m.away||'Paused':t?.label||(m.cargo?'Deliver supplies':m.blocked?'Finding a route':'On standby')
    const why=!active?'Camp tasks on hold':t?.why||(m.cargo?'Heading back with supplies':m.blocked?'Waiting to try another approach':'No urgent needs')
-   node(card,'small').textContent=(industries[m.trade]?.role||m.skill)+' · '+why
+   node(card,'small').textContent=(industries[m.trade]?.role||m.skill)+' · '+why+(m.earned?' · '+m.earned+' cr earned':'')
    const needs=node(card,'footer')
    for(const key of ['hunger','energy']){
     const pct=Math.round(m[key])

@@ -81,6 +81,7 @@ export function chooseStore(w,p,route){
  const r=p.resident
  const offers=[]
  for(const [key,store] of Object.entries(w.economy.firms)){
+  if(store.industry)continue
   const plot=Number(key),product=store.product??products[store.type],price=store.price??product.price
   const t=r.schedule
   const savings=r.byCar&&t?.target&&!(t.shortWalk&&r.shifts===1)?t.price:0
@@ -96,7 +97,7 @@ export function chooseStore(w,p,route){
 export function purchase(w,p){
  const r=p.resident,e=w.economy,plot=r.store
  const store=e.firms[plot]
- if(!store||store.closed||!store.stock||r.boughtShift===r.paidShift||r.phase!=='shopping')return false
+ if(!store||store.industry||store.closed||!store.stock||r.boughtShift===r.paidShift||r.phase!=='shopping')return false
  const {x,z}=counter(plot,store),product=store.product??products[store.type],price=store.price??product.price
  if(Math.hypot(p.x-x,p.z-z)>.45||r.cash-r.due<price)return false
  if(!sell(e,store,r))return false

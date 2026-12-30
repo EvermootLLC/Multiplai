@@ -1,4 +1,4 @@
-import {layout,library} from './evermoot.js?v=works1'
+import {layout,library} from './evermoot.js?v=trade1'
 import {level} from './floors.js?v=ward2'
 
 export const buildingRecipes={

@@ -1,14 +1,15 @@
+import {registerWorks,manageWorks,settleWorks,tradeInvestors,crewWallet,workers} from './industry-market.js?v=trade1'
 import {citizen,builderName} from './character-names.js?v=roster1'
 import {kitchen} from './service.js?v=roster1'
-import {completeWork} from './careers.js?v=ward2'
-import {paidShift} from './progress.js?v=ward2'
+import {completeWork} from './careers.js?v=trade1'
+import {paidShift} from './progress.js?v=trade1'
 import {batchTask,completeStep,inReach,walkPath} from './bakehouse.js?v=squadflight1'
-import {layout} from './evermoot.js?v=works1'
+import {layout} from './evermoot.js?v=trade1'
 import {syncSupplies,supplyFor,supplyKind,dock} from './grip.js?v=ward2'
-import {hireWorker} from './village-life.js?v=ward2'
+import {hireWorker} from './village-life.js?v=trade1'
 import {ticket,perform,station} from './shift-tasks.js?v=ward2'
 import {front} from './plots.js?v=ward2'
-import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=ward2'
+import {startShift,cancelShift,settleShift,products,sell} from './village-economy.js?v=trade1'
 
 // Browser equivalent of the town registry's revision-checked deeds and
 // prepaid rental terms. Plot numbers are stable within a Tiny Town save.
@@ -18,7 +19,9 @@ const npc=id=>'n'+id
 const account=()=>({cash:startingCash,rent:0,profit:0,lease:0})
 export const label=id=>id===town?'Town':id?.startsWith('n')?citizen(Number(id.slice(1))):builderName(Number(id?.slice(1))-1)
 function holder(s,id){
- return id.startsWith('n')?s.people[Number(id.slice(1))]?.resident:s.registry.accounts[id]
+ if(!id.startsWith('n'))return s.registry.accounts[id]
+ const o=s.people[Number(id.slice(1))]
+ return o?.resident||crewWallet(s,o)
 }
 function available(o){return (o?.cash||0)-(o?.due||0)}
 function credit(o,n,type){
@@ -44,7 +47,7 @@ function change(reg,t,action,who,amount=0){
 const cost=kind=>kind==='house'?16:24
 export function register(s){
  const buildings=[...(s.work?.buildings||[]),...(s.work?.estates||[])]
- if(!buildings?.some(b=>b.style))return
+ if(!buildings.some(b=>b.style)&&!s.camp?.items.some(o=>o.plot>=1001))return
  const reg=s.registry??={accounts:{town:{cash:0}},titles:{},time:0,next:5,version:0,history:[]}
  for(const p of s.players)if(p?.account)reg.accounts[p.account]??=account()
  for(const b of buildings){
@@ -58,6 +61,7 @@ export function register(s){
    settled:kind==='house'?e?.houses[plot]?.received||0:e?.firms[plot]?.sold||0}
   note(reg,t,'Registered',owner,0)
  }
+ if(s.camp?.crew)registerWorks(s,reg,note)
  return reg
 }
 function present(s,id,plot){
@@ -302,6 +306,8 @@ export function transact(s,actor,request){
  if(!t||t.rev!==rev)return 'Property changed. Review the current listing.'
  if(!Number.isSafeInteger(value)||value<0||value>1000000)return 'Invalid amount.'
  if(!holder(s,actor)||actor===town)return 'Account unavailable.'
+ if(t.industry&&!['buy','rent','withdraw','list','offer','notice','give'].includes(op))
+  return manageWorks(s,t,actor,request,holder,note)
  if(op==='toCounter'){
   const f=s.work.economy?.firms[plot],p=s.players.find(o=>o?.account===actor)
   if(!f?.recipe||!present(s,actor,plot)||f.closed)return 'Enter the bakery first.'
@@ -413,7 +419,7 @@ export function transact(s,actor,request){
  if(t.price||t.rate)return 'Withdraw the current listing first.'
  if(op==='give'){
   const buyer=value>=100000?npc(value-100000):'p'+value
-  const valid=value>=100000?!!s.people[value-100000]?.resident:s.players.some(p=>p?.account===buyer)
+  const valid=value>=100000?!!s.people[value-100000]?.resident||!!(t.industry&&crewWallet(s,s.people[value-100000])):s.players.some(p=>p?.account===buyer)
   if(!valid||buyer===actor)return 'Select a different connected builder or resident.'
   t.owner=buyer;change(reg,t,'Gift to '+label(buyer),actor)
   return 'Title transferred.'
@@ -427,6 +433,7 @@ export function transact(s,actor,request){
 function citizens(s,reg){
  for(const t of Object.values(reg.titles)){
   const manager=t.lease?.tenant||t.owner,f=s.work.economy?.firms[t.plot]
+  if(t.industry){tradeInvestors(s,reg,t,f,transact);continue}
   if(f&&manager.startsWith('n')&&(reg.time>=(f.review||0)||s.people.some(p=>p.resident?.shop===t.plot&&p.resident.application&&p.resident.raise))){
    f.review=reg.time+15
    const manage=(op,value=0)=>transact(s,manager,{...t,op,value})
@@ -489,6 +496,7 @@ export function registryStep(s,dt){
   const e=s.work.economy,house=t.kind==='house'
   const source=house?e?.houses[t.plot]:e?.firms[t.plot]
   if(!source)continue
+  if(t.industry){settleWorks(s,t,source,holder,note);continue}
   const count=house?source.received:source.sold
   if(!house){
    if(source.served&&(source.served.left-=dt)<=0)delete source.served
@@ -522,6 +530,10 @@ export function registryStep(s,dt){
 export function propertyView(s,i){
  const reg=s.registry,me=s.players[i].account
  if(!reg)return
- return {me,builders:s.players.filter(Boolean).map(p=>p.account),wallet:reg.accounts[me],version:reg.version,now:Math.floor(reg.time),
+ const crew=s.camp?.crew?workers(s).map(o=>{
+  const m=crewWallet(s,o)
+  return {id:o.id,earned:m.earned||0,cash:m.cash||0,available:!m.away&&!m.trade&&!m.contract&&!o.building&&o.leader==null}
+ }):[]
+ return {me,crew,materials:s.camp?.pack,builders:s.players.filter(Boolean).map(p=>p.account),wallet:reg.accounts[me],version:reg.version,now:Math.floor(reg.time),
   titles:Object.values(reg.titles),history:reg.history}
 }

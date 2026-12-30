@@ -1,16 +1,16 @@
 import {groundRoute,bends} from './gps-route.js?v=ward2'
 import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=ward2'
 import {underBuilding,retireEntrance} from './city.js?v=ward2'
-import {connect} from './careers.js?v=ward2'
+import {connect} from './careers.js?v=trade1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=works1'
-import {townWalkers as walkers} from './people.js?v=haul1'
-import {openMarket} from './village-economy.js?v=ward2'
-import {endIndoorShift,placeArrival} from './village-life.js?v=ward2'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=trade1'
+import {townWalkers as walkers} from './people.js?v=trade1'
+import {openMarket} from './village-economy.js?v=trade1'
+import {endIndoorShift,placeArrival} from './village-life.js?v=trade1'
 import {board,fly,plazaPad} from './air-shuttle.js?v=ward2'
 import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=ward2'
 import {architecture} from './architecture.js?v=town1'
@@ -594,6 +594,13 @@ export function siteStep(s,plan){
    }
    bot.vx=bot.vz=0;bot.a=Math.PI+(t.placement?.turn||0)*Math.PI/2;bot.walking=false;bot.atWork=true
    if(t.founded&&helping&&!t.blocked)t.assists=(t.assists||0)+helping
+   // A captain coming from a nearby lot can beat both helpers across
+   // town. Give the team time to join the final assembly, with a bounded
+   // fallback if an approach is obstructed. Solo sites stay independent.
+   if(t.founded&&t.crew?.length&&!t.assists&&!t.blocked&&t.ticks>=300&&(t.assemblyWait||0)<420){
+    t.assemblyWait=(t.assemblyWait||0)+1
+    continue
+   }
    t.ticks=Math.min(360,t.ticks+1+Math.min(helping,4)*(t.founded ? .5 : .25))
    if(t.ticks<360)continue
    t.obstruction=siteBlocker(s,t)

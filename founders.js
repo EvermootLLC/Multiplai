@@ -1,16 +1,16 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=works1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=trade1'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=ward2'
 import {frontage} from './frontage.js?v=ward2'
 import {streetLinks} from './street-links.js?v=ward2'
 import {districtNumber} from './growth-plan.js?v=ward2'
 import {width} from './land.js?v=plots1'
-import {bill,canMill} from './industry.js?v=works1'
+import {bill,canMill,firmFor,tradeKinds} from './industry.js?v=trade1'
 import {population} from './capacity.js?v=density1'
 import {publicWay,hits,metrics,surfaces} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
-import {observe} from './companions.js?v=works1'
+import {observe} from './companions.js?v=trade1'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -179,7 +179,7 @@ function recruit(s,plan,t,spawn){
  if(crew.length>=2)return
  const willing=o=>{
   const m=c.members[o.name]
-  return !o.resident&&!o.building&&!o.atWork&&!o.fall&&!o.fight&&!o.tactic&&!o.campHold&&
+  return !o.resident&&!o.building&&!tradeKinds.some(k=>{const f=firmFor(s,k);return f?.manualHire&&f.employee===o.id})&&!o.atWork&&!o.fall&&!o.fight&&!o.tactic&&!o.campHold&&
    !o.patrol&&!o.goal&&o.leader==null&&o.owner==null&&!o.job&&!o.grip&&!o.air&&!o.traverse&&
    !(o.ride>=0)&&!o.onFinch&&!o.onTransit&&!o.boarding&&!o.transit&&!o.support&&
    (!m||!m.cargo&&m.hunger<80&&m.energy>22&&(!m.task||m.task.post||o.builder!=null&&m.task.cache))

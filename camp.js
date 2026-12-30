@@ -1,4 +1,4 @@
-import {industries,tradeSite} from './industry.js?v=works1'
+import {industries,tradeSite} from './industry.js?v=trade1'
 import {terrain} from './terrain.js?v=high1'
 import {underBuilding,entranceBox} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
@@ -144,7 +144,7 @@ function transfer(from,to,room,resource){
  for(const k of campResources){
   if(resource&&k!==resource)continue
   const n=Math.min(from[k]||0,room)
-  if(n){to[k]+=n;from[k]-=n;moved[k]=n;room-=n}
+  if(n){to[k]=(to[k]||0)+n;from[k]-=n;moved[k]=n;room-=n}
  }
  return moved
 }

@@ -1,7 +1,7 @@
 import {growthHud} from './growth-hud.js?v=works1'
-import {crewPanel,growthPanel} from './crew-panel.js?v=works1'
-import {careerPanel} from './career-panel.js?v=ward2'
-import {sandboxGoals as goals,rank} from './progress.js?v=ward2'
+import {crewPanel,growthPanel} from './crew-panel.js?v=trade1'
+import {careerPanel} from './career-panel.js?v=trade1'
+import {sandboxGoals as goals,rank} from './progress.js?v=trade1'
 import {icon} from './quay-icons.js?v=hud7'
 import {nearby} from './grip.js?v=ward2'
 
@@ -104,7 +104,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
    watchCrew=growthPanel({grid,summary,tile,group,send})
    watchCrew(s,p)
   }else if(name==='Camp crew'){
-   watchCrew=crewPanel({grid,summary,tile,group,send})
+   watchCrew=crewPanel({grid,summary,tile,group,send,registry})
    watchCrew(s,p)
   }else if(name==='Careers'||name==='People'){
    careerPanel({s,p,grid,summary,tile,group,send,open:visit,station,page:name==='People'?page??0:null})
@@ -213,6 +213,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
    tile('jobs','Job board','Shifts & hiring',station(1))
    if(p.profession)tile('stats','Careers','Skills & contacts',()=>visit('Careers'))
    tile('key','Property registry','Buy, sell & rent',()=>registry.show())
+   tile('coin','Production market','Own, hire & sell',()=>registry.show('industry'))
    tile('shop','Businesses','Open a shop',station(2))
    group('Around town')
    tile('clock','Neighborhood','Clock & routines',()=>$('townTime').click())

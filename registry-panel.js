@@ -1,15 +1,100 @@
+import {industries} from './industry.js?v=trade1'
+import {priceBook} from './industry-market.js?v=trade1'
 import {citizen} from './character-names.js?v=roster1'
-import {products} from './village-economy.js?v=ward2'
+import {products} from './village-economy.js?v=trade1'
 import {front,address} from './plots.js?v=ward2'
-import {label,term,startingCash} from './property-registry.js?v=works1'
+import {label,term,startingCash} from './property-registry.js?v=trade1'
 
-const name=t=>t.estate?t.estate+' · '+address(t.plot):(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+address(t.plot)+' '+t.kind
+// Only listing or management revisions rebuild the form. Stock, payroll and
+// the employee list can change while a player types or confirms a purchase.
+function productionCard(card,t,boss,visit){
+ const def=industries[t.industry],money=n=>n+' cr'
+ const node=(parent,tag,text='',cls='')=>{
+  const b=document.createElement(tag)
+  b.textContent=text
+  if(cls)b.className=cls
+  parent.append(b);return b
+ }
+ const shop=node(card,'section','','business')
+ const line=node(shop,'p'),staff=node(shop,'p')
+ const pay=node(shop,'p')
+ const control=(parent,op,title,amount,worker)=>{
+  const b=card.action(op,title,amount,worker)
+  parent.append(b);return b
+ }
+ const field=(parent,label,min,max,value)=>{
+  const wrapper=node(parent,'label',label+' ')
+  const input=node(wrapper,'input')
+  Object.assign(input,{type:'number',min,max,value})
+  input.ariaLabel=label
+  return ()=>input.valueAsNumber
+ }
+ const visitSite=node(shop,'button','Visit '+def.name)
+ visitSite.onclick=()=>visit(t.industry)
+ const keys=def.raw||[def.product]
+ const rows=keys.map((k,i)=>{
+  const desc=node(shop,'p')
+  const row=node(shop,'div','','controls')
+  const buy=control(row,'material','Buy 1 '+k,()=>card.live.prices[k],i)
+  let sell,pack
+  if(boss){
+   sell=control(row,'export','Sell lot',()=>card.live.inventory[k],i)
+   pack=control(row,'packSale','Sell from pack',priceBook[k],i)
+   const pricing=node(shop,'div','','controls')
+   control(pricing,'price','Set price',field(pricing,k+' price',1,12,card.live.prices[k]),i)
+  }
+  return (f,materials)=>{
+   const n=f.inventory[k]
+   desc.textContent=n+' '+k+' · '+money(f.prices[k])+' each'+(boss?' · Town pays up to '+money(priceBook[k]+1):'')
+   buy.disabled=f.closed||!n
+   if(sell){
+    sell.textContent='Sell '+n+' '+k+' · '+money(priceBook[k]*n)
+    sell.disabled=f.closed||!n
+    const held=materials?.[k]||0
+    pack.disabled=f.closed||!held
+    pack.textContent='Sell 1 '+k+' from pack · '+money(priceBook[k])+' ('+held+' held)'
+   }
+  }
+ })
+ const team=node(shop,'div','','team')
+ if(boss){
+  const f=card.live
+  const wages=node(shop,'div','','controls')
+  control(wages,'wage','Set pay',field(wages,'Pay per load',1,8,f.wage))
+  const reserve=node(shop,'div','','controls')
+  control(reserve,'fund','Fund till',field(reserve,'Add credits',1,100,6))
+  const tools=node(shop,'div','','controls')
+  control(tools,'hireMode',f.manualHire?'Use auto hiring':'Use manual hiring',0)
+  control(tools,f.closed?'open':'close',f.closed?'Reopen':'Close business',0)
+  node(shop,'p','Pay is reserved before work and released on delivery. Profit above the 12 cr operating reserve pays out automatically. The town buys to meet demand. Sell the remaining lot to outside buyers.')
+ }
+ let roster
+ return (f,crew,materials)=>{
+  card.live=f
+  const emp=crew.find(o=>o.id===f.employee)
+  line.textContent=(f.closed?'Closed':'Open')+' · '+f.sold+' sold · '+money(f.revenue)+' revenue · '+money(f.till)+' in till'
+  staff.textContent=def.role+' · '+(emp?citizen(emp.id):'Vacant')+' · '+money(f.wage)+'/load · '+(f.manualHire?'Manual hiring':'Auto hiring')
+  pay.textContent=money(f.payroll)+' paid · '+money(f.locked)+' reserved · '+money(f.spent)+' inputs'+(f.till-f.locked<f.wage&&!f.locked?' · Fund payroll':'')
+  for(const update of rows)update(f,materials)
+  if(!boss)return
+  const key=f.employee??crew.filter(o=>o.available).map(o=>o.id).join(',')
+  if(key===roster)return
+  roster=key;team.replaceChildren()
+  if(emp)control(team,'release','Release '+citizen(emp.id),emp.id)
+  else if(!f.closed){
+   for(const o of crew)if(o.available)control(team,'hire','Hire '+citizen(o.id),o.id)
+   if(!team.childElementCount)team.textContent='Waiting for available crew members.'
+  }
+ }
+}
+
+const name=t=>t.industry?t.estate+' · Production':t.estate?t.estate+' · '+address(t.plot):(t.kind==='house'?'H':'W')+(t.plot+1)+' · '+address(t.plot)+' '+t.kind
 export function registryPanel(send,stop){
  const dialog=document.createElement('dialog')
  dialog.id='registry'
  dialog.innerHTML=`<div class="registryBar"><header><strong>Property Registry</strong><button aria-label="Close registry">×</button></header>
  <div class="registryFind"><input type="search" aria-label="Search buildings and lots" placeholder="Building, job or lot">
- <select aria-label="Show listings"><option value="all">Everything</option><option value="open">Open jobs</option><option value="jobs">All jobs</option><option value="deeds">Properties</option><option value="listed">Buy or rent</option><option value="mine">Mine</option></select></div>
+ <select aria-label="Show listings"><option value="all">Everything</option><option value="open">Open jobs</option><option value="jobs">All jobs</option><option value="deeds">Properties</option><option value="industry">Production</option><option value="listed">Buy or rent</option><option value="mine">Mine</option></select></div>
  <div id="receipt" role="status"></div></div>
  <div id="balance"></div>
  <p id="emptyRegistry" role="status"></p>
@@ -40,6 +125,9 @@ export function registryPanel(send,stop){
  #registry .business{border-top:1px solid #456376;margin-top:10px}
  #registry .controls,#registry .team{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
  #registry .controls input{width:68px}
+ #registry .business label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+ #registry article .check:not(:empty){border:1px solid #ffcf7d;padding:8px;border-radius:9px}
+ #registry article button:disabled{opacity:.58}
  #employment label{display:inline-block}#employment input{width:58px}
  #employment button{margin:3px}#employment article{border-left:3px solid #87eacf}
  #jobs{padding:10px 0}#jobs summary{cursor:pointer;font-weight:bold;color:#87eacf}#jobs div{max-height:130px;overflow:auto}#history{line-height:1.8;color:#c4dce6}#registryOpen{margin-bottom:10px;width:100%}`
@@ -60,7 +148,7 @@ export function registryPanel(send,stop){
    const availableOnly=mode===(jobs?'open':'listed')
    let count=0
    for(const card of section.querySelectorAll('article')){
-    const show=showAll||(mode==='mine'&&card.mine)||(availableOnly&&card.available)
+    const show=showAll||mode==='industry'&&card.industry||(mode==='mine'&&card.mine)||(availableOnly&&card.available)
     card.hidden=!show||!terms.every(term=>card.searchText.includes(term))
     if(!card.hidden)count++
    }
@@ -71,13 +159,13 @@ export function registryPanel(send,stop){
   const empty=el('#emptyRegistry'),hasTitles=!!world?.property?.titles.length
   el('.registryFind').hidden=!hasTitles
   empty.hidden=!!total
-  empty.textContent=total?'':hasTitles?'No matches. Clear your search or choose Everything.':'Add your first property in Build → Buildings.'
+  empty.textContent=total?'':mode==='industry'&&!world?.property?.titles.some(t=>t.industry)?'Town growth builds production sites after the crew makes iron tools.':hasTitles?'No matches. Clear your search or choose Everything.':'Add your first property in Build → Buildings.'
   el('#registryNews').hidden=!hasTitles||mode!=='all'||!!search.value.trim()
  }
  search.oninput=filter.onchange=()=>{pendingPlot=null;browse();dialog.scrollTop=0}
- function show(){
+ function show(mode){
   stop();document.exitPointerLock?.();map.close();key=null
-  search.value='';filter.value='all';pendingPlot=null
+  search.value='';filter.value=mode==='industry'?'industry':'all';pendingPlot=null
   el('#receipt').textContent=''
   el("#jobs").open=true;dialog.showModal();dialog.scrollTop=0;draw()
  }
@@ -115,12 +203,12 @@ export function registryPanel(send,stop){
   const canVisit=document.body.classList.contains('quay')&&!player?.room&&!Object.values(firms).some(f=>f?.relief?.id===me&&f.relief.shiftPay!=null)
   function listing(t,firm){
    const product=firm&&(firm.product??products[firm.type])
-   return [name(t),t.kind,product?.name,product?.item,...(firm?.posts||[]).map(p=>p.action)].join(' ').toLowerCase()
+   return [name(t),t.kind,industries[t.industry]?.role,product?.name,product?.item,...(firm?.posts||[]).map(p=>p.action)].join(' ').toLowerCase()
   }
   const lines=[]
   for(const t of titles){
    const firm=world.work.economy?.firms[t.plot]
-   if(!firm)continue
+   if(!firm||t.industry)continue
    const j=firm.relief,mine=j?.id===me,boss=(t.lease?.tenant||t.owner)===me
    let card=el('#work'+t.plot)
    if(!card){
@@ -189,18 +277,21 @@ export function registryPanel(send,stop){
   }))
   el('#balance').textContent=label(me)+' · '+money(wallet.cash)+' available · '+money(wallet.rent+wallet.lease)+' rent earned · '+money(wallet.profit)+' profits · '+money(wallet.earned||0)+' wages'+Object.entries(wallet.items||{}).map(([k,n])=>' · '+k+' × '+n).join('')
   const options=[...d.builders.filter(v=>v!==me).map(v=>[Number(v.slice(1)),label(v)]),...people.map(p=>[100000+p.id,citizen(p.id)])]
-  const targets=options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')
+  const tags=options=>options.map(([id,n])=>'<option value="'+id+'">'+n+'</option>').join('')
+  const normalTargets=tags(options)
+  const crewTargets=tags([...options,...(d.crew||[]).map(o=>[100000+o.id,citizen(o.id)])])
   for(const t of titles){
-   const own=t.owner===me,l=t.lease
+   const own=t.owner===me,l=t.lease,targets=t.industry?crewTargets:normalTargets
    let card=el('#title'+t.plot)
    if(!card){
     card=document.createElement('article');card.id='title'+t.plot
     el('#deeds').append(card)
    }
+   card.industry=!!t.industry
    card.mine=own||l?.tenant===me;card.available=!own&&!l&&!!(t.price||t.rate);card.searchText=listing(t,firms[t.plot])
    // Do not replace an editor on unrelated sales or wallet updates.
    if(card.revision!==t.rev){
-    card.revision=t.rev;card.targets=null;card.staff=null
+    card.production=null;card.revision=t.rev;card.targets=null;card.staff=null
     card.innerHTML='<strong>'+name(t)+'</strong><p></p><div class="actions"></div><div class="check"></div>'
     const actions=card.querySelector('.actions')
     const button=(op,title,amount,worker)=>{
@@ -212,9 +303,12 @@ export function registryPanel(send,stop){
        el('#receipt').textContent='Enter a positive whole-credit amount.';return
       }
       const check=card.querySelector('.check')
-      const detail=op==='salary'?'Offer '+citizen(worker)+' '+money(value)+' per shift':op==='wage'?'Pay new hires '+money(value)+' per shift':op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+(firm.product??products[value]).name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
+      const detail=t.industry&&['export','packSale','material','price','wage','fund','release','hire','close','open','hireMode'].includes(op)?
+       (op==='price'?'Set unit price to '+money(value):op==='wage'?'Pay '+money(value)+' per future load':op==='fund'?'Transfer '+money(value)+' to the till':op==='material'?b.textContent+' for '+money(value):b.textContent)
+       :op==='salary'?'Offer '+citizen(worker)+' '+money(value)+' per shift':op==='wage'?'Pay new hires '+money(value)+' per shift':op==='price'?'Set unit price to '+money(value):op==='order'?'Spend 8 credits from till first, then wallet':op==='open'?'Open '+(firm.product??products[value]).name+' using existing supplies at its default price': ['close','hireMode','stockMode','release','hire'].includes(op)?b.textContent:op==='give'?'Give permanently to '+card.querySelector('select').selectedOptions[0].textContent:
        op==='notice'?'End after the paid term':op==='withdraw'?'Withdraw listing':
        ({buy:'Buy for ',list:'List for ',offer:'Offer for ',rent:'Pay '})[op]+money(value)+(['rent','offer'].includes(op)?' per '+term+'s · up to 3 prepaid terms':'')
+      if(t.industry)(b.closest('.controls,.team,.actions')||b).after(check)
       check.innerHTML='<span></span><button class="confirm">Confirm</button><button>Cancel</button>'
       check.firstChild.textContent=detail+'?'
       check.lastChild.onclick=()=>check.replaceChildren()
@@ -224,6 +318,7 @@ export function registryPanel(send,stop){
       }
      }
      actions.append(b)
+     return b
     }
     card.action=button
     if(l){
@@ -252,7 +347,11 @@ export function registryPanel(send,stop){
     }
    }
    const firm=world.work.economy?.firms[t.plot]
-   if(firm&&(l?.tenant||t.owner)===me){
+   if(t.industry&&firm){
+    card.live=firm
+    card.production??=productionCard(card,t,(l?.tenant||t.owner)===me,kind=>{dialog.close();send({type:'lab',op:'visitTrade',kind})})
+    card.production(firm,d.crew||[],d.materials)
+   }else if(firm&&(l?.tenant||t.owner)===me){
     let shop=card.querySelector('.business')
     if(!shop){
      shop=document.createElement('section');shop.className='business'
@@ -303,7 +402,7 @@ export function registryPanel(send,stop){
   }
   el('#history').replaceChildren(...d.history.map(h=>{
    const div=document.createElement('div')
-   div.textContent=label(h.who)+' · '+h.action+' · '+address(h.plot)+(h.amount?' · '+money(h.amount):'')
+   div.textContent=label(h.who)+' · '+h.action+' · '+(titles.find(t=>t.plot===h.plot)?.industry?titles.find(t=>t.plot===h.plot).estate:address(h.plot))+(h.amount?' · '+money(h.amount):'')
    return div
   }))
   browse()
