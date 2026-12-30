@@ -80,10 +80,103 @@ export function campView(scene){
    for(const s of sides)add(sawn,x,y,.625*s,.19,.189,.018)
   }
   for(let i=0;i<Math.min(4,a.stone+a.scrap+(a.iron||0));i++)add(i<(a.iron||0)?0xe47b41:i<(a.iron||0)+a.stone?0xaaa69a:steel,0,.362+Math.floor(i/2)*.306,-.29+i%2*.579,.657,.293,.556)
+  for(let i=0;i<Math.min(4,Math.ceil((a.planks||0)/4));i++)add(i%2?sawn:honey,0,.929+i*.096,0,.55,.08,1.39)
   for(let i=0;i<Math.min(3,a.cloth+a.food+a.meal);i++){
    add(i<a.cloth?linen:teal,.687,.297+i*.231,0,.592,.223,1.12)
    add(bark,.687,.297+i*.231,0,.084,.237,1.142)
   }
+ }
+ // Each production bay fits its shared 3.4 x 2.5 m footprint. Keep the
+ // distinctive roof lines, tools and material stacks in the camp batch.
+ function deck(){
+  add(bark,0,.04,0,3.29,.31,2.37)
+  for(let i=0;i<7;i++)add(i%2?honey:oak,0,.22,-1.01+i*.335,3.3,.1,.315)
+ }
+ function canopy(tint,trim){
+  for(const x of sides)for(const z of sides){
+   add(bark,1.36*x,1.22,.93*z,.18,2.31,.18)
+   add(steel,1.36*x,.4,.93*z,.22,.27,.22)
+  }
+  for(const s of sides){
+   add(oak,0,2.28,.97*s,3.12,.2,.17)
+   add(tint,0,2.655,.6*s,3.39,.145,1.41,0,0,.49*s)
+   add(trim,0,2.3,1.2*s,3.39,.16,.09)
+   add(trim,1.61*s,2.65,0,.1,.14,2.36)
+  }
+  add(trim,0,3,0,3.4,.13,.15)
+ }
+ function lumber(){
+  deck()
+  // Forest-green canvas lean-to, sawn log ends and a chopping block.
+  for(const s of sides){
+   add(bark,1.45*s,1.23,-.96,.16,2.52,.16)
+   add(bark,1.45*s,1,.42,.14,1.85,.14)
+  }
+  for(let i=0;i<8;i++)add(i%2?0x227762:0x309374,-1.47+i*.42,2.28,-.25,.419,.13,2.03,0,0,.38)
+  add(0xf1b24e,0,1.91,.7,3.37,.16,.12)
+  add(bark,0,2.65,-1.16,3.4,.14,.15)
+  for(let row=0;row<3;row++)for(let i=0;i<4-row;i++){
+   const x=-1.15+i*.44+row*.22,y=.51+row*.43
+   add(i%2?oak:bark,x,y,-.28,.414,.42,1.55)
+   add(sawn,x,y,.51,.35,.35,.025)
+   add(honey,x,y,.534,.17,.17,.022)
+  }
+  add(oak,.94,.57,.59,.81,.69,.79)
+  add(sawn,.94,.935,.59,.8,.06,.79)
+  add(ink,.91,1.095,.59,.42,.33,.16,-.32)
+  add(honey,1.22,1.38,.59,.096,.94,.105,-.57)
+ }
+ function mine(){
+  add(0x4e5260,0,.28,-.24,3.35,.8,1.96)
+  add(steel,0,1.14,-.43,2.98,1.38,1.56)
+  add(0x767987,0,1.99,-.6,2.53,.46,1.28)
+  add(0x181d2b,0,.97,.56,1.84,1.94,.18)
+  for(const s of sides){
+   add(oak,s*1.04,1.05,.68,.235,2.25,.24)
+   add(honey,s*.68,2.39,-.16,.15,1.69,.16,-s*.21)
+   add(ink,s*1.04,1.7,.68,.26,.2,.26)
+   add(steel,s*.425,.1,.85,.125,.16,.78)
+   add(0xffb343,s*1.05,1.52,.86,.13,.2,.14)
+   add(0xd76d38,s*1.43,.83,.38,.26,.3,.27,.5*s)
+  }
+  add(honey,0,2.03,.68,2.62,.29,.27)
+  add(ink,0,3.12,-.16,1.95,.2,.4)
+  add(ink,0,1.63,.81,.061,1.74,.065)
+  for(let i=0;i<8;i++)add(brass,.416*Math.sin(i*.785),2.626+.416*Math.cos(i*.785),.09,.35,.086,.15,-i*.785)
+  add(steel,0,2.625,.091,.14,.892,.13)
+  add(steel,0,2.625,.091,.89,.14,.14)
+  add(steel,0,.46,.97,1.17,.49,.53)
+  add(ink,0,.72,.97,1.26,.09,.56)
+  for(let i=0;i<4;i++)add(i%2?0xe5803e:0xaaadb6,-.39+i*.26,.807,.98,.24,.23,.22,.42*i)
+ }
+ function mill(){
+  deck();canopy(0x317681,0x194354)
+  for(const s of sides)add(bark,.93*s,.59,.35,.22,.73,.75)
+  add(steel,0,.95,.37,2.72,.19,.92)
+  for(let i=0;i<6;i++)add(0xb4cbd0,-.29,1.084,.69,.965,.835,.094,i*.524)
+  for(let i=0;i<12;i++)add(linen,-.29+.504*Math.sin(i*.524),1.084+.504*Math.cos(i*.524),.69,.105,.133,.083,-i*.524-.24)
+  add(brass,-.29,1.084,.757,.197,.197,.09)
+  for(let i=0;i<6;i++)add(i%2?sawn:honey,.936,1.096+i*.13,.42,1.04,.112,.47)
+  for(let i=0;i<4;i++)add(i%2?sawn:honey,-.2,.342+i*.13,-.675,2.22,.11,.42)
+  for(const x of [-.9,.38])add(ink,x,.561,-.675,.08,.568,.44)
+ }
+ function smith(){
+  deck();canopy(0xa6422c,0x5a2927)
+  add(0x69433d,-.65,1.04,-.34,1.24,1.59,1.43)
+  add(ink,-.65,1.09,.395,.94,.92,.09)
+  for(let i=0;i<7;i++)add(i%2?0xb2573e:0x803e35,-.65,1.77+i*.271,-.34,.76,.26,.72)
+  add(ink,-.65,3.58,-.34,.96,.18,.97)
+  add(0xff7428,-.65,.98,.454,.74,.59,.06)
+  add(0xffd664,-.65,.868,.5,.52,.31,.042)
+  add(steel,-.65,.65,.77,1.28,.13,.82)
+  for(const x of [-.88,-.57,-.29])add(ink,x,.83,.535,.052,.448,.06)
+  add(oak,.77,.555,.56,.79,.61,.74)
+  add(steel,.77,.9,.56,.79,.14,.66)
+  add(ink,.77,1.093,.56,.45,.34,.44)
+  add(steel,.72,1.304,.56,1.085,.165,.56)
+  add(steel,.108,1.32,.56,.203,.12,.337)
+  add(honey,1.17,1.62,.75,.084,.78,.09,.5)
+  add(ink,1.01,1.92,.75,.39,.186,.2,.5)
  }
  function fence(){
   for(const s of sides){
@@ -153,7 +246,7 @@ export function campView(scene){
    attr.clearUpdateRanges();attr.addUpdateRange(0,batch.count*attr.itemSize);attr.needsUpdate=true
   }
  }
- const parts={fire,bag,chest,stockpile:stock,fence,palisade,barricade}
+ const parts={fire,bag,chest,stockpile:stock,fence,palisade,barricade,lumber,mine,mill,smith}
  let key=''
  return (s,p)=>{
   const c=s?.camp

@@ -1,5 +1,6 @@
+import {industries,tradeKinds} from './industry.js?v=works1'
 import {districts,districtCounts} from './growth-plan.js?v=ward2'
-import {growthReport} from './growth-hud.js?v=haul1'
+import {growthReport} from './growth-hud.js?v=works1'
 const quantities=bag=>Object.entries(bag).filter(([,n])=>n>0).map(([k,n])=>n+' '+k).join(' · ')
 const stockpile=items=>items.find(o=>o.kind==='stockpile'&&o.communal)
 // Update only when the simulation publishes a new camp snapshot. Keep the
@@ -20,6 +21,28 @@ export function crewPanel({grid,summary,tile,group,send}){
  const depot=node(grid,'div','crewGoal')
  const stage=node(depot,'strong'),goods=node(depot,'small'),transit=node(depot,'small'),gear=node(depot,'b')
  const walk=tile('compass','Visit stockpile','Watch deliveries',()=>send({type:'lab',op:'visitPile'}),'primary')
+ group('Town production')
+ const stations=tradeKinds.map(kind=>{
+  const spec=industries[kind]
+  const visit=tile('compass',spec.name,spec.detail,()=>send({type:'lab',op:'visitTrade',kind}))
+  // Let four rows of production details set the grid track height.
+  visit.style.minHeight='max-content'
+  visit.style.height='max-content'
+  const title=visit.querySelector('b'),detail=visit.querySelector('small')
+  const status=node(title.parentElement,'small')
+  status.style.color='var(--hub-gold)'
+  const totals=node(title.parentElement,'small')
+  return (c,items)=>{
+   const site=items.find(o=>o.kind===kind)
+   const builder=Object.entries(c.members).find(([,m])=>m.task?.kind===kind)
+   visit.disabled=!site
+   visit.setAttribute('aria-label',(site?'Visit ':'')+spec.name)
+   title.textContent=spec.name+' · '+spec.lead
+   detail.textContent=site?.worker?site.worker+' · '+spec.role:spec.detail
+   status.textContent=!c.enabled||!c.town.enabled?'Paused':site?.status||(builder?'Building · '+builder[0]:!c.ironTools?'Needs iron tools':site?'Staffing':c.priority===kind?'Next up':'Planned')
+   totals.textContent=site?(quantities(site.output)?'Made · '+quantities(site.output):spec.detail)+(quantities(site.need||{})?' · Need '+quantities(site.need):''):quantities(spec.cost)
+  }
+ })
  group('Personal goals')
  const cards=node(grid,'div','crewCards')
  const log=node(grid,'div','crewLog')
@@ -32,6 +55,7 @@ export function crewPanel({grid,summary,tile,group,send}){
   const people=Object.entries(c.members)
   const crew=people.filter(([,m])=>!m.away)
   const items=s.camp.items.filter(o=>o.communal)
+  for(const draw of stations)draw(c,items)
   const fire=items.find(o=>o.kind==='fire')
   summary.textContent=!c.enabled?'Autonomy paused':!c.site?'Scouting for a clearing':crew.length+' available · '+Math.round(Math.hypot(p.x-c.site.x,p.z-c.site.z))+' m away'
   visit.disabled=!c.site
@@ -60,7 +84,7 @@ export function crewPanel({grid,summary,tile,group,send}){
    node(heading,'b').textContent=name
    node(heading,'span').textContent=!active?m.away||'Paused':t?.label||(m.cargo?'Deliver supplies':m.blocked?'Finding a route':'On standby')
    const why=!active?'Camp tasks on hold':t?.why||(m.cargo?'Heading back with supplies':m.blocked?'Waiting to try another approach':'No urgent needs')
-   node(card,'small').textContent=m.skill+' · '+why
+   node(card,'small').textContent=(industries[m.trade]?.role||m.skill)+' · '+why
    const needs=node(card,'footer')
    for(const key of ['hunger','energy']){
     const pct=Math.round(m[key])
@@ -105,7 +129,7 @@ export function growthPanel({grid,summary,tile,group,send}){
  const district=node(grid,'h3')
  const street=tile('plan','Extend road','Add a connected street',()=>send({type:'order',text:'Extend the road network'}))
  const more=tile('house','Add neighborhood','Plan eight more sites and resume growth',()=>send({type:'order',text:'Build another neighborhood'}))
- const crew=tile('people','Camp crew','Jobs and deliveries',()=>send({type:'order',text:'Open camp crew'}),'primary')
+ const crew=tile('people','Camp crew','Town production',()=>send({type:'order',text:'Open camp crew'}),'primary')
  const walk=tile('compass','Visit stockpile','Watch deliveries',()=>send({type:'lab',op:'visitPile'}))
  group('Town life')
  const stats=node(grid,'div','growthStats')
@@ -117,7 +141,7 @@ export function growthPanel({grid,summary,tile,group,send}){
  const history=node(grid,'h3'),visits=new Map()
  history.textContent='Completed projects'
  const help=node(grid,'div','crewHelp')
- help.textContent='Crews bring kits for one workplace and one home. They build a stockpile, craft iron tools and forge scrap for later projects. Each neighborhood aims for four homes and four workplaces.'
+ help.textContent='Crews bring kits for one workplace and one home. Open Camp crew to visit production sites and check their output. Pip supplies planks and Bolt supplies stone and fittings. Each neighborhood aims for four homes and four workplaces.'
  return (s,p)=>{
   const c=s.camp?.crew,d=c?.town
   const tick=Math.floor(s.streetTick/12)
@@ -165,7 +189,7 @@ export function growthPanel({grid,summary,tile,group,send}){
   const pile=stockpile(s.camp.items)
   walk.hidden=!pile
   if(pile)walk.querySelector('small').textContent=c.stock.wood+' wood · '+c.stock.stone+' stone · '+c.stock.iron+' iron'
-  crew.querySelector('small').textContent=c.ironTools?'Iron tools · '+c.stock.scrap+' scrap ready':c.phase
+  crew.querySelector('small').textContent=c.ironTools?'Production · '+c.stock.planks+' planks · '+c.stock.scrap+' scrap':c.phase
   const residents=s.people.filter(o=>o.resident?.moved)
   const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
   const counts=districtCounts(ready)

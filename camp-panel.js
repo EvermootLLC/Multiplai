@@ -1,5 +1,6 @@
-import {materials,candidates,progress,reservations} from './gather.js?v=haul1'
-import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=haul1'
+import {tradeSite} from './industry.js?v=works1'
+import {materials,candidates,progress,reservations} from './gather.js?v=works1'
+import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=works1'
 const cost=bag=>campResources.filter(k=>bag[k]).map(k=>bag[k]+' '+k).join(' · ')||'Empty'
 const total=bag=>Object.values(bag).reduce((n,t)=>n+t,0)
 const colors={fire:'#ff9252',stockpile:'#e0b472',fence:'#e9bc82',palisade:'#a97347',barricade:'#a0bdb9',bag:'#6fc498',chest:'#ffcd6d'}
@@ -139,7 +140,7 @@ export function campPanel({node,button,send,close}){
    help(cost(depot.store))
    help('Reserved for crew tools and construction. Your pack and personal stockpiles stay separate.')
   }
-  const nearby=c.items.filter(o=>o!==depot&&Math.hypot(Math.max(0,Math.abs(p.x-o.x)-o.w/2),Math.max(0,Math.abs(p.z-o.z)-o.d/2))<=4)
+  const nearby=c.items.filter(o=>o!==depot&&!tradeSite(o)&&Math.hypot(Math.max(0,Math.abs(p.x-o.x)-o.w/2),Math.max(0,Math.abs(p.z-o.z)-o.d/2))<=4)
   if(nearby.length){
    label('Salvage camp pieces')
    for(const o of nearby){

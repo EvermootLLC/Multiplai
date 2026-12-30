@@ -1,9 +1,9 @@
-import {swing,materials} from './gather.js?v=haul1'
+import {swing,materials} from './gather.js?v=works1'
 import {nodes} from './forest.js?v=grove1'
 import * as T from './three.module.min.js'
-import {palette,weaponFor} from './field-language.js?v=haul1'
+import {palette,weaponFor} from './field-language.js?v=works1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=haul1'
+import {sockets,shielded} from './brawl-rig.js?v=works1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
@@ -251,10 +251,15 @@ export function battleView(scene,cam){
   if(o.harvest?.elapsed)tool(o,bot)
   if(o.haul){
    const y=bot?1.15:1.02
+   if(o.haul==='planks'){
+    for(let i=0;i<4;i++)part(i%2?0xeaa456:0xfcc985,0,y-.16+i*.123,.47,1.12,.104,.32)
+    for(const x of [-.32,.32])part(0x6c4737,x,y+.024,.47,.065,.51,.34)
+   }else{
    part(0x7f4d35,0,y,.42,.58,.56,.34)
    part(o.haul==='food'?0x86be64:o.haul==='iron'?0xe97839:o.haul==='stone'?0xb4c5ce:o.haul==='scrap'?0x91a4ad:0xd38c47,0,y+.07,.48,.62,.4,.32)
    for(const x of [-.18,.18])part(linen,x,y,.48,.066,.63,.36)
    part(bronze,0,y+.04,.67,.13,.14,.05)
+   }
   }
   if(carry){
    // Distant agents use the simplified pedestrian rig without hand sockets.

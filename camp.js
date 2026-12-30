@@ -1,3 +1,4 @@
+import {industries,tradeSite} from './industry.js?v=works1'
 import {terrain} from './terrain.js?v=high1'
 import {underBuilding,entranceBox} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
@@ -5,7 +6,7 @@ import {limitX,limitZ} from './land.js?v=plots1'
 
 // Camp work uses a separate pack. Existing job supplies, property balances
 // and workshop reservations stay with their respective owners.
-export const campResources=['wood','stone','cloth','scrap','food','meal','iron']
+export const campResources=['wood','stone','cloth','scrap','food','meal','iron','planks']
 export const capacity=32
 const reach=4,pieceLimit=100
 const recipe=(name,cost,w,d,h,detail)=>({name,cost,w,d,h,detail})
@@ -18,6 +19,7 @@ export const campCatalog={
  palisade:recipe('Palisade',{wood:5,scrap:1},3,.6,2.45,'A solid timber wall for full-height cover.'),
  barricade:recipe('Barricade',{wood:2,stone:2,scrap:2},3,.86,1.45,'Reinforced cover against incoming shots.')
 }
+export const crewCatalog={...campCatalog,...industries}
 export const toolCost={iron:2,wood:2,stone:1}
 export const crewPile=o=>o.communal&&o.kind==='stockpile'
 const startKinds=['fire','bag','chest']
@@ -40,7 +42,7 @@ const overlap=(a,b,r=0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+r-1e-6&&Math.abs(a.z-b.z)
 const list=a=>campResources.filter(k=>a[k]>0).map(k=>a[k]+' '+k).join(', ')
 // The town owns its construction stock. A nearby player build must not
 // silently withdraw the builders' delivered supplies.
-const near=(camp,p)=>camp.items.filter(o=>!crewPile(o)&&gap(p,o)<=reach).sort((a,b)=>gap(p,a)-gap(p,b))
+const near=(camp,p)=>camp.items.filter(o=>!crewPile(o)&&!tradeSite(o)&&gap(p,o)<=reach).sort((a,b)=>gap(p,a)-gap(p,b))
 const bags=(camp,p)=>[camp.pack,...near(camp,p).filter(o=>o.kind==='stockpile').map(o=>o.store)]
 
 export function campStatus(camp,p){
@@ -195,7 +197,7 @@ export function gatherForCrew(s,actor,cache,order){
 }
 
 function piece(kind,x,z,turn){
- const {w,d,h}=campCatalog[kind]
+ const {w,d,h}=crewCatalog[kind]
  const o={kind,x,z,w:turn%2?d:w,d:turn%2?w:d,h,turn}
  if(kind==='fire')Object.assign(o,{lit:true,fuel:150})
  if(kind==='chest'||kind==='stockpile')Object.assign(o,{store:empty(),capacity:kind==='chest'?64:96})
@@ -282,12 +284,19 @@ export function crewSite(s,plan,{kind,x,z,turn=0}){
 }
 export function buildForCrew(s,plan,actor,plot){
  const {kind,x,z,turn=0}=plot
- const cost=campCatalog[kind].cost,stock=s.camp.crew.stock
+ const cost=crewCatalog[kind].cost,stock=s.camp.crew.stock
+ if(industries[kind]&&s.camp.items.some(o=>o.kind===kind))return
  if(blocked(actor)||dist(actor,plot)>reach||!crewSite(s,plan,plot))return
  if(!Object.entries(cost).every(([k,n])=>stock[k]>=n))return
  for(const [k,n] of Object.entries(cost))stock[k]-=n
  const item={...piece(kind,x,z,turn),communal:true}
  if(kind==='stockpile')item.store=stock
+ if(tradeSite(item)){
+  item.output={}
+  item.founder=industries[kind].lead
+  item.builtBy=actor.name
+  if(s.camp.crew.priority===kind)delete s.camp.crew.priority
+ }
  install(s,plan,[item])
  return item
 }

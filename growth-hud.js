@@ -3,6 +3,7 @@
 export const growthOn=(c,p)=>c.enabled&&c.town.enabled&&p.companions?.mode==='team'
 const compact={
  'Chop wood':'Chopping','Mine stone':'Mining stone','Mine iron':'Mining iron',
+ 'Build lumber camp':'Lumber camp','Build mine':'Mine','Build sawmill':'Sawmill','Build blacksmith':'Blacksmith','Saw planks':'Sawing',
  'Build stockpile':'Stockpile','Craft iron tools':'Toolmaking','Forge fittings':'Forging',
  'Haul to stockpile':'Hauling','Deliver to camp':'Hauling',
  'Gather timber':'Getting wood','Gather scrap':'Getting scrap','Gather food':'Foraging',

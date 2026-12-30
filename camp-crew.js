@@ -1,6 +1,8 @@
+import {industries,tradeFor,tradeSite,tradeKinds,industryOn,staff,nextWorks,targets,tradeStatus} from './industry.js?v=works1'
+import {population} from './capacity.js?v=density1'
 import {nodes,standing} from './forest.js?v=grove1'
-import {reservations,reach,progress,strikeNode} from './gather.js?v=haul1'
-import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew,crewPile,toolCost,sum} from './camp.js?v=haul1'
+import {reservations,reach,progress,strikeNode} from './gather.js?v=works1'
+import {crewCatalog as campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew,crewPile,toolCost,sum} from './camp.js?v=works1'
 import {navigate,rest,forget} from './navigation.js?v=sides1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
 import {terrain} from './terrain.js?v=high1'
@@ -23,6 +25,7 @@ export function startCrew(s){
  const c=s.camp.crew
  c.town.districts??=2
  c.stock.iron??=0
+ c.stock.planks??=0
  c.crafted??=0
  // A JSON round trip does not preserve aliases. There is one balance.
  const pile=s.camp.items.find(crewPile)
@@ -32,6 +35,25 @@ export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew
  const line=m.text&&!veto(m.text)?address(m.text).line:''
  if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|the bots) doing)$/.test(line)||address(m.text||'').bot<0&&line==='what are you doing')return 'openCampCrew'
+ if(/^(?:show |open |view )?(?:town production|production|industry|industries|production jobs|production report)$/.test(line))return 'openCampCrew'
+ const order=line.match(/^(build|establish|start|set up|prioritize|visit|walk to|go to) (?:a |the )?(lumber camp|logging camp|mine|saw ?mill|blacksmith|forge|smithy)$/)
+ const trade=order?tradeFor(order[2]):m.lab?.op==='visitTrade'&&tradeKinds.includes(m.lab.kind)?m.lab.kind:null
+ if(trade){
+  const def=industries[trade],site=s.camp.items.find(o=>o.kind===trade&&tradeSite(o))
+  if(order&&!/^(visit|walk to|go to)$/.test(order[1])){
+   if(site)return def.name+' already built. '+(site.worker||def.lead)+' · '+(site.status||'Starting work')
+   if(!industryOn(s,p))return 'Resume Town growth and release your squads to build production sites.'
+   c.priority=trade;c.next=s.streetTick;s.camp.rev++
+   return def.lead+' will prioritize the '+def.name.toLowerCase()+(c.ironTools?'.':' after the crew makes iron tools.')
+  }
+  if(!site)return def.name+' is not built yet. Open production for progress.'
+  if(p.room||p.car>=0||p.ride>=0||p.onFinch||p.transit||p.fall)return 'Visit production sites on foot outdoors.'
+  if(gap(p,site)<3.2)return 'At the '+def.name.toLowerCase()+'. '+(site.status||'Starting work')
+  for(const [x,z] of [[0,2.85],[0,-2.85],[3,0],[-3,0],[2.35,2.2],[-2.35,2.2]]){
+   if(!requestWalk(s,plan,p,input,at(site,x,z))&&input.walk)return 'Walking to the '+def.name.toLowerCase()+'.'
+  }
+  return 'The approach is blocked. Clear a path to the '+def.name.toLowerCase()+'.'
+ }
  if(m.lab?.op==='visitPile'||/^(?:walk to|visit|go to) (?:the )?(?:crew |town )?stockpile$/.test(line)){
   const pile=s.camp.items.find(crewPile)
   if(!pile)return 'The crew is gathering 4 wood and 1 stone for its stockpile.'
@@ -88,6 +110,18 @@ function chooseSite(s,plan,p){
  }
 }
 function plot(s,plan,c,kind){
+ if(industries[kind]){
+  // Keep a walkable aisle around each work bay and the existing camp.
+  const side=industries[kind].lead==='Pip'?-1:1
+  const rear=industries[kind].raw?-1:1
+  for(const r of [8,12,17,22])for(const [u,v] of [[r,4],[r,0],[5,r],[r,-4],[0,r],[-r,4],[-5,r],[-r,-4],[r,r]]){
+   const q={kind,...at(c.site,side*u,rear*v)}
+   if(s.camp.items.some(o=>gap(o,q)<(tradeSite(o)?5.6:4.3)))continue
+   if(s.camp.caches.some(o=>gap(o,q)<3)||!crewSite(s,plan,q))continue
+   if([2.7,-2.7].some(z=>waypoints(s,plan,at(c.site,0,3.7),at(q,0,z))))return q
+  }
+  return
+ }
  if(kind==='fire'){
   for(const [x,z] of [[0,0],[0,-1.35],[0,1.35],[-1.24,0],[1.24,0],[-3.8,0],[3.8,0],[0,-4.4]]){
    const q={...at(c.site,x,z),kind}
@@ -103,7 +137,7 @@ function plot(s,plan,c,kind){
  }
 }
 const possible=(stock,cost)=>Object.entries(cost).every(([k,n])=>stock[k]>=n)
-function needs(c,items,crew){
+function needs(c,items,crew,posts,active){
  const fire=items.find(o=>o.kind==='fire'),beds=items.filter(o=>o.kind==='bag'),chest=items.find(o=>o.kind==='chest')
  const hungry=crew.some(m=>m.hunger>=65)
  const quota=Math.min(4,crew.length)
@@ -112,22 +146,36 @@ function needs(c,items,crew){
  if(!fire)projects.push('fire')
  if(beds.length<quota)projects.push('bag')
  if(!chest)projects.push('chest')
+ const expansion=nextWorks(c,posts,active)
+ projects.push(...expansion)
  // Leave a buffer for the fire and surplus timber for the shared chest.
  const demand={...empty(),wood:chest&&chest.store.wood<12?12:5,stone:3,food:Math.min(8,Math.max(2,crew.length))-c.stock.meal}
+ for(const [k,n] of Object.entries(targets(c,posts,active)))demand[k]=Math.max(demand[k],n)
  if(!c.ironTools)for(const [k,n] of Object.entries(toolCost))demand[k]+=n
  for(const k of projects)for(const [r,n] of Object.entries(campCatalog[k].cost))demand[r]+=n
- for(const r of campResources)demand[r]=Math.max(0,demand[r]+(c.town?.reserve?.[r]||c.town?.cost?.[r]||0)-c.stock[r])
- // One iron makes two fittings. Only delivered iron can be worked.
- demand.iron+=Math.max(0,Math.ceil(demand.scrap/2)-Math.max(0,c.stock.iron-(c.ironTools?0:2)))
+ const supply={...c.stock}
+ for(const r of campResources)demand[r]+=c.town?.reserve?.[r]||c.town?.cost?.[r]||0
  for(const m of crew){
   const goods=m.blocked?null:m.task?.goods||m.cargo
-  if(goods)for(const k in goods)demand[k]=Math.max(0,demand[k]-goods[k])
+  if(goods)for(const k in goods)supply[k]+=goods[k]
  }
+ // Subtract promised output first. A batch still in progress needs its
+ // inputs until the operator actually completes the work at the bench.
+ for(const spec of [industries.mill,industries.smith]){
+  const batches=Math.ceil(Math.max(0,demand[spec.product]-supply[spec.product])/spec.batch)
+  demand[spec.feed]+=batches*spec.units
+ }
+ for(const m of crew)if(m.task?.process){
+  const spec=industries[m.task.trade]
+  demand[spec.feed]+=spec.units
+ }
+ for(const r of campResources)demand[r]=Math.max(0,demand[r]-supply[r])
+ tradeStatus(c,posts,demand,fire)
  c.phase=!pile?'Build the stockpile':!fire?'Build a campfire':!fire.lit?'Rekindle the fire':!c.ironTools?'Craft iron tools':!beds.length?'Make a bed':hungry?'Feed the crew':!chest?'Build shared storage':beds.length<quota?'Prepare sleeping bags':'Maintain camp'
- return {fire,beds,chest,pile,hungry,projects,demand}
+ return {fire,beds,chest,pile,hungry,projects,demand,posts,expansion}
 }
 function options(s,plan,o,m,situation,claimed){
- const c=s.camp.crew,stock=c.stock,{fire,beds,chest,pile,hungry,projects,demand}=situation
+ const c=s.camp.crew,stock=c.stock,{fire,beds,chest,pile,hungry,projects,demand,posts}=situation
  const list=[]
  function offer(key,score,label,why,target,work,data={}){
   if(claimed.has(key)||(m.retry?.[key]||0)>s.streetTick)return
@@ -154,11 +202,27 @@ function options(s,plan,o,m,situation,claimed){
  if(pile&&fire?.lit){
   if(!c.ironTools&&possible(stock,toolCost))
    offer('tools',110,'Craft iron tools','Double the yield per swing',pile,108,{item:pile.id})
-  if(demand.scrap&&stock.iron>(c.ironTools?0:2)&&sum(stock)<pile.capacity)
+  if(!posts.smith?.worker&&demand.scrap&&stock.iron>(c.ironTools?0:2)&&sum(stock)<pile.capacity)
    offer('forge',98,'Forge fittings','Turn 1 iron into 2 scrap',pile,72,{item:pile.id})
+ }
+ const station=posts[m.trade],specialty=industries[m.trade]
+ if(station&&specialty.product&&demand[specialty.product]&&pile&&
+    (m.trade!=='smith'||fire?.lit)&&stock[specialty.feed]>=specialty.units&&
+    sum(stock)+specialty.batch-specialty.units<=pile.capacity){
+  offer('process'+station.id,104,m.trade==='smith'?'Forge fittings':'Saw planks',specialty.detail,station,102,
+   {item:station.id,trade:m.trade,process:true,goods:{[specialty.product]:specialty.batch}})
  }
  for(const kind of projects){
   if(!pile&&kind!=='stockpile')continue
+  const spec=industries[kind]
+  if(spec){
+   if(!possible(stock,spec.cost)||claimed.has('establish'+kind))continue
+   const lead=s.bots.find(o=>o.name===spec.lead)
+   if(!lead||lead.leader!=null||lead.fight||lead.fall||lead.tactic||lead.order==='wait')continue
+   const q=situation.sites[kind]??=plot(s,plan,c,kind)||false
+   if(q)offer('establish'+kind,101+(spec.lead===o.name?14:0)+(c.priority===kind?10:0),'Build '+spec.name.toLowerCase(),spec.lead+' · '+spec.detail,q,150,{kind,establish:true})
+   continue
+  }
   if(!possible(stock,campCatalog[kind].cost)||claimed.has('build'))continue
   const q=plot(s,plan,c,kind)
   if(q)offer('build',(kind==='stockpile'?115:kind==='fire'?101:kind==='bag'&&!beds.length?90:70)+(m.skill==='Builder'?8:0),'Build '+campCatalog[kind].name.toLowerCase(),kind==='stockpile'?'Store materials for construction':kind==='fire'?'Heat and cooking':kind==='bag'?'The crew needs rest':'Store spare supplies',q,132,{kind})
@@ -170,13 +234,17 @@ function options(s,plan,o,m,situation,claimed){
  if(!pile||sum(stock)<=pile.capacity-6)for(const q of situation.nodes){
   const k=q.resource
   if(!demand[k]||situation.taken.has(q.id))continue
+  const post=posts[k==='wood'?'lumber':'mine']
+  const specialist=post?.worker===o.name
+  if(post?.worker&&!specialist&&situation.specialists.has(post.worker))continue
   const units=progress(s.camp,q).left
   const starter=Math.hypot(q.x-10,q.z-1)<15
-  const score=(!pile&&k!=='iron'?99:75)+(m.skill==='Gatherer'?7:0)+Math.min(5,demand[k])*2
-   -gap(o,q)*.47-gap(c.site,q)*.26-(starter?40:0)
+  const score=(specialist?105:!pile&&k!=='iron'?99:75)+(m.skill==='Gatherer'?7:0)+Math.min(5,demand[k])*2
+   -gap(specialist?post:o,q)*.47-gap(c.site,q)*.26-(starter?40:0)
   const why=k==='iron'?!c.ironTools?'Iron axe and pick':'Fittings for construction':!pile?'Start the stockpile':'Supply camp and town'
   offer('node'+q.id,score,k==='wood'?'Chop wood':'Mine '+k,why,q,0,
-   {cut:{id:q.id,kind:k,elapsed:0,gained:0},goods:{[k]:units}})
+   {cut:{id:q.id,kind:k,elapsed:0,gained:0},goods:{[k]:units},
+    ...(specialist?{trade:post.kind,item:post.id,report:true}:null)})
  }
  // Reserve specific pickups, account for goods in transit and leave the
  // three starter caches alone. Unreachable sites are retried on a cooldown.
@@ -193,11 +261,16 @@ function options(s,plan,o,m,situation,claimed){
  return list.sort((a,b)=>b.score-a.score)
 }
 function route(s,plan,o,t){
+ if(t.report){
+  const post=s.camp.items.find(q=>q.id===t.item)
+  if(!post)return
+  return route(s,plan,o,{...post,key:'report',bay:true})
+ }
  if(t.key.startsWith('nap'))return []
  if(t.post)return waypoints(s,plan,o,{x:t.x,z:t.z})
  const a=Math.atan2(o.z-t.z,o.x-t.x)
  for(const offset of [0,1.3,-1.3,Math.PI,2.25,-2.25]){
-  const r=t.cut?reach(nodes[t.cut.id])-.48:t.cache?1.18:1.94
+  const r=t.cut?reach(nodes[t.cut.id])-.48:t.cache?1.18:t.bay||t.establish||t.process?2.66:1.94
   const q=at(t,r*Math.cos(a+offset),r*Math.sin(a+offset))
   if(!clear(s,plan,q.x,q.z,terrain(q.x,q.z)))continue
   if(offset!==-2.25&&[...s.bots,...s.people,...s.players].some(other=>other&&other!==o&&gap(q,other)<.78))continue
@@ -248,6 +321,18 @@ function complete(s,plan,c,o,m,t){
   s.camp.rev++
   return 'delivered '+moved.join(', ')+(pile?' to stockpile':' to camp')
  }
+ if(t.process){
+  const def=industries[t.trade]
+  if(!item||item.worker!==o.name||m.cargo||bag[def.feed]<def.units)return
+  if(t.trade==='smith'&&!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit))return
+  bag[def.feed]-=def.units
+  m.cargo={[def.product]:def.batch}
+  item.output[def.product]=(item.output[def.product]||0)+def.batch
+  if(t.trade==='smith')c.crafted++
+  m.energy=clamp(m.energy-3)
+  s.camp.rev++
+  return (t.trade==='mill'?'sawed ':'forged ')+def.batch+' '+def.product
+ }
  if(t.key==='tools'||t.key==='forge'){
   if(!item||!crewPile(item)||!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit))return
   if(t.key==='tools'){
@@ -260,7 +345,7 @@ function complete(s,plan,c,o,m,t){
   bag.iron--;bag.scrap+=2;c.crafted++;s.camp.rev++
   return 'forged 2 scrap from iron'
  }
- if(t.key==='build'){
+ if(t.key==='build'||t.establish){
   if(!buildForCrew(s,plan,o,t))return
   m.energy=clamp(m.energy-6)
   return 'built a '+campCatalog[t.kind].name.toLowerCase()
@@ -299,6 +384,10 @@ function work(s,plan,c,o,m){
  if(!t)return
  const now=s.streetTick
  if(t.key.startsWith('drop')&&t.item!==s.camp.items.find(crewPile)?.id){release(o,m);return}
+ const post=t.trade&&s.camp.items.find(a=>a.id===t.item)
+ if((t.trade||t.establish)&&(!industryOn(s,s.players[0])||t.trade&&post?.worker!==o.name)){
+  release(o,m);return
+ }
  const q=t.cache&&s.camp.caches.find(a=>a.id===t.cache)
  if(t.cut&&!standing(s).includes(nodes[t.cut.id])||t.cache&&!q?.ready||t.item&&!s.camp.items.some(a=>a.id===t.item)){
   release(o,m);return
@@ -310,7 +399,7 @@ function work(s,plan,c,o,m){
   routeCache.set(o,path)
  }
  o.campDuty=true
- if(m.cargo&&!t.cut)o.haul=m.cargo.food?'food':m.cargo.iron?'iron':m.cargo.wood?'timber':m.cargo.stone?'stone':m.cargo.cloth?'cloth':'scrap'
+ if(m.cargo&&!t.cut)o.haul=m.cargo.food?'food':m.cargo.iron?'iron':m.cargo.wood?'timber':m.cargo.planks?'planks':m.cargo.stone?'stone':m.cargo.cloth?'cloth':'scrap'
  while(path.length&&gap(o,path[0])<.28)path.shift()
  if(path.length||o.air||o.traverse){
   delete o.campWork
@@ -321,6 +410,14 @@ function work(s,plan,c,o,m){
   return
  }
  rest(s,plan,o,1/60)
+ if(t.report){
+  if(gap(o,post)>3){release(o,m,true,now);return}
+  o.a=Math.atan2(post.x-o.x,post.z-o.z)
+  o.campWork=true
+  t.checkIn=(t.checkIn||0)+1
+  if(t.checkIn>=22){delete t.report;delete t.check;routeCache.delete(o);delete o.campWork}
+  return
+ }
  if(t.post){
   o.a=Math.atan2(c.site.x-o.x,o.z-c.site.z)
   release(o,m)
@@ -330,7 +427,12 @@ function work(s,plan,c,o,m){
  o.campWork=!t.key.startsWith('bed')&&!t.key.startsWith('nap')
  if(t.cut){
   o.campCut=t.cut
+  const before=t.cut.gained
   const result=strikeNode(s,o,t.cut,m)
+  if(post&&t.cut.gained>before){
+   const k=t.cut.kind
+   post.output[k]=(post.output[k]||0)+t.cut.gained-before
+  }
   if(!result)return
   if(t.cut.gained){m.done++;m.energy=clamp(m.energy-4);remember(c,o,'gathered '+t.cut.gained+' '+t.cut.kind)}
   release(o,m,!t.cut.gained,now)
@@ -373,6 +475,14 @@ export function crewStep(s,plan,p,spawn){
    spawn(s,plan,{...c.site,a:Math.PI},2,true)
   }
  }
+ const active=industryOn(s,p)
+ // Keep room for all 24 residents and the four construction helpers.
+ if(tick&&active&&c.ironTools&&!c.apprentices&&c.town.history.length){
+  const hands=s.people.filter(o=>!o.resident).length
+  const count=Math.min(2,population-s.people.length,population-24-hands)
+  if(count>0)spawn(s,plan,{...c.site,a:0},count,true)
+  c.apprentices=true
+ }
  const free=[],claimed=new Set()
  for(const o of [...s.bots,...s.people]){
   const guide=s.bots.includes(o),why=!c.enabled?'Paused':reason(o,p,guide)
@@ -402,7 +512,10 @@ export function crewStep(s,plan,p,spawn){
  if(tick){
   const minds=free.map(a=>a.m)
   const items=s.camp.items.filter(o=>o.communal)
-  const situation=needs(c,items,minds)
+  const posts=staff(s,free,active)
+  const situation=needs(c,items,minds,posts,active)
+  situation.sites={}
+  situation.specialists=new Set(free.filter(({m})=>m.trade&&!m.blocked&&!m.task&&!m.cargo&&m.energy>22&&m.hunger<78).map(({o})=>o.name))
   situation.taken=reservations(s)
   situation.nodes=standing(s)
   if(!free.length)c.phase='Waiting for free hands'

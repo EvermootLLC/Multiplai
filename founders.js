@@ -1,15 +1,16 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=haul1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=works1'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=ward2'
 import {frontage} from './frontage.js?v=ward2'
 import {streetLinks} from './street-links.js?v=ward2'
 import {districtNumber} from './growth-plan.js?v=ward2'
 import {width} from './land.js?v=plots1'
+import {bill,canMill} from './industry.js?v=works1'
 import {population} from './capacity.js?v=density1'
 import {publicWay,hits,metrics,surfaces} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
-import {observe} from './companions.js?v=haul1'
+import {observe} from './companions.js?v=works1'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -168,9 +169,6 @@ function location(s,plan,idea,n,d){
   return {placement:{lot,x,z,turn},path,street,via,district}
  }
 }
-function cost(id){
- return id.startsWith('House/')?{wood:5,stone:2}:{wood:5,stone:3,scrap:1}
-}
 function chooseGuide(s,who,opening=false){
  return [who,1-who].find(n=>available(s,n,opening))
 }
@@ -186,7 +184,7 @@ function recruit(s,plan,t,spawn){
    !(o.ride>=0)&&!o.onFinch&&!o.onTransit&&!o.boarding&&!o.transit&&!o.support&&
    (!m||!m.cargo&&m.hunger<80&&m.energy>22&&(!m.task||m.task.post||o.builder!=null&&m.task.cache))
  }
- const score=o=>(o.builder===t.bot?0:o.builder!=null?12:25)+Math.hypot(o.x-lead.x,o.z-lead.z)
+ const score=o=>(c.members[o.name]?.trade?50:0)+(o.builder===t.bot?0:o.builder!=null?12:25)+Math.hypot(o.x-lead.x,o.z-lead.z)
  const free=s.people.filter(willing).filter(o=>Math.hypot(o.x-lead.x,o.z-lead.z)<85)
   .sort((a,b)=>score(a)-score(b)||a.id-b.id)
  const room=4-s.people.filter(o=>o.hiredBuilder).length
@@ -321,7 +319,8 @@ function propose(s,plan,p,c,d,now,spawn){
  if(s.sites.some(t=>!t.ready&&!t.founded))return pause('Waiting for construction')
  // While a crew builds, gather for the next workplace and home together.
  // Demand is a target only. Subtract actual costs once, on reservation.
- if(d.current)d.reserve={wood:10,stone:5,scrap:1}
+ const milled=canMill(s),reserve=milled?{wood:2,planks:8,stone:5,scrap:1}:{wood:10,stone:5,scrap:1}
+ if(d.current)d.reserve=reserve
  else delete d.reserve
  if(d.parallel){clear();return}
  if(now<d.next)return
@@ -340,8 +339,8 @@ function propose(s,plan,p,c,d,now,spawn){
  }
  if(!c.site){d.status='Looking for a camp clearing';return}
  if(!kit){
-  d.cost=cost(idea.id)
-  if(!idea.id.startsWith('House/'))d.reserve={wood:10,stone:5,scrap:1}
+  d.cost=bill(idea.id,milled)
+  if(!idea.id.startsWith('House/'))d.reserve=reserve
   if(!s.camp.items.some(q=>q.communal&&q.kind==='stockpile')){
    d.status='Building the crew stockpile';return
   }

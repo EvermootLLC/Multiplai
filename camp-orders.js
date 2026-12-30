@@ -1,9 +1,10 @@
-import {materialOrder,requestHarvest} from './gather.js?v=haul1'
+import {materialOrder,requestHarvest} from './gather.js?v=works1'
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {campAction} from './camp.js?v=haul1'
+import {campAction} from './camp.js?v=works1'
 import {requestWalk} from './walk-to.js?v=ward2'
 
 export const campRows=[
+ {group:'Field orders',title:'Town production',detail:'Pip organizes the lumber camp and sawmill. Bolt manages stone, iron and the blacksmith. Check named specialists, output and shortfalls in Camp crew. Build requests prioritize a site while Town growth is on.',lines:['Open production','Build a lumber camp','Build a mine','Build a sawmill','Build a blacksmith','Visit lumber camp','Visit mine','Visit sawmill','Visit blacksmith']},
  {group:'Field orders',title:'Chopping & mining',detail:'Tap a tree, grey boulder or orange-veined iron deposit, or choose a resource in Camp. Move to stop swinging. Craft iron tools to double each hit. Gathered materials go in the camp pack.',lines:['Chop a tree','Mine stone','Mine iron','Find iron','Pip chop wood','Bolt mine iron','Pip gather wood and Bolt mine stone','Craft iron tools','Make scrap']},
  {group:'Field orders',title:'Town growth',detail:'Pause growth to draw your own roads in Build → City builder. Pip and Bolt build along curves and diagonals. Add neighborhood plans a third district and resumes growth.',lines:['Open town growth','Pause growth','Resume growth','Build along my roads','Extend road','Add neighborhood','Visit town project','Build a town','Automate','Use your own suggestions','Extend the road network','Build another neighborhood','Pause town growth','Resume town growth']},
  {group:'Field orders',title:'Camp crew',detail:'Pip, Bolt and free walkers cut trees, mine, haul to the stockpile and craft tools. Open Camp crew to see jobs, deliveries and supplies. Direct orders take priority.',lines:['Open camp crew','Visit crew camp','Visit stockpile','Pause autonomy','Resume autonomy']},
