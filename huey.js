@@ -1,7 +1,7 @@
 import {citizen} from './character-names.js?v=roster1'
 // Tiny Town arcade range. World positions, target eligibility, heat and hits
 // stay in the simulation. Only seat changes, aim axes and trigger are inputs.
-import {sight,present} from './field.js?v=grove1'
+import {sight,present} from './field.js?v=haul1'
 import {terrain} from './terrain.js?v=high1'
 const cap=(n,min,max)=>Math.max(min,Math.min(max,n))
 const wrap=n=>Math.atan2(Math.sin(n),Math.cos(n))

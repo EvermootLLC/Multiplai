@@ -1,9 +1,9 @@
-import {swing,materials} from './gather.js?v=grove1'
+import {swing,materials} from './gather.js?v=haul1'
 import {nodes} from './forest.js?v=grove1'
 import * as T from './three.module.min.js'
-import {palette,weaponFor} from './field-language.js?v=grove1'
+import {palette,weaponFor} from './field-language.js?v=haul1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=grove1'
+import {sockets,shielded} from './brawl-rig.js?v=haul1'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
@@ -25,7 +25,7 @@ export function battleView(scene,cam){
   const add=(color,y,z,w,h,d,a=0)=>part(color,0,y,z,w,h,d,a,0,joint)
   add(leather,.32,0,.081,1.03,.083)
   add(gold,.66,0,.116,.115,.116)
-  add(camp?.ironTools?glow:bronze,-.18,0,.11,.09,.12)
+  add((o.campDuty?camp?.crew?.ironTools:camp?.ironTools)?glow:bronze,-.18,0,.11,.09,.12)
   add(iron,.8,0,.145,.21,.26)
   if(o.harvest.kind==='wood'){
    add(iron,.8,-.155,.13,.285,.18)
@@ -252,7 +252,7 @@ export function battleView(scene,cam){
   if(o.haul){
    const y=bot?1.15:1.02
    part(0x7f4d35,0,y,.42,.58,.56,.34)
-   part(o.haul==='food'?0x86be64:o.haul==='scrap'?0x91a4ad:0xd38c47,0,y+.07,.48,.62,.4,.32)
+   part(o.haul==='food'?0x86be64:o.haul==='iron'?0xe97839:o.haul==='stone'?0xb4c5ce:o.haul==='scrap'?0x91a4ad:0xd38c47,0,y+.07,.48,.62,.4,.32)
    for(const x of [-.18,.18])part(linen,x,y,.48,.066,.63,.36)
    part(bronze,0,y+.04,.67,.13,.14,.05)
   }
@@ -283,7 +283,7 @@ export function battleView(scene,cam){
   if(s.field||p.harvest||s.camp?.crew?.started){
    if(!hidden)person(p,false,true)
    for(const [j,o] of s.bots.entries())person(o,true,false,p.teams?.[j])
-   for(const o of s.people)if(o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
+   for(const o of s.people)if(o.harvest||o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
    for(const q of s.field?.shots||[]){
     const a=q.origin,b=q.end,u=q.age/q.time
     root.makeRotationY(-Math.atan2(b.x-a.x,a.z-b.z)).setPosition(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u)

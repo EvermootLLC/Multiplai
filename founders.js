@@ -1,4 +1,4 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=grove1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=haul1'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=ward2'
 import {frontage} from './frontage.js?v=ward2'
 import {streetLinks} from './street-links.js?v=ward2'
@@ -9,7 +9,7 @@ import {publicWay,hits,metrics,surfaces} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
-import {observe} from './companions.js?v=grove1'
+import {observe} from './companions.js?v=haul1'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -254,6 +254,7 @@ function finish(s,plan,p,c,d,job,t){
  if(!t){
   if(job.kit&&job.relocate)d[job.housing?'housingKit':'kit']=job.cost
   else for(const [k,v] of Object.entries(job.cost))c.stock[k]+=v
+  s.camp.rev++
   if(!job.relocate){
    p.companions.snoozed??={}
    p.companions.snoozed[job.key]=waitFor(s,300)
@@ -264,7 +265,7 @@ function finish(s,plan,p,c,d,job,t){
  // Do not resurrect a road the player removed while the crew was working.
  const paved=onStreet(s,job.path.points.at(-1))&&canLay(s,plan,job.path,true)
  if(!paved)delete d.checkedRev
- d.history.unshift({district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
+ d.history.unshift({materials:job.cost,starter:job.kit,district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
  d.history.length=Math.min(30,d.history.length)
  d.status=job.name+' ready'
  log(p,names[t.bot]+' finished '+job.name+(paved?' and connected the entrance.':'.'))
@@ -341,9 +342,13 @@ function propose(s,plan,p,c,d,now,spawn){
  if(!kit){
   d.cost=cost(idea.id)
   if(!idea.id.startsWith('House/'))d.reserve={wood:10,stone:5,scrap:1}
+  if(!s.camp.items.some(q=>q.communal&&q.kind==='stockpile')){
+   d.status='Building the crew stockpile';return
+  }
   if(!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit)){
    d.status=c.phase==='Rekindle the fire'?'Rekindling the fire':'Waiting for campfire';return
   }
+  if(!c.ironTools){d.status=c.stock.iron<2?'Mining iron for tools':'Preparing iron tools';return}
   const missing=Object.entries(d.cost).filter(([k,n])=>c.stock[k]<n+(k==='wood'?3:0))
   if(missing.length){d.status='Collecting '+missing.map(([k])=>k).join(' and ');return}
  }else delete d.cost
@@ -363,7 +368,10 @@ function propose(s,plan,p,c,d,now,spawn){
  if(q.via){t.via=q.via;t.routeRev=s.city.rev}
  const name=layout(t).b.name,supplies=kit||d.cost
  if(kit)delete d[housing?'housingKit':'kit']
- else for(const [k,v] of Object.entries(supplies))c.stock[k]-=v
+ else{
+  for(const [k,v] of Object.entries(supplies))c.stock[k]-=v
+  s.camp.rev++
+ }
  d[d.current?'parallel':'current']={...d.idea,lot:t.lot,name,cost:supplies,kit:!!kit,housing,district:q.district,path:q.path}
  recruit(s,plan,t,spawn)
  clear()

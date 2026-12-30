@@ -1,4 +1,6 @@
-import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew} from './camp.js?v=grove1'
+import {nodes,standing} from './forest.js?v=grove1'
+import {reservations,reach,progress,strikeNode} from './gather.js?v=haul1'
+import {campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew,crewPile,toolCost,sum} from './camp.js?v=haul1'
 import {navigate,rest,forget} from './navigation.js?v=sides1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
 import {terrain} from './terrain.js?v=high1'
@@ -10,7 +12,6 @@ const empty=()=>Object.fromEntries(campResources.map(k=>[k,0]))
 const at=(p,dx,dz)=>({x:p.x+dx,z:p.z+dz})
 const clamp=n=>Math.max(0,Math.min(100,n))
 const routeCache=new WeakMap()
-const resources={timber:'timber',salvage:'scrap',forage:'food'}
 const startingDelay=480
 export function startCrew(s){
  s.camp.crew??={enabled:true,stock:empty(),members:{},history:[],next:(s.streetTick||0)+startingDelay,phase:'Finding a campsite'}
@@ -19,12 +20,28 @@ export function startCrew(s){
  s.camp.crew.town??={enabled:true,history:[],status:'Checking town needs',next:0,
   kit:s.sites?.length?null:{wood:5,stone:3,scrap:1},
   housingKit:s.sites?.length?null:{wood:5,stone:2}}
- s.camp.crew.town.districts??=2
+ const c=s.camp.crew
+ c.town.districts??=2
+ c.stock.iron??=0
+ c.crafted??=0
+ // A JSON round trip does not preserve aliases. There is one balance.
+ const pile=s.camp.items.find(crewPile)
+ if(pile)pile.store=c.stock
 }
 export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew
  const line=m.text&&!veto(m.text)?address(m.text).line:''
  if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|the bots) doing)$/.test(line)||address(m.text||'').bot<0&&line==='what are you doing')return 'openCampCrew'
+ if(m.lab?.op==='visitPile'||/^(?:walk to|visit|go to) (?:the )?(?:crew |town )?stockpile$/.test(line)){
+  const pile=s.camp.items.find(crewPile)
+  if(!pile)return 'The crew is gathering 4 wood and 1 stone for its stockpile.'
+  if(p.room||p.car>=0||p.ride>=0||p.onFinch||p.transit||p.fall)return 'Visit the stockpile on foot outdoors.'
+  if(gap(p,pile)<2.8)return 'At the crew stockpile. Open Camp crew for supplies.'
+  for(const [x,z] of [[0,-2.45],[2.45,0],[-2.45,0],[0,2.45]]){
+   if(!requestWalk(s,plan,p,input,at(pile,x,z))&&input.walk)return 'Walking to the crew stockpile.'
+  }
+  return 'The stockpile approach is blocked.'
+ }
  if(m.lab?.op==='visitCrew'||/^(?:(?:walk|go|take me) to|visit) (?:the )?(?:crew|crew camp|community camp)$/.test(line)){
   if(!c.site)return 'The crew is still looking for a clearing.'
   if(p.room||p.car>=0||p.ride>=0||p.onFinch||p.transit||p.fall)return 'Visit the crew on foot outdoors.'
@@ -64,7 +81,7 @@ function chooseSite(s,plan,p){
  if(s.city?.items.length||s.city?.plots.length)sites.push(sites.shift())
  for(let j=0;j<12;j++)sites.push(at(p,Math.cos(j*.524)*23,Math.sin(j*.524)*23))
  for(const center of sites){
-  if(!crewSite(s,plan,{...center,kind:'fire'}))continue
+  if(!crewSite(s,plan,{...center,kind:'fire'})||!plot(s,plan,{site:center},'stockpile'))continue
   if(s.camp.caches.some(q=>gap(q,center)<4))continue
   if([[3,2],[-3,2],[3,-2],[-3,-2]].some(([x,z])=>!crewSite(s,plan,{kind:'bag',...at(center,x,z)})))continue
   if(waypoints(s,plan,p,at(center,0,3.7)))return center
@@ -78,8 +95,8 @@ function plot(s,plan,c,kind){
   }
   return null
  }
- const spots=kind==='bag'?[[2.45,1.6],[-2.45,1.6],[2.45,-1.6],[-2.45,-1.6],[4,0],[-4,0]]:
-  [[0,-2.85],[3.9,-2.85],[-3.9,-2.85],[0,-4.4]]
+ const spots=kind==='stockpile'?[[0,-2.85],[4.7,-2.6],[-4.7,-2.6],[0,-4.75],[5,2.5],[-5,2.5],[0,4.7]]:kind==='bag'?[[2.45,1.6],[-2.45,1.6],[2.45,-1.6],[-2.45,-1.6],[4,0],[-4,0]]:
+  [[0,-2.85],[4.35,-2.85],[-4.35,-2.85],[0,-4.75],[4.6,2.65],[-4.6,2.65]]
  for(const [x,z] of spots){
   const q={...at(c.site,x,z),kind}
   if(crewSite(s,plan,q))return q
@@ -90,29 +107,35 @@ function needs(c,items,crew){
  const fire=items.find(o=>o.kind==='fire'),beds=items.filter(o=>o.kind==='bag'),chest=items.find(o=>o.kind==='chest')
  const hungry=crew.some(m=>m.hunger>=65)
  const quota=Math.min(4,crew.length)
- const projects=[]
+ const pile=items.find(crewPile),projects=[]
+ if(!pile)projects.push('stockpile')
  if(!fire)projects.push('fire')
  if(beds.length<quota)projects.push('bag')
  if(!chest)projects.push('chest')
- const demand={...empty(),wood:3,food:Math.max(2,crew.length)-c.stock.meal}
+ // Leave a buffer for the fire and surplus timber for the shared chest.
+ const demand={...empty(),wood:chest&&chest.store.wood<12?12:5,stone:3,food:Math.min(8,Math.max(2,crew.length))-c.stock.meal}
+ if(!c.ironTools)for(const [k,n] of Object.entries(toolCost))demand[k]+=n
  for(const k of projects)for(const [r,n] of Object.entries(campCatalog[k].cost))demand[r]+=n
  for(const r of campResources)demand[r]=Math.max(0,demand[r]+(c.town?.reserve?.[r]||c.town?.cost?.[r]||0)-c.stock[r])
+ // One iron makes two fittings. Only delivered iron can be worked.
+ demand.iron+=Math.max(0,Math.ceil(demand.scrap/2)-Math.max(0,c.stock.iron-(c.ironTools?0:2)))
  for(const m of crew){
-  const goods=m.blocked?null:m.cargo||m.task?.goods
+  const goods=m.blocked?null:m.task?.goods||m.cargo
   if(goods)for(const k in goods)demand[k]=Math.max(0,demand[k]-goods[k])
  }
- c.phase=!fire?'Build a campfire':!fire.lit?'Rekindle the fire':!beds.length?'Make a bed':hungry?'Feed the crew':!chest?'Build shared storage':beds.length<quota?'Prepare sleeping bags':'Maintain camp'
- return {fire,beds,chest,hungry,projects,demand}
+ c.phase=!pile?'Build the stockpile':!fire?'Build a campfire':!fire.lit?'Rekindle the fire':!c.ironTools?'Craft iron tools':!beds.length?'Make a bed':hungry?'Feed the crew':!chest?'Build shared storage':beds.length<quota?'Prepare sleeping bags':'Maintain camp'
+ return {fire,beds,chest,pile,hungry,projects,demand}
 }
 function options(s,plan,o,m,situation,claimed){
- const c=s.camp.crew,stock=c.stock,{fire,beds,chest,hungry,projects,demand}=situation
+ const c=s.camp.crew,stock=c.stock,{fire,beds,chest,pile,hungry,projects,demand}=situation
  const list=[]
  function offer(key,score,label,why,target,work,data={}){
   if(claimed.has(key)||(m.retry?.[key]||0)>s.streetTick)return
   list.push({key,score:Math.round(score),label,why,x:target.x,z:target.z,work,...data})
  }
  if(m.cargo){
-  offer('drop'+o.name,150,'Deliver supplies','Carrying '+Object.entries(m.cargo).map(([k,n])=>n+' '+k).join(', '),c.site,38)
+  const load=Object.entries(m.cargo).filter(([,n])=>n).map(([k,n])=>n+' '+k).join(', ')
+  offer('drop'+o.name,150,pile?'Haul to stockpile':'Deliver to camp','Carrying '+load,pile||c.site,28,{item:pile?.id})
   return list
  }
  const hungryNow=m.hunger>=64,tired=m.energy<=38
@@ -128,23 +151,44 @@ function options(s,plan,o,m,situation,claimed){
   if(fire.lit&&fire.fuel>=8&&stock.food&&stock.meal<3)
    offer('cook',(hungry?100:63)+(m.skill==='Cook'?10:0),'Cook a meal',hungry?'Someone is hungry':'Prepare food for later',fire,114,{item:fire.id})
  }
+ if(pile&&fire?.lit){
+  if(!c.ironTools&&possible(stock,toolCost))
+   offer('tools',110,'Craft iron tools','Double the yield per swing',pile,108,{item:pile.id})
+  if(demand.scrap&&stock.iron>(c.ironTools?0:2)&&sum(stock)<pile.capacity)
+   offer('forge',98,'Forge fittings','Turn 1 iron into 2 scrap',pile,72,{item:pile.id})
+ }
  for(const kind of projects){
+  if(!pile&&kind!=='stockpile')continue
   if(!possible(stock,campCatalog[kind].cost)||claimed.has('build'))continue
   const q=plot(s,plan,c,kind)
-  if(q)offer('build',(kind==='fire'?101:kind==='bag'&&!beds.length?90:70)+(m.skill==='Builder'?8:0),'Build '+campCatalog[kind].name.toLowerCase(),kind==='fire'?'Heat and cooking':kind==='bag'?'The crew needs rest':'Store spare supplies',q,132,{kind})
+  if(q)offer('build',(kind==='stockpile'?115:kind==='fire'?101:kind==='bag'&&!beds.length?90:70)+(m.skill==='Builder'?8:0),'Build '+campCatalog[kind].name.toLowerCase(),kind==='stockpile'?'Store materials for construction':kind==='fire'?'Heat and cooking':kind==='bag'?'The crew needs rest':'Store spare supplies',q,132,{kind})
  }
- if(chest&&stock.wood>9+(c.town?.reserve?.wood||c.town?.cost?.wood||0)&&Object.values(chest.store).reduce((a,b)=>a+b,0)<chest.capacity)
+ if(chest&&chest.store.wood<12&&stock.wood>9+(c.town?.reserve?.wood||c.town?.cost?.wood||0)&&Object.values(chest.store).reduce((a,b)=>a+b,0)<chest.capacity)
   offer('share',51,'Store spare timber','Leave wood for the player',chest,54,{item:chest.id})
+ // Keep the starter stand available for manual orders when other sources
+ // are reachable. Tie a job to a node ID, never a disposable render index.
+ if(!pile||sum(stock)<=pile.capacity-6)for(const q of situation.nodes){
+  const k=q.resource
+  if(!demand[k]||situation.taken.has(q.id))continue
+  const units=progress(s.camp,q).left
+  const starter=Math.hypot(q.x-10,q.z-1)<15
+  const score=(!pile&&k!=='iron'?99:75)+(m.skill==='Gatherer'?7:0)+Math.min(5,demand[k])*2
+   -gap(o,q)*.47-gap(c.site,q)*.26-(starter?40:0)
+  const why=k==='iron'?!c.ironTools?'Iron axe and pick':'Fittings for construction':!pile?'Start the stockpile':'Supply camp and town'
+  offer('node'+q.id,score,k==='wood'?'Chop wood':'Mine '+k,why,q,0,
+   {cut:{id:q.id,kind:k,elapsed:0,gained:0},goods:{[k]:units}})
+ }
  // Reserve specific pickups, account for goods in transit and leave the
  // three starter caches alone. Unreachable sites are retried on a cooldown.
  for(const q of s.camp.caches){
-  if(!q.ready||q.id<=3||gap(q,c.site)>78)continue
-  const goods=q.remaining||campGain(q.kind)
-  const value=Object.keys(goods).reduce((n,k)=>n+Math.min(goods[k],demand[k]||0),0)
+  if(!q.ready||q.id<=3||gap(q,c.site)>78||q.kind!=='forage'||!demand.food&&!demand.cloth)continue
+  const left=q.remaining||campGain(q.kind)
+  const goods={food:Math.min(left.food||0,demand.food),cloth:Math.min(left.cloth||0,demand.cloth)}
+  const value=goods.food+goods.cloth
   if(!value)continue
   const urgent=hungry&&!stock.meal&&!stock.food&&goods.food
   const skill=m.skill==='Scout'||m.skill==='Gatherer'?7:0
-  offer('cache'+q.id,Math.min(88,56+value*4)+skill-gap(q,o)*.55+(urgent?32:0),'Gather '+resources[q.kind],urgent?'No food left':'Missing '+Object.keys(goods).filter(k=>demand[k]).join(' and '),q,68,{cache:q.id,goods})
+  offer('cache'+q.id,Math.min(88,56+value*4)+skill-gap(q,o)*.55+(urgent?32:0),goods.food?'Gather food':'Gather cloth',urgent?'No food left':'Missing '+Object.keys(goods).filter(k=>goods[k]).join(' and '),q,68,{cache:q.id,goods})
  }
  return list.sort((a,b)=>b.score-a.score)
 }
@@ -153,7 +197,7 @@ function route(s,plan,o,t){
  if(t.post)return waypoints(s,plan,o,{x:t.x,z:t.z})
  const a=Math.atan2(o.z-t.z,o.x-t.x)
  for(const offset of [0,1.3,-1.3,Math.PI,2.25,-2.25]){
-  const r=t.cache?1.18:1.94
+  const r=t.cut?reach(nodes[t.cut.id])-.48:t.cache?1.18:1.94
   const q=at(t,r*Math.cos(a+offset),r*Math.sin(a+offset))
   if(!clear(s,plan,q.x,q.z,terrain(q.x,q.z)))continue
   if(offset!==-2.25&&[...s.bots,...s.people,...s.players].some(other=>other&&other!==o&&gap(q,other)<.78))continue
@@ -162,7 +206,7 @@ function route(s,plan,o,t){
  }
  // Four bedrolls can close the inner ring around the fire. Deliver from
  // the outer edge of reach rather than waiting forever with a full pack.
- if(!t.cache)for(let j=0;j<12;j++){
+ if(!t.cache&&!t.cut)for(let j=0;j<12;j++){
   const q=at(t,2.6*Math.cos(j*Math.PI/6),2.6*Math.sin(j*Math.PI/6))
   if(!clear(s,plan,q.x,q.z,terrain(q.x,q.z)))continue
   const path=waypoints(s,plan,o,q)
@@ -177,22 +221,44 @@ function release(o,m,failed=false,now=0){
  delete m.task
  routeCache.delete(o)
  if(o.campDuty&&!o.tactic&&!o.goal&&o.leader==null)forget(o)
- delete o.campDuty;delete o.campWork;delete o.haul
+ delete o.campDuty;delete o.campWork;delete o.haul;delete o.campCut
 }
 function complete(s,plan,c,o,m,t){
  const bag=c.stock,item=s.camp.items.find(a=>a.id===t.item&&a.communal)
  if(t.item&&!item||gap(o,t)>3)return
  if(t.cache){
-  m.cargo=gatherForCrew(s,o,s.camp.caches.find(q=>q.id===t.cache))
+  m.cargo=gatherForCrew(s,o,s.camp.caches.find(q=>q.id===t.cache),t.goods)
   if(!m.cargo)return
   m.energy=clamp(m.energy-4)
-  return 'collected '+resources[t.goods.food?'forage':t.goods.scrap?'salvage':'timber']
+  return 'collected '+(m.cargo.food?'food':'cloth')
  }
  if(t.key.startsWith('drop')){
   if(!m.cargo)return
-  for(const [k,n] of Object.entries(m.cargo))bag[k]+=n
-  delete m.cargo
-  return 'delivered supplies'
+  const pile=s.camp.items.find(crewPile)
+  if(pile&&item!==pile||!pile&&gap(o,c.site)>3)return
+  const moved=[]
+  let room=(pile?.capacity||96)-sum(bag)
+  for(const [k,n] of Object.entries(m.cargo)){
+   const amount=Math.min(n,room)
+   if(amount<=0)continue
+   bag[k]+=amount;m.cargo[k]-=amount;room-=amount;moved.push(amount+' '+k)
+  }
+  if(!sum(m.cargo))delete m.cargo
+  if(!moved.length)return
+  s.camp.rev++
+  return 'delivered '+moved.join(', ')+(pile?' to stockpile':' to camp')
+ }
+ if(t.key==='tools'||t.key==='forge'){
+  if(!item||!crewPile(item)||!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit))return
+  if(t.key==='tools'){
+   if(c.ironTools||!possible(bag,toolCost))return
+   for(const [k,n] of Object.entries(toolCost))bag[k]-=n
+   c.ironTools=true;s.camp.rev++
+   return 'crafted iron axes and picks'
+  }
+  if(bag.iron<=(c.ironTools?0:2)||sum(bag)>=item.capacity)return
+  bag.iron--;bag.scrap+=2;c.crafted++;s.camp.rev++
+  return 'forged 2 scrap from iron'
  }
  if(t.key==='build'){
   if(!buildForCrew(s,plan,o,t))return
@@ -222,7 +288,7 @@ function complete(s,plan,c,o,m,t){
  }
  if(t.key==='share'){
   const room=item.capacity-Object.values(item.store).reduce((a,b)=>a+b,0)
-  const n=Math.min(room,bag.wood-8-(c.town?.reserve?.wood||c.town?.cost?.wood||0),8)
+  const n=Math.min(12-item.store.wood,room,bag.wood-8-(c.town?.reserve?.wood||c.town?.cost?.wood||0),8)
   if(n<=0)return
   item.store.wood+=n;bag.wood-=n;s.camp.rev++
   return 'stored '+n+' wood for you'
@@ -232,8 +298,9 @@ function work(s,plan,c,o,m){
  const t=m.task
  if(!t)return
  const now=s.streetTick
+ if(t.key.startsWith('drop')&&t.item!==s.camp.items.find(crewPile)?.id){release(o,m);return}
  const q=t.cache&&s.camp.caches.find(a=>a.id===t.cache)
- if(t.cache&&!q?.ready||t.item&&!s.camp.items.some(a=>a.id===t.item)){
+ if(t.cut&&!standing(s).includes(nodes[t.cut.id])||t.cache&&!q?.ready||t.item&&!s.camp.items.some(a=>a.id===t.item)){
   release(o,m);return
  }
  let path=routeCache.get(o)
@@ -243,7 +310,7 @@ function work(s,plan,c,o,m){
   routeCache.set(o,path)
  }
  o.campDuty=true
- if(m.cargo)o.haul=m.cargo.food?'food':m.cargo.scrap?'scrap':'timber'
+ if(m.cargo&&!t.cut)o.haul=m.cargo.food?'food':m.cargo.iron?'iron':m.cargo.wood?'timber':m.cargo.stone?'stone':m.cargo.cloth?'cloth':'scrap'
  while(path.length&&gap(o,path[0])<.28)path.shift()
  if(path.length||o.air||o.traverse){
   delete o.campWork
@@ -261,6 +328,14 @@ function work(s,plan,c,o,m){
  }
  if(gap(o,t)>.1)o.a=Math.atan2(t.x-o.x,o.z-t.z)
  o.campWork=!t.key.startsWith('bed')&&!t.key.startsWith('nap')
+ if(t.cut){
+  o.campCut=t.cut
+  const result=strikeNode(s,o,t.cut,m)
+  if(!result)return
+  if(t.cut.gained){m.done++;m.energy=clamp(m.energy-4);remember(c,o,'gathered '+t.cut.gained+' '+t.cut.kind)}
+  release(o,m,!t.cut.gained,now)
+  return
+ }
  if(--t.work>0)return
  const message=complete(s,plan,c,o,m,t)
  if(message){m.done++;remember(c,o,message)}
@@ -280,7 +355,7 @@ export function crewStep(s,plan,p,spawn){
  if(!c.started)return
  // If the player developed the clearing before construction started, find
  // a new site. Never relocate a finished camp or take a plot by force.
- if(tick&&c.enabled&&!s.camp.items.some(o=>o.communal)&&!plot(s,plan,c,'fire')){
+ if(tick&&c.enabled&&!s.camp.items.some(o=>o.communal)&&(!plot(s,plan,c,'fire')||!plot(s,plan,c,'stockpile'))){
   const replacement=chooseSite(s,plan,p)
   if(replacement){
    for(const o of [...s.bots,...s.people]){
@@ -328,6 +403,8 @@ export function crewStep(s,plan,p,spawn){
   const minds=free.map(a=>a.m)
   const items=s.camp.items.filter(o=>o.communal)
   const situation=needs(c,items,minds)
+  situation.taken=reservations(s)
+  situation.nodes=standing(s)
   if(!free.length)c.phase='Waiting for free hands'
   // Rotate the first pick. Rank by urgency, role and distance, then reserve
   // exactly one destination. Finishing work rechecks the live inventory.
@@ -340,8 +417,8 @@ export function crewStep(s,plan,p,spawn){
    // Keep the captains close to the first building sites. During a
    // funded expansion let the other townsfolk handle long supply trips.
    const lead=m.index<2&&c.town.enabled&&!p.teams&&p.companions?.mode==='team'&&
-    (c.town.kit&&p.companions.ideas.some(q=>q.kind==='build')||c.town.current&&c.town.housingKit||c.town.reserve&&c.stock.wood>=8&&c.stock.stone>=3)
-   const choices=options(s,plan,o,m,situation,claimed).filter(t=>!lead||m.cargo||t.score>=95||!t.cache&&(!t.kind||t.kind==='fire')&&!t.post&&t.key!=='cook')
+    (c.town.kit&&p.companions.ideas.some(q=>q.kind==='build')||c.town.current&&(c.town.housingKit||s.sites.some(t=>t.founded&&t.suspended))||c.town.reserve&&c.stock.wood>=8&&c.stock.stone>=3)
+   const choices=options(s,plan,o,m,situation,claimed).filter(t=>!lead||m.cargo||!t.cut&&(t.score>=95||!t.cache&&(!t.kind||t.kind==='fire')&&!t.post&&t.key!=='cook'))
    // Keep the center and the approach to the fire clear between jobs.
    if(!choices.length&&!m.cargo&&situation.fire&&(o.tester||m.index<2)&&m.index<6&&gap(o,c.site)<7){
     const [x,z]=[[-3.9,-.2],[3.9,-.2],[-1.6,-3.8],[1.6,-3.8],[-4.7,2.8],[4.7,2.8]][m.index]
@@ -354,6 +431,7 @@ export function crewStep(s,plan,p,spawn){
     const path=route(s,plan,o,task)
     if(!path){m.task=task;release(o,m,true,now);continue}
     m.task=task;claimed.add(task.key);delete m.blocked
+    if(task.cut)situation.taken.add(task.cut.id)
     forget(o);routeCache.set(o,path)
     if(task.goods)for(const k in task.goods)situation.demand[k]=Math.max(0,situation.demand[k]-task.goods[k])
     break

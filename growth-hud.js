@@ -2,6 +2,9 @@
 // Only the worker decides whether an order commits or a guide can leave.
 export const growthOn=(c,p)=>c.enabled&&c.town.enabled&&p.companions?.mode==='team'
 const compact={
+ 'Chop wood':'Chopping','Mine stone':'Mining stone','Mine iron':'Mining iron',
+ 'Build stockpile':'Stockpile','Craft iron tools':'Toolmaking','Forge fittings':'Forging',
+ 'Haul to stockpile':'Hauling','Deliver to camp':'Hauling',
  'Gather timber':'Getting wood','Gather scrap':'Getting scrap','Gather food':'Foraging',
  'Deliver supplies':'Hauling','Build storage chest':'Making chest','Build sleeping bag':'Making bed',
  'Build campfire':'Making fire','Return to camp':'Going to camp','Rest in bed':'Resting',
@@ -22,6 +25,7 @@ function guide(s,c,b,i){
  if(b.goal)return 'Moving'
  if(!c.enabled)return 'Paused'
  if(m?.blocked)return 'Rerouting'
+ if(m?.cargo&&!m.task?.cut)return 'Haul '+Object.keys(m.cargo).find(k=>m.cargo[k])
  if(m?.task)return compact[m.task.label]||m.task.label
  if(m?.cargo)return 'Hauling'
  return 'Standby'
@@ -82,6 +86,10 @@ export function growthReport(s,p){
   status=project(d.idea)+' · '+(need.length?'Need '+need.join(', '):'Supplies ready')
   if(status.length>37)status=project(d.idea)+' · Need '+need[0]+' + more'
   hold=!!need.length
+ }else if(d.idea&&status==='Building the crew stockpile'){
+  status=project(d.idea)+' · Need stockpile';hold=true
+ }else if(d.idea&&/^(Mining iron for tools|Preparing iron tools)$/.test(status)){
+  status=project(d.idea)+' · '+(c.stock.iron<2?'Need '+(2-c.stock.iron)+' iron':'Making tools');hold=true
  }else if(d.idea&&status==='Waiting for campfire'){
   status=project(d.idea)+' · Need campfire';hold=true
  }else if(status.startsWith('Starting in ')){

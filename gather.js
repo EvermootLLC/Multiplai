@@ -1,5 +1,5 @@
 import {nodes,standing} from './forest.js?v=grove1'
-import {capacity,sum,blocked} from './camp.js?v=grove1'
+import {capacity,sum,blocked} from './camp.js?v=haul1'
 import {requestWalk,waypoints} from './walk-to.js?v=ward2'
 
 export const materials={
@@ -32,6 +32,7 @@ export function candidates(s,o,kind,id){
 export function reservations(s){
  const ids=new Set()
  if(s.players[0].harvest)ids.add(s.players[0].harvest.id)
+ for(const m of Object.values(s.camp?.crew?.members||{}))if(m.task?.cut)ids.add(m.task.cut.id)
  for(const o of [...s.bots,...s.people])if(o.tactic?.op==='harvest')ids.add(o.tactic.id)
  return ids
 }
@@ -62,10 +63,10 @@ export function requestHarvest(s,plan,p,input,m){
  }
  return 'No free route to that resource. Try another in Camp.'
 }
-export function progress(c,q){
+export function progress(c,q,upgraded=c.ironTools){
  const {units,perHit}=materials[q.resource]
  const left=c.cuts[q.id]?.left??units
- return {units,left,amount:perHit*(c.ironTools?2:1)}
+ return {units,left,amount:perHit*(upgraded?2:1)}
 }
 export const swingTicks=39
 // The downstroke ends on the tick that credits the next unit.
@@ -79,18 +80,21 @@ export function swing(o,bot=false){
 }
 // All changes to node durability, pack, energy and recovery happen in the
 // worker, one strike at a time. Client messages never supply loot or damage.
-export function strikeNode(s,o,job){
+// Autonomous workers carry each strike's real yield. Direct player orders
+// continue to fill the personal pack and use the player's upgrades.
+export function strikeNode(s,o,job,worker){
  const c=s.camp,q=nodes[job.id],player=o===s.players[0]
  if(!q||!standing(s).includes(q))return 'Resource no longer available.'
  if(!ready(s,o)||distance(o,q)>reach(q))return 'Gathering interrupted.'
- const room=capacity-sum(c.pack)
+ const room=worker?12-sum(worker.cargo||{}):capacity-sum(c.pack)
  if(room<=0)return full
  if(player&&c.energy<1)return 'Rest or eat to recover energy.'
  o.a=Math.atan2(q.x-o.x,o.z-q.z)
  if(++job.elapsed%swingTicks)return
- const {amount,left}=progress(c,q)
+ const {amount,left}=progress(c,q,worker?!!c.crew.ironTools:c.ironTools)
  const gain=Math.min(room,left,amount)
- c.pack[q.resource]+=gain
+ const dest=worker?(worker.cargo??={}):c.pack
+ dest[q.resource]=(dest[q.resource]||0)+gain
  if(player)c.energy--
  job.gained+=gain
  const cut=c.cuts[q.id]={left:left-gain,at:s.streetTick,a:o.a}
@@ -100,6 +104,7 @@ export function strikeNode(s,o,job){
   c.forestRev++
  }
  if(!cut.left||room===gain){
+  if(worker)return 'gathered '+job.gained+' '+q.resource
   return '+'+job.gained+' '+q.resource+' · '+c.pack[q.resource]+' in pack'+(room===gain?' · Pack full':'')
  }
 }

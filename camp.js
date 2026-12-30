@@ -18,6 +18,8 @@ export const campCatalog={
  palisade:recipe('Palisade',{wood:5,scrap:1},3,.6,2.45,'A solid timber wall for full-height cover.'),
  barricade:recipe('Barricade',{wood:2,stone:2,scrap:2},3,.86,1.45,'Reinforced cover against incoming shots.')
 }
+export const toolCost={iron:2,wood:2,stone:1}
+export const crewPile=o=>o.communal&&o.kind==='stockpile'
 const startKinds=['fire','bag','chest']
 const walls=['fence','palisade','barricade']
 const loot={
@@ -36,7 +38,9 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const gap=(p,o)=>Math.hypot(Math.max(0,Math.abs(p.x-o.x)-(o.w||0)/2),Math.max(0,Math.abs(p.z-o.z)-(o.d||0)/2))
 const overlap=(a,b,r=0)=>Math.abs(a.x-b.x)<(a.w+b.w)/2+r-1e-6&&Math.abs(a.z-b.z)<(a.d+b.d)/2+r-1e-6
 const list=a=>campResources.filter(k=>a[k]>0).map(k=>a[k]+' '+k).join(', ')
-const near=(camp,p)=>camp.items.filter(o=>gap(p,o)<=reach).sort((a,b)=>gap(p,a)-gap(p,b))
+// The town owns its construction stock. A nearby player build must not
+// silently withdraw the builders' delivered supplies.
+const near=(camp,p)=>camp.items.filter(o=>!crewPile(o)&&gap(p,o)<=reach).sort((a,b)=>gap(p,a)-gap(p,b))
 const bags=(camp,p)=>[camp.pack,...near(camp,p).filter(o=>o.kind==='stockpile').map(o=>o.store)]
 
 export function campStatus(camp,p){
@@ -123,7 +127,12 @@ export function campStep(s,plan){
  // Even an empty pack far from home can recover enough energy to forage.
  if(c.energy<25)c.energy++
  for(const o of c.items)if(o.lit&&--o.fuel<=0){o.lit=false;c.rev++}
- for(const o of c.caches)if(o.wait&&!--o.wait){o.ready=!o.hidden;c.rev++}
+ for(const o of c.caches){
+  if(o.wait&&!--o.wait){o.ready=!o.hidden;c.rev++}
+  // A crew may take only provisions. Leave the other materials for the
+  // player, then renew the depleted slots on the normal cache timer.
+  if(o.restock&&!--o.restock){delete o.remaining;delete o.restock;c.rev++}
+ }
  const revision=[s.city?.rev,plan.blocks.length,s.sites?.length,s.work?.plot,s.work?.parallel?.plot].join(':')
  if(c.survey!==revision){survey(s,plan);c.survey=revision;c.rev++}
 }
@@ -166,15 +175,23 @@ function collect(c,cache,bag,room){
  const remaining=cache.remaining??campGain(cache.kind)
  const moved=transfer(remaining,bag,room)
  if(sum(remaining))cache.remaining=remaining
- else{delete cache.remaining;cache.ready=false;cache.wait=90}
+ else{delete cache.remaining;delete cache.restock;cache.ready=false;cache.wait=90}
  c.rev++
  return moved
 }
 // The crew has to carry its own loot home. The player's pack is never a
 // source or destination for an autonomous action.
-export function gatherForCrew(s,actor,cache){
- if(blocked(actor)||!cache?.ready||dist(actor,cache)>reach)return
- return collect(s.camp,cache,empty(),12)
+export function gatherForCrew(s,actor,cache,order){
+ if(blocked(actor)||!cache?.ready||cache.kind!=='forage'||dist(actor,cache)>reach)return
+ const rest=cache.remaining??campGain(cache.kind),goods={}
+ for(const k of ['food','cloth']){
+  const n=Math.min(rest[k]||0,order[k]||0)
+  if(n){goods[k]=n;rest[k]-=n}
+ }
+ if(!sum(goods))return
+ cache.remaining=rest;cache.restock=90
+ s.camp.rev++
+ return goods
 }
 
 function piece(kind,x,z,turn){
@@ -270,6 +287,7 @@ export function buildForCrew(s,plan,actor,plot){
  if(!Object.entries(cost).every(([k,n])=>stock[k]>=n))return
  for(const [k,n] of Object.entries(cost))stock[k]-=n
  const item={...piece(kind,x,z,turn),communal:true}
+ if(kind==='stockpile')item.store=stock
  install(s,plan,[item])
  return item
 }
@@ -287,7 +305,7 @@ export function campAction(s,plan,p,m){
  }
  if(m.action==='upgrade'){
   if(c.ironTools)return 'Iron tools already equipped.'
-  const error=pay(c,p,{iron:2,wood:2,stone:1})
+  const error=pay(c,p,toolCost)
   if(error)return 'Iron tools need 2 iron, 2 wood and 1 stone.'
   c.ironTools=true;c.rev++
   return 'Iron axe and pick equipped. Your crew gathers twice as much per swing.'

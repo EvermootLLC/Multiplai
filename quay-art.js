@@ -1,4 +1,4 @@
-import {swing} from './gather.js?v=grove1'
+import {swing} from './gather.js?v=haul1'
 import * as T from './three.module.min.js'
 import {floorAt} from './traversal.js?v=high1'
 
@@ -31,9 +31,9 @@ export function blockShape(){
 }
 
 // All animated parts belong to one directly pickable mesh per guide.
-import {armed,dye} from './field-view.js?v=grove1'
-import {fightRig} from './brawl-rig.js?v=grove1'
-import {anchor} from './people.js?v=grove1'
+import {armed,dye} from './field-view.js?v=haul1'
+import {fightRig} from './brawl-rig.js?v=haul1'
+import {anchor} from './people.js?v=haul1'
 export function guides(group,shadow,nameplate,plan){
  const navy=0x153548,steel=0x47606a,glass=0x092335,foam=0xfff6d9,gold=0xffbf42
  const material=new T.MeshLambertMaterial()

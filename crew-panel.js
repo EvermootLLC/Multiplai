@@ -1,5 +1,7 @@
 import {districts,districtCounts} from './growth-plan.js?v=ward2'
-import {growthReport} from './growth-hud.js?v=ward2'
+import {growthReport} from './growth-hud.js?v=haul1'
+const quantities=bag=>Object.entries(bag).filter(([,n])=>n>0).map(([k,n])=>n+' '+k).join(' · ')
+const stockpile=items=>items.find(o=>o.kind==='stockpile'&&o.communal)
 // Update only when the simulation publishes a new camp snapshot. Keep the
 // same buttons, focus and scroll position as the task list changes.
 export function crewPanel({grid,summary,tile,group,send}){
@@ -15,11 +17,14 @@ export function crewPanel({grid,summary,tile,group,send}){
  mode.onclick=()=>send({type:'lab',op:'crewMode',value:!last.enabled})
  const goal=node(grid,'div','crewGoal')
  const phase=node(goal,'strong'),store=node(goal,'small')
+ const depot=node(grid,'div','crewGoal')
+ const stage=node(depot,'strong'),goods=node(depot,'small'),transit=node(depot,'small'),gear=node(depot,'b')
+ const walk=tile('compass','Visit stockpile','Watch deliveries',()=>send({type:'lab',op:'visitPile'}),'primary')
  group('Personal goals')
  const cards=node(grid,'div','crewCards')
  const log=node(grid,'div','crewLog')
  const tip=node(grid,'div','crewHelp')
- tip.textContent='Your orders take priority. The crew uses its own supplies. Hunger rises over time. Rest restores energy.'
+ tip.textContent='Your orders take priority. Crews carry loads home before spending them. The crew stockpile is separate from your pack.'
  return (s,p)=>{
   const c=s.camp?.crew
   if(!c||last===c)return
@@ -34,9 +39,18 @@ export function crewPanel({grid,summary,tile,group,send}){
   mode.querySelector('b').textContent=title;mode.ariaLabel=title
   mode.querySelector('small').textContent=c.enabled?'Keep all supplies':'Work together'
   phase.textContent=c.enabled?c.phase:'Camp crew paused'
-  const inventory=Object.entries(c.stock).filter(([,n])=>n>0).map(([k,n])=>n+' '+(k==='meal'&&n>1?'meals':k)).join(' · ')
+  const pile=stockpile(items),hauls={}
+  for(const [,m] of people)if(m.cargo)for(const [k,n] of Object.entries(m.cargo))hauls[k]=(hauls[k]||0)+n
+  const total=Object.values(c.stock).reduce((a,b)=>a+b,0)
+  stage.textContent=pile?'Crew stockpile · '+total+' / '+pile.capacity:'First deliveries · 4 wood + 1 stone for storage'
+  goods.textContent=quantities(c.stock)||'Waiting for supplies'
+  transit.textContent='In transit · '+quantities(hauls)
+  transit.hidden=!quantities(hauls)
+  gear.textContent=c.ironTools?'Iron tools · 2× per swing · '+(c.crafted*2)+' scrap forged':'Iron tools need 2 wood, 1 stone and 2 iron'
+  walk.hidden=!pile
+  if(pile)walk.querySelector('small').textContent=Math.ceil(Math.hypot(p.x-pile.x,p.z-pile.z))+' m away'
   const beds=items.filter(o=>o.kind==='bag').length
-  store.textContent=[fire&&(fire.lit?'Fire · '+fire.fuel+' s':'Fire out'),beds&&beds+' bed'+(beds===1?'':'s'),inventory||'No supplies stored yet'].filter(Boolean).join('   /   ')
+  store.textContent=[fire&&(fire.lit?'Fire · '+fire.fuel+' s':'Fire out'),beds&&beds+' bed'+(beds===1?'':'s')].filter(Boolean).join('   /   ')
   cards.replaceChildren()
   if(!people.length)node(cards,'span').textContent='Pip, Bolt and free walkers will choose their own tasks here.'
   for(const [name,m] of people){
@@ -91,6 +105,8 @@ export function growthPanel({grid,summary,tile,group,send}){
  const district=node(grid,'h3')
  const street=tile('plan','Extend road','Add a connected street',()=>send({type:'order',text:'Extend the road network'}))
  const more=tile('house','Add neighborhood','Plan eight more sites and resume growth',()=>send({type:'order',text:'Build another neighborhood'}))
+ const crew=tile('people','Camp crew','Jobs and deliveries',()=>send({type:'order',text:'Open camp crew'}),'primary')
+ const walk=tile('compass','Visit stockpile','Watch deliveries',()=>send({type:'lab',op:'visitPile'}))
  group('Town life')
  const stats=node(grid,'div','growthStats')
  const counters=['Homes','Workplaces','Local residents','Employed'].map(text=>{
@@ -101,7 +117,7 @@ export function growthPanel({grid,summary,tile,group,send}){
  const history=node(grid,'h3'),visits=new Map()
  history.textContent='Completed projects'
  const help=node(grid,'div','crewHelp')
- help.textContent='Pip and Bolt each recruit up to two builders. They build along your roads, extend streets and leave reserved plots free. Each neighborhood aims for four homes and four workplaces. Choose Later in Companions to snooze a suggestion.'
+ help.textContent='Crews bring kits for one workplace and one home. They build a stockpile, craft iron tools and forge scrap for later projects. Each neighborhood aims for four homes and four workplaces.'
  return (s,p)=>{
   const c=s.camp?.crew,d=c?.town
   const tick=Math.floor(s.streetTick/12)
@@ -146,6 +162,10 @@ export function growthPanel({grid,summary,tile,group,send}){
   }
   supplies.textContent=d.cost?'Next · '+Object.entries(d.cost).map(([k,n])=>Math.min(n,Math.max(0,c.stock[k]-(k==='wood'?3:0)))+'/'+n+' '+k).join(' · '):''
   supplies.hidden=!supplies.textContent
+  const pile=stockpile(s.camp.items)
+  walk.hidden=!pile
+  if(pile)walk.querySelector('small').textContent=c.stock.wood+' wood · '+c.stock.stone+' stone · '+c.stock.iron+' iron'
+  crew.querySelector('small').textContent=c.ironTools?'Iron tools · '+c.stock.scrap+' scrap ready':c.phase
   const residents=s.people.filter(o=>o.resident?.moved)
   const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
   const counts=districtCounts(ready)
@@ -175,7 +195,7 @@ export function growthPanel({grid,summary,tile,group,send}){
     history.after(button);visits.set(lot,button)
    }
    button.disabled=!ready.some(o=>o.lot===lot)
-   button.querySelector('small').textContent=t.by+' · '+(t.district?districts[t.district-1]+' · ':'')+(button.disabled?'Removed':t.paved?'Connected':'No road link')
+   button.querySelector('small').textContent=t.by+' · '+(t.district?districts[t.district-1]+' · ':'')+(button.disabled?'Removed':t.paved?'Connected':'No road link')+(t.materials?' · '+(t.starter?'Starter kit':quantities(t.materials)):'')
   }
  }
 }
