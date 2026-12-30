@@ -88,15 +88,15 @@ export function targets(c,posts,active){
  if(posts.smith)need.scrap=growing?3:1
  return need
 }
-export function tradeStatus(c,posts,demand,fire){
+export function tradeStatus(s,c,posts,demand,fire){
  for(const site of Object.values(posts)){
   if(!site.worker)continue
   const spec=industries[site.kind],m=c.members[site.worker],k=spec.product
   const wanted=spec.raw||[k]
   site.need=Object.fromEntries(wanted.filter(key=>demand[key]>0).map(key=>[key,demand[key]]))
-  const doing=m.task?.trade===site.kind
+  const doing=m.task?.trade===site.kind||m.task?.collect||m.task?.deliver||m.task?.yard,f=firmFor(s,site.kind)
   site.status=site.stopped&&!doing&&!m.cargo?site.stopped:doing?m.task.label:m.cargo?'Hauling to stockpile':!Object.keys(site.need).length?'Stocked':
-   site.kind==='smith'&&!fire?.lit?'Waiting for heat':k&&c.stock[spec.feed]<spec.units?'Needs '+spec.feed:
+   site.kind==='smith'&&!fire?.lit?'Waiting for heat':k&&f?.inbound?f.inbound.by+' bringing '+f.inbound.qty+' '+spec.feed:k&&!(f?.inputs>=spec.units)?'Needs '+spec.feed:
    m.task?m.task.label:'Ready'
  }
 }

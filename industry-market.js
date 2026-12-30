@@ -1,9 +1,8 @@
-import {industries,tradeKinds,tradeSite,firmFor} from './industry.js?v=trade1'
-import {sum,capacity} from './camp.js?v=trade1'
+import {industries,tradeKinds,tradeSite,firmFor} from './industry.js?v=freight1'
+import {sum,capacity} from './camp.js?v=freight1'
 
 // One plot per outdoor site, outside both village and free-build lot ranges.
 export const priceBook={wood:2,stone:3,iron:5,planks:3,scrap:5}
-const unitCost={wood:1,iron:2}
 const float=12
 export const operator=t=>t.lease?.tenant||t.owner
 export const workers=s=>s.people.filter(o=>!o.resident&&s.camp?.crew?.members[o.name])
@@ -29,17 +28,17 @@ export function registerWorks(s,reg,note){
   town.cash-=seed
   e.firms[plot]={industry:kind,product:{name:spec.name,item:keys.join(' / '),price:priceBook[keys[0]]},
    inventory:Object.fromEntries(keys.map(k=>[k,0])),prices:Object.fromEntries(keys.map(k=>[k,priceBook[k]])),
-   stock:0,sold:0,till:seed,seed,orders:0,payroll:0,locked:0,wage:3,spent:0,revenue:0,distributed:0,
+   inputs:0,stock:0,sold:0,till:seed,seed,orders:0,payroll:0,locked:0,wage:3,spent:0,revenue:0,distributed:0,
    closed:false,manualHire:false,manualStock:false,employee:null}
   note(reg,t,'Registered',t.owner,0)
  }
 }
-const fee=k=>industries[k].feed?unitCost[industries[k].feed]*industries[k].units:0
+const fee=k=>industries[k].feed?industries[k].units*(industries[k].feed==='wood'?1:2):0
 export function startLoad(s,m,k){
  const f=firmFor(s,k)
- if(!f||f.closed||m.contract||f.till-f.locked<f.wage+fee(k))return false
- m.contract={kind:k,pay:f.wage,inputs:fee(k)}
- f.locked+=f.wage+fee(k)
+ if(!f||f.closed||m.contract||f.till-f.locked<f.wage)return false
+ m.contract={kind:k,pay:f.wage,inputs:0}
+ f.locked+=f.wage
  return true
 }
 export function cancelLoad(s,m){
@@ -47,11 +46,6 @@ export function cancelLoad(s,m){
  const {kind,pay,inputs}=m.contract
  firmFor(s,kind).locked-=pay+inputs
  delete m.contract
-}
-export function payInputs(s,m){
- const {kind,inputs}=m.contract,f=firmFor(s,kind)
- f.till-=inputs;f.spent+=inputs;f.locked-=inputs
- s.registry.accounts.town.cash+=inputs;m.contract.inputs=0
 }
 // An interrupted delivery keeps the original pay and material claim on
 // the carrier, including through a save, a new hire or a change of owner.
@@ -65,7 +59,7 @@ export function finishLoad(s,o,m){
  m.cash=(m.cash||0)+pay;m.earned=(m.earned||0)+pay
  e.log.unshift({id:o.id,kind:'wage',amount:pay,plot:1001+tradeKinds.indexOf(kind)})
  e.log.length=Math.min(8,e.log.length)
- delete m.contract;delete m.cargo
+ delete m.contract;delete m.cargo;delete m.dispatched
  s.registry.version++;s.camp.rev++
  return 'delivered to '+industries[kind].name.toLowerCase()+' · earned '+pay+' cr'
 }
@@ -98,7 +92,7 @@ export function supplyTown(s,targets,pile){
     c.stock[k]+=n;room-=n;s.camp.rev++;s.registry.version++
    }
   }
-  site.stopped=f.till-f.locked<f.wage+fee(kind)&&!f.locked?'Fund payroll':
+  site.stopped=f.till-f.locked<f.wage+(f.inputs?0:fee(kind))&&!f.locked?'Fund payroll':
    Object.entries(f.prices).some(([k,v])=>v>priceBook[k]+1)?'Price above town bid':
    Math.min(...Object.values(f.prices))>town.cash?'Town budget low':null
  }

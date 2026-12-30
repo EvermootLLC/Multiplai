@@ -1,16 +1,16 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=trade1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=freight1'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=ward2'
 import {frontage} from './frontage.js?v=ward2'
 import {streetLinks} from './street-links.js?v=ward2'
 import {districtNumber} from './growth-plan.js?v=ward2'
 import {width} from './land.js?v=plots1'
-import {bill,canMill,firmFor,tradeKinds} from './industry.js?v=trade1'
+import {bill,canMill,firmFor,tradeKinds} from './industry.js?v=freight1'
 import {population} from './capacity.js?v=density1'
 import {publicWay,hits,metrics,surfaces} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
-import {observe} from './companions.js?v=trade1'
+import {observe} from './companions.js?v=freight1'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -263,7 +263,7 @@ function finish(s,plan,p,c,d,job,t){
  // Do not resurrect a road the player removed while the crew was working.
  const paved=onStreet(s,job.path.points.at(-1))&&canLay(s,plan,job.path,true)
  if(!paved)delete d.checkedRev
- d.history.unshift({materials:job.cost,starter:job.kit,district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
+ d.history.unshift({materials:job.cost,courier:t.freight?.by,starter:job.kit,district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
  d.history.length=Math.min(30,d.history.length)
  d.status=job.name+' ready'
  log(p,names[t.bot]+' finished '+job.name+(paved?' and connected the entrance.':'.'))
@@ -283,7 +283,7 @@ function manage(s,plan,p,c,d,job,spawn){
  recruit(s,plan,t,spawn)
  const lead=names[t.bot]
  d.status=t.blocked?'Blocked by '+t.obstruction.label:t.ticks?lead+' building · '+Math.floor(t.ticks/3.6)+'%':lead+' walking to site'
- if(t.blocked||(!t.ticks&&t.travel>1800)){
+ if(t.blocked||(!t.ticks&&(t.travel>1800||t.freight&&!t.freight.arrived&&t.freight.elapsed>3600))){
   job.stuck??=s.streetTick
   if(s.streetTick-job.stuck>=600){
    const {x,z}=t.placement
@@ -369,6 +369,7 @@ function propose(s,plan,p,c,d,now,spawn){
  if(kit)delete d[housing?'housingKit':'kit']
  else{
   for(const [k,v] of Object.entries(supplies))c.stock[k]-=v
+  t.freight={boards:supplies.planks||0,stage:'stockpile'}
   s.camp.rev++
  }
  d[d.current?'parallel':'current']={...d.idea,lot:t.lot,name,cost:supplies,kit:!!kit,housing,district:q.district,path:q.path}

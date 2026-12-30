@@ -1,6 +1,6 @@
-import {industries,tradeKinds} from './industry.js?v=trade1'
+import {industries,tradeKinds} from './industry.js?v=freight1'
 import {districts,districtCounts} from './growth-plan.js?v=ward2'
-import {growthReport} from './growth-hud.js?v=works1'
+import {growthReport} from './growth-hud.js?v=freight1'
 const quantities=bag=>Object.entries(bag).filter(([,n])=>n>0).map(([k,n])=>n+' '+k).join(' · ')
 const stockpile=items=>items.find(o=>o.kind==='stockpile'&&o.communal)
 // Update only when the simulation publishes a new camp snapshot. Keep the
@@ -22,6 +22,11 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
  const stage=node(depot,'strong'),goods=node(depot,'small'),transit=node(depot,'small'),gear=node(depot,'b')
  const walk=tile('compass','Visit stockpile','Watch deliveries',()=>send({type:'lab',op:'visitPile'}),'primary')
  tile('coin','Production market','Own, hire & sell',()=>registry.show('industry'),'primary')
+ group('Deliveries')
+ const freight=node(grid,'div','crewGoal')
+ const load=node(freight,'strong'),activeTrips=node(freight,'small'),record=node(freight,'small')
+ activeTrips.style.whiteSpace=record.style.whiteSpace='pre-line'
+ const route=r=>(industries[r.from]?.name||'Stockpile')+' → '+industries[r.to].name+' · '+r.by+' · '+r.qty+' '+r.feed+' · '+r.cost+' cr'
  group('Town production')
  const stations=tradeKinds.map(kind=>{
   const spec=industries[kind]
@@ -48,7 +53,7 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
  const cards=node(grid,'div','crewCards')
  const log=node(grid,'div','crewLog')
  const tip=node(grid,'div','crewHelp')
- tip.textContent='Your orders take priority. Crews carry loads home before spending them. The crew stockpile is separate from your pack.'
+ tip.textContent='Your orders take priority. Businesses pay on delivery. The crew stockpile is separate from your pack.'
  return (s,p)=>{
   const c=s.camp?.crew
   if(!c||last===c)return
@@ -57,6 +62,23 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
   const crew=people.filter(([,m])=>!m.away)
   const items=s.camp.items.filter(o=>o.communal)
   for(const draw of stations)draw(c,items)
+  const jobs=[c.town.current,c.town.parallel].filter(Boolean)
+  const trips=people.filter(([,m])=>m.ship).map(([,m])=>route(m.ship)+(m.away?' · Paused':''))
+  for(const job of jobs){
+   const t=s.sites.find(q=>q.lot===job.lot),f=t?.freight
+   if(!f||f.arrived)continue
+   const step=t.suspended?'Paused':f.stage==='site'?'To site':f.stage==='mill'?'Collecting planks':f.stage==='handoff'?'Recovering load':'Collecting supplies'
+   trips.push((f.by||'Crew')+' → '+job.name+' · '+step+' · '+quantities(job.cost))
+  }
+  load.textContent=trips.length?trips.length+' active '+(trips.length===1?'delivery':'deliveries'):'No open trade or site deliveries'
+  activeTrips.textContent=trips.join('\n')
+  activeTrips.hidden=!trips.length
+  // Show the most recent receipt for each supplier and destination.
+  // Frequent mill trips should not hide the slower iron route.
+  const recent=(c.deliveries||[]).filter((r,i,list)=>i===list.findIndex(q=>q.from===r.from&&q.to===r.to)).map(r=>'Paid · '+route(r))
+  const done=c.town.history.find(j=>j.courier)
+  if(done)recent.push('Built · '+done.name+' · Supplied by '+done.courier)
+  record.textContent=recent.join('\n')||'Workers bring wood to the sawmill and iron to the blacksmith. Builders collect supplies before starting work.'
   const fire=items.find(o=>o.kind==='fire')
   summary.textContent=!c.enabled?'Autonomy paused':!c.site?'Scouting for a clearing':crew.length+' available · '+Math.round(Math.hypot(p.x-c.site.x,p.z-c.site.z))+' m away'
   visit.disabled=!c.site
@@ -65,11 +87,14 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
   mode.querySelector('small').textContent=c.enabled?'Keep all supplies':'Work together'
   phase.textContent=c.enabled?c.phase:'Camp crew paused'
   const pile=stockpile(items),hauls={}
-  for(const [,m] of people)if(m.cargo)for(const [k,n] of Object.entries(m.cargo))hauls[k]=(hauls[k]||0)+n
+  for(const [,m] of people)if(m.cargo)for(const [k,n] of Object.entries(m.cargo)){
+   const reserved=m.ship?.feed===k?m.ship.qty:0
+   hauls[k]=(hauls[k]||0)+n-reserved
+  }
   const total=Object.values(c.stock).reduce((a,b)=>a+b,0)
   stage.textContent=pile?'Crew stockpile · '+total+' / '+pile.capacity:'First deliveries · 4 wood + 1 stone for storage'
-  goods.textContent=quantities(c.stock)||'Waiting for supplies'
-  transit.textContent='In transit · '+quantities(hauls)
+  goods.textContent=(quantities(c.stock)||'Waiting for supplies')+(c.stock.planks?' · Planks at sawmill':'')
+  transit.textContent='To storage · '+quantities(hauls)
   transit.hidden=!quantities(hauls)
   gear.textContent=c.ironTools?'Iron tools · 2× per swing · '+(c.crafted*2)+' scrap forged':'Iron tools need 2 wood, 1 stone and 2 iron'
   walk.hidden=!pile
@@ -175,7 +200,7 @@ export function growthPanel({grid,summary,tile,group,send}){
     why.textContent=job.why
     meter.value=t.ticks;meter.ariaLabel=job.name+' construction'
     const state=t.ready?'Complete':t.suspended?on?'Waiting for a guide':'Paused':t.blocked?'Blocked by '+(t.obstruction?.label||'obstacle'):
-     t.ticks?'Building':t.travel>1800?'Route blocked':'Heading to site'
+     t.ticks?'Building':t.freight&&!t.freight.arrived?'Waiting for supplies':t.travel>1800?'Route blocked':'Heading to site'
     stage.textContent=state+' · '+Math.floor(t.ticks/3.6)+'%'
     guides.textContent=t.ready?'':t.suspended?'Crew released':team.length?'Builders · '+team.join(' & '):'Working solo · seeking builders'
    }else{

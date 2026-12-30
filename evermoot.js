@@ -5,9 +5,10 @@ import {connect} from './careers.js?v=trade1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
+import {haulToSite,unload} from './site-delivery.js?v=freight1'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=trade1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=freight1'
 import {townWalkers as walkers} from './people.js?v=trade1'
 import {openMarket} from './village-economy.js?v=trade1'
 import {endIndoorShift,placeArrival} from './village-life.js?v=trade1'
@@ -102,6 +103,7 @@ export function suspendSite(s,t){
 }
 function release(s,t){
  if(t.suspended)return
+ unload(s,t)
  const b=s.bots[t.bot]
  delete b.building;delete b.atWork;b.owner=null;forget(b)
  if(t.crew){
@@ -555,10 +557,11 @@ export function siteStep(s,plan){
   if(!t.ready){
    if(t.suspended)continue
    const bot=s.bots[t.bot],goal=approach(outside(t).door,1.9)
+   const courier=haulToSite(s,plan,t,goal)
    let helping=0
    if(t.crew)for(const [j,id] of t.crew.entries()){
     const q=s.people[id]
-    if(!q||q.fall)continue
+    if(!q||q.fall||q===courier)continue
     const slot=approach(outside(t).door,1.9+1.3*Math.floor(j/4),(j%2?1:-1)*(1+Math.floor(j%4/2))*1.2)
     q.atWork=dist(q,slot)<.45
     if(q.atWork){
@@ -575,7 +578,7 @@ export function siteStep(s,plan){
      navigate(s,plan,q,path.via[0]||slot,6,1/60)
     }else navigate(s,plan,q,slot,6,1/60)
    }
-   if(bot.fall)continue
+   if(bot.fall||bot===courier)continue
    if(dist(bot,goal)>.35){
     // Cross between rows along the open centre avenue, then approach the door.
     if(t.placement&&(!t.via||t.routeRev!==s.city?.rev)){
@@ -593,6 +596,7 @@ export function siteStep(s,plan){
     continue
    }
    bot.vx=bot.vz=0;bot.a=Math.PI+(t.placement?.turn||0)*Math.PI/2;bot.walking=false;bot.atWork=true
+   if(t.freight&&!t.freight.arrived)continue
    if(t.founded&&helping&&!t.blocked)t.assists=(t.assists||0)+helping
    // A captain coming from a nearby lot can beat both helpers across
    // town. Give the team time to join the final assembly, with a bounded

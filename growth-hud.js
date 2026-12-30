@@ -17,7 +17,7 @@ function guide(s,c,b,i){
  if(b.fall)return 'Recovering'
  if(b.fight||b.tactic)return 'On orders'
  if(b.leader!=null)return 'Following'
- if(site)return site.blocked?'Blocked':site.ticks?'Building':'To site'
+ if(site)return site.blocked?'Blocked':site.ticks?'Building':site.freight&&!site.freight.arrived?'Supplying':'To site'
  if(b.support)return b.support.working?'Helping':'To site'
  if(b.building||b.atWork&&!b.campDuty)return 'Working'
  if(b.taxi||b.job||b.onFinch||b.onTransit||b.ride>=0)return 'Travelling'
@@ -74,7 +74,7 @@ export function growthReport(s,p){
   status=what==='player'?'Step off the building site':'Site blocked by '+(what||'obstacle')
   hold=true
  }else if(t&&!t.suspended){
-  status=name+' · '+(t.ticks?percent+'% built':t.travel>1800?'Route blocked':'Heading to site')
+  status=name+' · '+(t.ticks?percent+'% built':t.freight&&!t.freight.arrived?t.freight.stage==='site'?'Supplies on the way':'Collecting supplies':t.travel>1800?'Route blocked':'Heading to site')
   hold=t.travel>1800&&!t.ticks
  }else if(t||status==='Waiting for a free guide'||actions.every(a=>['Following','Holding','On orders','Travelling','Recovering'].includes(a))){
   status='Waiting for a free guide';hold=true

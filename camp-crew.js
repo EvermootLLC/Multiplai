@@ -1,9 +1,10 @@
-import {startLoad,cancelLoad,payInputs,finishLoad,supplyTown} from './industry-market.js?v=trade1'
-import {firmFor,industries,tradeFor,tradeSite,tradeKinds,industryOn,staff,nextWorks,targets,tradeStatus} from './industry.js?v=trade1'
+import {planFreight,freightOptions,collect,deliver} from './freight.js?v=freight1'
+import {startLoad,cancelLoad,finishLoad,supplyTown} from './industry-market.js?v=freight1'
+import {firmFor,industries,tradeFor,tradeSite,tradeKinds,industryOn,staff,nextWorks,targets,tradeStatus} from './industry.js?v=freight1'
 import {population} from './capacity.js?v=density1'
 import {nodes,standing} from './forest.js?v=grove1'
-import {reservations,reach,progress,strikeNode} from './gather.js?v=trade1'
-import {crewCatalog as campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew,crewPile,toolCost,sum} from './camp.js?v=trade1'
+import {reservations,reach,progress,strikeNode} from './gather.js?v=freight1'
+import {crewCatalog as campCatalog,campGain,campResources,crewSite,gatherForCrew,buildForCrew,crewPile,toolCost,sum} from './camp.js?v=freight1'
 import {navigate,rest,forget} from './navigation.js?v=sides1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
 import {terrain} from './terrain.js?v=high1'
@@ -37,7 +38,7 @@ export function crewCommand(s,plan,p,input,m){
  const line=m.text&&!veto(m.text)?address(m.text).line:''
  if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|the bots) doing)$/.test(line)||address(m.text||'').bot<0&&line==='what are you doing')return 'openCampCrew'
  if(/^(?:show |open |view )?(?:production market|material market|materials market|industrial businesses)$/.test(line))return 'openMaterials'
- if(/^(?:show |open |view )?(?:town production|production|industry|industries|production jobs|production report)$/.test(line))return 'openCampCrew'
+ if(/^(?:show |open |view )?(?:town production|production|industry|industries|production jobs|production report|deliveries|freight|supply routes)$/.test(line))return 'openCampCrew'
  const order=line.match(/^(build|establish|start|set up|prioritize|visit|walk to|go to) (?:a |the )?(lumber camp|logging camp|mine|saw ?mill|blacksmith|forge|smithy)$/)
  const trade=order?tradeFor(order[2]):m.lab?.op==='visitTrade'&&tradeKinds.includes(m.lab.kind)?m.lab.kind:null
  if(trade){
@@ -163,19 +164,10 @@ function needs(s,c,items,crew,posts,active){
   const goods=m.blocked?null:m.task?.goods||m.cargo
   if(goods)for(const k in goods)supply[k]+=goods[k]
  }
- // Subtract promised output first. A batch still in progress needs its
- // inputs until the operator actually completes the work at the bench.
- for(const spec of [industries.mill,industries.smith]){
-  const batches=Math.ceil(Math.max(0,demand[spec.product]-supply[spec.product])/spec.batch)
-  demand[spec.feed]+=batches*spec.units
- }
- for(const m of crew)if(m.task?.process){
-  const spec=industries[m.task.trade]
-  demand[spec.feed]+=spec.units
- }
  if(active)supplyTown(s,demand,pile)
  for(const r of campResources)demand[r]=Math.max(0,demand[r]-supply[r]+stockBefore[r]-c.stock[r])
- tradeStatus(c,posts,demand,fire)
+ planFreight(s,posts,demand,active)
+ tradeStatus(s,c,posts,demand,fire)
  c.phase=!pile?'Build the stockpile':!fire?'Build a campfire':!fire.lit?'Rekindle the fire':!c.ironTools?'Craft iron tools':!beds.length?'Make a bed':hungry?'Feed the crew':!chest?'Build shared storage':beds.length<quota?'Prepare sleeping bags':'Maintain camp'
  return {fire,beds,chest,pile,hungry,projects,demand,posts,expansion}
 }
@@ -186,7 +178,13 @@ function options(s,plan,o,m,situation,claimed){
   if(claimed.has(key)||(m.retry?.[key]||0)>s.streetTick)return
   list.push({key,score:Math.round(score),label,why,x:target.x,z:target.z,work,...data})
  }
+ if(freightOptions(s,m,posts,pile,offer)&&list.length)return list
  if(m.cargo){
+  if(m.ship)return list
+  if(m.contract?.kind==='mill'&&posts.mill){
+   offer('yard'+o.name,150,'Stack planks at sawmill','Stage boards for builders',posts.mill,28,{item:posts.mill.id,yard:true,bay:true})
+   return list
+  }
   const load=Object.entries(m.cargo).filter(([,n])=>n).map(([k,n])=>n+' '+k).join(', ')
   offer('drop'+o.name,150,pile?'Haul to stockpile':'Deliver to camp','Carrying '+load,pile||c.site,28,{item:pile?.id})
   return list
@@ -212,8 +210,8 @@ function options(s,plan,o,m,situation,claimed){
  }
  const station=posts[m.trade],specialty=industries[m.trade]
  if(station&&!station.stopped&&specialty.product&&demand[specialty.product]&&pile&&
-    (m.trade!=='smith'||fire?.lit)&&stock[specialty.feed]>=specialty.units&&
-    sum(stock)+specialty.batch-specialty.units<=pile.capacity){
+    (m.trade!=='smith'||fire?.lit)&&firmFor(s,m.trade)?.inputs>=specialty.units&&
+    sum(stock)+specialty.batch<=pile.capacity){
   offer('process'+station.id,104,m.trade==='smith'?'Forge fittings':'Saw planks',specialty.detail,station,102,
    {item:station.id,trade:m.trade,process:true,goods:{[specialty.product]:specialty.batch}})
  }
@@ -273,7 +271,7 @@ function route(s,plan,o,t){
  }
  if(t.key.startsWith('nap'))return []
  if(t.post)return waypoints(s,plan,o,{x:t.x,z:t.z})
- const a=Math.atan2(o.z-t.z,o.x-t.x)
+ const a=Math.atan2(o.z-t.z,o.x-t.x)+(t.yard?Math.PI:0)
  for(const offset of [0,1.3,-1.3,Math.PI,2.25,-2.25]){
   const r=t.cut?reach(nodes[t.cut.id])-.48:t.cache?1.18:t.bay||t.establish||t.process?2.66:1.94
   const q=at(t,r*Math.cos(a+offset),r*Math.sin(a+offset))
@@ -305,6 +303,16 @@ function release(s,o,m,failed=false,now=0){
 function complete(s,plan,c,o,m,t){
  const bag=c.stock,item=s.camp.items.find(a=>a.id===t.item&&a.communal)
  if(t.item&&!item||gap(o,t)>3)return
+ if(t.collect)return collect(s,o,m,t,item)
+ if(t.deliver){
+  const msg=deliver(s,o,m,item)
+  if(msg&&!Object.keys(m.cargo).length){
+   if(m.contract)finishLoad(s,o,m)
+   else{delete m.cargo;delete m.dispatched}
+  }
+  return msg
+ }
+ if(t.yard&&item?.kind==='mill'&&m.contract?.kind==='mill'&&m.cargo?.planks)return finishLoad(s,o,m)
  if(t.cache){
   m.cargo=gatherForCrew(s,o,s.camp.caches.find(q=>q.id===t.cache),t.goods)
   if(!m.cargo)return
@@ -323,17 +331,16 @@ function complete(s,plan,c,o,m,t){
    if(amount<=0)continue
    bag[k]+=amount;m.cargo[k]-=amount;room-=amount;moved.push(amount+' '+k)
   }
-  if(!sum(m.cargo))delete m.cargo
+  if(!sum(m.cargo)){delete m.cargo;delete m.dispatched}
   if(!moved.length)return
   s.camp.rev++
   return 'delivered '+moved.join(', ')+(pile?' to stockpile':' to camp')
  }
  if(t.process){
   const def=industries[t.trade]
-  if(!item||item.worker!==o.name||m.cargo||bag[def.feed]<def.units)return
+  if(!item||item.worker!==o.name||m.cargo||!(firmFor(s,t.trade)?.inputs>=def.units))return
   if(t.trade==='smith'&&!s.camp.items.some(q=>q.communal&&q.kind==='fire'&&q.lit))return
-  payInputs(s,m)
-  bag[def.feed]-=def.units
+  firmFor(s,t.trade).inputs-=def.units
   m.cargo={[def.product]:def.batch}
   item.output[def.product]=(item.output[def.product]||0)+def.batch
   if(t.trade==='smith')c.crafted++
@@ -391,6 +398,7 @@ function work(s,plan,c,o,m){
  const t=m.task
  if(!t)return
  const now=s.streetTick
+ if(t.deliver&&!m.ship||t.collect&&firmFor(s,t.collect)?.request?.from!==t.from){release(s,o,m);return}
  if(t.key.startsWith('drop')&&t.item!==s.camp.items.find(crewPile)?.id){release(s,o,m);return}
  const post=t.trade&&s.camp.items.find(a=>a.id===t.item)
  if((t.trade||t.establish)&&(!industryOn(s,s.players[0])||t.trade&&(post?.worker!==o.name||firmFor(s,t.trade)?.closed))){

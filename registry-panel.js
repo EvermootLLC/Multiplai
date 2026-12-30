@@ -1,9 +1,9 @@
-import {industries} from './industry.js?v=trade1'
-import {priceBook} from './industry-market.js?v=trade1'
+import {industries} from './industry.js?v=freight1'
+import {priceBook} from './industry-market.js?v=freight1'
 import {citizen} from './character-names.js?v=roster1'
 import {products} from './village-economy.js?v=trade1'
 import {front,address} from './plots.js?v=ward2'
-import {label,term,startingCash} from './property-registry.js?v=trade1'
+import {label,term,startingCash} from './property-registry.js?v=freight1'
 
 // Only listing or management revisions rebuild the form. Stock, payroll and
 // the employee list can change while a player types or confirms a purchase.
@@ -17,7 +17,7 @@ function productionCard(card,t,boss,visit){
  }
  const shop=node(card,'section','','business')
  const line=node(shop,'p'),staff=node(shop,'p')
- const pay=node(shop,'p')
+ const pay=node(shop,'p'),supply=node(shop,'p')
  const control=(parent,op,title,amount,worker)=>{
   const b=card.action(op,title,amount,worker)
   parent.append(b);return b
@@ -75,6 +75,9 @@ function productionCard(card,t,boss,visit){
   line.textContent=(f.closed?'Closed':'Open')+' · '+f.sold+' sold · '+money(f.revenue)+' revenue · '+money(f.till)+' in till'
   staff.textContent=def.role+' · '+(emp?citizen(emp.id):'Vacant')+' · '+money(f.wage)+'/load · '+(f.manualHire?'Manual hiring':'Auto hiring')
   pay.textContent=money(f.payroll)+' paid · '+money(f.locked)+' reserved · '+money(f.spent)+' inputs'+(f.till-f.locked<f.wage&&!f.locked?' · Fund payroll':'')
+  const order=f.inbound||f.request
+  supply.textContent=def.feed?(f.inputs||0)+' '+def.feed+' on site · '+(f.bought||0)+' received'+(order?' · '+(f.inbound?order.by+' carrying ':'Ordering ')+order.qty+' from '+(industries[order.from]?.name||'stockpile')+' at '+money(order.price)+' each':''):
+   (f.wholesale||0)+' '+(t.industry==='lumber'?'wood delivered to sawmill':'iron delivered to blacksmith')
   for(const update of rows)update(f,materials)
   if(!boss)return
   const key=f.employee??crew.filter(o=>o.available).map(o=>o.id).join(',')

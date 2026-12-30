@@ -80,7 +80,6 @@ export function campView(scene){
    for(const s of sides)add(sawn,x,y,.625*s,.19,.189,.018)
   }
   for(let i=0;i<Math.min(4,a.stone+a.scrap+(a.iron||0));i++)add(i<(a.iron||0)?0xe47b41:i<(a.iron||0)+a.stone?0xaaa69a:steel,0,.362+Math.floor(i/2)*.306,-.29+i%2*.579,.657,.293,.556)
-  for(let i=0;i<Math.min(4,Math.ceil((a.planks||0)/4));i++)add(i%2?sawn:honey,0,.929+i*.096,0,.55,.08,1.39)
   for(let i=0;i<Math.min(3,a.cloth+a.food+a.meal);i++){
    add(i<a.cloth?linen:teal,.687,.297+i*.231,0,.592,.223,1.12)
    add(bark,.687,.297+i*.231,0,.084,.237,1.142)
@@ -149,7 +148,7 @@ export function campView(scene){
   add(ink,0,.72,.97,1.26,.09,.56)
   for(let i=0;i<4;i++)add(i%2?0xe5803e:0xaaadb6,-.39+i*.26,.807,.98,.24,.23,.22,.42*i)
  }
- function mill(){
+ function mill(o,stock){
   deck();canopy(0x317681,0x194354)
   for(const s of sides)add(bark,.93*s,.59,.35,.22,.73,.75)
   add(steel,0,.95,.37,2.72,.19,.92)
@@ -157,8 +156,9 @@ export function campView(scene){
   for(let i=0;i<12;i++)add(linen,-.29+.504*Math.sin(i*.524),1.084+.504*Math.cos(i*.524),.69,.105,.133,.083,-i*.524-.24)
   add(brass,-.29,1.084,.757,.197,.197,.09)
   for(let i=0;i<6;i++)add(i%2?sawn:honey,.936,1.096+i*.13,.42,1.04,.112,.47)
-  for(let i=0;i<4;i++)add(i%2?sawn:honey,-.2,.342+i*.13,-.675,2.22,.11,.42)
-  for(const x of [-.9,.38])add(ink,x,.561,-.675,.08,.568,.44)
+  const boards=Math.min(6,Math.ceil((stock?.planks||0)/2))
+  for(let i=0;i<boards;i++)add(i%2?sawn:honey,-.2,.342+i*.13,-.675,2.22,.11,.42)
+  if(boards)for(const x of [-.9,.38])add(ink,x,.277+boards*.065,-.675,.08,boards*.13,.44)
  }
  function smith(){
   deck();canopy(0xa6422c,0x5a2927)
@@ -256,7 +256,7 @@ export function campView(scene){
   if(next!==key){
    key=next;mesh=models;mesh.count=0;fires.length=0
    for(const o of c.items)if(Math.hypot(o.x-cellX,o.z-cellZ)<105){
-    mount(o);parts[o.kind](o)
+    mount(o);parts[o.kind](o,c.crew?.stock)
    }
    for(const o of c.caches)if(o.ready&&Math.hypot(o.x-cellX,o.z-cellZ)<43){
     mount(o);cache(o.kind)

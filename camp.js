@@ -1,4 +1,4 @@
-import {industries,tradeSite} from './industry.js?v=trade1'
+import {industries,tradeSite} from './industry.js?v=freight1'
 import {terrain} from './terrain.js?v=high1'
 import {underBuilding,entranceBox} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
