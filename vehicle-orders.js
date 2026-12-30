@@ -1,14 +1,14 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {vehicle,fleet} from './sandbox.js?v=freight1'
-import {station,layout} from './evermoot.js?v=freight1'
-import {taxiRequest} from './air-taxi.js?v=freight1'
-import {startFieldFlight} from './piloting.js?v=freight1'
-import {kitHuey,seatOrder} from './huey.js?v=freight1'
+import {vehicle,fleet} from './sandbox.js?v=haul2'
+import {station,layout} from './evermoot.js?v=haul2'
+import {taxiRequest} from './air-taxi.js?v=haul2'
+import {startFieldFlight} from './piloting.js?v=haul2'
+import {kitHuey,seatOrder} from './huey.js?v=haul2'
 import {timetable} from './transit-lines.js?v=orders1'
 import {requestTransit} from './transit.js?v=trade1'
-import {capacity,endConvoy,members,unassign,unload} from './squad.js?v=ward2'
+import {capacity,endConvoy,members,unassign,unload} from './squad.js?v=haul2'
 import {aimCar} from './itinerary.js?v=wait1'
-import {requestCar} from './guides.js?v=ward2'
+import {requestCar} from './guides.js?v=haul2'
 import {forget} from './navigation.js?v=sides1'
 import {resetMotion} from './traversal.js?v=high1'
 
@@ -44,8 +44,18 @@ function handoff(s,p,c,n){
  delete p.freeSeat
  return (n?'Bolt':'Pip')+' will drive to '+p.gps.label+'.'
 }
-export function vehicleOrder(s,plan,p,text,input){
+export function vehicleOrder(s,plan,p,text,input,target){
  if(!text||veto(text))return
+ // A scene click refers to one parked car. Reject a stale selection if it
+ // moved, was removed or acquired a driver while the menu was open.
+ let selected
+ if(target){
+  selected=Number.isInteger(target.index)&&s.cars[target.index]
+  if(!selected||!fleet.includes(selected.model)||selected.model!==target.model||selected.freighter||
+     selected.driver!==-1||selected.reserved!=null||!grounded(selected)||!(gap(selected,target)<1))
+   return 'That car is no longer available.'
+  if(p.car>=0||p.ride>=0||p.transit||p.room||p.onFinch)return 'Finish your current trip first.'
+ }
  const {bot,line}=address(text)
  const change=/^(?:change|swap|switch) seats?$/.test(line)
  const wheel=driver.test(line)||change&&p.ride>=0
@@ -112,7 +122,7 @@ export function vehicleOrder(s,plan,p,text,input){
  const model=fleet.find(m=>m.toLowerCase()===type)||({van:'Parcel',truck:'Rivet'})[type]
  if(current&&model&&model!==current.model)return 'Exit this vehicle first.'
  const traffic=type?.startsWith('traffic'),resident=type==='resident car'
- let c=current||s.cars.filter(o=>(!model||o.model===model)&&!o.q&&!o.spin&&!o.airborne&&!o.tipped&&
+ let c=selected||current||s.cars.filter(o=>(!model||o.model===model)&&!o.q&&!o.spin&&!o.airborne&&!o.tipped&&
    (traffic?o.npc?.street:resident?o.ownerId!=null&&(asPassenger||o.driver===-1&&grounded(o)):o.driver===-1&&o.reserved==null&&grounded(o))).sort((a,b)=>gap(p,a)-gap(p,b))[0]
  if(!c){
   if(resident)return 'Wait for a resident to park a car.'

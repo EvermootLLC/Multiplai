@@ -1,4 +1,4 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=freight1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=haul2'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=ward2'
 import {frontage} from './frontage.js?v=ward2'
 import {streetLinks} from './street-links.js?v=ward2'
@@ -10,7 +10,7 @@ import {publicWay,hits,metrics,surfaces} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
-import {observe} from './companions.js?v=freight1'
+import {observe} from './companions.js?v=haul2'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -263,7 +263,7 @@ function finish(s,plan,p,c,d,job,t){
  // Do not resurrect a road the player removed while the crew was working.
  const paved=onStreet(s,job.path.points.at(-1))&&canLay(s,plan,job.path,true)
  if(!paved)delete d.checkedRev
- d.history.unshift({materials:job.cost,courier:t.freight?.by,starter:job.kit,district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
+ d.history.unshift({materials:job.cost,courier:t.freight?.by,truck:t.freight?.truck?.unloaded?t.freight.truck.id:undefined,starter:job.kit,district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
  d.history.length=Math.min(30,d.history.length)
  d.status=job.name+' ready'
  log(p,names[t.bot]+' finished '+job.name+(paved?' and connected the entrance.':'.'))

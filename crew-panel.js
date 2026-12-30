@@ -63,12 +63,18 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
   const items=s.camp.items.filter(o=>o.communal)
   for(const draw of stations)draw(c,items)
   const jobs=[c.town.current,c.town.parallel].filter(Boolean)
+  const fleet=(s.cars||[]).filter(q=>q.freighter)
   const trips=people.filter(([,m])=>m.ship).map(([,m])=>route(m.ship)+(m.away?' · Paused':''))
   for(const job of jobs){
    const t=s.sites.find(q=>q.lot===job.lot),f=t?.freight
    if(!f||f.arrived)continue
-   const step=t.suspended?'Paused':f.stage==='site'?'To site':f.stage==='mill'?'Collecting planks':f.stage==='handoff'?'Recovering load':'Collecting supplies'
+   const truck=f.truck&&!f.truck.done?f.truck:null
+   const step=truck?'Truck '+truck.id+' · '+truck.phase:t.suspended?'Paused':f.stage==='site'?'To site':f.stage==='mill'?'Collecting planks':f.stage==='handoff'?'Recovering load':'Collecting supplies'
    trips.push((f.by||'Crew')+' → '+job.name+' · '+step+' · '+quantities(job.cost))
+  }
+  for(const [,m] of people)if(m.task?.truck&&!m.task.truck.done){
+   const r=m.task.truck
+   trips.push('Truck '+r.id+' · '+r.phase+(r.qty?' · '+r.qty+' units → '+r.label:''))
   }
   load.textContent=trips.length?trips.length+' active '+(trips.length===1?'delivery':'deliveries'):'No open trade or site deliveries'
   activeTrips.textContent=trips.join('\n')
@@ -76,8 +82,9 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
   // Show the most recent receipt for each supplier and destination.
   // Frequent mill trips should not hide the slower iron route.
   const recent=(c.deliveries||[]).filter((r,i,list)=>i===list.findIndex(q=>q.from===r.from&&q.to===r.to)).map(r=>'Paid · '+route(r))
+  if(fleet.length)recent.unshift(fleet.length+' haul truck'+(fleet.length===1?'':'s')+' · '+(c.haulage?.units||0)+' units hauled')
   const done=c.town.history.find(j=>j.courier)
-  if(done)recent.push('Built · '+done.name+' · Supplied by '+done.courier)
+  if(done)recent.push('Built · '+done.name+' · Supplied by '+done.courier+(done.truck?' · Truck '+done.truck:''))
   record.textContent=recent.join('\n')||'Workers bring wood to the sawmill and iron to the blacksmith. Builders collect supplies before starting work.'
   const fire=items.find(o=>o.kind==='fire')
   summary.textContent=!c.enabled?'Autonomy paused':!c.site?'Scouting for a clearing':crew.length+' available · '+Math.round(Math.hypot(p.x-c.site.x,p.z-c.site.z))+' m away'

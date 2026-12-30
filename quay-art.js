@@ -31,15 +31,16 @@ export function blockShape(){
 }
 
 // All animated parts belong to one directly pickable mesh per guide.
-import {armed,dye} from './field-view.js?v=freight1'
-import {fightRig} from './brawl-rig.js?v=freight1'
-import {anchor} from './people.js?v=trade1'
+import {armed,dye} from './field-view.js?v=haul2'
+import {fightRig} from './brawl-rig.js?v=haul2'
+import {anchor} from './people.js?v=haul2'
 export function guides(group,shadow,nameplate,plan){
  const navy=0x153548,steel=0x47606a,glass=0x092335,foam=0xfff6d9,gold=0xffbf42
  const material=new T.MeshLambertMaterial()
  return [false,true].map(bolt=>{
   const shell=bolt?0xff8625:0x19bcb3,trim=bolt?0xd75120:0x127682,light=bolt?0xffed89:0x88fff2
   const g=group(),shade=shadow(g,.61,.4)
+  g.scale.set(.91,.92,.91)
   const mesh=new T.InstancedMesh(blockShape(),material,96)
   mesh.castShadow=true
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)

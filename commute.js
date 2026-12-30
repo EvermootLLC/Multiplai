@@ -1,4 +1,4 @@
-import {disembark} from './squad.js?v=ward2'
+import {disembark} from './squad.js?v=haul2'
 import {linked} from './street-network.js?v=guild2'
 import {publicTrip} from './transit.js?v=trade1'
 import {vehicles} from './capacity.js?v=density1'

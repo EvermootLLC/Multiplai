@@ -1,18 +1,20 @@
 import {materials as deposits,nearby,progress as resourceProgress} from './gather.js?v=freight1'
 import {nodes} from './forest.js?v=grove1'
-import {campRows} from './camp-orders.js?v=freight1'
+import {campRows} from './camp-orders.js?v=haul2'
 import {syncCamp} from './camp.js?v=freight1'
+import {sceneMenu} from './scene-menu.js?v=haul2'
+import './surface-style.js?v=haul2'
 import {campView} from './camp-view.js?v=freight1'
 import {fieldRows} from './field-language.js?v=freight1'
 import {teamSummary} from './team-orders.js?v=freight1'
 import {phraseControls} from './phrase-book.js?v=freight1'
 import {battleScore,battleFrame} from './battle-score.js?v=freight1'
-import {battleView} from './field-view.js?v=freight1'
+import {battleView} from './field-view.js?v=haul2'
 import {rosterView} from './roster-view.js?v=freight1'
 import {fieldPanel} from './field-panel.js?v=freight1'
-import {cityView} from './city-view.js?v=freight1'
-import {townHud} from './town-hud.js?v=freight1'
-import {quayFeel} from './quay-feel.js?v=freight1'
+import {cityView} from './city-view.js?v=haul2'
+import {townHud} from './town-hud.js?v=haul2'
+import {quayFeel} from './quay-feel.js?v=haul2'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
 import {landscape} from './highlands.js?v=high1'
@@ -21,29 +23,29 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=roster1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=freight1'
-import {flightDeck} from './flight-deck.js?v=freight1'
-import {shell,prefs} from './quay-shell.js?v=freight1'
-import {guides} from './quay-art.js?v=freight1'
-import {counters} from './sandbox.js?v=freight1'
+import {taxiView} from './taxi-view.js?v=haul2'
+import {flightDeck} from './flight-deck.js?v=haul2'
+import {shell,prefs} from './quay-shell.js?v=haul2'
+import {guides} from './quay-art.js?v=haul2'
+import {counters} from './sandbox.js?v=haul2'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=freight1'
+import {firstOrder,coastline} from './quay-life.js?v=haul2'
 import {gripView} from './grip-view.js?v=ward2'
 import {workstations} from './workstations.js?v=ward2'
-import {registryPanel} from './registry-panel.js?v=freight1'
+import {registryPanel} from './registry-panel.js?v=haul2'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=trade1'
-import {initial,distance} from './sim.js?v=freight1'
-import {deskPanel} from './desk-panel.js?v=freight1'
+import {initial,distance} from './sim.js?v=haul2'
+import {deskPanel} from './desk-panel.js?v=haul2'
 import {ground,ramp} from './chassis.js?v=high1'
-import {models} from './fleet.js?v=guild2'
-import {session} from './session.js?v=freight1'
-import {target,rows} from './commands.js?v=freight1'
+import {models} from './fleet.js?v=haul2'
+import {session} from './session.js?v=haul2'
+import {target,rows} from './commands.js?v=haul2'
 
-import {figures,robotFall} from './figures.js?v=freight1'
-import {controller} from './controller.js?v=freight1'
+import {figures,robotFall} from './figures.js?v=haul2'
+import {controller} from './controller.js?v=haul2'
 import {ledge,floorAt} from './traversal.js?v=high1'
-import {capacity,members} from './squad.js?v=ward2'
+import {capacity,members} from './squad.js?v=haul2'
 import {buildSite} from './build-site.js?v=trade1'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
@@ -156,7 +158,7 @@ const view=controller(canvas,cam,plan,(x,y,mouse)=>{
  const index=bots.indexOf(hit.object.parent)
  if(lab){openCommands(index);return true}
  input.bot=index;input.action='guide';return true
-},reply)
+},reply,lab?(x,y)=>{if(link.ready&&!builder.panel.open)actions.open(x,y)}:null)
 function setSprint(active){
  sprint=active;$('sprint').setAttribute('aria-pressed',String(active))
 }
@@ -295,6 +297,8 @@ const drawNames=lab?rosterView(cam,plan,name=>{
  const single=p.teams&&['Pip','Bolt'].includes(name)
  fieldUI.open('Roles',single?name+' alone':name)
 }):null
+const actions=lab?sceneMenu({scene,cam,state:()=>({s,p}),stop,send:m=>link.send(m),orders:openCommands,command:execute,
+ build:()=>builder.open(),market:kind=>registry.show(kind),crew:()=>hud.crew(),roles:name=>fieldUI.open('Roles',name),use:action}):null
 const drawCamp=lab?campView(scene):null
 let campVersion=-1
 let toastTimer
@@ -616,7 +620,7 @@ function frame(now){
  if(!link.ready){if(lastSnapshot){feel.reset();lastSnapshot=0}requestAnimationFrame(frame);return}
  const dt=Math.min(.1,(now-prev)/1000);prev=now
  const editing=builder?.panel.open
- const paused=fieldUI?.dialog.open||feel.menu.open||editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
+ const paused=actions?.panel.open||fieldUI?.dialog.open||feel.menu.open||editing||hud?.panel.open||town?.panel.open||document.getElementById('storeys')?.open||ui?.menu.open||desks?.dialog.open||registry.dialog.open||$('quayMap').open||orders.open
  const key=k=>Number(keys.has(k))
  input.f=Math.max(-1,Math.min(1,sy+key('KeyW')-key('KeyS')+key('ArrowUp')-key('ArrowDown')))
  input.r=Math.max(-1,Math.min(1,sx+key('KeyD')-key('KeyA')+key('ArrowRight')-key('ArrowLeft')))
@@ -786,7 +790,7 @@ function frame(now){
   driving&&team.length?' · Squad '+aboard+'/'+team.length+
   (aboard<Math.min(seats,team.length)?Math.abs(car.v)>.55?' · Stop to board':' · Boarding':aboard<team.length?' · Full':' · All aboard'):''
  text('hud',prompt?prompt:p.fall?.remaining?'Knocked out · '+p.fall.remaining+' s':p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+squadInfo+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
-  (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?team[0].name+' following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · K shoulder · E interact'))
+  (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?team[0].name+' following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · Right-click actions · E interact'))
  if(jobs.active())text('hud','E or Space to work · Move to cancel walking · G to release')
  if(p.room)text('hud',touch?'Tap to move · Drag to rotate':'Click to move   /   WASD   /   E or Space to act   /   R registry')
  if(ui){

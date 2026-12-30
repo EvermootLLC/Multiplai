@@ -40,7 +40,7 @@ export function planFreight(s,posts,demand,active){
   const price=f?.prices[feed]
   const direct=f&&!f.closed&&posts[from]?.worker&&price<=priceBook[feed]+1&&budget>=units*price
   if(direct){
-   b.request={from,feed,price,qty:Math.min(units*2,Math.floor(budget/price))}
+   b.request={from,feed,price,qty:Math.min(units*3,Math.floor(budget/price))}
    const worker=c.members[posts[from].worker]
    if(!worker?.cargo?.[feed]&&!worker?.task?.goods?.[feed])demand[feed]=Math.max(demand[feed],units)
   }

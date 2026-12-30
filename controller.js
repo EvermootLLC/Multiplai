@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=freight1'
+import {prefs} from './quay-shell.js?v=haul2'
 import {ground} from './chassis.js?v=high1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -54,7 +54,7 @@ export function clearance(origin,delta,blocks,cars,seat){
  return limit
 }
 
-export function controller(canvas,cam,plan,tap,notify){
+export function controller(canvas,cam,plan,tap,notify,context){
  const pointers=new Map(),target=new T.Vector3(),anchor=new T.Vector3(),delta=new T.Vector3()
  let yaw=0,pitch=.32,zoom=5.05,side=1,offset=0,range=0,fraction=1
  let horizon=0
@@ -107,14 +107,15 @@ export function controller(canvas,cam,plan,tap,notify){
  },{passive:false})
  canvas.onpointerdown=e=>{
   if(ring)turnAway=true
-  if(e.button===2)aim=true
+  if(e.button===2&&context&&locked()){cancel();context(innerWidth/2,innerHeight/2);return}
+  if(e.button===2&&!context)aim=true
   if(locked()){if(e.button===0)tap(innerWidth/2,innerHeight/2,true);return}
   if(pointers.size>=2)return
   canvas.setPointerCapture(e.pointerId)
-  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false,click:e.button===0})
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,drag:false,click:e.button===0,menu:e.button===2,since:e.timeStamp})
   if(pointers.size>1){
    lastTap=null
-   for(const p of pointers.values())p.click=false
+   for(const p of pointers.values())p.menu=p.click=false
   }
  }
  const moved=(p,e)=>Math.hypot(e.clientX-p.startX,e.clientY-p.startY)>(e.pointerType==='touch'?8:3)
@@ -127,7 +128,7 @@ export function controller(canvas,cam,plan,tap,notify){
   p.x=e.clientX;p.y=e.clientY
   if(pinch)scale(pinch/span())
   else if(p.drag||moved(p,e)){
-   p.drag=true;lastTap=null
+   p.drag=true;lastTap=null;if(p.menu)aim=true
    turn(dx,dy,e.pointerType==='touch')
   }
  }
@@ -138,6 +139,9 @@ export function controller(canvas,cam,plan,tap,notify){
   if(pointers.size===1){
    const other=pointers.values().next().value
    other.startX=other.x;other.startY=other.y;other.drag=false
+  }
+  if(context&&p&&!p.drag&&!moved(p,e)&&(p.menu||p.click&&e.pointerType==='touch'&&e.timeStamp-p.since>=480)){
+   lastTap=null;context(e.clientX,e.clientY);return
   }
   if(!p?.click||p.drag||moved(p,e)){lastTap=null;return}
   if(tap(e.clientX,e.clientY,e.pointerType==='mouse')){lastTap=null;return}
@@ -204,13 +208,13 @@ export function controller(canvas,cam,plan,tap,notify){
    return yaw
   }
   mix=ready?ease(mix,vehicle?1:0,10,h):Number(vehicle)
-  const distance=(aim?zoom*.72:zoom)+(portrait?3.85:0)
+  const distance=(aim?zoom*.72:zoom*(plan.lab?(portrait?1.08:1.17):1))+(portrait?3.85:0)
   const ideal=ring?distance+(ring.distance-distance)*sideView:distance+( (portrait?12:10.4)-distance)*mix
   const shoulder=(portrait?.12:.51)*side*(1-mix)*(1-sideView)
   offset=ready?ease(offset,shoulder,14,h):shoulder
   range=ready?ease(range,ideal,13,h):ideal
   const tilt=pitch+(.42-pitch)*mix+lift*mix+((ring?.tilt??.23)-pitch)*sideView
-  anchor.copy(focus);anchor.y+=fall?1.08:1.65+.22*mix
+  anchor.copy(focus);anchor.y+=fall?1.08:plan.lab?1.49+.38*mix:1.65+.22*mix
   if(ring)anchor.lerp(ring.center,sideView)
   if(!ready||target.distanceToSquared(anchor)>25)target.copy(anchor)
   else target.lerp(anchor,1-Math.exp(-(vehicle?24:28)*h))

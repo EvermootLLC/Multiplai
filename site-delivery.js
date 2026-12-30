@@ -1,3 +1,4 @@
+import {byTruck,stopTruck} from './trucking.js?v=haul2'
 import {navigate,forget,rest} from './navigation.js?v=sides1'
 import {waypoints} from './walk-to.js?v=ward2'
 import {groundRoute,bends} from './gps-route.js?v=ward2'
@@ -20,6 +21,7 @@ export function unload(s,t){
  if(!f||f.arrived)return
  const o=carriers(s,t).find(q=>q.name===f.by)
  if(o){
+  stopTruck(s,null,o,f.truck)
   if(f.loaded&&!f.handoff)f.handoff={x:o.x,z:o.z}
   delete o.haul
  }
@@ -42,6 +44,10 @@ export function haulToSite(s,plan,t,goal){
  if(o.fall)return o
  f.stage=where
  if(f.loaded&&!f.handoff)o.haul=f.milled?'planks':'stone'
+ if(where==='site'){
+  const d=s.camp.crew.town,job=d.current?.lot===t.lot?d.current:d.parallel
+  if(job&&byTruck(s,plan,o,f,dest,job.cost,job.name)){paths.delete(f);return o}
+ }
  const range=where==='site'||where==='handoff'?1.15:3
  if(dist(o,dest)>range||o.air||o.traverse){
   let path=paths.get(f)
@@ -49,9 +55,14 @@ export function haulToSite(s,plan,t,goal){
    const points=route(s,plan,o,dest,range===3?(where==='mill'?2.66:2.12):0)
    paths.set(f,path={points,rev:s.city.rev,until:s.streetTick+(points?300:60)})
   }
-  if(!path.points){rest(s,plan,o,1/60);return o}
+  if(!path.points){navigate(s,plan,o,dest,5.4,1/60);return o}
   while(path.points.length&&dist(o,path.points[0])<.35)path.points.shift()
-  navigate(s,plan,o,path.points[0]||dest,6.8,1/60)
+  const target=path.points[0]||dest
+  if(!path.probe||path.probe.target!==target||dist(o,target)<path.probe.d-.15)path.probe={target,d:dist(o,target),at:s.streetTick}
+  if(s.streetTick-path.probe.at>90){
+   forget(o);paths.delete(f)
+   navigate(s,plan,o,dest,4,1/60)
+  }else navigate(s,plan,o,target,6.8,1/60)
   return o
  }
  rest(s,plan,o,1/60)

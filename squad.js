@@ -37,6 +37,7 @@ export function unload(s,plan,id){
 export function syncRiders(s,plan){
  for(const o of [...s.bots,...s.people])if(o.ride>=0){
   const p=s.players[o.leader],c=s.cars[o.ride]
+  if(o.freightRide&&c?.run===o.name){o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y;continue}
   if(o.building&&[s.work,s.work?.parallel].some(w=>w?.issue?.phase==='moving'&&w.issue.car===o.ride)){o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y;continue}
   if(p?.car!==o.ride&&p?.ride!==o.ride&&p?.convoy?.car!==o.ride&&disembark(s,plan,o))continue
   o.x=c.x;o.z=c.z;o.a=c.a;o.y=c.y

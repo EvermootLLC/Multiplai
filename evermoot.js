@@ -5,13 +5,13 @@ import {connect} from './careers.js?v=trade1'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
-import {haulToSite,unload} from './site-delivery.js?v=freight1'
+import {haulToSite,unload} from './site-delivery.js?v=haul2'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=freight1'
-import {townWalkers as walkers} from './people.js?v=trade1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=haul2'
+import {townWalkers as walkers} from './people.js?v=haul2'
 import {openMarket} from './village-economy.js?v=trade1'
-import {endIndoorShift,placeArrival} from './village-life.js?v=trade1'
+import {endIndoorShift,placeArrival} from './village-life.js?v=haul2'
 import {board,fly,plazaPad} from './air-shuttle.js?v=ward2'
 import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=ward2'
 import {architecture} from './architecture.js?v=town1'
@@ -49,6 +49,12 @@ export function layout(site){
  }
  const segments=walls.map(({axis,fixed,start,end})=>rect(axis==='x'?[start,fixed-.06,end-start,.12]:[fixed-.06,start,.12,end-start]))
  const props=b.props.map(([type,...a])=>({type,...rect(a)}))
+ // The citadel lobby compresses its two beds into 1.45 m. Keep the heads
+ // against the rear wall and use the empty space at the foot of each bed.
+ if(single&&b.id==='Castle/citadel')for(const p of props)if(p.type==='bed'&&p.d<2){
+  p.z-=(2.05-p.d)/2+.09
+  p.d=2.05;p.w=1.12
+ }
  const entry=point([b.entry,depth])
  const door={x:center?cx:Math.max(cx-shell.w/2+3.3,Math.min(cx+shell.w/2-3.3,entry.x)),z:cz}
  if(!inset)door.x=entry.x

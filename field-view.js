@@ -3,7 +3,7 @@ import {nodes} from './forest.js?v=grove1'
 import * as T from './three.module.min.js'
 import {palette,weaponFor} from './field-language.js?v=freight1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=freight1'
+import {sockets,shielded} from './brawl-rig.js?v=haul2'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
@@ -57,10 +57,14 @@ export function battleView(scene,cam){
    }
   }
  }
+ const frame=new T.Matrix4()
+ let personScale=false
  function part(c,x,y,z,w,h,d,rx=0,rz=0,base=root){
   if(count>=batch.instanceMatrix.count)return
   pose.position.set(x,y,z);pose.rotation.set(rx,0,rz);pose.scale.set(w,h,d);pose.updateMatrix()
-  batch.setMatrixAt(count,matrix.multiplyMatrices(base,pose.matrix));batch.setColorAt(count++,color.set(c))
+  matrix.multiplyMatrices(base,pose.matrix)
+  if(personScale)matrix.premultiply(frame)
+  batch.setMatrixAt(count,matrix);batch.setColorAt(count++,color.set(c))
  }
  function clothes(o,bot,head){
   const style=o.kit?.style,tint=dye(o)
@@ -242,6 +246,8 @@ export function battleView(scene,cam){
   if(!o||o.room||o.fall||o.onFinch||o.transit?.aboard||o.onTransit||o.ride>=0||o.car>=0||o.job?.driving||o.resident?.inside||o.resident?.phase==='home')return
   const x=o.x,y=o.y??terrain(x,o.z),z=o.z
   if((x-cam.position.x)**2+(z-cam.position.z)**2>55**2)return
+  personScale=true
+  frame.makeScale(bot?.91:.84,bot?.92:.89,bot?.91:.84).setPosition(x*(bot?.09:.16),y*(bot?.08:.11),z*(bot?.09:.16))
   const carry=shielded(o)
   const gear=(o.fight||o.hit||carry)&&sockets.get(o)
   if(gear)root.copy(gear.torso)
@@ -252,13 +258,13 @@ export function battleView(scene,cam){
   if(o.haul){
    const y=bot?1.15:1.02
    if(o.haul==='planks'){
-    for(let i=0;i<4;i++)part(i%2?0xeaa456:0xfcc985,0,y-.16+i*.123,.47,1.12,.104,.32)
-    for(const x of [-.32,.32])part(0x6c4737,x,y+.024,.47,.065,.51,.34)
+    for(let i=0;i<4;i++)part(i%2?0xeaa456:0xfcc985,0,y-.16+i*.123,-.47,1.12,.104,.32)
+    for(const x of [-.32,.32])part(0x6c4737,x,y+.024,-.47,.065,.51,.34)
    }else{
-   part(0x7f4d35,0,y,.42,.58,.56,.34)
-   part(o.haul==='food'?0x86be64:o.haul==='iron'?0xe97839:o.haul==='stone'?0xb4c5ce:o.haul==='scrap'?0x91a4ad:0xd38c47,0,y+.07,.48,.62,.4,.32)
-   for(const x of [-.18,.18])part(linen,x,y,.48,.066,.63,.36)
-   part(bronze,0,y+.04,.67,.13,.14,.05)
+   part(0x7f4d35,0,y,-.42,.58,.56,.34)
+   part(o.haul==='food'?0x86be64:o.haul==='iron'?0xe97839:o.haul==='stone'?0xb4c5ce:o.haul==='scrap'?0x91a4ad:0xd38c47,0,y+.07,-.48,.62,.4,.32)
+   for(const x of [-.18,.18])part(linen,x,y,-.48,.066,.63,.36)
+   part(bronze,0,y+.04,-.67,.13,.14,.05)
    }
   }
   if(carry){
@@ -266,6 +272,7 @@ export function battleView(scene,cam){
    if(!gear?.shield)joint.copy(root).multiply(matrix.makeTranslation(o.shieldWall?-.19:-.49,o.shieldWall?.964:.806,-.52))
    shield(o,gear?.shield??joint)
   }
+  personScale=false
   if(spectating&&side)return
   if(side){
    // The small pip stays with the squad even when the outfit changes.

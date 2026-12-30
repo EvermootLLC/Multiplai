@@ -93,7 +93,7 @@ export async function models(cars,group,shadow,factory=false){
   const pivot=new T.Group(),base=new T.Group()
   g.add(pivot);pivot.add(base);base.add(low,body)
   const shade=shadow(g,1.42,2.46)
-  let rig,driver,mid,near=false
+  let rig,driver,mid,load,near=false
   const riders=new Map()
   g.userData.draw=(c,d,time,dt,s,i)=>{
    g.rotation.y=0
@@ -126,6 +126,21 @@ export async function models(cars,group,shadow,factory=false){
    }
    if(mid)mid.visible=detailed
    low.visible=!show&&!detailed;body.visible=show
+   if(load)load.visible=false
+   if(c.load?.units>0){
+    if(!load){
+     load=new T.Group();base.add(load)
+     // Six two-unit bundles fit between the bed rails on the Anvil.
+     for(let j=0;j<6;j++){
+      const b=new T.Mesh(cube,new T.MeshLambertMaterial())
+      b.scale.set(.62,.28,1.38);b.position.set(j%2?.34:-.34,.98+.29*Math.floor(j/2),1.31)
+      load.add(b)
+     }
+    }
+    load.visible=true
+    const tint=({wood:0xc68343,planks:0xf1bc62,iron:0xab6642,stone:0x9da6b2})[c.load.kind]
+    load.children.forEach((b,i)=>{b.visible=2*i<c.load.units;b.material.color.setHex(tint)})
+   }
    if(!show)return
    rig??=assemble(body,model)
    for(const g of riders.values())g.visible=false

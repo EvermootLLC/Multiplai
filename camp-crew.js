@@ -1,4 +1,5 @@
-import {planFreight,freightOptions,collect,deliver} from './freight.js?v=freight1'
+import {byTruck,stopTruck,returnOption,returnTruck} from './trucking.js?v=haul2'
+import {planFreight,freightOptions,collect,deliver} from './freight.js?v=haul2'
 import {startLoad,cancelLoad,finishLoad,supplyTown} from './industry-market.js?v=freight1'
 import {firmFor,industries,tradeFor,tradeSite,tradeKinds,industryOn,staff,nextWorks,targets,tradeStatus} from './industry.js?v=freight1'
 import {population} from './capacity.js?v=density1'
@@ -36,7 +37,7 @@ export function startCrew(s){
 export function crewCommand(s,plan,p,input,m){
  const c=s.camp.crew
  const line=m.text&&!veto(m.text)?address(m.text).line:''
- if(/^(?:show |open |view )?(?:camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|the bots) doing)$/.test(line)||address(m.text||'').bot<0&&line==='what are you doing')return 'openCampCrew'
+ if(/^(?:show |open |view )?(?:truck deliveries|haul trucks|freight trucks|camp crew|crew goals|camp goals|autonomous goals|npc goals|what are (?:they|the bots) doing)$/.test(line)||address(m.text||'').bot<0&&line==='what are you doing')return 'openCampCrew'
  if(/^(?:show |open |view )?(?:production market|material market|materials market|industrial businesses)$/.test(line))return 'openMaterials'
  if(/^(?:show |open |view )?(?:town production|production|industry|industries|production jobs|production report|deliveries|freight|supply routes)$/.test(line))return 'openCampCrew'
  const order=line.match(/^(build|establish|start|set up|prioritize|visit|walk to|go to) (?:a |the )?(lumber camp|logging camp|mine|saw ?mill|blacksmith|forge|smithy)$/)
@@ -90,7 +91,7 @@ export function crewCommand(s,plan,p,input,m){
 function reason(o,p,guide){
  if(o.fall)return 'Recovering'
  if(o.fight||o.tactic||o.leader!=null||o.owner!=null||o.patrol||o.goal||o.campHold||guide&&['wait','home','come'].includes(o.order))return 'Following orders'
- if(o.ride>=0||o.onFinch||o.onTransit||o.boarding||o.transit||o.job||o.taxi)return 'Travelling'
+ if(o.ride>=0&&!o.freightRide||o.onFinch||o.onTransit||o.boarding||o.transit||o.job||o.taxi)return 'Travelling'
  if(o.grip||o.building||o.atWork||o.resident||o.support)return 'On duty'
  if(guide&&p.companions?.mode!=='team')return 'Guides on standby'
 }
@@ -189,6 +190,7 @@ function options(s,plan,o,m,situation,claimed){
   offer('drop'+o.name,150,pile?'Haul to stockpile':'Deliver to camp','Carrying '+load,pile||c.site,28,{item:pile?.id})
   return list
  }
+ if(!s.bots.includes(o)&&c.town.enabled&&!m.trade)returnOption(s,o,offer)
  const hungryNow=m.hunger>=64,tired=m.energy<=38
  if(hungryNow&&(stock.meal||stock.food&&(!fire?.lit||m.hunger>=90)))
   offer('eat'+o.name,65+m.hunger*.62,stock.meal?'Eat a meal':'Eat trail food','Hunger is high',c.site,92)
@@ -288,8 +290,18 @@ function route(s,plan,o,t){
   const path=waypoints(s,plan,o,q)
   if(path)return path
  }
+ // Tight camps can seal the first grid cell while leaving a local
+ // walking route between the storage bins. Let navigation steer out.
+ if(!t.cut&&!t.cache&&gap(o,t)<16){
+  const r=t.bay||t.process||t.establish?2.66:1.94
+  for(let i=0;i<12;i++){
+   const q=at(t,r*Math.cos(a+i*Math.PI/6),r*Math.sin(a+i*Math.PI/6))
+   if(clear(s,plan,q.x,q.z,terrain(q.x,q.z)))return [q]
+  }
+ }
 }
 function release(s,o,m,failed=false,now=0){
+ stopTruck(s,null,o,m.task?.truck)
  cancelLoad(s,m)
  if(failed&&m.task){
   m.retry??={};m.retry[m.task.key]=now+600
@@ -398,6 +410,12 @@ function work(s,plan,c,o,m){
  const t=m.task
  if(!t)return
  const now=s.streetTick
+ if(t.back){
+  o.campDuty=true
+  const result=returnTruck(s,plan,o,t)
+  if(result)release(s,o,m,result==='skip',now)
+  return
+ }
  if(t.deliver&&!m.ship||t.collect&&firmFor(s,t.collect)?.request?.from!==t.from){release(s,o,m);return}
  if(t.key.startsWith('drop')&&t.item!==s.camp.items.find(crewPile)?.id){release(s,o,m);return}
  const post=t.trade&&s.camp.items.find(a=>a.id===t.item)
@@ -407,6 +425,13 @@ function work(s,plan,c,o,m){
  const q=t.cache&&s.camp.caches.find(a=>a.id===t.cache)
  if(t.cut&&!standing(s).includes(nodes[t.cut.id])||t.cache&&!q?.ready||t.item&&!s.camp.items.some(a=>a.id===t.item)){
   release(s,o,m);return
+ }
+ if(m.cargo&&(m.cargo.wood||m.cargo.iron||m.cargo.stone||m.cargo.scrap)&&(t.deliver||t.key.startsWith('drop'))){
+  if(byTruck(s,plan,o,t,t,m.cargo,t.deliver?industries[t.deliver].name:'Stockpile')){
+   o.campDuty=true
+   if(t.truck.phase==='Loading')o.haul=m.cargo.wood?'timber':m.cargo.iron?'iron':m.cargo.stone?'stone':'scrap'
+   routeCache.delete(o);delete t.check;return
+  }
  }
  let path=routeCache.get(o)
  if(!path){
