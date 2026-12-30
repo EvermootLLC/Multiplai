@@ -1,11 +1,17 @@
-import {distance,underBuilding,entranceBox} from './city.js?v=settle1'
-import {locate} from './subdivision.js?v=settle1'
+import {distance,underBuilding,entranceBox} from './city.js?v=ward2'
+import {locate} from './subdivision.js?v=ward2'
 
 // Measure the stroke once. Sample in metres so a densely drawn bend doesn't
 // crowd out a long straight. Canonical direction keeps reversed streets stable.
 function measure(points){
- const [x,z]=points[0],[u,v]=points.at(-1)
- if((Math.abs(u-x)>=Math.abs(v-z)?u-x:v-z)<0)points=points.slice().reverse()
+ // Closed loops share their endpoints. Compare inward until the two
+ // directions differ, even if the drawing retraces its approach.
+ for(let i=0;i<points.length/2;i++){
+  const [x,z]=points[i],[u,v]=points.at(-1-i)
+  if(x===u&&z===v)continue
+  if((Math.abs(u-x)>=Math.abs(v-z)?u-x:v-z)<0)points=points.slice().reverse()
+  break
+ }
  const segments=[]
  let length=0
  for(let i=1;i<points.length;i++){
@@ -19,7 +25,7 @@ function measure(points){
 const along=(s,t)=>[s.x+s.dx*t,s.z+s.dz*t]
 function at(segments,m){
  const s=segments.find(s=>s.start+s.d>=m)||segments.at(-1)
- return along(s,m-s.start)
+ return along(s,Math.min(s.d,Math.max(0,m-s.start)))
 }
 
 // Find the closest point in front of the actual (sometimes off-centre) door.
@@ -67,20 +73,33 @@ function candidate(road,segments,m,origin,nx,nz,layout){
  return result
 }
 
+const tolerance=1e-8
+function* samples(length){
+ const mid=length/2
+ // Summing diagonal segments can leave a street a few ulps short of
+ // the exact 8 m end clearance at otherwise valid frontage stations.
+ for(let delta=0;delta<=mid-8+tolerance;delta+=26){
+  yield mid+delta
+  if(delta)yield mid-delta
+ }
+}
+
 export function* frontage(road,layout,house){
- const {segments,length}=measure(road.points),mid=length/2
- // Preserve the original 26 m lot spacing, 8 m end clearance and preferred
- // sides on straight streets. Average the tangent over a building frontage.
- for(let delta=0;delta<=mid-8;delta+=26){
-  for(const gap of delta?[delta,-delta]:[0]){
-   const m=mid+gap,origin=at(segments,m),a=at(segments,m-8),b=at(segments,m+8)
-   const d=distance(a,b)
-   if(d<1)continue
-   const nx=(a[1]-b[1])/d,nz=(b[0]-a[0])/d
-   for(const side of !house&&Math.abs(nz)>=Math.abs(nx)?[-1,1]:[1,-1]){
-    const lot=candidate(road,segments,m,origin,nx*side,nz*side,layout)
-    if(lot)yield lot
-   }
+ const {segments,length}=measure(road.points)
+ for(let m of samples(length)){
+  let a=at(segments,m-8),b=at(segments,m+8)
+  // A short doubled-back street has only one sample, at the U-turn.
+  // Try the middle of its first leg when the two tangents cancel.
+  if(length>=32-tolerance&&length<68-tolerance&&distance(a,b)<1){
+   m=length/4
+   a=at(segments,m-8);b=at(segments,m+8)
+  }
+  const d=distance(a,b)
+  if(d<1)continue
+  const origin=at(segments,m),nx=(a[1]-b[1])/d,nz=(b[0]-a[0])/d
+  for(const side of !house&&Math.abs(nz)>=Math.abs(nx)?[-1,1]:[1,-1]){
+   const lot=candidate(road,segments,m,origin,nx*side,nz*side,layout)
+   if(lot)yield lot
   }
  }
 }

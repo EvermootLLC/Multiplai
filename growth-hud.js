@@ -86,7 +86,7 @@ export function growthReport(s,p){
   status=project(d.idea)+' · Need campfire';hold=true
  }else if(status.startsWith('Starting in ')){
   status=(d.idea?.headline||'Next build')+' · '+Math.ceil(Math.max(0,d.due-s.streetTick)/60)+'s'
- }else hold=/^No clear|^Waiting|^All 30|^Looking for|^Collecting/.test(status)
+ }else hold=/^No clear|^Waiting|^All 30|^Looking for|^Collecting|^Drawing limit|^Need two/.test(status)
  return {on,actions,status,hold,percent}
 }
 

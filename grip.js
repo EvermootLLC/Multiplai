@@ -1,7 +1,7 @@
 import {limitX,limitZ} from './land.js?v=plots1'
 import {ground} from './chassis.js?v=high1'
-import {loadItem,station} from './shift-tasks.js?v=settle1'
-import {front} from './plots.js?v=settle1'
+import {loadItem,station} from './shift-tasks.js?v=ward2'
+import {front} from './plots.js?v=ward2'
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const base=p=>p.y??ground(p.x,p.z)

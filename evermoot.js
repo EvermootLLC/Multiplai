@@ -1,18 +1,18 @@
-import {groundRoute,bends} from './gps-route.js?v=settle1'
-import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=settle1'
-import {underBuilding} from './city.js?v=settle1'
-import {connect} from './careers.js?v=settle1'
+import {groundRoute,bends} from './gps-route.js?v=ward2'
+import {checkLand,locate,touches,contains,approach} from './subdivision.js?v=ward2'
+import {underBuilding,retireEntrance} from './city.js?v=ward2'
+import {connect} from './careers.js?v=ward2'
 import {limitX,limitZ,parcel,parcels} from './land.js?v=plots1'
 import {bakery,bakerStep,walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {library} from './homes.js?v=town1'
 import {navigate,forget} from './navigation.js?v=sides1'
 import {clear,resetMotion} from './traversal.js?v=high1'
-import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=guild3'
-import {townWalkers as walkers} from './people.js?v=guild3'
-import {openMarket} from './village-economy.js?v=settle1'
-import {endIndoorShift} from './village-life.js?v=guild3'
-import {board,fly,plazaPad} from './air-shuttle.js?v=settle1'
-import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=settle1'
+import {pilotRequest,pilotStep,parkedHull,safeSpot} from './piloting.js?v=ward2'
+import {townWalkers as walkers} from './people.js?v=ward2'
+import {openMarket} from './village-economy.js?v=ward2'
+import {endIndoorShift,placeArrival} from './village-life.js?v=ward2'
+import {board,fly,plazaPad} from './air-shuttle.js?v=ward2'
+import {floorNames,lobbyDepth,groundFloor,level,routeFloor,transit,number} from './floors.js?v=ward2'
 import {architecture} from './architecture.js?v=town1'
 export {library}
 const cache=new Map()
@@ -245,7 +245,7 @@ export function station(s,plan,p,m,placement){
    if(p.gps)p.gps.refresh=0
   }
   if(instant){
-   sites.push(site);site.ticks=360;completeSite(s,plan,site);enroll(s,site)
+   sites.push(site);site.ticks=360;completeSite(s,plan,site);enroll(s,site,plan)
    return b.name+' placed on '+chosen.code+'. Visit entrance to go there.'
   }
   if(led){
@@ -289,6 +289,7 @@ export function station(s,plan,p,m,placement){
    s.work.estates=s.work.estates.filter(o=>o.plot!==plot)
    delete s.registry.titles[plot];delete e.houses[plot];delete e.firms[plot];s.registry.version++
    for(const o of s.people)if(o.resident?.application?.plot===plot)delete o.resident.application
+   retireEntrance(s,plan,t)
   }else release(s,t)
   sites.splice(sites.indexOf(t),1);syncSites(plan,sites)
   return 'Site cleared.'
@@ -315,7 +316,7 @@ export function buildOrder(s,plan,p,line,cmd){
  const b=library.find(o=>o.name.toLowerCase()===(alias||name))
  if(b)return station(s,plan,p,{op:'blueprint',value:b.id,bot:line.startsWith('bolt')?1:0})
 }
-function enroll(s,t){
+function enroll(s,t,plan){
  const {b,team}=layout(t),plot=t.lot+6
  const w=s.work??={stock:{},claims:[],buildings:[],roads:[],state:'idle',owner:null}
  w.roads??=[];w.buildings??=[];w.estates??=[]
@@ -346,6 +347,7 @@ function enroll(s,t){
     o.x=x;o.z=z
    }
   }
+  if(!placeArrival(s,plan,o,t.placement?.door))break
   s.people.push(o)
  }
  if(!house)for(const o of s.people){
@@ -368,7 +370,7 @@ export function restoreSites(s,plan){
  }
  syncSites(plan,s.sites)
  for(const t of s.sites||[])if(t.ready){
-  enroll(s,t)
+  enroll(s,t,plan)
   const p=s.players[0],l=layout(t)
   const firm=s.work.economy.firms[t.lot+6]
   if(t.lot>30&&!t.single){
@@ -599,7 +601,7 @@ export function siteStep(s,plan){
    if(t.blocked){t.ticks=359;continue}
    completeSite(s,plan,t)
   }
-  enroll(s,t)
+  enroll(s,t,plan)
   runPosts(s,t,team,door)
  }
  for(const p of s.players)if(p?.visit){

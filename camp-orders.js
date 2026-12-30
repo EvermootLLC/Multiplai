@@ -1,9 +1,9 @@
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {campAction} from './camp.js?v=settle1'
-import {requestWalk} from './walk-to.js?v=settle1'
+import {campAction} from './camp.js?v=ward2'
+import {requestWalk} from './walk-to.js?v=ward2'
 
 export const campRows=[
- {group:'Field orders',title:'Town growth',detail:'Draw a street or let Pip and Bolt start one. They build along bends and diagonals and add connected streets as the neighborhood fills. Track work under Town → Town growth.',lines:['Automate','Build a town','Build along my roads','Extend the road network','Build another neighborhood','Use your own suggestions','Open town growth','Visit town project','Pause town growth','Resume town growth']},
+ {group:'Field orders',title:'Town growth',detail:'Pause growth to draw your own roads in Build → City builder. Pip and Bolt build along curves and diagonals. Add neighborhood plans a third district and resumes growth.',lines:['Open town growth','Pause growth','Resume growth','Build along my roads','Extend road','Add neighborhood','Visit town project','Build a town','Automate','Use your own suggestions','Extend the road network','Build another neighborhood','Pause town growth','Resume town growth']},
  {group:'Field orders',title:'Camp crew',detail:'Idle guides and walkers gather supplies, build and care for each other. Inspect their needs under Town → Camp crew.',lines:['Open camp crew','Visit crew camp','Pause autonomy','Resume autonomy']},
  {group:'Field orders',title:'Camp & supplies',detail:'Open Camp to place pieces on the map. Search nearby caches, cook, refill fuel and rest.',lines:['Set up camp','Find supplies','Scavenge','Pip scavenge','Bolt guard camp','Go to camp','Refuel campfire','Cook a meal','Eat a meal','Rest in sleeping bag']},
  {group:'Field orders',title:'Storage & defenses',detail:'Auto-build in front of you or pick exact locations from Camp. Stockpiles supply nearby construction.',lines:['Build a storage chest','Build a stockpile','Deposit supplies','Withdraw supplies','Build a barricade','Build a fence','Build a palisade','Squad take cover']},

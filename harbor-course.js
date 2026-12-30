@@ -1,13 +1,13 @@
 import {citizen} from './character-names.js?v=roster1'
 import {paintRelief} from './relief-map.js?v=high1'
-import {drawPaving} from './paving.js?v=settle1'
-import {streets} from './gps-route.js?v=settle1'
+import {drawPaving} from './paving.js?v=ward2'
+import {streets} from './gps-route.js?v=ward2'
 import {traceHills} from './hill-roads.js?v=lanes1'
 import {grounds} from './scenery.js?v=high1'
 import {width,depth} from './land.js?v=plots1'
 import {groundsChart} from './chart.js?v=hud7'
-import {marketPanel} from './market-panel.js?v=settle1'
-import {plots,address} from './plots.js?v=settle1'
+import {marketPanel} from './market-panel.js?v=ward2'
+import {plots,address} from './plots.js?v=ward2'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.

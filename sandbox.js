@@ -1,23 +1,24 @@
 import {citizen,rollCall} from './character-names.js?v=roster1'
+import {retireEntrance} from './city.js?v=ward2'
 import {startDrivers} from './street-network.js?v=guild2'
-import {requestTransit} from './transit.js?v=settle1'
+import {requestTransit} from './transit.js?v=ward2'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=guild3'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=ward2'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {car} from './physics.js?v=guild2'
-import {townWalkers as walkers} from './people.js?v=guild3'
+import {townWalkers as walkers} from './people.js?v=ward2'
 import {populate} from './traffic.js?v=guild2'
-import {enlist,unassign} from './squad.js?v=guild2'
-import {available,obstruction,syncBuildings,front,active} from './plots.js?v=settle1'
+import {enlist,unassign} from './squad.js?v=ward2'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=guild2'
+import {planDay,buyCar,parkingClear} from './commute.js?v=ward2'
 import {byMap} from './land.js?v=plots1'
-import {hireWorker,route} from './village-life.js?v=guild3'
-import {openMarket,cancelShift} from './village-economy.js?v=settle1'
-import {villageLayout} from './village-layout.js?v=settle1'
-import {seedProps,syncSupplies} from './grip.js?v=settle1'
+import {hireWorker,route} from './village-life.js?v=ward2'
+import {openMarket,cancelShift} from './village-economy.js?v=ward2'
+import {villageLayout} from './village-layout.js?v=ward2'
+import {seedProps,syncSupplies} from './grip.js?v=ward2'
 import {clear,resetMotion} from './traversal.js?v=high1'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
@@ -100,13 +101,15 @@ function demolish(s,plan,m){
   if(r.shop===plot||r.store===plot){
    if(r.shop===plot){
     if(f)cancelShift(f,r)
-    for(const key of ['shop','slot','path','salary','task','raise','counterPay','inside','application'])delete r[key]
+    if(!['car','transit'].includes(r.inside))delete r.inside
+    for(const key of ['shop','slot','path','salary','task','raise','counterPay','application'])delete r[key]
    }
    delete r.store;delete r.fromStore
    r.phase='away';r.steps=[];forget(o)
   }
+  if(r.phase==='away'&&o.transit&&!o.transit.aboard)delete o.transit
  }
- if(site){s.sites.splice(s.sites.indexOf(site),1);syncSites(plan,s.sites)}
+ if(site){retireEntrance(s,plan,site);s.sites.splice(s.sites.indexOf(site),1);syncSites(plan,s.sites)}
  list.splice(list.indexOf(b),1)
  if(title){delete s.registry.titles[plot];s.registry.version++}
  if(e){delete e.houses[plot];delete e.firms[plot]}

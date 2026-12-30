@@ -1,15 +1,15 @@
-import {suspendSite} from './evermoot.js?v=guild3'
+import {suspendSite} from './evermoot.js?v=ward2'
 import {citizen} from './character-names.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
-import {villageOrder,villageRequest} from './village.js?v=guild2'
-import {projects,active,construction,front,completed} from './plots.js?v=settle1'
+import {villageOrder,villageRequest} from './village.js?v=ward2'
+import {projects,active,construction,front,completed} from './plots.js?v=ward2'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=ward1'
+import {distance} from './sim.js?v=ward2'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=guild2'
+import {requestCar} from './guides.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
-import {members,unassign,enlist,capacity} from './squad.js?v=guild2'
-import {goals,projectOrder} from './workshop.js?v=guild2'
+import {members,unassign,enlist,capacity} from './squad.js?v=ward2'
+import {goals,projectOrder} from './workshop.js?v=ward2'
 export const groups=[
  ['Workshop',[
   ['village','Build a village','Both crews connect houses and workshops to South Street.','Build a village|Build a medieval village|Build a modern village|Build an orbital village|Build a Roman village|Build an elven village|Build a pirate village'],

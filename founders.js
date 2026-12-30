@@ -1,13 +1,15 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=guild3'
-import {checkLand,locate,touches,approach} from './subdivision.js?v=settle1'
-import {frontage} from './frontage.js?v=ward1'
-import {streetLinks} from './street-links.js?v=ward1'
-import {districtNumber} from './growth-plan.js?v=ward1'
-import {publicWay,hits,metrics} from './city.js?v=settle1'
-import {plots,active} from './plots.js?v=settle1'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=ward2'
+import {checkLand,locate,touches,approach} from './subdivision.js?v=ward2'
+import {frontage} from './frontage.js?v=ward2'
+import {streetLinks} from './street-links.js?v=ward2'
+import {districtNumber} from './growth-plan.js?v=ward2'
+import {width} from './land.js?v=plots1'
+import {population} from './capacity.js?v=density1'
+import {publicWay,hits,metrics,surfaces} from './city.js?v=ward2'
+import {plots,active} from './plots.js?v=ward2'
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {waypoints,requestWalk} from './walk-to.js?v=settle1'
-import {observe} from './companions.js?v=ward1'
+import {waypoints,requestWalk} from './walk-to.js?v=ward2'
+import {observe} from './companions.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']
@@ -23,8 +25,11 @@ const available=(s,n,opening=false)=>{
 }
 export function townOrder(s,plan,p,a,m){
  const c=s.camp.crew,d=c.town,op=m.lab?.op
- const q=m.text&&!veto(m.text)?address(m.text).line.replace(/^and (?:pip|bolt) (?:please )?/,''):''
- if(/^(?:open |show |view )?(?:town growth|town plans|town projects|town development)$/.test(q))return 'openGrowth'
+ const line=m.text&&!veto(m.text)?address(m.text).line:''
+ // Strip both captains before handling a polite request addressed to the pair.
+ const order=/^and (?:pip|bolt) /.test(line)?address(line.slice(4)).line:line
+ const q=order.replace(/(along (?:the |my |our )?)(?:curved|winding|diagonal|straight)(?: and (?:curved|winding|diagonal|straight))? (?=(?:road|street)s?$)/,'$1')
+ if(/^(?:open |show |view )?(?:(?:town )?growth|town plans|town projects|town development)$/.test(q))return 'openGrowth'
  if(op==='visitGrowth'||/^(?:visit|walk to|go to) (?:the )?(?:town project|building site|new town)$/.test(q)){
   const jobs=[d.current,d.parallel,...d.history]
   const target=jobs.find(job=>job&&(m.lab?.lot==null||job.lot===m.lab.lot)&&s.sites.some(t=>t.lot===job.lot))
@@ -44,7 +49,7 @@ export function townOrder(s,plan,p,a,m){
   }
   return 'Walk outdoors on foot with a clear route to the site.'
  }
- const neighborhood=/^(?:build|plan|start|develop|grow|add|create|expand) (?:(?:an?|the|our|my|another|one) )?(?:new |entire |more )?(?:neighbou?rhoods?|districts?|suburbs?)(?: along (?:the |my )?(?:roads?|streets?))?$/.test(q)
+ const neighborhood=/^(?:build|plan|start|develop|grow|add|create|expand) (?:(?:an?|the|our|my|another|one) )?(?:new |entire |more )?(?:neighbou?rhoods?|districts?|suburbs?)(?: along (?:the |my |our )?(?:roads?|streets?))?$/.test(q)
  const along=/^(?:build|develop|grow|expand)(?: (?:the |our |my )?(?:city|town))? along (?:the |my |our )?(?:roads?|streets?)$/.test(q)
  if(/^(?:extend|expand|grow|lengthen|continue|branch|build) (?:(?:the|our|my|a|another|more) )?(?:new |side )?(?:roads?|streets?)(?: network)?$/.test(q)){
   const roads=roadsIn(s)
@@ -57,14 +62,14 @@ export function townOrder(s,plan,p,a,m){
   }
   return 'No clear route. Leave space beyond a road end or beside an intersection.'
  }
- if(neighborhood&&(/another|more/.test(q)||s.sites.length>=8*d.districts)){
+ if(neighborhood&&(/^add |another|more/.test(q)||s.sites.length>=8*d.districts)){
   if(d.districts>=3)return 'All three neighborhoods are planned. Town growth supports up to 24 projects.'
   d.districts++
  }
  const auto=along||neighborhood||/^(?:(?:recruit|lead|form|start) (?:two |2 |separate )?(?:construction |building )?crews|recruit (?:npc |construction )?builders|build in parallel|automate|automate everything|(?:start |resume )?(?:automating|growing|building|developing) (?:a |the |our |my )?town|(?:grow|start|develop|build|automate|establish) (?:a |the |our |my )?(?:town|city)(?: for me| on your own)?|(?:act on|use|follow|do) your (?:own )?(?:ideas|suggestions))$/.test(q)
- const toggle=q.replace(/^turn (?:the )?(?:town )?growth (on|off)$/,'$1 town growth')
+ const toggle=q.replace(/^(?:turn )?(?:the )?(?:town )?growth (on|off)$/,'$1 town growth')
   .replace(/^turn (on|off) (?:the )?(?:town )?growth$/,'$1 town growth')
-  .match(/^(on|off|pause|stop|disable|resume|start|enable) (?:the )?(?:town growth|town development|town building|town projects|town automation)$/)
+  .match(/^(on|off|pause|stop|disable|resume|start|enable) (?:the )?(?:(?:town )?growth|town development|town building|town projects|town automation)$/)
  if(!auto&&!toggle&&op!=='growth')return
  const value=auto|| (toggle?!/^(off|pause|stop|disable)$/.test(toggle[1]):m.lab.value)
  if(typeof value!=='boolean')return 'Choose pause or resume.'
@@ -143,7 +148,7 @@ function location(s,plan,idea,n,d){
      s.city.plots.some(q=>touches(box,q,2))||s.camp.caches.slice(0,3).some(q=>touches(box,{...q,w:5,d:5})))continue
   if(checkLand(s,box,layout,a.door)||blocked(s,{id,lot,placement:a}))continue
   const start=approach(a.door,.9)
-  const path={kind:'path',size:2,points:[[start.x,start.z],end]}
+  const path={kind:'path',entranceLot:lot,size:2,points:[[start.x,start.z],end]}
   if(!canLay(s,plan,path))continue
   if(++attempts>10)break
   const goal=approach(a.door,1.9)
@@ -185,7 +190,8 @@ function recruit(s,plan,t,spawn){
  const free=s.people.filter(willing).filter(o=>Math.hypot(o.x-lead.x,o.z-lead.z)<85)
   .sort((a,b)=>score(a)-score(b)||a.id-b.id)
  const room=4-s.people.filter(o=>o.hiredBuilder).length
- const need=Math.min(room,2-crew.length-free.length)
+ // Leave room for a workplace's two employees.
+ const need=Math.min(room,2-crew.length-free.length,population-s.people.length-2)
  if(need>0){
   const first=s.people.length
   spawn(s,plan,lead,need,true)
@@ -206,17 +212,40 @@ export function beforeSite(s,p){
  }
 }
 const onStreet=(s,point)=>s.city.items.some(o=>o.kind==='road'&&hits(o,point))
-// Recheck completed entrances after erase, undo or redraw. A single path
-// from the doorstep must still reach pavement to count as connected.
+// Match the one-metre navigation grid. A path can reach a street through
+// another path, a walking area, or a crossing between two stroke samples.
+// Inspect each occupied walkway component only once per drawing revision.
 function checkEntrances(s,d){
  if(d.checkedRev===s.city.rev)return
  d.checkedRev=s.city.rev
- for(const record of d.history){
-  if(!record.entrance)continue
-  const point=record.entrance
-  record.paved=onStreet(s,point)||s.city.items.some(o=>o.kind==='path'&&hits(o,point)&&
-   o.points.some(end=>onStreet(s,end)))
+ if(!d.history.length)return
+ const map=surfaces(s.city)
+ const span=width+1,offsets=[-1,1,-span,span]
+ let labels
+ function connected(point){
+  if(!map)return false
+  const start=map.index(...point)
+  if(map.road[start])return true
+  if(!map.walk[start])return false
+  labels??=new Uint8Array(map.walk.length)
+  if(labels[start])return labels[start]===2
+  const cells=[start]
+  labels[start]=1
+  let reaches=false
+  for(const i of cells){
+   if(map.road[i])reaches=true
+   for(const offset of offsets){
+    const j=i+offset
+    if(map.walk[j]&&!labels[j]){
+     labels[j]=1
+     cells.push(j)
+    }
+   }
+  }
+  if(reaches)for(const i of cells)labels[i]=2
+  return reaches
  }
+ for(const record of d.history)if(record.entrance)record.paved=connected(record.entrance)
 }
 function finish(s,plan,p,c,d,job,t){
  if(job===d.current){d.current=d.parallel;delete d.parallel}
@@ -234,6 +263,7 @@ function finish(s,plan,p,c,d,job,t){
  }
  // Do not resurrect a road the player removed while the crew was working.
  const paved=onStreet(s,job.path.points.at(-1))&&canLay(s,plan,job.path,true)
+ if(!paved)delete d.checkedRev
  d.history.unshift({district:t.district,name:job.name,lot:t.lot,by:names[t.bot],paved,entrance:job.path.points[0]})
  d.history.length=Math.min(30,d.history.length)
  d.status=job.name+' ready'
@@ -297,6 +327,8 @@ function propose(s,plan,p,c,d,now,spawn){
  const idea=p.companions.ideas.find(o=>o.kind==='build')
  if(!idea){
   if(d.current){clear();return}
+  const staffing=p.companions.ideas.find(o=>o.key==='staffing')
+  if(staffing)return pause(staffing.headline)
   return pause(s.sites.length>=30?'All 30 sites occupied':s.sites.length>=d.districts*8?'Neighborhoods complete':s.sites.length?'Watching for new needs':'Waiting for a suggestion')
  }
  const housing=idea.id==='House/cottage'&&!!d.housingKit

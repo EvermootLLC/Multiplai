@@ -122,6 +122,21 @@ export function publicWay(s,plan,shape,layout,plots,active,commit=false){
  }
  return true
 }
+// Retire only the approach installed for this lot. The street and the
+// player's paths can serve other buildings and have their own edit history.
+export function retireEntrance(s,plan,site){
+ if(!site.founded||!s.freeLand)return
+ const d=s.camp?.crew?.town
+ if(d){
+  d.history=d.history.filter(record=>record.lot!==site.lot)
+  s.camp.rev++
+ }
+ const city=s.city
+ const items=city.items.filter(o=>!(o.public&&o.kind==='path'&&o.entranceLot===site.lot))
+ if(items.length===city.items.length)return
+ plan.city=s.city={...city,items,rev:city.rev+1}
+ if(s.players[0]?.gps)s.players[0].gps.refresh=0
+}
 export function cityEdits(s,plan,layout,plots,active,develop){
  const undo=[],redo=[]
  function edit(p,m){
@@ -140,6 +155,14 @@ export function cityEdits(s,plan,layout,plots,active,develop){
    return err
   }
   const back=m.tool==='undo',again=m.tool==='redo'
+  // An entrance erased just before demolition no longer belongs to a site.
+  // Skip its stale edit without blocking earlier player undo operations.
+  if(s.freeLand)for(const edits of [undo,redo]){
+   for(let i=edits.length-1;i>=0;i--){
+    const lot=edits[i].shape?.entranceLot
+    if(lot!=null&&!s.sites.some(t=>t.lot===lot))edits.splice(i,1)
+   }
+  }
   const stack=back?undo:redo
   let step
   if(back||again){
@@ -192,7 +215,12 @@ export function cityEdits(s,plan,layout,plots,active,develop){
    const error=obstruction(s,plan,shape,layout,plots,active)
    if(error)return error
    list.splice(index,0,shape)
-  }else list.splice(index,1)
+  }else{
+   // Public works can change list positions between player edits.
+   const at=list.findIndex(o=>o.id===shape.id)
+   if(at<0)return 'That drawing has already been removed.'
+   list.splice(at,1)
+  }
   if(back||again)stack.pop()
   else redo.length=0
   const dest=back?redo:undo
@@ -209,7 +237,9 @@ export function cityEdits(s,plan,layout,plots,active,develop){
 const fields=new WeakMap()
 export function surfaces(city){
  if(!city?.items.length)return null
- if(fields.has(city))return fields.get(city)
+ // Plot, lot and transit revisions keep the same strokes. Every actual
+ // drawing edit replaces the items list, including undo and demolition.
+ if(fields.has(city.items))return fields.get(city.items)
  const span=width+1,n=span*(depth+1)
  const road=new Uint8Array(n),walk=new Uint8Array(n)
  const index=(x,z)=>Math.round(x)+width/2+(Math.round(z)+depth/2)*span
@@ -226,6 +256,6 @@ export function surfaces(city){
   }
  }
  const data={road,walk,index}
- fields.set(city,data)
+ fields.set(city.items,data)
  return data
 }

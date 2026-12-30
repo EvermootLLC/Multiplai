@@ -21,8 +21,7 @@ export function unassign(s,o){
   if(p)p.guide=s.bots.findIndex(b=>b.leader===s.players.indexOf(p))
  }
 }
-function disembark(s,plan,o){
- const c=s.cars[o.ride]
+export function disembark(s,plan,o,c=s.cars[o.ride]){
  for(const r of [2.3,3,4,5,6])for(let k=0;k<16;k++){
   const a=c.a+k*Math.PI/8,x=c.x+r*Math.cos(a),z=c.z+r*Math.sin(a)
   if(r<3&&Math.abs(Math.cos(a-c.a))<.72)continue

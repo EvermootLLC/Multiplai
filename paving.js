@@ -1,8 +1,8 @@
 import {colorOf} from './transit-lines.js?v=orders1'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
-import {streets} from './gps-route.js?v=settle1'
-import {surfaces,hits} from './city.js?v=settle1'
+import {streets} from './gps-route.js?v=ward2'
+import {surfaces,hits} from './city.js?v=ward2'
 
 export function trace(ctx,{points,kind}){
  ctx.beginPath()
@@ -147,7 +147,8 @@ export function drawPaving(ctx,city,detail=false){
 // Sample the drawing in terrain coordinates before lighting. Both painted
 // and unpainted ground retain the original geometry, normals and shadows.
 export function paving(scene){
- let ctx,atlas,last,builds
+ let ctx,atlas,last,campRev
+ let lots=[]
  const foliage=[]
  function prepare(){
   const c=document.createElement('canvas')
@@ -189,9 +190,16 @@ export function paving(scene){
    foliage.push({pos:a.position,root:a.root||a.treeBase||m.userData.plants,original:a.position.array.slice()})
   }
  }
- return (city,stamp,boxes=[])=>{
-  if(!city||city===last&&stamp===builds)return
-  last=city;builds=stamp
+ return (city,sites=[],camp)=>{
+  if(!city)return
+  // Camps can occupy the meadow before the first building reserves a lot.
+  // Building footprints are immutable for a given lot in the current world.
+  const revision=camp?.layoutRev||0
+  if(city===last&&campRev===revision&&sites.length===lots.length&&sites.every((t,i)=>t.lot===lots[i]))return
+  const boxes=sites.filter(t=>t.placement).map(t=>t.placement.exterior).concat(camp?.items||[])
+  const repaint=city!==last&&(!last||city.blank!==last.blank||city.items.length!==last.items.length||
+   city.items.some((o,i)=>o.id==null||o.id!==last.items[i].id))
+  last=city;campRev=revision;lots=sites.map(t=>t.lot)
   if(scene.userData.gradeLandscape){
    const roads=surfaces(city)
    const clear=(x,z,r)=>{
@@ -205,6 +213,9 @@ export function paving(scene){
     return city.lines?.some(o=>hits(o,[x,z],r+3.6))
    }
    scene.userData.gradeLandscape({clear},boxes)
+   // The uplands refresh their own instanced plants and shade. A campsite,
+   // building or transit edit alone never changes the painted terrain.
+   if(!repaint||!ctx&&!city.items.length)return
   }
   if(!ctx&&!city.items.length&&!boxes.length)return
   if(!ctx)prepare()

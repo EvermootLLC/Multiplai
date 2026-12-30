@@ -1,11 +1,11 @@
 import {lineTools} from './line-tools.js?v=orders1'
-import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=guild3'
+import {plotTools,rectangle,plotAt,customAt} from './plot-tools.js?v=ward2'
 import * as T from './three.module.min.js'
 import {width,depth} from './land.js?v=plots1'
-import {distance,hits,metrics,segment,widths} from './city.js?v=settle1'
+import {distance,hits,metrics,segment,widths} from './city.js?v=ward2'
 import {terrain} from './terrain.js?v=high1'
 import {drawContours} from './relief-map.js?v=high1'
-import {paving,trace} from './paving.js?v=settle1'
+import {paving,trace} from './paving.js?v=ward2'
 
 const glyphs={
  road:'M8 3 3 21M16 3l5 18M12 4v2m0 4v3m0 4v4',
@@ -336,16 +336,14 @@ export function cityView({scene,stop,send,state,desks,reply}){
   if(hover&&!stroke&&widths[tool])labelAt('↑ '+terrain(...snapped(hover)).toFixed(1)+' m',56,barY+43)
   return camera
  }
- let footprints=[],stamp=''
- return {open,panel,draw,say,paint:city=>paint(city,stamp,footprints),update(s){
+ let sites,camp
+ return {open,panel,draw,say,paint:city=>paint(city,sites,camp),update(s){
   const traffic=field('traffic').querySelector('span'),title=s.roadTraffic?'Stop traffic':'Test traffic'
   if(traffic.textContent!==title){
    traffic.textContent=title;traffic.parentNode.title=s.roadTraffic?'Remove test drivers':'Run test drivers on the roads you draw'
   }
-  if(s.city?.nextLot){
-   const key=s.sites.map(t=>t.lot).join()+'|'+(s.camp?.layoutRev||0)
-   if(key!==stamp){stamp=key;footprints=s.sites.filter(t=>t.placement).map(t=>t.placement.exterior).concat(s.camp?.items||[])}
-  }
+  sites=s.sites
+  camp=s.camp
   if(s.city)city=s.city
   if(panel.open)lines.update()
   if(pending&&city.rev>=pending){pending=0;busy=false}

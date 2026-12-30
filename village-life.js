@@ -1,16 +1,18 @@
 import {citizen} from './character-names.js?v=roster1'
-import {approach} from './subdivision.js?v=settle1'
+import {approach} from './subdivision.js?v=ward2'
+import {clear} from './traversal.js?v=high1'
+import {ground} from './chassis.js?v=high1'
 import {population} from './capacity.js?v=density1'
-import {supplyFor,dock} from './grip.js?v=settle1'
-import {ticket,perform,instruction,station} from './shift-tasks.js?v=settle1'
-import {completeWork,preference} from './careers.js?v=settle1'
-import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=settle1'
+import {supplyFor,dock} from './grip.js?v=ward2'
+import {ticket,perform,instruction,station} from './shift-tasks.js?v=ward2'
+import {completeWork,preference} from './careers.js?v=ward2'
+import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=ward2'
 import {parcel} from './land.js?v=plots1'
-import {front} from './plots.js?v=settle1'
+import {front} from './plots.js?v=ward2'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 
-import {groundRoute,bends} from './gps-route.js?v=settle1'
-import {planDay,buyCar,due,commute} from './commute.js?v=guild2'
+import {groundRoute,bends} from './gps-route.js?v=ward2'
+import {planDay,buyCar,due,commute} from './commute.js?v=ward2'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot,sites){
@@ -58,7 +60,29 @@ export function route(roads,from,to,sites){
  }
 }
 
-export function settle(s,dt,roster){
+// The outdoor arrival at (0,8) can be inside a manually placed building.
+// Keep the ordinary start when clear. Otherwise try the rotated landing,
+// then neighboring open ground. Never spawn inside a wall or parked car.
+export function placeArrival(s,plan,p,door){
+ if(!s.freeLand||!plan)return true
+ const free=({x,z})=>clear(s,plan,x,z,ground(x,z))&&
+  !s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<3)
+ if(free(p))return true
+ const tryPlace=q=>{
+  if(!free(q)||s.people.some(o=>o!==p&&distance(o,q)<.7))return false
+  p.x=q.x;p.z=q.z
+  return true
+ }
+ if(door)for(const side of [p.id%2?1:-1,0,p.id%2?-1:1]){
+  if(tryPlace(approach(door,1.5,side)))return true
+ }
+ for(let d=2;d<=32;d+=2)for(let k=-d;k<=d;k+=2){
+  if(tryPlace({x:k,z:8-d})||tryPlace({x:k,z:8+d})||
+   tryPlace({x:d,z:8+k})||tryPlace({x:-d,z:8+k}))return true
+ }
+ return false
+}
+export function settle(s,dt,roster,plan){
  const w=s.work
  if(!w?.estates?.length&&(!w?.roads?.length||!w.buildings?.length))return
  const life=w.life??={next:0,shifts:0,nails:0}
@@ -82,7 +106,11 @@ export function settle(s,dt,roster){
   if(!p&&s.lab&&roster&&parcel(plot-6)&&s.people.length<population&&
      !s.people.some(o=>o.resident?.home===8&&!o.tester)){
    p=roster()[s.people.length]
-   if(p){p.x=0;p.z=8;s.people.push(p)}
+   if(p){
+    p.x=0;p.z=8
+    if(!placeArrival(s,plan,p,parcel(plot-6,s.sites)?.door))continue
+    s.people.push(p)
+   }
   }
   if(!p)continue
   p.resident={shifts:0,...p.resident,home:plot,moved:false}

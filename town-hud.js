@@ -1,9 +1,9 @@
-import {growthHud} from './growth-hud.js?v=guild3'
-import {crewPanel,growthPanel} from './crew-panel.js?v=ward1'
-import {careerPanel} from './career-panel.js?v=settle1'
-import {sandboxGoals as goals,rank} from './progress.js?v=settle1'
+import {growthHud} from './growth-hud.js?v=ward2'
+import {crewPanel,growthPanel} from './crew-panel.js?v=ward2'
+import {careerPanel} from './career-panel.js?v=ward2'
+import {sandboxGoals as goals,rank} from './progress.js?v=ward2'
 import {icon} from './quay-icons.js?v=hud7'
-import {nearby} from './grip.js?v=settle1'
+import {nearby} from './grip.js?v=ward2'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')

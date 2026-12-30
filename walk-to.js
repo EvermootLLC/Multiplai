@@ -1,4 +1,4 @@
-import {groundRoute,bends} from './gps-route.js?v=settle1'
+import {groundRoute,bends} from './gps-route.js?v=ward2'
 import {clear} from './traversal.js?v=high1'
 import {terrain} from './terrain.js?v=high1'
 
@@ -43,10 +43,12 @@ export function requestWalk(s,plan,p,input,{x,z}){
 // A destination belongs to this input session, never a player save.
 export function walkInput(s,plan,p,input,dt){
  const w=input.walk
- if(!available(p)||input.f||input.r||input.hold){
+ const project=w.end.project
+ if(!available(p)||input.f||input.r||input.hold||project!=null&&!s.sites.some(t=>t.lot===project)){
   delete input.walk
   return input
  }
+ if(w.wait>0&&(w.wait-=dt)>0)return input
  while(w.path.length>1&&dist(p,w.path[0])<.22){
   w.path.shift();w.best=Infinity;w.stalled=0
  }
@@ -54,9 +56,20 @@ export function walkInput(s,plan,p,input,dt){
  if(d<.085){delete input.walk;return input}
  if(d<w.best-.045){w.best=d;w.stalled=0}
  else if((w.stalled+=dt)>.55){
-  const path=w.retries++<2&&waypoints(s,plan,p,w.end)
-  if(!path){delete input.walk;p.notice='Path blocked. Choose another spot.';return input}
-  w.path=path;w.best=Infinity;w.stalled=0
+  // A car may pull across a doorway after Visit has started. Let it
+  // clear the entrance before spending another route search.
+  const limit=project==null?2:6
+  const {x,z}=w.end
+  const path=++w.retries<=limit&&clear(s,plan,x,z,terrain(x,z))&&waypoints(s,plan,p,w.end)
+  if(path){
+   w.path=path;w.best=Infinity;w.stalled=0
+  }else if(project!=null&&w.retries<limit){
+   w.wait=1
+   if(w.retries===1)p.notice='Waiting for a clear route to the entrance.'
+  }else{
+   delete input.walk
+   p.notice=project==null?'Path blocked. Choose another spot.':'Entrance blocked. Try Visit again when the route clears.'
+  }
   return input
  }
  const f=Math.min(1,d*6/(input.boost?8.25:5.6))

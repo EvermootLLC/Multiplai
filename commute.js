@@ -1,9 +1,10 @@
+import {disembark} from './squad.js?v=ward2'
 import {linked} from './street-network.js?v=guild2'
-import {publicTrip} from './transit.js?v=settle1'
+import {publicTrip} from './transit.js?v=ward2'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
-import {steerToPin} from './gps-driver.js?v=guild2'
-import {groundRoute} from './gps-route.js?v=settle1'
+import {steerToPin} from './gps-driver.js?v=ward2'
+import {groundRoute} from './gps-route.js?v=ward2'
 import {car,recover} from './physics.js?v=guild2'
 import {navigate,forget} from './navigation.js?v=sides1'
 
@@ -27,6 +28,7 @@ function clearBay(s,plot,spot){
  })
 }
 export function parkingClear(s,plot,index){
+ if(!parcel(plot-6,s.sites))return false
  const spot=bay(s,plot,index)
  return clearBay(s,plot,spot)&&![...s.cars,...s.players,...s.bots].some(o=>o&&distance(spot,o)<4)
 }
@@ -53,6 +55,9 @@ export function buyCar(s,p){
  const r=p.resident,t=r.schedule
  if(s.freeLand&&!s.city.items.some(o=>o.kind==='road'))return
  if(!s.privateCars||!t?.target||r.phase!=='home'||!r.moved||r.shop==null||s.work.economy.firms[r.shop]?.closed)return
+ // Off-site commuters have no parking bay. Keep their savings and model
+ // preference intact until they move into a new home.
+ if(!parcel(r.home-6,s.sites)){t.wait='Waiting for a home';return}
  if((r.cash||0)-(r.due||0)<t.price)return
  t.wait=s.cars.length>=vehicles?'Fleet full':!parkingClear(s,r.home,t.index)?'Parking blocked':null
  if(t.wait||s.cars.some(c=>c.ownerId===p.id))return
@@ -80,6 +85,22 @@ export function due(s,r){
 export function commute(s,plan,p,h){
  const r=p.resident,t=r.schedule
  if(!t)return false
+ // A demolition can retire a destination while its occupant is en route.
+ // Use the normal exit clearance checks, retrying if every side is blocked.
+ if(r.phase==='away'&&r.inside==='car'){
+  const car=s.cars.find(c=>c.ownerId===p.id)
+  if(car){
+   if(car.driver===car.reserved)car.driver=-1
+   if(!disembark(s,plan,p,car))return true
+  }
+  delete t.ride;delete t.park;delete r.inside
+  r.byCar=false
+  return true
+ }
+ if(r.phase==='away'&&p.transit?.aboard){
+  p.transit.exit=true
+  return publicTrip(s,plan,p,null,h)
+ }
  if(t.until>s.minutes)return true
  const plot=r.phase==='to work'?r.shop:r.phase==='to market'?r.store:r.phase==='heading home'?r.home:null
  if(plot==null||!parcel(plot-6,s.sites))return false

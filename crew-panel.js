@@ -1,5 +1,5 @@
-import {districts} from './growth-plan.js?v=ward1'
-import {growthReport} from './growth-hud.js?v=guild3'
+import {districts,districtCounts} from './growth-plan.js?v=ward2'
+import {growthReport} from './growth-hud.js?v=ward2'
 // Update only when the simulation publishes a new camp snapshot. Keep the
 // same buttons, focus and scroll position as the task list changes.
 export function crewPanel({grid,summary,tile,group,send}){
@@ -148,8 +148,10 @@ export function growthPanel({grid,summary,tile,group,send}){
   supplies.hidden=!supplies.textContent
   const residents=s.people.filter(o=>o.resident?.moved)
   const ready=s.sites.filter(o=>o.ready),homes=ready.filter(o=>o.id.startsWith('House/')).length
-  const index=Math.min(d.districts-1,Math.floor(ready.length/8))
-  district.textContent=districts[index]+' · '+Math.min(8,ready.length-index*8)+'/8 built'
+  const counts=districtCounts(ready)
+  const unfinished=counts.findIndex(n=>n<8)
+  const index=unfinished<0?d.districts-1:Math.min(d.districts-1,unfinished)
+  district.textContent=districts[index]+' · '+counts[index]+'/8 built'
   const roads=s.city?.items.filter(o=>o.kind==='road')||[]
   street.disabled=!roads.length
   street.querySelector('small').textContent=roads.length?'Connect to an existing street':'Draw a road or wait for the first street'

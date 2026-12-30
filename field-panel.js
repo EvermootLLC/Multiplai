@@ -1,6 +1,6 @@
 import {citizen} from './character-names.js?v=roster1'
 import {rolePicker} from './role-picker.js?v=roster1'
-import {campPanel} from './camp-panel.js?v=settle1'
+import {campPanel} from './camp-panel.js?v=ward2'
 import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=ranks1'
 
 const node=(tag,text,cls)=>{

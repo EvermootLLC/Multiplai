@@ -1,6 +1,6 @@
-import {plots,active} from './plots.js?v=settle1'
-import {streets} from './gps-route.js?v=settle1'
-import {entranceBox,underBuilding} from './city.js?v=settle1'
+import {plots,active} from './plots.js?v=ward2'
+import {streets} from './gps-route.js?v=ward2'
+import {entranceBox,underBuilding} from './city.js?v=ward2'
 export {entranceBox}
 import {width,depth} from './land.js?v=plots1'
 
