@@ -1,12 +1,13 @@
-import {vehicleOrder} from './vehicle-orders.js?v=haul2'
+import {vehicleAccess} from './vehicle-access.js?v=keys1'
+import {vehicleOrder,shareVehicle} from './vehicle-orders.js?v=keys1'
 import {citizen,builderName,actorAliases,displayActors} from './character-names.js?v=roster1'
 import {harvestStep} from './gather.js?v=freight1'
 import {campOrder,campRequest} from './camp-orders.js?v=haul2'
-import {townOrder,beforeSite,grow} from './founders.js?v=haul2'
-import {startCrew,crewStep,crewCommand} from './camp-crew.js?v=haul2'
+import {townOrder,beforeSite,grow} from './founders.js?v=keys1'
+import {startCrew,crewStep,crewCommand} from './camp-crew.js?v=keys1'
 import {startCamp,campStep} from './camp.js?v=freight1'
-import {issue,useWeapon} from './field.js?v=haul2'
-import {captainOrder} from './team-orders.js?v=freight1'
+import {issue,useWeapon} from './field.js?v=keys1'
+import {captainOrder} from './team-orders.js?v=keys1'
 import {startDrivers} from './street-network.js?v=guild2'
 import {subdivision} from './subdivision.js?v=ward2'
 import {cityEdits} from './city.js?v=ward2'
@@ -15,22 +16,22 @@ import {manageSignals} from './signals.js?v=blank1'
 import {requestWalk} from './walk-to.js?v=ward2'
 import {landscape,settleLand} from './highlands.js?v=high1'
 import {scoped,elevation} from './terrain.js?v=high1'
-import {stopRequest} from './stopover.js?v=haul2'
-import {gpsRequest,gpsStep} from './gps.js?v=haul2'
-import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=haul2'
+import {stopRequest} from './stopover.js?v=keys1'
+import {gpsRequest,gpsStep} from './gps.js?v=keys1'
+import {taxiRequest,taxiStep,taxiHull} from './air-taxi.js?v=keys1'
 import {rails} from './land.js?v=plots1'
-import {restoreSites,siteStep,layout,station} from './evermoot.js?v=haul2'
-import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=haul2'
+import {restoreSites,siteStep,layout,station} from './evermoot.js?v=keys1'
+import {blank,labAction,prepare,prepareKnown,obstacles,counters,spawn} from './sandbox.js?v=keys1'
 import {seedProps,manipulate,handsStep} from './grip.js?v=ward2'
 import {initializeCareers,careerAction,resume} from './careers.js?v=trade1'
-import {companionRequest,observe} from './companions.js?v=haul2'
+import {companionRequest,observe} from './companions.js?v=keys1'
 import {startCareer,updateGoals,claimGoals} from './progress.js?v=trade1'
-import {register,registryStep,propertyView,transact} from './property-registry.js?v=haul2'
-import {initial,player,advance,release} from './sim.js?v=haul2'
-import {planner} from './amp-plan.js?v=haul2'
-import {target} from './commands.js?v=haul2'
+import {register,registryStep,propertyView,transact} from './property-registry.js?v=keys1'
+import {initial,player,advance,release} from './sim.js?v=keys1'
+import {planner} from './amp-plan.js?v=keys1'
+import {target} from './commands.js?v=keys1'
 import {populate} from './traffic.js?v=guild2'
-import {walkers,pose} from './people.js?v=haul2'
+import {walkers,pose} from './people.js?v=keys1'
 import {syncBuildings,plots,active} from './plots.js?v=ward2'
 import {answerAccess} from './work-access.js?v=ward2'
 export const version=1
@@ -159,6 +160,9 @@ function start(plan,send,saved,field,surface){
     return
    }
    const room=s.players[i].room
+   if(local&&s.freeLand&&!room&&m?.lab?.op==='shareVehicle'){
+    send(i,{reply:shareVehicle(s,s.players[i],m.lab)});return
+   }
    if(local&&s.freeLand&&!room&&m?.lab?.op==='boardCar'){
     const target=m.lab
     const reply=vehicleOrder(s,plan,s.players[i],target.passenger?'ride in car':'drive car',a,target)
@@ -288,7 +292,7 @@ function start(plan,send,saved,field,surface){
   const cars=s.cars.map(c=>{
    const {model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}=c
-   return {freighter:c.freighter,run:c.run,load:c.load,shuttle:c.shuttle,driverName:c.run|| (driver<=-4?(c.ownerId!=null?citizen(c.ownerId):c.npc?.name):undefined),residentCar:c.ownerId!=null,traffic:c.ownerId!=null?6+c.ownerId:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
+   return {access:local&&s.freeLand?vehicleAccess(s,s.players[0],c):undefined,freighter:c.freighter,run:c.run,load:c.load,shuttle:c.shuttle,driverName:c.run|| (driver<=-4?(c.ownerId!=null?citizen(c.ownerId):c.npc?.name):undefined),residentCar:c.ownerId!=null,traffic:c.ownerId!=null?6+c.ownerId:c.npc?.id,indicator:c.npc?.signalTime>0?c.npc.indicator:0,spin:c.spin,model,x,y,z,a,driver,v,steer,slip,roll,pitch,damage,drift,brake,board,reserved,
     q,pivot,velocity,vy,wheels,settled,tipped,airborne}
   })
   const campStamp=local&&s.camp?[s.camp.rev,s.camp.survey,Math.floor(s.streetTick/60)].join('/'):null

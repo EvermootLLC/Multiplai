@@ -1,4 +1,4 @@
-import {byTruck,stopTruck,returnOption,returnTruck} from './trucking.js?v=haul2'
+import {byTruck,stopTruck,returnOption,returnTruck} from './trucking.js?v=keys1'
 import {planFreight,freightOptions,collect,deliver} from './freight.js?v=haul2'
 import {startLoad,cancelLoad,finishLoad,supplyTown} from './industry-market.js?v=freight1'
 import {firmFor,industries,tradeFor,tradeSite,tradeKinds,industryOn,staff,nextWorks,targets,tradeStatus} from './industry.js?v=freight1'

@@ -1,4 +1,4 @@
-import {minimap} from './minimap.js?v=haul2'
+import {minimap} from './minimap.js?v=keys1'
 import {icon,loaf} from './quay-icons.js?v=hud7'
 import {parcel,parcels} from './land.js?v=plots1'
 
@@ -65,7 +65,7 @@ export function shell({plan,stop,resize,send,registry,view}){
  '<label>Control hints<input name="hints" type="checkbox"></label>'+
  '<label>Mute work sounds<input name="quiet" type="checkbox"></label>'+
  '<section class="actions"><button id="centerCam">Recenter view</button><button id="restorePrefs">Restore defaults</button></section>'+
- '<details><summary>Controls and shortcuts</summary><p>Right-click a character, vehicle, building or ground for actions. On touch, hold still for half a second and release. Drag to look. Scroll or pinch to zoom. Use the joystick or WASD to walk. Hold Shift to sprint. Tab locks the mouse. K swaps shoulders. Home resets the view.</p>'+
+ '<details><summary>Controls and shortcuts</summary><p>Use shared vehicles and cars you or your squad own. Right-click your car to change sharing. Open Camp crew and choose Ride along to join a delivery. Exit at a stop with E.</p><p>Right-click a character, vehicle, building or ground for actions. On touch, hold still for half a second and release. Drag to look. Scroll or pinch to zoom. Use the joystick or WASD to walk. Hold Shift to sprint. Tab locks the mouse. K swaps shoulders. Home resets the view.</p>'+
  '<p>Tap a guide or press Q to give orders. E interacts. Space jumps outdoors and works during shifts. G grabs or places, R rotates and T throws.</p>'+
  '<p>Drive with WASD. Shift boosts, Space brakes and X drifts. On touch, use the stick and pedal buttons. Drag while riding to look around. Release to follow the road. Stop before exiting.</p>'+
  '<p>North stays up on the minimap. Your blue arrow shows your heading. The cone shows where you look. A gold diamond points to your destination. Teal marks Pip and orange marks Bolt.</p>'+

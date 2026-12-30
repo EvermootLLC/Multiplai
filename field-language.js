@@ -57,6 +57,7 @@ export const fieldRows=[
  ['Patrol & maneuver','Use here, a map pin or a finished building. Distances are in metres.',['Pip, patrol here','Bolt, patrol the waypoint 12 meters','Squad, guard the bakery','Infantry, flank left','Squad, hold position','Followers, fall back 8 meters','Squad form a wedge']],
  ['Colors & uniforms','Choose a color, outfit or both. A new color keeps the previous outfit.',['Pip, wear red knight armor','Followers, wear blue','Bolt, dress as a medic','Squad, wear green ranger outfits','Everyone reset outfit']],
  ...['Melee','Ranged','Guns'].map(type=>[type,'Spawn directly in hand. F uses your weapon. Try “Pip equip a bow and attack Bolt”.',arsenal.filter(w=>w.category===type).map(w=>'Equip '+w.name)]),
+ ['Vehicle access','Your squad shares keys. Right-click your vehicle to change sharing. Delivery crews keep the wheel while working.',['Share my car','Make my car private','Drive my car','Drive a shared vehicle','Ride in a squad car','Open deliveries','Ride along on the next delivery','Ride in truck 1','Cancel ride along','Drive the haul truck']],
  ['Driver & passenger','Pick a model or change seats when stopped. Buses and trains run on your lines.',['Drive a Comet','Ride as a passenger','Switch to driver','Exit vehicle','Pilot a helicopter','Ride in a helicopter','Drive bus','Drive train','Ride train']]
 ].map(([title,detail,lines])=>({group:'Field orders',title,detail,lines}))
 // Resolve multi-word roles before shorter style names ("Vietnam soldier"

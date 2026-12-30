@@ -1,3 +1,4 @@
+import {keys} from './vehicle-access.js?v=keys1'
 import {signalBrake} from './signals.js?v=blank1'
 import {limitX,limitZ} from './land.js?v=plots1'
 import {aimCar,advanceStop,holdStop} from './itinerary.js?v=wait1'
@@ -5,12 +6,12 @@ import {steerToPin} from './gps-driver.js?v=ward2'
 import {groundRoute} from './gps-route.js?v=ward2'
 import {drive} from './physics.js?v=guild2'
 import {navigate,rest,forget} from './navigation.js?v=sides1'
-import {unassign,members,capacity} from './squad.js?v=haul2'
+import {unassign,members,capacity} from './squad.js?v=keys1'
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const patrol=[[5,-5.6],[18,-4],[18,5],[5,5]]
 export function exitRide(s,plan,b,c,p){
  if(b.job.onboard&&p){
-  p.ride=-1;delete p.y
+  p.ride=-1;delete p.y;delete p.seat
   const pin=b.job.gps&&b.job.bay
   const base=pin?Math.atan2(c.z-pin.z,c.x-pin.x):c.a
   exit:for(const r of [2.2,3,4,6])for(let k=0;k<16;k++){
@@ -72,7 +73,7 @@ export function requestCar(s,p,i,n,id,plan,model,pin){
  const matches=c=>!model||(model==='truck'?['Rivet','Anvil'].includes(c.model):c.model==='Parcel')
  const source=pin?b:p
  const passengers=pin?.next?.length?9:pin?members(s,i).filter(o=>o!==b).length:0
- const c=s.cars.filter(c=>matches(c)&&(pin?rideCar(c,passengers):c.driver===-1&&c.reserved==null&&!c.q))
+ const c=s.cars.filter(c=>matches(c)&&(!s.freeLand||keys(s,p,c).allowed)&&(pin?rideCar(c,passengers):c.driver===-1&&c.reserved==null&&!c.q))
   .sort((a,b)=>near(a,source)-near(b,source))[0]
  if(!c)return model?'No free '+model+' is available.':'All cars are in use.'
  const rejoin=b.leader===i

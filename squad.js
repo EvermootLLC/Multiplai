@@ -1,12 +1,11 @@
-import {reserve,convoyStep} from './convoy.js?v=guild2'
-export {endConvoy} from './convoy.js?v=guild2'
+import {reserve,convoyStep} from './convoy.js?v=keys1'
+export {endConvoy} from './convoy.js?v=keys1'
 import {clear,resetMotion} from './traversal.js?v=high1'
 import {follow,navigate,rest,forget} from './navigation.js?v=sides1'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-// Tiny Town fits two extra two-person rows in the Parcel cargo bay.
-// The GPS shuttle variant has three rear benches, three seats across.
-export const capacity=(model,shuttle=false)=>({Parcel:shuttle?11:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
+import {capacity} from './vehicle-access.js?v=keys1'
+export {capacity}
 export const members=(s,id)=>[...s.bots,...s.people].filter(o=>o.leader===id)
 export function enlist(o,id){
  delete o.tactic
@@ -86,7 +85,9 @@ export function squadStep(s,plan,id,dt){
   }
   const second=crew.indexOf(o)
   const car=second>=0?p.convoy.car:lead,c=s.cars[car]
-  const seat=second>=0?second:first+restOfTeam.indexOf(o)
+  let seat=second>=0?second:first+restOfTeam.indexOf(o)
+  if(second<0&&p.ride===car&&p.seat>1)seat=seat===p.seat?1:seat
+  if(s.freeLand&&[...s.players,...team].some(q=>q&&q.ride===car&&(q.seat??1)===seat))continue
   if(seat>=capacity(c.model,c.shuttle)||Math.abs(c.v)>.55||c.spin||c.q||c.airborne||c.tipped){
    rest(s,plan,o,dt);continue
   }

@@ -85,13 +85,18 @@ export function sceneMenu({scene,cam,state,stop,send,orders,command,build,market
    if(q.building||q.campDuty)item('shop','Crew & deliveries',crew)
    point=near(q,1.65);walk(point,'Walk closer')
   }else if(type==='car'){
-   heading.textContent=q.freighter?'Haul truck '+q.freighter:q.model
+   const a=q.access
+   const target={index:s.cars.indexOf(q),model:q.model,x:q.x,z:q.z,freighter:q.freighter}
+   const current=p.car===target.index||p.ride===target.index
+   heading.textContent=(q.freighter?'Haul truck '+q.freighter:q.model)+(a?' · '+a.label:'')
    if(q.freighter)item('stats',q.run?'Delivery · '+q.run:'View deliveries',crew)
-   if(onFoot&&!q.freighter&&q.driver===-1&&q.reserved==null&&!q.q&&!q.spin&&!q.airborne&&!q.tipped&&Math.abs(q.v)<.55){
-    const target={index:s.cars.indexOf(q),model:q.model,x:q.x,z:q.z}
-    item('car','Drive '+q.model,()=>lab('boardCar',target))
-    item('people','Ride as passenger',()=>lab('boardCar',{...target,passenger:true}))
+   if(onFoot&&a?.drive)item('car','Drive '+q.model,()=>lab('boardCar',target))
+   if(onFoot&&a?.seat)item('people',a.active?'Ride along':'Ride as passenger',()=>lab('boardCar',{...target,passenger:true}))
+   if(current){
+    if(a?.ready&&(p.car>=0||a.drive))item('car',p.car>=0?'Switch to passenger':'Take the wheel',()=>command('Change seats'))
+    item('pin',a?.active&&!a.ready?'Exit at next stop':'Exit vehicle',()=>command('Exit vehicle'))
    }
+   if(a?.mine)item('people',a.shared?'Make private':'Share vehicle',()=>lab('shareVehicle',{...target,share:!a.shared}))
    point=near(q,3);walk(point,'Walk to vehicle')
   }else if(type==='site'){
    const {door}=q.placement

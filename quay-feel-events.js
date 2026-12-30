@@ -1,7 +1,7 @@
 import {trailCues} from './feel-trail.js?v=ward2'
 import {vehicleSample,vehicleCues} from './feel-vehicles.js?v=camp1'
 import {workSample,workCues} from './feel-work.js?v=roster1'
-import {buildingSample,buildingCues} from './feel-buildings.js?v=haul2'
+import {buildingSample,buildingCues} from './feel-buildings.js?v=keys1'
 import {activitySample,activityCues} from './feel-activities.js?v=roster1'
 
 // Observe authoritative local snapshots only. No writes, RPCs or simulation time changes.

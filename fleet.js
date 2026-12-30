@@ -155,9 +155,10 @@ export async function models(cars,group,shadow,factory=false){
     if(!riders.has('driver'))riders.set('driver',passenger(rig.shell,0,2))
     riders.get('driver').visible=true
    }
-   if(s.players.some(p=>p?.ride===i)){
-    if(!riders.has('player'))riders.set('player',passenger(rig.shell,1,2))
-    riders.get('player').visible=true
+   for(const p of s.players)if(p?.ride===i){
+    const seat=p.seat??1,key='player'+seat
+    if(!riders.has(key))riders.set(key,passenger(rig.shell,seat,2))
+    riders.get(key).visible=true
    }
    for(const o of [...s.bots,...s.people])if(o.ride===i){
     const kind=o===s.bots[0]?0:o===s.bots[1]?1:2,key=o.seat*3+kind

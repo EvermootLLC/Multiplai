@@ -23,6 +23,8 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
  const walk=tile('compass','Visit stockpile','Watch deliveries',()=>send({type:'lab',op:'visitPile'}),'primary')
  tile('coin','Production market','Own, hire & sell',()=>registry.show('industry'),'primary')
  group('Deliveries')
+ let rideOrder
+ const ride=tile('car','Ride along','Join the next delivery',()=>send({type:'order',text:rideOrder}))
  const freight=node(grid,'div','crewGoal')
  const load=node(freight,'strong'),activeTrips=node(freight,'small'),record=node(freight,'small')
  activeTrips.style.whiteSpace=record.style.whiteSpace='pre-line'
@@ -56,7 +58,16 @@ export function crewPanel({grid,summary,tile,group,send,registry}){
  tip.textContent='Your orders take priority. Businesses pay on delivery. The crew stockpile is separate from your pack.'
  return (s,p)=>{
   const c=s.camp?.crew
-  if(!c||last===c)return
+  if(!c)return
+  const riding=s.cars[p.ride]?.freighter
+  const active=s.cars.find(q=>q.access?.active&&q.access.seat&&q.load?.units)
+  const rideTitle=riding?'Exit truck':p.awaitTruck?'Cancel ride along':'Ride along'
+  rideOrder=riding?'Exit vehicle':p.awaitTruck?'Cancel ride along':active?'Ride in truck '+active.freighter:'Ride along on the next delivery'
+  ride.hidden=!s.freeLand||!riding&&!p.awaitTruck&&(p.car>=0||p.ride>=0||!!p.onFinch||!!p.transit)
+  const detail=riding?'Truck '+riding+' · Leave when stopped':p.awaitTruck?'Waiting for the next load':active?'Truck '+active.freighter+' · '+active.run:'Join the next delivery'
+  if(ride.ariaLabel!==rideTitle){ride.ariaLabel=rideTitle;ride.querySelector('b').textContent=rideTitle}
+  if(ride.querySelector('small').textContent!==detail)ride.querySelector('small').textContent=detail
+  if(last===c)return
   last=c
   const people=Object.entries(c.members)
   const crew=people.filter(([,m])=>!m.away)

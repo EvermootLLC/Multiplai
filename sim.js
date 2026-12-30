@@ -1,18 +1,19 @@
+import {closestEntry,vehicleAccess,boardSeat,takeWheel,nextTruck,canBoard} from './vehicle-access.js?v=keys1'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {moveInside} from './evermoot.js?v=haul2'
+import {moveInside} from './evermoot.js?v=keys1'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=guild2'
-import {helpBuild} from './companions.js?v=haul2'
-import {guideStep} from './guides.js?v=haul2'
+import {helpBuild} from './companions.js?v=keys1'
+import {guideStep} from './guides.js?v=keys1'
 import {transitStep} from './transit.js?v=trade1'
 import {populate,trafficStep} from './traffic.js?v=guild2'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=haul2'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=keys1'
 import {onFoot,resetMotion} from './traversal.js?v=high1'
 import {walkInput} from './walk-to.js?v=ward2'
 import {remember,forget} from './navigation.js?v=sides1'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=haul2'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=keys1'
 import {workStep,leaveProject} from './workshop.js?v=ward2'
-import {fieldStep} from './field.js?v=haul2'
+import {fieldStep} from './field.js?v=keys1'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -28,6 +29,8 @@ export function release(s,i,plan){
  leaveProject(s,i)
  endConvoy(s,i)
  if(plan)unload(s,plan,i)
+ if(p.freeSeat&&s.cars[p.ride]?.reserved===-8)s.cars[p.ride].reserved=null
+ delete p.seat;delete p.freeSeat;delete p.leaveTruck;delete p.leaveTraffic;delete p.awaitTruck
  if(p.car>=0)Object.assign(s.cars[p.car],{driver:-1,v:0,stopping:false})
  if(s.crate.holder===i)s.crate.holder=-1
  for(const o of s.people)if(o.leader===i){o.leader=null;forget(o)}
@@ -106,18 +109,20 @@ function move(s,plan,i,input,dt){
   input.action='';return
  }
  if(p.car>=0||p.ride>=0||p.fall)p.vx=p.vz=0
- if(p.freeSeat&&p.ride>=0&&(p.leaveTraffic||input.action==='use'||input.action==='enter')){
+ if(s.freeLand&&p.awaitTruck)nextTruck(s,p,input)
+ if(p.freeSeat&&p.ride>=0&&(p.leaveTraffic||p.leaveTruck&&!cars[p.ride].run||input.action==='use'||input.action==='enter')){
   const c=cars[p.ride]
-  if(c.q||c.spin||c.airborne||Math.abs(c.v)>=1){
+  if(c.q||c.spin||c.airborne||c.tipped||Math.abs(c.v)>=(c.npc?.street ? .1 : .55)){
    if(c.npc)p.leaveTraffic=true
+   if(c.freighter)p.leaveTruck=true
    p.notice='Wait for a safe exit.'
   }else{
    const spot=exitPoint(s,p,c,valid)
-   delete p.leaveTraffic
+   delete p.leaveTraffic;delete p.leaveTruck
    if(!spot)p.notice='Exit blocked. Change seats and move to open ground.'
    else{
-    if(c.ownerId==null)c.reserved=null
-    delete p.freeSeat
+    if(c.reserved===-8)c.reserved=null
+    delete p.freeSeat;delete p.seat
     Object.assign(p,spot,{ride:-1});resetMotion(p);input.action='';return
    }
   }
@@ -159,10 +164,18 @@ function move(s,plan,i,input,dt){
   }else if(input.action!=='enter'&&!crate.hidden&&crate.holder<0&&distance(p,crate)<2.2&&p.step!==4){
    crate.holder=i
   }else{
-   const available=cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled))
-   const c=available.length&&nearest(available)
-   if(c&&distance(p,c)<3.4){c.driver=i;p.car=cars.indexOf(c)}
-   else if(input.action==='enter')p.notice='Move closer to an available vehicle.'
+   if(s.freeLand){
+    const entry=closestEntry(s,p)
+    if(entry&&canBoard(s,p)){
+     if(entry.ride)boardSeat(s,p,entry.c,vehicleAccess(s,p,entry.c).seat)
+     else takeWheel(s,p,entry.c)
+    }else if(input.action==='enter')p.notice='Move closer to an available vehicle with empty hands.'
+   }else{
+    const available=cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled))
+    const c=available.length&&nearest(available)
+    if(c&&distance(p,c)<3.4){c.driver=i;p.car=cars.indexOf(c)}
+    else if(input.action==='enter')p.notice='Move closer to an available vehicle.'
+   }
   }
  }
  input.action=''

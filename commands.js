@@ -1,14 +1,14 @@
-import {suspendSite} from './evermoot.js?v=haul2'
+import {suspendSite} from './evermoot.js?v=keys1'
 import {citizen} from './character-names.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
 import {villageOrder,villageRequest} from './village.js?v=ward2'
 import {projects,active,construction,front,completed} from './plots.js?v=ward2'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=haul2'
+import {distance} from './sim.js?v=keys1'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=haul2'
+import {requestCar} from './guides.js?v=keys1'
 import {forget} from './navigation.js?v=sides1'
-import {members,unassign,enlist,capacity} from './squad.js?v=haul2'
+import {members,unassign,enlist,capacity} from './squad.js?v=keys1'
 import {goals,projectOrder} from './workshop.js?v=ward2'
 export const groups=[
  ['Workshop',[
@@ -145,8 +145,9 @@ export function target(s,plan,p,id){
  const obj=id==='crate'?s.crate:id==='comet'?s.cars.find(c=>c.model==='Comet'):id==='car'?nearestCar(s,p):null
  return obj?[obj.x,obj.z]:spots[id]
 }
+import {vehicleAccess} from './vehicle-access.js?v=keys1'
 function nearestCar(s,p){
- return s.cars.filter(c=>c.driver===-1&&c.reserved==null&&(!c.q||c.settled)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
+ return s.cars.filter(c=>s.freeLand?(c.access||vehicleAccess(s,p,c)).drive:c.driver===-1&&c.reserved==null&&(!c.q||c.settled)).sort((a,b)=>distance(a,p)-distance(b,p))[0]
 }
 export function order(text,s,plan,input,i=0,outcome={}){
  const refuse=message=>{outcome.blocked=true;return message}

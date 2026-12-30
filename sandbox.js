@@ -4,18 +4,18 @@ import {startDrivers} from './street-network.js?v=guild2'
 import {requestTransit} from './transit.js?v=trade1'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=haul2'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=keys1'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=high1'
 import {car} from './physics.js?v=guild2'
-import {townWalkers as walkers} from './people.js?v=haul2'
+import {townWalkers as walkers} from './people.js?v=keys1'
 import {populate} from './traffic.js?v=guild2'
-import {enlist,unassign} from './squad.js?v=haul2'
+import {enlist,unassign} from './squad.js?v=keys1'
 import {available,obstruction,syncBuildings,front,active} from './plots.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
-import {planDay,buyCar,parkingClear} from './commute.js?v=haul2'
+import {planDay,buyCar,parkingClear} from './commute.js?v=keys1'
 import {byMap} from './land.js?v=plots1'
-import {hireWorker,route} from './village-life.js?v=haul2'
+import {hireWorker,route} from './village-life.js?v=keys1'
 import {openMarket,cancelShift} from './village-economy.js?v=trade1'
 import {villageLayout} from './village-layout.js?v=ward2'
 import {seedProps,syncSupplies} from './grip.js?v=ward2'
@@ -53,7 +53,9 @@ export function vehicle(s,plan,p,model,pickup){
   const a=p.a+turn,x=p.x+Math.sin(a)*d,z=p.z-Math.cos(a)*d
   if(Math.abs(x)>limitX(plan)-4||Math.abs(z)>limitZ(plan)-4||!safe(s,plan,x,z,3.4)||s.cars.some(c=>Math.hypot(c.x-x,c.z-z)<5.5)||plan.blocks.some(([,u,v,w,h])=>Math.abs(x-u)<w/2+2.7&&Math.abs(z-v)<h/2+2.7))continue
   if(!pickup&&!p.gps&&!p.marker&&!s.cars.some(c=>c.driver===-1&&c.reserved==null)&&p.car<0&&p.ride<0)p.marker='car'
-  s.cars.push(car(model,x,z,pickup?Math.atan2(pickup.x-x,z-pickup.z):a))
+  const c=car(model,x,z,pickup?Math.atan2(pickup.x-x,z-pickup.z):a)
+  if(s.freeLand&&p.account)c.ownerAccount=p.account
+  s.cars.push(c)
   return model+' ready · '+d+' m'
  }
  return 'Move to open ground.'

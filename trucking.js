@@ -5,7 +5,7 @@ import {car,drive} from './physics.js?v=guild2'
 import {specs} from './catalog.js'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles} from './capacity.js?v=density1'
-import {disembark} from './squad.js?v=haul2'
+import {disembark} from './squad.js?v=keys1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
 import {waypoints} from './walk-to.js?v=ward2'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -72,6 +72,7 @@ function assign(s,plan,o,trip){
    if(!available(s,plan,{x,z}))continue
    truck=car('Anvil',x,z,Math.atan2(next[0]-x,z-next[1]))
    truck.freighter=(s.camp.crew.truckCount=(s.camp.crew.truckCount||0)+1)
+   truck.shared=true
    truck.reserved=-1000-truck.freighter
    s.cars.push(truck)
    break
@@ -169,7 +170,7 @@ export function returnOption(s,o,offer){
 }
 export function returnTruck(s,plan,o,t){
  const c=s.cars.find(q=>q.freighter===t.back)
- if(!c||c.run&&c.run!==o.name||s.camp.crew.trucksOff)return 'skip'
+ if(!c||c.driver>=0||c.run&&c.run!==o.name||s.camp.crew.trucksOff)return 'skip'
  if(!t.truck){
   const trip=roadTrip(s.city,c,c.depot,6)
   c.retry=s.streetTick+2400
@@ -223,7 +224,7 @@ function dispatch(s,plan,o,job,dest,goods,label){
  }
  const r=job.truck={id:c.freighter,phase:'Loading',manifest:{...goods},qty:n,label,started:s.streetTick,wait:0}
  c.depot=trip.start;c.retry=s.streetTick+300
- c.run=o.name;c.freightRoute={onboard:true,bay:trip.end,path:trip.line,refresh:999,rev:s.city.rev}
+ c.run=o.name;c.freightRoute={onboard:true,started:s.streetTick,bay:trip.end,path:trip.line,refresh:999,rev:s.city.rev}
  forget(o)
  return r
 }

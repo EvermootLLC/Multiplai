@@ -1,3 +1,4 @@
+import {keys} from './vehicle-access.js?v=keys1'
 import {signalBrake} from './signals.js?v=blank1'
 import {drive} from './physics.js?v=guild2'
 import {route} from './road.js?v=squadflight1'
@@ -17,7 +18,7 @@ export function reserve(s,p,team,slots,capacity){
  const eligible=team.filter(o=>s.bots.includes(o)&&!o.job&&!o.fall&&!(o.ride>=0))
  const b=eligible.find(o=>o===s.bots[p.convoyDriver])??eligible.at(-1)
  if(!b)return
- const c=s.cars.filter(o=>o!==lead&&!o.npc&&o.driver===-1&&o.reserved==null&&
+ const c=s.cars.filter(o=>o!==lead&&!o.npc&&(!s.freeLand||keys(s,p,o).allowed)&&o.driver===-1&&o.reserved==null&&
   !o.q&&!o.spin&&!o.tipped&&!o.airborne&&Math.abs(o.v)<.55&&capacity(o.model,o.shuttle)>=extra)
   .sort((a,b)=>distance(a,lead)-distance(b,lead))[0]
  if(!c)return
