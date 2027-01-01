@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {hueyView} from './huey-view.js?v=ops2'
+import {hueyView} from './huey-view.js?v=ops3'
 
 // Static scenery is grouped by geometry. The same site descriptors supply the
 // simulation's cover, climbable surfaces, camera obstacles and render poses.

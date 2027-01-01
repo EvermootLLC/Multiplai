@@ -1,7 +1,8 @@
+import {sandboxShooter} from './shooter.js?v=ops3'
 import * as T from './three.module.min.js'
 import {missions} from './scenario-list.js?v=ops1'
 import {mapBlocks,validMap,outpost} from './free-map.js?v=ops2'
-import {environment} from './scenario-world.js?v=ops2'
+import {environment} from './scenario-world.js?v=ops3'
 import {icon} from './quay-icons.js?v=hud7'
 
 const $=id=>document.getElementById(id)
@@ -62,7 +63,8 @@ export function freeView(id,plan){
    distant.position.copy(cam.position)
   }
  }
- function controls({stop,execute,fieldUI,builder,send}){
+ function controls({stop,execute,fieldUI,builder,send,view,canvas,cam}){
+  const combat=sandboxShooter(canvas,cam,view,send,stop)
   const launch=$('modesMenu'),leave=launch.onclick
   launch.querySelector('span').textContent='Sandbox'
   launch.title=launch.ariaLabel='Sandbox'
@@ -130,6 +132,7 @@ export function freeView(id,plan){
     tile('All vehicles','car',field('Vehicles'))
     tile('Pilot Huey','fly',order('Pilot Huey'))
     tile('Pilot Finch','fly',order('Pilot helicopter'))
+    tile('Combat mode · X','compass',combat.toggle)
     tile('Weapons','gear',field('Arsenal','Player'))
     tile('Outfits','people',field('Roles','Player'))
    }
@@ -138,7 +141,7 @@ export function freeView(id,plan){
    tile('Combat drill',null,()=>{
     const go=e=>{
      clearTimeout(wait);document.removeEventListener('quaysave',go)
-     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops2&mode='+id+'&level=drill')
+     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops3&mode='+id+'&level=drill')
     }
     const wait=setTimeout(go,3000)
     document.addEventListener('quaysave',go,{once:true});send({type:'save'})
@@ -148,7 +151,7 @@ export function freeView(id,plan){
   }
   launch.onclick=open
   let greeted=false
-  return {panel,ready(p){
+  return {panel,combat,ready(p){
    current=p
    if(greeted)return
    greeted=true

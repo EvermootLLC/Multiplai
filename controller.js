@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=ops2'
+import {prefs} from './quay-shell.js?v=ops3'
 import {ground} from './chassis.js?v=high1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -57,7 +57,7 @@ export function clearance(origin,delta,blocks,cars,seat){
 export function controller(canvas,cam,plan,tap,notify,context){
  const pointers=new Map(),target=new T.Vector3(),anchor=new T.Vector3(),delta=new T.Vector3()
  let yaw=0,pitch=.32,zoom=5.05,side=1,offset=0,range=0,fraction=1
- let horizon=0
+ let horizon=0,combat=false,precision=false,kick=0
  let vehicle=false,mix=0,ready=false,aim=false,lastTap=null
  let orbit=0,lift=0,hold=0
  let ring=null,turnAway=false,sideView=0
@@ -76,7 +76,7 @@ export function controller(canvas,cam,plan,tap,notify,context){
   pointers.clear();aim=false;lastTap=null
  })
  function turn(x,y,touch){
-  const gain=(plan.lab?prefs.look/100:1)*(touch?.0065:locked()?.0026:.005)*(aim?.58:1)
+  const gain=(plan.lab?prefs.look/100:1)*(touch?.0065:locked()?.0026:.005)*((combat?precision:aim)?.58:1)
   const vertical=y*gain*(plan.lab&&prefs.invert?-1:1)
   if(vehicle){
    orbit=wrap(orbit+x*gain)
@@ -208,12 +208,14 @@ export function controller(canvas,cam,plan,tap,notify,context){
    return yaw
   }
   mix=ready?ease(mix,vehicle?1:0,10,h):Number(vehicle)
-  const distance=(aim?zoom*.72:zoom*(plan.lab?(portrait?1.08:1.17):1))+(portrait?3.85:0)
+  const shooting=combat&&!vehicle&&!plan.interior&&!fall
+  const distance=shooting?(precision?(portrait?3.25:2.05):(portrait?5.35:3.65)):(aim?zoom*.72:zoom*(plan.lab?(portrait?1.08:1.17):1))+(portrait?3.85:0)
   const ideal=ring?distance+(ring.distance-distance)*sideView:distance+( (portrait?12:10.4)-distance)*mix
-  const shoulder=(portrait?.12:.51)*side*(1-mix)*(1-sideView)
+  const shoulder=(shooting?(portrait?.68:.81):(portrait?.12:.51))*side*(1-mix)*(1-sideView)
   offset=ready?ease(offset,shoulder,14,h):shoulder
   range=ready?ease(range,ideal,13,h):ideal
-  const tilt=pitch+(.42-pitch)*mix+lift*mix+((ring?.tilt??.23)-pitch)*sideView
+  kick*=Math.exp(-10*h)
+  const tilt=pitch-kick+(.42-pitch)*mix+lift*mix+((ring?.tilt??.23)-pitch)*sideView
   anchor.copy(focus);anchor.y+=fall?1.08:plan.lab?1.49+.38*mix:1.65+.22*mix
   if(ring)anchor.lerp(ring.center,sideView)
   if(!ready||target.distanceToSquared(anchor)>25)target.copy(anchor)
@@ -223,7 +225,7 @@ export function controller(canvas,cam,plan,tap,notify,context){
   let heading=yaw+orbit+(ring?ring.yaw*sideView:0)
   // Along a shopfront, swing the lens out over the pavement so the sign
   // doesn't force a close-up. Movement and precision aim keep their heading.
-  if(!ring&&plan.siteKey&&!vehicle&&!aim&&Math.abs(Math.cos(heading))<.45){
+  if(!shooting&&!ring&&plan.siteKey&&!vehicle&&!aim&&Math.abs(Math.cos(heading))<.45){
    let swing=0
    for(const b of plan.blocks){
     if(b[0]!=='estate'||b.length>=10||!Number.isFinite(b[6]))continue
@@ -243,9 +245,13 @@ export function controller(canvas,cam,plan,tap,notify,context){
   cam.position.y=Math.max(ground(cam.position.x,cam.position.z)+.28,cam.position.y)
   // Leave room for the skyline once players start building. Keep the default
   // framing for an empty plaza, interiors, precision aim and the driving camera.
-  horizon=ease(horizon,plan.lab&&plan.siteKey&&!vehicle&&!aim&&!fall&&!ring?.12:0,6,h)
+  horizon=ease(horizon,!shooting&&plan.lab&&plan.siteKey&&!vehicle&&!aim&&!fall&&!ring?.12:0,6,h)
   cam.rotation.set(-tilt+horizon,-heading,0,'YXZ')
   return yaw
  }
- return {update,cancel,lock,locked,swap,reset,setZoom,center(a){reset();yaw=a;ready=false},get watching(){return sideView>.25},get close(){return range*fraction<.88}}
+ function shooting(on,zoomed=false){
+  if(combat!==on){pitch=on?.03:.32;combat=on;ready=false;kick=0}
+  precision=zoomed
+ }
+ return {shooting,turn,face(dx,dz){const d=Math.max(1,Math.hypot(dx,dz));yaw=Math.atan2(dx,-dz)-Math.asin(offset*fraction/d);pitch=.31/d;kick=0},kick(amount){kick=Math.min(.09,kick+amount)},update,cancel,lock,locked,swap,reset,setZoom,center(a,tilt){reset();yaw=a;pitch=tilt??(combat?.03:.32);ready=false},get watching(){return sideView>.25},get close(){return range*fraction<.88}}
 }

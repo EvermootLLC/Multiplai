@@ -1,0 +1,79 @@
+/* One optical centre for both the shoulder camera and the touch layout. */
+.reticle,#damageArc,#intel,#intel b{position:fixed;pointer-events:none;z-index:3}
+.reticle,#damageArc{left:50%;top:50%;transform:translate(-50%,-50%)}
+.reticle{--gap:8px;color:white;width:4px;height:4px;border-radius:100%;background:currentColor;filter:drop-shadow(0 1px 2px #00101e) drop-shadow(0 0 1px #000)}
+.reticle:before,.reticle:after{content:"";position:absolute;left:50%;top:50%;border-radius:2px;transform:translate(-50%,-50%)}
+.reticle:before{height:2px;width:9px;box-shadow:calc(-5px - var(--gap)) 0,calc(5px + var(--gap)) 0}
+.reticle:after{height:9px;width:2px;box-shadow:0 calc(-5px - var(--gap)),0 calc(5px + var(--gap))}
+.reticle.tight{--gap:3px}
+.reticle.shot{--gap:11px;color:#ffdc85}
+.reticle.hit i{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%) rotate(45deg);border:3px solid #ffad77;clip-path:polygon(0 0,33% 0,33% 33%,67% 33%,67% 0,100% 0,100% 33%,67% 33%,67% 67%,100% 67%,100% 100%,67% 100%,67% 67%,33% 67%,33% 100%,0 100%,0 67%,33% 67%,33% 33%,0 33%)}
+.reticle.empty{opacity:.45}
+#damageArc{width:120px;height:120px;border-radius:100%;background:conic-gradient(from -33deg,#ff6e4300,#ff482b 33deg,#ff6e4300 66deg,transparent 66deg);mask:radial-gradient(circle,transparent 61%,black 62%)}
+#intel b{transform:translate(-50%,-100%);color:#ff9d88;font:bold 13px system-ui;text-shadow:0 1px 3px black;background:#30181cce;padding:3px 7px;border-radius:7px}
+#intel .ally{color:#aaffcb;background:#0c2722db}
+[data-mission]{--frame:#0d1b24ef;--corner:12px}
+[data-mission=vietnam]{--frame:#17271cef;--corner:6px}
+[data-mission=western]{--frame:#301f19ed;--corner:9px}
+[data-mission=marine]{--frame:#0c1534ed;--corner:4px}
+[data-mission] .brief,[data-mission] .readout,[data-mission] button:not(.primary):not(#fire):not([aria-pressed=true]),[data-mission] .tracking b{background:var(--frame);border-radius:var(--corner)}
+[data-mission] .brief{border-left:4px solid var(--accent)}
+[data-mission=western] .brief strong,[data-mission=western] .readout{font-family:Georgia,serif}
+[data-mission=western] .brief{border:3px double #ffcd95b8}
+[data-mission=marine] .brief strong,[data-mission=marine] #weapon{letter-spacing:.035em;text-transform:uppercase}
+[data-mission=marine] .brief{border-top:1px solid var(--accent);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+[data-mission] #fire,#combatKit .shoot{background:var(--accent,#94f1ce);color:#0a202a;border:2px solid #fff9}
+[data-mission] #fire:active,#combatKit .shoot:active{background:white}
+[data-mission] .combat button#jump,[data-mission] .combat button#aim,[data-mission] .combat button#swap{border-radius:50%;width:58px;height:58px;min-height:0;padding:0;font-size:14px}
+[data-mission] .combat button#swap{font-size:22px;width:46px;height:46px}
+[data-mission] #fire{flex-direction:column}
+[data-mission] #fire svg{width:27px;height:27px}
+[data-mission] #magazine{width:100%;height:7px;background:linear-gradient(to right,var(--accent) var(--left),#ffffff3a var(--left));mask:repeating-linear-gradient(to right,black 0 calc(var(--step) - 1px),transparent calc(var(--step) - 1px) var(--step))}
+[data-mission] .loadout{position:fixed;display:flex;left:var(--edge);bottom:calc(var(--bottom) + 120px);gap:6px}
+[data-mission] .loadout button{color:var(--accent);padding:6px 12px;font-size:14px}
+[data-mission] #power.charged{opacity:1;border-color:var(--accent)}
+[data-mission] #notice{bottom:33%}
+[data-mission] .help{font-size:12px}
+[data-mission] .tools{bottom:calc(var(--bottom) + 45px)}
+[data-mission] #world{cursor:crosshair}
+body.inCombat :is(#fieldStrike,#firstOrder,#growthHud,#hotkeys,#crewTip,#townDock){display:none!important}
+#combatKit{position:fixed;inset:0;pointer-events:none;z-index:11}
+#combatKit button,#combatKit .guideLine{position:absolute;pointer-events:auto;background:#071924eb;border:1px solid #adf5ff55;color:white;font:700 14px system-ui;border-radius:14px;min-height:46px;padding:10px 14px;touch-action:none}
+#combatKit button[aria-pressed=true]{background:#aff6e1;color:#11293b}
+#combatKit .leaveCombat{top:max(74px,env(safe-area-inset-top));left:12px}
+#combatKit .load{top:calc(74px + env(safe-area-inset-top));right:12px;text-transform:capitalize}
+#combatKit .guideLine{left:50%;transform:translate(-50%,0);bottom:16px;pointer-events:none;font-size:12px;min-height:0}
+#combatKit .shoot,#combatKit .sight,#combatKit .shoulder{right:20px;bottom:224px;border-radius:50%;width:72px;height:72px}
+#combatKit .sight{right:104px}
+#combatKit .shoulder{bottom:304px;width:48px;height:48px;font-size:20px}
+@media(pointer:fine) and (min-width:960px){
+ #combatKit .shoot,#combatKit .shoulder,#combatKit .sight{display:none}
+}
+@media(pointer:coarse),(max-width:959px){
+ [data-mission] .tools{bottom:var(--bottom)}
+ [data-mission] .combat{display:grid;grid-template-columns:52px 72px;align-items:center;justify-items:center;gap:6px;bottom:calc(var(--bottom) + 72px)}
+ [data-mission] .combat button#jump,[data-mission] .combat button#aim{width:52px;height:52px}
+ [data-mission] .combat #fire{width:72px;height:72px}
+ [data-mission] #aim{grid-area:2/1}
+ [data-mission] #jump{grid-area:1/2}
+ [data-mission] .loadout{bottom:calc(var(--bottom) + 248px)}
+ [data-mission] .loadout button{min-height:42px;font-size:13px}
+ [data-mission] #reload{position:fixed;right:var(--edge);bottom:calc(var(--bottom) + 212px)}
+ [data-mission] .readout{bottom:calc(var(--bottom) + 194px);font-size:12px;padding:6px;gap:1px}
+ [data-mission] .readout strong{width:116px}
+ [data-mission] #notice{bottom:auto;top:24%}
+ [data-mission] .help,#combatKit .guideLine{display:none}
+ #combatKit .load{font-size:12px;padding:6px}
+}
+@media(max-height:540px){
+ [data-mission] .combat{bottom:var(--bottom)}
+ [data-mission] #reload{bottom:calc(var(--bottom) + 134px)}
+ [data-mission] .loadout{bottom:calc(var(--bottom) + 175px)}
+ [data-mission] .readout{bottom:calc(var(--bottom) + 118px)}
+ [data-mission] #notice{top:auto;bottom:24%}
+ [data-mission] .tracking #radar{width:74px}
+ #combatKit .shoot{bottom:92px;right:128px}
+ #combatKit .sight{bottom:16px;right:128px}
+ #combatKit .shoulder{bottom:95px;right:208px}
+
+}

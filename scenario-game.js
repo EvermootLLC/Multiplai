@@ -1,7 +1,7 @@
 import {missions} from './scenario-list.js?v=ops1'
-import {player,advance} from './sim.js?v=ops2'
+import {player,advance} from './sim.js?v=ops3'
 import {walkers} from './people.js?v=ops2'
-import {useWeapon,present,sight} from './field.js?v=ops2'
+import {useWeapon,present,sight,fireRay} from './field.js?v=ops3'
 import {weaponFor} from './field-language.js?v=keys1'
 import {requestWalk} from './walk-to.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
@@ -167,7 +167,7 @@ export function scenario(id,hard=false,free=false){
    title=m.stage?'Hold the relay · '+m.wave+'/3':'Start the relay'
    detail=m.stage?'Stay within 7 m to transmit. Clear each wave.':'Activate the beacon in the landing circle.'
    range=m.stage?7:3
-   action=m.stage?'Defending':'Activate'
+   action=m.stage?(hostiles().length?'Face raider':'Check link'):'Activate'
   }
   const distance=gap(p,pt),close=distance<range
   if(jungle&&m.stage&&close&&gap(scout,pt)>5){action='Wait for Lan';detail='Lead Lan closer to the landing pad.'}
@@ -235,25 +235,61 @@ export function scenario(id,hard=false,free=false){
    else if(b.tactic)order(b,null)
   }
  }
+ const skill=jungle?'Recon':west?'Quickdraw':'Shield'
+ Object.assign(m,{skill,active:0,recover:0,activate,reloadNow})
+ function reloadNow(){
+  if(m.reload||m.ammo===m.mag||p.fall||s.crate.holder>=0||m.result)return
+  m.reload=west?90:72
+ }
+ function activate(){
+  if(m.result||p.fall||m.recover)return
+  m.active=jungle?360:west?270:330
+  m.recover=m.active+540
+  if(jungle)notice('Recon · Enemy positions marked for 6 s')
+  if(west){
+   if(s.crate.holder===0){
+    for(const b of bots)b.stance='attack'
+    notice('Cover fire · Pip and Bolt engage the outlaws')
+   }else{
+    m.reload=0;m.ammo=m.mag
+    notice('Quickdraw · Full cylinder and faster shots')
+   }
+  }
+  if(space){
+   p.barrier=60
+   notice('Shield up · 60 extra HP · Double relay speed')
+  }
+ }
  function step(control={}){
   if(m.result)return
   m.ticks++;s.streetTick=m.ticks
   if(!free)m.seconds-=1/60
   if(m.seconds<=0){finish(false,'Time ran out.');return}
+  if(m.recover)m.recover--
+  if(m.active&&!--m.active)delete p.barrier
   if(m.ticks%8===1)think()
+  if(west&&m.active&&s.crate.holder===0)for(const b of bots)if(b.cool>0)b.cool-=.02
   Object.assign(input,{f:control.f||0,r:control.r||0,angle:control.angle||0,hold:!!control.hold,boost:!!control.boost})
   if(control.jump)input.action='jump'
   if(m.reload>0&&!--m.reload)m.ammo=m.mag
   if(control.fire&&!m.reload&&!p.fall&&s.crate.holder<0&&!p.traverse&&!p.air&&!(p.cool>0)){
+   if(control.ray){
+    if(fireRay(s,plan,p,control.ray,true,west&&m.active)){
+     m.shots++;m.ammo--
+     if(!m.ammo)reloadNow()
+    }
+   }else{
    const t=focus()
    if(t){
     p.aim=walker(t);useWeapon(s,plan,0);delete p.aim
-    if(p.cool>0){m.ammo--;m.shots++;if(!m.ammo)m.reload=west?90:72}
+    if(p.cool>0){if(west&&m.active)p.cool*=.45;m.ammo--;m.shots++;if(!m.ammo)m.reload=west?90:72}
    }else if(m.ticks-m.noticeAt>95)notice('No target in sight · Move closer or leave cover')
+  }
   }
   // Leave a window to reach cover. Veteran crews fire more frequently.
   for(const o of foes)if(o.cool>0&&!o.down)o.cool+=space?(hard?.0075:.009):(hard?.005:.006)
   advance(s,plan,[input],1/60)
+  if(control.precision&&!p.fall&&!p.traverse&&!p.fight)p.a=control.angle||0
   if(!free&&p.fall){finish(false,'You were knocked out.');return}
   for(const o of foes){
    if(o.fall&&!o.down){o.down=true;o.leader=null;m.kos++}
@@ -273,7 +309,7 @@ export function scenario(id,hard=false,free=false){
   }
   if(space&&!free&&m.stage){
    const count=hostiles().length
-   if(gap(p,m.core)<7)m.charge=Math.min(100,m.charge+100/(60*24))
+   if(gap(p,m.core)<7)m.charge=Math.min(100,m.charge+(m.active?200:100)/(60*24))
    if(!count&&m.wave<3&&m.charge>=m.wave*30)wave()
    if(count&&gap(p,m.core)>7)m.link=Math.max(0,m.link-4/60)
    if(!m.link)finish(false,'The undefended relay went offline.')

@@ -1,4 +1,4 @@
-import {blocked,layout,station,suspendSite} from './evermoot.js?v=ops2'
+import {blocked,layout,station,suspendSite} from './evermoot.js?v=ops3'
 import {checkLand,locate,touches,approach} from './subdivision.js?v=ops2'
 import {frontage} from './frontage.js?v=ops2'
 import {streetLinks} from './street-links.js?v=ward2'
@@ -10,7 +10,7 @@ import {publicWay,hits,metrics,surfaces} from './city.js?v=ward2'
 import {plots,active} from './plots.js?v=ward2'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {waypoints,requestWalk} from './walk-to.js?v=ward2'
-import {observe} from './companions.js?v=ops2'
+import {observe} from './companions.js?v=ops3'
 import {forget} from './navigation.js?v=sides1'
 
 const names=['Pip','Bolt']

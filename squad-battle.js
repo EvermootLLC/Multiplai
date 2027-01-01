@@ -1,4 +1,4 @@
-import {suspendSite} from './evermoot.js?v=ops2'
+import {suspendSite} from './evermoot.js?v=ops3'
 import {words,veto} from './amp-language.js?v=squadflight1'
 import {actorKey,loadouts,palette} from './field-language.js?v=keys1'
 import {captains,sideKeys,title} from './team-orders.js?v=keys1'

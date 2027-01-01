@@ -2,7 +2,7 @@ import {citizen} from './character-names.js?v=roster1'
 import {advanceStop,aimCar} from './itinerary.js?v=wait1'
 import {address,veto} from './amp-language.js?v=squadflight1'
 import {exitRide,requestCar} from './guides.js?v=keys1'
-import {endFlight,leaveFlight,resumeFlight} from './air-taxi.js?v=ops2'
+import {endFlight,leaveFlight,resumeFlight} from './air-taxi.js?v=ops3'
 import {members,capacity,enlist,unassign} from './squad.js?v=keys1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

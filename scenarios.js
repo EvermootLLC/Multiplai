@@ -64,7 +64,7 @@ if(!Object.hasOwn(missions,id)){
  document.title=missions[id].name+' · Tiny Town'
  root.style.setProperty('--accent',missions[id].color)
  root.innerHTML='<div class="loading"><small>'+missions[id].title+'</small><h2>'+missions[id].name+'</h2>Loading mission…</div>'
- import('./scenario-client.js?v=ops2').then(({start})=>start(root,id,params.get('level')==='veteran',{icon,home,lobby,free:params.get('level')==='drill'})).catch(e=>{
+ import('./scenario-client.js?v=ops3').then(({start})=>start(root,id,params.get('level')==='veteran',{icon,home,lobby,free:params.get('level')==='drill'})).catch(e=>{
   console.error(e)
   root.innerHTML='<div class="loading">Could not start this mission. Check WebGL 2 and reload.<p><a href="'+lobby+'">Return to modes</a></p></div>'
  })

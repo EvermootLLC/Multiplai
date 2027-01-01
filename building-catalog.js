@@ -1,5 +1,5 @@
 import {icon} from './quay-icons.js?v=hud7'
-import {library,layout} from './evermoot.js?v=ops2'
+import {library,layout} from './evermoot.js?v=ops3'
 import {architecture} from './architecture.js?v=town1'
 
 // Group by the player's purpose. Original blueprint families still determine

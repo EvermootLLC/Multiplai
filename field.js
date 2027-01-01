@@ -1,4 +1,4 @@
-import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops2'
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops3'
 import {rollCall} from './character-names.js?v=roster1'
 import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=keys1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
@@ -7,7 +7,7 @@ import {terrain} from './terrain.js?v=high1'
 import {launch} from './people.js?v=ops2'
 import {waypoints} from './walk-to.js?v=ward2'
 import {enlist} from './squad.js?v=keys1'
-import {layout,library} from './evermoot.js?v=ops2'
+import {layout,library} from './evermoot.js?v=ops3'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ward2'
 import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ward2'
@@ -384,6 +384,12 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
  if(!present(o))return
  const d=dist(o,origin)||1
  const dx=(o.x-origin.x)/d,dz=(o.z-origin.z)/d
+ if(o===p&&p.barrier>0){
+  const stopped=Math.min(power,p.barrier)
+  power-=stopped;p.barrier-=stopped
+  if(!power)return
+ }
+ if(from==='player')p.hitCount=(p.hitCount||0)+1
  const protectedPower=shieldDamage(o,roster,dx,dz,power)
  if(protectedPower<power){power=protectedPower;blocked=true}
  o.hp=Math.max(0,(o.hp??100)-power);o.flash=blocked?.08:.21;o.heal=4
@@ -434,6 +440,67 @@ function strike(s,plan,roster,k,target,choice){
  if(k==='player'){o.lastStrike=target;o.hostile=2}
  if(w.speed)s.field.shots.push({from:k,to:target,origin:a,end,age:0,time:Math.max(.06,d/w.speed),power:w.power,gun:w.category==='Guns'})
 }
+
+// The client supplies a camera ray, never an actor ID or damage value.
+// Trace from the lens and check the muzzle separately for shoulder cover.
+export function fireRay(s,plan,p,ray,mission=false,quick=false){
+ const w=weaponFor(p)
+ if(!w.speed||!present(p)||p.traverse||p.air||p.cool>0||s.crate.holder>=0||!Array.isArray(ray)||ray.length!==6||!ray.every(Number.isFinite))return
+ const [x,y,z,u,v,t]=ray,n=Math.hypot(u,v,t)
+ const origin={x:p.x,y:level(p)+1.31,z:p.z}
+ if(Math.hypot(x-p.x,y-origin.y,z-p.z)>15||Math.abs(n-1)>.001)return
+ const lens={x,y,z},at=d=>({x:x+d*u,y:y+d*v,z:z+d*t})
+ const start=(p.x-x)*u+(origin.y-y)*v+(p.z-z)*t
+ if(start< -1||Math.hypot(at(start).x-p.x,at(start).z-p.z)>2)return
+ let end=at(start+w.range),to='',nearest=Infinity
+ const roster=actors(s,0)
+ for(const [key,o] of roster){
+  if(o===p||!present(o)||o.down||dist(p,o)>w.range)continue
+  if(mission?!o.enemy:((o.leader===0||s.bots.includes(o))&&key!==p.aim))continue
+  const a=chest(o),depth=(a.x-x)*u+(a.y-y)*v+(a.z-z)*t
+  if(depth<=0||depth>=nearest||depth<start-.32)continue
+  const pt=at(depth)
+  if(dist(pt,o)>.5||pt.y<level(o)+.03||pt.y>level(o)+2.06)continue
+  nearest=depth;end=pt;to=key
+ }
+ // Shorten missed tracers at cover. A third-person peek does not bypass a wall.
+ if(!sight(s,plan,lens,end))to=''
+ if(!sight(s,plan,origin,end)){
+  to=''
+  let lo=0,hi=1
+  const point=k=>({x:origin.x+k*(end.x-origin.x),y:origin.y+k*(end.y-origin.y),z:origin.z+k*(end.z-origin.z)})
+  for(let i=0;i<7;i++){
+   const mid=(lo+hi)/2
+   if(sight(s,plan,origin,point(mid)))lo=mid
+   else hi=mid
+  }
+  end=point(lo)
+ }
+ p.a=Math.atan2(u,-t);p.swing=.25;p.hostile=2
+ const distance=dist(origin,end)
+ windup(p,w,to,distance,'shoot',1)
+ if(quick)p.cool*=.45
+ s.field??={shots:[]}
+ s.field.shots.push({from:'player',to,origin,end,age:0,time:Math.max(.055,distance/w.speed),power:w.power,gun:w.category==='Guns',manual:true})
+ return true
+}
+
+export function sandboxGun(s,plan,p,m){
+ const w=weaponFor(p)
+ if(!s.scenario||!w.speed||!present(p)||p.fall||p.grip||p.air||s.crate.holder>=0)return
+ const mag=({revolver:6,pistol:12,rifle:24,shotgun:6,sniper:5,smg:32,'service rifle':24,'pulse rifle':32})[w.name]||1
+ if(p.firearm?.name!==w.name)p.firearm={name:w.name,mag,ammo:mag,serial:0,until:0}
+ const a=p.firearm
+ if(a.until>s.streetTick)return
+ if(a.until){a.ammo=mag;a.until=0}
+ if(m.op==='reload'){
+  if(a.ammo<mag)a.until=s.streetTick+72
+ }else if(fireRay(s,plan,p,m.ray)){
+  a.serial++
+  if(!--a.ammo)a.until=s.streetTick+72
+ }
+}
+
 export function useWeapon(s,plan,i){
  const roster=actors(s,i),p=roster.get('player')
  if(!p.aim&&!p.kit?.weapon)return 'Choose a weapon or target first.'
@@ -480,7 +547,7 @@ export function fieldStep(s,plan,dt){
   if((q.age+=dt)<q.time)continue
   const b=roster.get(q.to)
   f.shots=f.shots.filter(a=>a!==q)
-  if(present(b)&&dist(b,q.end)<.96&&Math.abs(level(b)+1.1-q.end.y)<1&&sight(s,plan,q.origin,q.end))impact(s,roster,q.from,q.to,q.power,q.origin)
+  if(present(b)&&dist(b,q.end)<.96&&Math.abs(level(b)+1.1-q.end.y)<(q.manual?1.15:1)&&sight(s,plan,q.origin,q.end))impact(s,roster,q.from,q.to,q.power,q.origin)
  }
  const threats=[...roster].filter(([,o])=>present(o)&&o.tactic?.op==='attack')
  if(p.hostile>0&&present(p)){p.hostile-=dt;threats.push(['player',p])}
