@@ -1,6 +1,6 @@
-import {swing} from './gather.js?v=freight1'
+import {swing} from './gather.js?v=ops10'
 import * as T from './three.module.min.js'
-import {floorAt} from './traversal.js?v=high1'
+import {floorAt} from './traversal.js?v=ops10'
 
 // A small chamfer catches the light without a texture or extra material.
 // Share the same flat-shaded stamp across the two robots and the human rigs.
@@ -31,9 +31,9 @@ export function blockShape(){
 }
 
 // All animated parts belong to one directly pickable mesh per guide.
-import {armed,dye} from './field-view.js?v=ops8'
-import {fightRig} from './brawl-rig.js?v=ops5'
-import {anchor} from './people.js?v=ops2'
+import {armed,dye} from './field-view.js?v=ops10'
+import {fightRig} from './brawl-rig.js?v=ops10'
+import {anchor} from './people.js?v=ops10'
 export function guides(group,shadow,nameplate,plan){
  const navy=0x153548,steel=0x47606a,glass=0x092335,foam=0xfff6d9,gold=0xffbf42
  const material=new T.MeshLambertMaterial()

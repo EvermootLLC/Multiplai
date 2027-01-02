@@ -3,14 +3,14 @@ import {terrain} from './terrain.js?v=high1'
 // Finch is simulated by the solo worker. Controls are axes and requests only.
 // The exterior model faces +Z. Altitudes are measured at the skids.
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {clear,resetMotion} from './traversal.js?v=high1'
+import {clear,resetMotion} from './traversal.js?v=ops10'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {roofPad,level} from './floors.js?v=ops2'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=ops2'
-import {navigate,forget} from './navigation.js?v=sides1'
-import {plazaPad,hospital} from './air-shuttle.js?v=ops2'
-import {gunStep} from './huey.js?v=ops9'
+import {townWalkers as walkers} from './people.js?v=ops10'
+import {navigate,forget} from './navigation.js?v=ops10'
+import {plazaPad,hospital} from './air-shuttle.js?v=ops10'
+import {gunStep} from './huey.js?v=ops10'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -36,6 +36,7 @@ export function parkedHull(h){
  return pieces
 }
 export function danger(s,plan,h,layout,taxi=false){
+ if(h.shape&&s.airFloor)return s.airFloor(h,plan.blocks,s.cars)
  const base=terrain(h.x,h.z)
  let top=base,reason=base?'Hillside':''
  const roof=(x,z,w,d,y,why,r=3.61)=>{

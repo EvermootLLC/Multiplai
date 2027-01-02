@@ -1,3 +1,4 @@
+import {loadout} from './crew-ui.js?v=ops10'
 import {kits} from './mission-gear.js?v=ops8'
 
 const $=id=>document.getElementById(id)
@@ -39,7 +40,7 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
  const baseHelp=helpBar.textContent
  const drill=['Start a drill to spawn three opponents.','Open '+t.team+' to switch weapons. End the drill to reset the range.']
  function deploy(){
-  const steps=m.battle?['You are Blue. Capture A, B and C by standing in their rings. A majority drains enemy tickets.','Infantry cost 1 ticket, vehicles cost 4. Refill at friendly flags. Board your vehicle at spawn or let its driver take it.']:m.ops?['Capture five sectors in ten minutes. Stay in the ring and clear every wave.','Choose a second sector. Your route changes the rest of the fight.']:free?drill:t.steps
+  const steps=m.battle?[]:m.ops?['Capture five sectors in ten minutes. Stay in the ring and clear every wave.','Choose a second sector. Your route changes the rest of the fight.']:free?drill:t.steps
   dialog.dataset.kind='briefing'
   dialog.setAttribute('aria-labelledby','operation')
   dialog.innerHTML='<div class="illustration">'+poster(id)+'<a href="'+menu+'" aria-label="All modes">‹ &nbsp;All modes</a><div><small>'+info.region+' · '+level+'</small><h2 id="operation">'+(m.ops?.name||info.name)+'</h2></div></div>'+
@@ -59,30 +60,14 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
   buttons.forEach((b,i)=>b.onclick=()=>choose(i))
   choose(0)
   if(m.battle){
-   dialog.querySelector('ol').insertAdjacentHTML('afterend','<small>Choose your class</small><div class="picks" id="roles">'+m.battle.arms.slice(0,4).map((a,i)=>'<button aria-pressed="'+(!i)+'"><strong>'+a.role+'</strong><span>'+a.name+' · '+a.mode+'</span><span>'+a.perk+'</span></button>').join('')+'</div>')
-   const roles=[...dialog.querySelectorAll('#roles button')]
-   const hints={Auto:'Hold fire',Semi:'Tap each shot',Charge:'Hold to draw, release to fire',Burst:'Tap for three rounds'}
-   const select=i=>{
-    m.battle.select(i)
-    roles.forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)))
-    dialog.querySelector('.instructions b').textContent=m.arm.name+' · '+hints[m.arm.mode]
-   }
-   roles.forEach((el,i)=>el.onclick=()=>select(i));select(0)
-   dialog.querySelector('#roles').insertAdjacentHTML('afterend','<div class="fleetPick"><label>Deploy<select id="ride"><option value="-1">On foot</option>'+m.battle.fleet.slice(0,4).map(v=>'<option value="'+v.kind+'">'+v.name+'</option>').join('')+'</select></label><label>Seat<select id="station" disabled><option>Driver</option><option>Gunner</option></select></label></div><p id="driveHint"></p>')
-   $('ride').onchange=$('station').onchange=()=>{
-    m.vehicle=Number($('ride').value);m.gunner=!!$('station').selectedIndex
-    $('station').disabled=m.vehicle<0
-    $('station').options[0].text=m.vehicle===2?'Pilot':'Driver'
-    $('driveHint').textContent=m.vehicle<0?'':m.gunner?'Your NPC drives. Aim and fire, or swap seats.':m.vehicle===2?'Space / Up to climb · X / Down to land · A/D turn':'W/S throttle · A/D steer · Space brake · Z change seat'
-    m.sendVehicle?.()
-   }
-   import('./operation-link.js?v=ops9').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
+   loadout(m,dialog)
+   import('./operation-link.js?v=ops10').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
   }else if(m.ops){
    const o=m.ops
    dialog.querySelector('ol').insertAdjacentHTML('afterend','<div id="branches" class="picks">'+o.choices.map((label,i)=>'<button aria-pressed="'+(!i)+'"><strong>'+label.split(' · ')[0]+'</strong><span>'+label.split(' · ')[1]+'</span></button>').join('')+'</div>')
    const options=[...dialog.querySelectorAll('#branches button')]
    options.forEach((b,i)=>b.onclick=()=>{o.route=i;options.forEach((e,j)=>e.setAttribute('aria-pressed',String(i===j)))})
-   import('./operation-link.js?v=ops9').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
+   import('./operation-link.js?v=ops10').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
   }
   $('deploy').onclick=()=>{
    if(m.battle&&!m.remote){m.battle.deploy();if(m.partner)m.battle.deploy(m.partner)}

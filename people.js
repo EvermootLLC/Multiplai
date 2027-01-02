@@ -1,12 +1,12 @@
 import {citizen} from './character-names.js?v=roster1'
 import {population} from './capacity.js?v=density1'
-import {clear as freeStep} from './traversal.js?v=high1'
+import {clear as freeStep} from './traversal.js?v=ops10'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {settle,residentStep,publicResident} from './village-life.js?v=ops2'
-import {ground} from './chassis.js?v=high1'
+import {settle,residentStep,publicResident} from './village-life.js?v=ops10'
+import {ground} from './chassis.js?v=ops10'
 import {specs} from './catalog.js'
 
-import {navigate,rest,forget} from './navigation.js?v=sides1'
+import {navigate,rest,forget} from './navigation.js?v=ops10'
 // Short waterfront walks. The third coordinate marks a crossing destination.
 const routes=[
  [[-28,-22.94],[-12,-22.94],[10,-22.94],[10,-11.4,true],[10,-22.94,true]],
@@ -127,6 +127,7 @@ function solve(s,plan,p,h){
   }
  }
 }
+import {shapes,block,contact} from './hulls.js?v=ops10'
 export function beforeCars(s){
  return s.cars.map(c=>[c.x,c.z,c.a,c.y??0])
 }
@@ -139,6 +140,24 @@ export function impacts(s,plan,before,h){
  }
  s.cars.forEach((c,i)=>{
   const [x,z,a,y]=before[i],dx=c.x-x,dz=c.z-z,d=Math.hypot(dx,dz),speed=d/h
+  if(c.shape){
+   const boxes=shapes(c)
+   for(const p of people){
+    if(!p||p.fall||p.room||p.onFinch||p.car>=0||p.ride>=0||Math.hypot(p.x-c.x,p.z-c.z)>5)continue
+    const y=p.y||0
+    const hit=contact(boxes,[block(p.x,p.z,.64,.64,y+1.75,y)])
+    if(!hit)continue
+    const {nx,nz,depth}=hit
+    if(speed>=3.5&&speed<55&&nx*dx+nz*dz>0&&!(p.grace>0)){
+     const kg=specs[c.model].mass
+     launch(p,dx/d,dz/d,Math.min(17,speed*.94*kg/(kg+490)))
+    }else{
+     const u=p.x+nx*(depth+.01),v=p.z+nz*(depth+.01)
+     if(freeStep(s,plan,u,v,y)){p.x=u;p.z=v}
+    }
+   }
+   return
+  }
   // A braking car can coast into a walker's exclusion radius below
   // ragdoll speed. Restore a legal foot position so both can move again.
   if(s.lab&&speed<3.5&&c.driver!==-1&&!c.airborne){

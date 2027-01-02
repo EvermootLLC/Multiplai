@@ -40,6 +40,7 @@ export function frontline(m,scene,ring){
   g.translate(-center.x,-center.y,-center.z)
   cache.set(key,{g,center});return {g,center}
  }
+ m.battle.catalog=[]
  const rigs=m.battle.fleet.map(v=>{
   const {kind,red}=v,air=kind===2,tank=kind===1
   const model=(space?['buggy','hover','heli','apc']:['jeep','tank','heli','apc'])[kind]
@@ -77,6 +78,8 @@ export function frontline(m,scene,ring){
   }
   if(!air){part(root,ink,.39,top+.1,.74,.043,.88,.043);part(root,paint,.54,top+.43,.74,.32,.21,.05)}
   const flash=part(turret,0xffd165,0,tank?1.1:.12,tank?(space?-2.33:-3.77):-1.83,.34,.34,.6)
+  flash.visible=false
+  if(!red)m.battle.catalog.push(root)
   return ()=>{
    const c=v.c
    root.visible=!v.actor.down&&!v.actor.onFinch&&!(m.p.unit===v.id&&m.plan.scopeView)

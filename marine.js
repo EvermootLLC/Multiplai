@@ -1,6 +1,6 @@
 import './everfeel.js?v=grove1'
 import * as T from './three.module.min.js'
-import {riflePoses,sockets} from './brawl-rig.js?v=ops5'
+import {riflePoses,sockets} from './brawl-rig.js?v=ops10'
 import {presets} from './marine-presets.js?v=ops4'
 
 import {themes} from './theater-presets.js?v=ops5'

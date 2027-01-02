@@ -1,5 +1,5 @@
 import {tradeSite} from './industry.js?v=freight1'
-import {materials,candidates,progress,reservations} from './gather.js?v=freight1'
+import {materials,candidates,progress,reservations} from './gather.js?v=ops10'
 import {campStatus,campSetup,campCatalog,campGain,campResources} from './camp.js?v=freight1'
 const cost=bag=>campResources.filter(k=>bag[k]).map(k=>bag[k]+' '+k).join(' · ')||'Empty'
 const total=bag=>Object.values(bag).reduce((n,t)=>n+t,0)

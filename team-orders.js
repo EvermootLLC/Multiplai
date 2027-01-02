@@ -1,5 +1,5 @@
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {palette} from './field-language.js?v=keys1'
+import {palette} from './field-language.js?v=ops10'
 
 export const captains=['pip','bolt']
 export const title=t=>t[0].toUpperCase()+t.slice(1)

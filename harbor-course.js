@@ -11,7 +11,7 @@ import {plots,address} from './plots.js?v=ward2'
 import * as T from './three.module.min.js'
 
 // Generated from the server's layout. Geometry batches share the gameplay collision footprints.
-import {ground,ramp} from './chassis.js?v=high1'
+import {ground,ramp} from './chassis.js?v=ops10'
 export function jump(scene,b){
  const {x,z,run:r,width:w,height:h}=ramp
  const deck=new T.BufferGeometry()

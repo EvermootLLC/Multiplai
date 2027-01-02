@@ -1,6 +1,6 @@
 // Connect sampled centre lines where strokes cross or a side street ends
 // on another lane. The graph is local to a worker and never serialized.
-import {car,drive,recover} from './physics.js?v=guild2'
+import {car,drive,recover} from './physics.js?v=ops10'
 import {driverName} from './character-names.js?v=roster1'
 import {specs} from './catalog.js'
 import {vehicles,trafficId,through,rush} from './capacity.js?v=density1'

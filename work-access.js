@@ -1,7 +1,7 @@
 import {citizen} from './character-names.js?v=roster1'
 import {plots} from './plots.js?v=ward2'
-import {drive} from './physics.js?v=guild2'
-import {navigate,forget,rest} from './navigation.js?v=sides1'
+import {drive} from './physics.js?v=ops10'
+import {navigate,forget,rest} from './navigation.js?v=ops10'
 
 export const worker=(s,n)=>n<2?s.bots[n]:s.people[n-2]
 export const workerName=n=>n<2?['Pip','Bolt'][n]:citizen(n-2)

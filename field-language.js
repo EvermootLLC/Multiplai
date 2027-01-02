@@ -1,4 +1,4 @@
-import {materialOrder} from './gather.js?v=freight1'
+import {materialOrder} from './gather.js?v=ops10'
 import {actorAliases} from './character-names.js?v=roster1'
 import {words,veto} from './amp-language.js?v=squadflight1'
 

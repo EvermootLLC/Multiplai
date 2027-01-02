@@ -1,12 +1,12 @@
-import {disembark} from './squad.js?v=keys1'
-import {linked} from './street-network.js?v=guild2'
-import {publicTrip} from './transit.js?v=trade1'
+import {disembark} from './squad.js?v=ops10'
+import {linked} from './street-network.js?v=ops10'
+import {publicTrip} from './transit.js?v=ops10'
 import {vehicles} from './capacity.js?v=density1'
 import {parcel} from './land.js?v=plots1'
-import {steerToPin} from './gps-driver.js?v=ward2'
+import {steerToPin} from './gps-driver.js?v=ops10'
 import {groundRoute} from './gps-route.js?v=ward2'
-import {car,recover} from './physics.js?v=guild2'
-import {navigate,forget} from './navigation.js?v=sides1'
+import {car,recover} from './physics.js?v=ops10'
+import {navigate,forget} from './navigation.js?v=ops10'
 
 const distance=(p,c)=>Math.hypot(p.x-c.x,p.z-c.z)
 const bay=(s,plot,id)=>{

@@ -55,7 +55,7 @@ export function damage(c,speed,face){
  c.impact=face;c.cooldown=.16
 }
 export function suspension(c,h){
- const base=specs[c.model].base/2,cos=Math.cos(c.a),sin=Math.sin(c.a)
+ const track=c.shape?.track||.79,base=c.shape?.axle||specs[c.model].base/2,cos=Math.cos(c.a),sin=Math.sin(c.a)
  let lift=0,side=0,fore=0,cross=0
  const heights=[]
  for(let i=0;i<4;i++){
@@ -123,7 +123,7 @@ export function flight(c,h){
  let supported=false
  for(let i=0;i<4;i++)for(const roof of [false,true]){
   const [lr,fb]=corners[i]
-  const r=vec(lr*.82,roof?c.pivot:-c.pivot,-fb*specs[c.model].base/2).applyQuaternion(q)
+  const r=vec(lr*(c.shape?.half||.82),roof?c.pivot:-c.pivot,-fb*(c.shape?.axle||specs[c.model].base/2)).applyQuaternion(q)
   const x=c.x+r.x,z=c.z+r.z,depth=(c.deck||ground(x,z))-c.y-c.pivot-r.y
   if(!roof){
    c.wheels[i]=Math.max(-.21,Math.min(.19,depth))

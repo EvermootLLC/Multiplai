@@ -1,14 +1,14 @@
-import {conquest} from './conquest.js?v=ops9'
-import {operation} from './operations.js?v=ops9'
+import {conquest} from './conquest.js?v=ops10'
+import {operation} from './operations.js?v=ops10'
 import {support} from './mission-gear.js?v=ops8'
 import {missions} from './scenario-list.js?v=ops1'
-import {player,advance} from './sim.js?v=ops9'
-import {walkers} from './people.js?v=ops2'
-import {useWeapon,present,sight,fireRay} from './field.js?v=ops9'
-import {weaponFor} from './field-language.js?v=keys1'
-import {requestWalk} from './walk-to.js?v=ward2'
-import {forget} from './navigation.js?v=sides1'
-import {ramp} from './chassis.js?v=high1'
+import {player,advance} from './sim.js?v=ops10'
+import {walkers} from './people.js?v=ops10'
+import {useWeapon,present,sight,fireRay} from './field.js?v=ops10'
+import {weaponFor} from './field-language.js?v=ops10'
+import {requestWalk} from './walk-to.js?v=ops10'
+import {forget} from './navigation.js?v=ops10'
+import {ramp} from './chassis.js?v=ops10'
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const chest=o=>({x:o.x,y:(o.y||0)+1.1,z:o.z})

@@ -1,5 +1,5 @@
-import {preferredRange} from './field-brain.js?v=ward2'
-import {clear,onFoot} from './traversal.js?v=high1'
+import {preferredRange} from './field-brain.js?v=ops10'
+import {clear,onFoot} from './traversal.js?v=ops10'
 import {terrain} from './terrain.js?v=high1'
 
 // Timing in seconds. Only the contact frame can cause damage. A missed

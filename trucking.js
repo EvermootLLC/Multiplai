@@ -1,13 +1,13 @@
 // Haulage shares the street graph, driver seats and vehicle physics. The
 // load is a view of the existing invoice or project escrow, never new stock.
-import {network} from './street-network.js?v=guild2'
-import {car,drive} from './physics.js?v=guild2'
+import {network} from './street-network.js?v=ops10'
+import {car,drive} from './physics.js?v=ops10'
 import {specs} from './catalog.js'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles} from './capacity.js?v=density1'
-import {disembark} from './squad.js?v=keys1'
-import {forget,navigate,rest} from './navigation.js?v=sides1'
-import {waypoints} from './walk-to.js?v=ward2'
+import {disembark} from './squad.js?v=ops10'
+import {forget,navigate,rest} from './navigation.js?v=ops10'
+import {waypoints} from './walk-to.js?v=ops10'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dt=1/60
 const truckFor=(s,r)=>s.cars.find(c=>c.freighter===r.id)

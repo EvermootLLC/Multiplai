@@ -1,4 +1,4 @@
-import {blockShape} from './quay-art.js?v=ops8'
+import {blockShape} from './quay-art.js?v=ops10'
 
 // Tiny Town's game meshes, mixers, inventory and collision objects stay private.
 // Each overlapping cue owns its own set of materials, on shared immutable stamps.

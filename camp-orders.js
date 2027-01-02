@@ -1,7 +1,7 @@
-import {materialOrder,requestHarvest} from './gather.js?v=freight1'
+import {materialOrder,requestHarvest} from './gather.js?v=ops10'
 import {words,veto} from './amp-language.js?v=squadflight1'
 import {campAction} from './camp.js?v=freight1'
-import {requestWalk} from './walk-to.js?v=ward2'
+import {requestWalk} from './walk-to.js?v=ops10'
 
 export const campRows=[
  {group:'Field orders',title:'Town production',detail:'Pip organizes the lumber camp and sawmill. Bolt manages stone, iron and the blacksmith. Crews deliver wood to the sawmill, iron to the blacksmith and building supplies to each site. Crews load trucks for bulk deliveries on connected roads. Check deliveries and payments in Camp crew. Build requests prioritize a site while Town growth is on.',lines:['Open production','Open deliveries','Open production market','Build a lumber camp','Build a mine','Build a sawmill','Build a blacksmith','Visit lumber camp','Visit mine','Visit sawmill','Visit blacksmith']},

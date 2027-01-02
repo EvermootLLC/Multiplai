@@ -1,4 +1,4 @@
-import {fireRay,sight} from './field.js?v=ops9'
+import {fireRay,sight} from './field.js?v=ops10'
 
 const classes=[
  ['Assault','Extra 30 armor'],

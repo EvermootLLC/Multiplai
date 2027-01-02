@@ -293,3 +293,41 @@ body.inCombat :is(#fieldStrike,#firstOrder,#growthHud,#hotkeys,#crewTip,#townDoc
 .conquest #lower{touch-action:none}
 .conquest .loadout{flex-wrap:wrap}
 @media(max-width:520px){.conquest .loadout{max-width:250px}.conquest .loadout button{padding-inline:7px;font-size:12px}}
+
+.conquest dialog[data-kind=briefing]{width:min(930px,96vw)}
+.conquest .manifest{padding:18px}
+.conquest .manifest>small{font-size:12px;letter-spacing:.05em}
+.conquest .manifest #roles,.conquest #transport,.conquest #stations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 5px}
+.conquest .manifest #roles button,.conquest #stations button,.conquest #supplies button{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;padding:8px 2px}
+.conquest .manifest #roles strong,.conquest .manifest #supplies strong{font:700 13px system-ui}
+.conquest #roles button:after,.conquest #supplies button:after,.conquest .manifest>small:not(:first-child),.conquest #supplies button span,.conquest .help{display:none}
+.conquest #perk,.conquest .manifest .instructions{margin:6px 0 10px;font:600 12px/1.25 system-ui;text-align:center}
+.conquest #transport{grid-template-columns:1fr 1fr}
+.conquest #transport button,.conquest #stations button{border:1px solid var(--edgeInk);border-radius:var(--corner);background:transparent;color:var(--paper);padding:0;overflow:hidden;font:700 13px system-ui}
+.conquest #transport button{display:block}
+.conquest #transport img{display:block;width:100%;height:clamp(66px,11vh,102px);object-fit:contain;background:#243747}
+.conquest #transport span{display:block;padding:5px}
+.conquest #stations{grid-template-columns:1fr 1fr 1fr}
+.conquest #stations button,.conquest .manifest #supplies button{flex-direction:row;gap:6px;min-height:42px}
+.conquest .manifest button[aria-pressed=true]{border-color:var(--accent)!important;box-shadow:inset 0 0 0 2px var(--accent)!important;color:var(--paper)}
+.conquest #stations svg,.conquest .loadout svg{width:21px;height:21px}
+.conquest .loadout [data-symbol]{display:flex;gap:4px;align-items:center;justify-content:center}
+.conquest .loadout [data-symbol][hidden]{display:none!important}
+.conquest .loadout [data-symbol] span{font-size:12px}
+.conquest #supplies{margin:6px 0}
+.conquest #pair{margin:3px 0}
+@media(max-width:740px){
+ .conquest dialog[data-kind=briefing][open]{grid-template-columns:1fr;width:min(96vw,436px)}
+ .conquest .manifest{padding:12px}
+ .conquest .illustration{min-height:96px;height:13vh;padding:12px}
+ .conquest .illustration h2{font-size:25px}
+ .conquest .illustration small{display:none}
+ .conquest #transport img{height:clamp(54px,9vh,86px)}
+ .conquest .manifest #roles strong,.conquest #transport button,.conquest #stations button{font-size:12px}
+ .conquest #roles svg{display:block;width:21px;height:21px}
+ .conquest .loadout [data-symbol]{flex-direction:column;padding:6px;min-width:45px}
+ .conquest .loadout [data-symbol] span{font-size:10px}
+}
+
+.conquest[data-mission=western] #perk{color:#50291d}
+@media(min-width:1000px) and (min-height:560px){.conquest[data-mission] #notice{bottom:auto;top:22px;max-width:32vw}.conquest[data-mission] .brief{width:285px}}

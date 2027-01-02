@@ -1,6 +1,6 @@
 import {nodes,standing} from './forest.js?v=grove1'
 import {capacity,sum,blocked} from './camp.js?v=freight1'
-import {requestWalk,waypoints} from './walk-to.js?v=ward2'
+import {requestWalk,waypoints} from './walk-to.js?v=ops10'
 
 export const materials={
  wood:{name:'Tree',verb:'Chop',units:6,perHit:2,color:'#8bdd6e',seconds:180},

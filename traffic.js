@@ -1,11 +1,11 @@
 import {driverName} from './character-names.js?v=roster1'
-import {streetStep} from './street-network.js?v=guild2'
+import {streetStep} from './street-network.js?v=ops10'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles,trafficId} from './capacity.js?v=density1'
 import {laneFor,planLane} from './lane-traffic.js?v=high1'
-import {car,drive,recover} from './physics.js?v=guild2'
+import {car,drive,recover} from './physics.js?v=ops10'
 import {specs} from './catalog.js'
-import {ramp} from './chassis.js?v=high1'
+import {ramp} from './chassis.js?v=ops10'
 
 // Classic course loop sampled about every metre. Positions are steering targets only.
 // Positive offsets point inside the loop, into the passing lane.

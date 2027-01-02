@@ -1,4 +1,4 @@
-import {decode} from './intent-match.js?v=keys1'
+import {decode} from './intent-match.js?v=ops10'
 
 // The embedding input substitutes names. Never use that lossy text as a key.
 // Keep targets, counts, word order and questions distinct.

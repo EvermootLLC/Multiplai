@@ -1,8 +1,10 @@
-import {beforeCars} from './people.js?v=ops2'
-import {car,drive,integrate,recover} from './physics.js?v=guild2'
-import {pilotStep} from './piloting.js?v=ops9'
-import {sight,present} from './field.js?v=ops9'
-import {equipSeat,trigger} from './battle-arms.js?v=ops9'
+import {resetCrew,crewStep,staffed} from './crew.js?v=ops10'
+import {hull,shapes,contact,block,airFloor} from './hulls.js?v=ops10'
+import {beforeCars} from './people.js?v=ops10'
+import {car,drive,integrate,recover} from './physics.js?v=ops10'
+import {pilotStep} from './piloting.js?v=ops10'
+import {sight,present} from './field.js?v=ops10'
+import {equipSeat,trigger} from './battle-arms.js?v=ops10'
 import {specs} from './catalog.js'
 
 const dt=1/60,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -26,8 +28,9 @@ function body(v){
 }
 function circle(a,n){return {x:a.x+Math.sin(n)*3,z:a.z-Math.cos(n)*3}}
 function fresh(v){
- v.c=body(v);v.damage=0;v.cool=0;v.rot=0;v.speed=0;v.turret=v.c.a;v.stall=0;v.reverse=0;v.shots=0;delete v.control
+ v.c=body(v);v.c.shape=v.shape;v.damage=0;v.cool=0;v.rot=0;v.speed=0;v.turret=v.c.a;v.stall=0;v.reverse=0;v.shots=0;delete v.control
  Object.assign(v.actor,{x:v.c.x,z:v.c.z,y:0,a:v.c.a,hp:hp[v.kind],fall:null,down:false,onFinch:false,leader:0,vx:0,vz:0})
+ v.watch=v.nextWatch=0;resetCrew(v)
  delete v.actor.tactic;delete v.actor.hit;delete v.actor.air
 }
 export function fleet(m,spawn,notice){
@@ -37,7 +40,7 @@ export function fleet(m,spawn,notice){
  for(const red of [false,true])for(let kind=0;kind<4;kind++){
   const x=[3,-9,17,-22][kind],z=red?-65:65,a=red?Math.PI:0
   const actor=spawn(x,z,names[id][kind],red)
-  const v={id:list.length,kind,red,name:actor.name,start:{x,z,a},actor,crew:[null,null],drivers:[red?'Cinder':'Rook',red?'Viper':'Echo']}
+  const v={id:list.length,kind,red,shape:hull(id,kind),name:actor.name,start:{x,z,a},actor,crew:[null,null],drivers:[red?'Cinder':'Rook',red?'Viper':'Echo']}
   Object.assign(actor,{armorUnit:true,maxHP:hp[kind],unit:v.id,leader:0,enemy:red,kit:{style:m.info.style,weapon:'smg'}})
   fresh(v);list.push(v)
  }
@@ -62,7 +65,7 @@ export function fleet(m,spawn,notice){
   if(v.crew[other]!=null)return notice('Other seat occupied')
   v.crew[other]=v.crew[p.duty];v.crew[p.duty]=null;p.duty=other
   delete v.control
-  notice(other?'Gunner · NPC driving':v.kind===2?'Pilot · Space up / X down':'Driver · Space brakes')
+  notice(other?'Gunner':v.kind===2?'Pilot':'Driver')
  }
  function release(w,broken=false,spot){
   const p=w.p,v=list[p.unit]
@@ -83,7 +86,7 @@ export function fleet(m,spawn,notice){
    if(c.settled){recover(c);return notice('Recovered · Ready')}
    if(v.kind===2&&!c.landed)return notice('Land before exiting · Hold X or Down')
    if(c.q||Math.abs(v.speed)>3)return notice('Stop before exiting')
-   const pt=Array.from({length:12},(_,i)=>circle(c,c.a+Math.PI/2+i*Math.PI/6)).find(q=>free(q.x,q.z,.5)&&list.every(u=>u.actor.down||dist(u.c,q)>2))
+   const pt=Array.from({length:12},(_,i)=>circle(c,c.a+Math.PI/2+i*Math.PI/6)).find(q=>free(q.x,q.z,.5)&&list.every(u=>u.actor.down||!contact(shapes(u.c),[block(q.x,q.z,.78,.78,1.9)])))
    if(!pt)return notice('Move to open ground')
    release(w,false,pt);return
   }
@@ -96,10 +99,11 @@ export function fleet(m,spawn,notice){
   delete w.input.walk;delete p.barrier;w.active=0
   equipSeat(m,w,5+v.kind)
   sync(v)
-  notice(v.name+' · '+(duty?'Gunner':v.kind===2?'Space up · X down':'WASD drive · Space brake'))
+  notice(v.name)
  }
  function sync(v){
   const c=v.c
+  c.turret=v.turret;v.actor.bounds=shapes(c)
   Object.assign(v.actor,{x:c.x,y:c.y,z:c.z,a:v.turret})
   for(const i of v.crew)if(i!=null){
    const p=s.players[i]
@@ -134,7 +138,7 @@ export function fleet(m,spawn,notice){
   if(v.stall>60&&!c.q){v.reverse=85;v.stall=0;v.bias=a<0?1:-1}
   if(v.reverse>0){v.reverse--;return {f:-.78,r:v.bias}}
   // Sample steering arcs at bumper and look-ahead distance around cover.
-  const open=t=>[3,5,7].every(r=>free(c.x+r*Math.sin(c.a+t),c.z-r*Math.cos(c.a+t),1.6))
+  const open=t=>[3,5,7].every(r=>free(c.x+r*Math.sin(c.a+t),c.z-r*Math.cos(c.a+t),c.shape.half+.25))
   if(!open(cap(a,.55))){
    const alt=[.7,-.7,1.2,-1.2].sort((x,y)=>Math.abs(x-a)-Math.abs(y-a)).find(open)
    a=alt??(a<0?-1:1)
@@ -144,7 +148,7 @@ export function fleet(m,spawn,notice){
  function gun(v){
   if(v.flash>0)v.flash--
   if(v.cool>0)v.cool--
-  if(v.cool||v.crew[1]!=null||v.c.q||v.kind===2&&v.c.landed||m.ticks%6!==v.id%6)return
+  if(!staffed(v,1)||v.cool||v.crew[1]!=null||v.c.q||v.kind===2&&v.c.landed||m.ticks%6!==v.id%6)return
   const a=v.actor,origin={x:a.x,z:a.z,y:a.y+1.4}
   const targets=[...s.players,...s.bots,...s.people].filter(o=>present(o)&&!o.down&&!(o.armorUnit&&s.players.includes(o))&&!!o.enemy!==v.red&&dist(a,o)<(v.kind===1?45:34)).sort((x,y)=>dist(a,x)-dist(a,y))
   for(const t of targets){
@@ -161,20 +165,23 @@ export function fleet(m,spawn,notice){
   const ground=[]
   for(const v of list){
    if(v.actor.down){if(m.ticks>=v.returns)fresh(v);else continue}
-   const c=v.c,u=v.crew[0]==null?auto(v):v.control||{f:0,r:0}
+   crewStep(m,v)
+   const c=v.c,leaving=v.staff.some(a=>a.phase==='exit'||a.phase==='board'||(m.ticks<115&&a.phase==='approach'))
+   v.transition=leaving
+   const u=leaving?{f:0,r:0,brake:true}:v.crew[0]==null?(staffed(v,0)?auto(v):{f:0,r:0,brake:true}):v.control||{f:0,r:0}
    if(v.kind===2){
     const pilot={room:{flight:c}}
-    pilotStep({sites:[],cars:list.filter(x=>x.kind!==2&&!x.actor.down).map(x=>x.c),people:[],bots:[],props:[]},plan,pilot,{...u,brake:false})
+    pilotStep({airFloor,sites:[],cars:list.filter(x=>x.kind!==2&&!x.actor.down).map(x=>x.c),people:[],bots:[],props:[]},plan,pilot,{...u,brake:false})
     c.a=wrap(Math.PI-c.yaw);v.speed=Math.hypot(c.vx,c.vz)
     c.pitch=-Math.min(.24,v.speed*.011);c.roll=-c.turn*.12
     v.rot+=c.landed?.06:.5
    }else{
-    c.driver=v.crew[0]??-2
+    c.driver=v.crew[0]??(staffed(v,0)?-2:-1)
     drive(c,u,dt);ground.push(c)
    }
   }
   s.battleCars=ground;s.battleBefore=beforeCars({cars:ground})
-  integrate(ground,plan.blocks,dt)
+  integrate(ground,plan.blocks,dt,list.filter(v=>v.kind===2&&!v.actor.down).map(v=>v.c))
   for(const v of list)if(!v.actor.down){
    const c=v.c
    if(v.kind!==2){

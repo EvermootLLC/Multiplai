@@ -1,6 +1,7 @@
+import {contact,shapes,block} from './hulls.js?v=ops10'
 import {terrain} from './terrain.js?v=high1'
 import {specs} from './catalog.js'
-import {ramp,setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=high1'
+import {ramp,setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=ops10'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
 export function car(model,x,z,a){
@@ -104,19 +105,32 @@ function extent(c){
 // pre-step underside so a descending chassis cannot hit its vertical face.
 function deckAt(c,blocks){
  const bottom=c.y+c.pivot-extent(c)
+ const boxes=c.shape&&shapes(c)
  let deck=0
  for(const [kind,x,z,w,d,h] of blocks){
   const height=kind==='camp'?terrain(x,z)+h:h
   if(kind==='rail'||(bottom<height-.01&&height!==c.deck))continue
+  if(boxes){if(Math.abs(c.x-x)<w/2+4&&Math.abs(c.z-z)<d/2+4&&contact(boxes,[block(x,z,w,d)]))deck=Math.max(deck,height);continue}
   if(Math.abs(c.x-x)<w/2+1.55&&Math.abs(c.z-z)<d/2+1.55)deck=Math.max(deck,height)
  }
  return deck
 }
 function walls(c,blocks){
+ let boxes=c.shape&&shapes(c)
  const bottom=c.y+c.pivot-extent(c)
  for(const [kind,x,z,w,d,h] of blocks){
   const height=kind==='camp'?terrain(x,z)+h:h
   if(kind!=='rail'&&(bottom>height||c.deck>=height))continue
+  if(boxes){
+   if(Math.abs(c.x-x)>w/2+4||Math.abs(c.z-z)>d/2+4)continue
+   const hit=contact([block(x,z,w,d,height)],boxes)
+   if(!hit)continue
+   const {nx,nz,depth}=hit
+   c.x+=nx*depth;c.z+=nz*depth
+   const v=velocity(c),speed=-nx*v.x-nz*v.z
+   if(speed>0)strike(c,nx,nz,speed*1.12)
+   boxes=shapes(c);continue
+  }
   const dx=c.x-x,dz=c.z-z
   const px=w/2+1.55-Math.abs(dx),pz=d/2+1.55-Math.abs(dz)
   if(px<=0||pz<=0)continue
@@ -127,16 +141,20 @@ function walls(c,blocks){
  }
 }
 function pair(a,b){
- if(Math.abs(a.x-b.x)>=3.2||Math.abs(a.z-b.z)>=3.2)return
+ const compound=a.shape&&b.shape
+ const span=compound?a.shape.radius+b.shape.radius:3.2
+ if(Math.abs(a.x-b.x)>=span||Math.abs(a.z-b.z)>=span)return
  const d=Math.hypot(a.x-b.x,a.z-b.z)
- if(d>=3.2||Math.abs(a.y+a.pivot-b.y-b.pivot)>=extent(a)+extent(b))return
- const nx=d?(b.x-a.x)/d:1,nz=d?(b.z-a.z)/d:0
+ if(d>=span||!compound&&Math.abs(a.y+a.pivot-b.y-b.pivot)>=extent(a)+extent(b))return
+ const hit=compound?contact(shapes(a),shapes(b)):{nx:d?(b.x-a.x)/d:1,nz:d?(b.z-a.z)/d:0,depth:3.2-d}
+ if(!hit)return
+ const {nx,nz,depth}=hit
  const va=velocity(a),vb=velocity(b)
  const speed=nx*(va.x-vb.x)+nz*(va.z-vb.z)
  const ma=specs[a.model].mass,mb=specs[b.model].mass
  for(const c of [a,b]){
   const sign=c===a?-1:1,k=(c===a?mb:ma)/(ma+mb)
-  c.x+=sign*nx*k*(3.2-d);c.z+=sign*nz*k*(3.2-d)
+  c.x+=sign*nx*k*depth;c.z+=sign*nz*k*depth
   if(speed>0){
    const arm=-sign*1.55*(nx*Math.sin(c.a)-nz*Math.cos(c.a))
    strike(c,sign*nx,sign*nz,1.2*speed*k,arm)
@@ -149,7 +167,8 @@ export function recover(c){
  Object.assign(c,fresh,{driver:c.driver,damage:c.damage,impact:c.impact,
   acceleration:0,stopping:false,brake:false,drift:false})
 }
-export function integrate(cars,blocks,h){
+export function integrate(cars,blocks,h,aircraft=[]){
+ const airborne=aircraft.map(c=>({c,boxes:shapes(c)}))
  const steps=Math.ceil(h*120),dt=h/steps
  for(const c of cars){
   setup(c)
@@ -185,6 +204,19 @@ export function integrate(cars,blocks,h){
    }
   }
   for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)pair(cars[i],cars[j])
-  for(const c of cars)walls(c,blocks)
+  for(const c of cars){
+   // The flight solver handles aircraft motion. Stop ground vehicles from
+   // driving through parked airframes while leaving clearance overhead.
+   for(const {c:plane,boxes} of airborne){
+    if(!c.shape||Math.hypot(plane.x-c.x,plane.z-c.z)>plane.shape.radius+c.shape.radius)continue
+    const hit=contact(boxes,shapes(c))
+    if(!hit)continue
+    const {nx,nz,depth}=hit
+    c.x+=nx*depth;c.z+=nz*depth
+    const v=velocity(c),speed=-nx*v.x-nz*v.z
+    if(speed>0)strike(c,nx,nz,speed*1.12)
+   }
+   walls(c,blocks)
+  }
  }
 }

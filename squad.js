@@ -1,7 +1,7 @@
-import {reserve,convoyStep} from './convoy.js?v=keys1'
-export {endConvoy} from './convoy.js?v=keys1'
-import {clear,resetMotion} from './traversal.js?v=high1'
-import {follow,navigate,rest,forget} from './navigation.js?v=sides1'
+import {reserve,convoyStep} from './convoy.js?v=ops10'
+export {endConvoy} from './convoy.js?v=ops10'
+import {clear,resetMotion} from './traversal.js?v=ops10'
+import {follow,navigate,rest,forget} from './navigation.js?v=ops10'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 import {capacity} from './vehicle-access.js?v=keys1'

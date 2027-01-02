@@ -1,6 +1,6 @@
-import {byTruck,stopTruck} from './trucking.js?v=keys1'
-import {navigate,forget,rest} from './navigation.js?v=sides1'
-import {waypoints} from './walk-to.js?v=ward2'
+import {byTruck,stopTruck} from './trucking.js?v=ops10'
+import {navigate,forget,rest} from './navigation.js?v=ops10'
+import {waypoints} from './walk-to.js?v=ops10'
 import {groundRoute,bends} from './gps-route.js?v=ward2'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

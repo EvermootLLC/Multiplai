@@ -1,12 +1,12 @@
 import {standing} from './forest.js?v=grove1'
-import {materials} from './gather.js?v=freight1'
+import {materials} from './gather.js?v=ops10'
 import {paintRelief} from './relief-map.js?v=high1'
-import {palette} from './field-language.js?v=keys1'
+import {palette} from './field-language.js?v=ops10'
 import {drawPaving} from './paving.js?v=grove1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {width,depth,parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=ops9'
-import {hospital,plazaPad} from './air-shuttle.js?v=ops2'
+import {layout} from './evermoot.js?v=ops10'
+import {hospital,plazaPad} from './air-shuttle.js?v=ops10'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']
 const tau=2*Math.PI

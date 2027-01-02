@@ -1,18 +1,18 @@
 import {citizen} from './character-names.js?v=roster1'
 import {approach} from './subdivision.js?v=ops2'
-import {clear} from './traversal.js?v=high1'
-import {ground} from './chassis.js?v=high1'
+import {clear} from './traversal.js?v=ops10'
+import {ground} from './chassis.js?v=ops10'
 import {population} from './capacity.js?v=density1'
-import {supplyFor,dock} from './grip.js?v=ward2'
+import {supplyFor,dock} from './grip.js?v=ops10'
 import {ticket,perform,instruction,station} from './shift-tasks.js?v=ward2'
 import {completeWork,preference} from './careers.js?v=trade1'
 import {startShift,cancelShift,openMarket,payday,chooseStore,purchase,payRent} from './village-economy.js?v=trade1'
 import {parcel} from './land.js?v=plots1'
 import {front} from './plots.js?v=ward2'
-import {forget,navigate,rest} from './navigation.js?v=sides1'
+import {forget,navigate,rest} from './navigation.js?v=ops10'
 
 import {groundRoute,bends} from './gps-route.js?v=ward2'
-import {planDay,buyCar,due,commute} from './commute.js?v=keys1'
+import {planDay,buyCar,due,commute} from './commute.js?v=ops10'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot,sites){

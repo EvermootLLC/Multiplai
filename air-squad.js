@@ -1,8 +1,8 @@
 // One manifest per ship. Only roster IDs are saved, so the same pedestrian
 // keeps their identity, formation, job and wallet throughout a flight.
-import {navigate,forget} from './navigation.js?v=sides1'
-import {resetMotion} from './traversal.js?v=high1'
-import {safeSpot} from './piloting.js?v=ops9'
+import {navigate,forget} from './navigation.js?v=ops10'
+import {resetMotion} from './traversal.js?v=ops10'
+import {safeSpot} from './piloting.js?v=ops10'
 
 export const fleet=h=>h.wing?[h,h.wing]:[h]
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

@@ -1,20 +1,21 @@
-import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops9'
+import {rayHit,pointHit} from './hulls.js?v=ops10'
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops10'
 import {rollCall} from './character-names.js?v=roster1'
-import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=keys1'
-import {forget,navigate,rest} from './navigation.js?v=sides1'
-import {clear} from './traversal.js?v=high1'
+import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=ops10'
+import {forget,navigate,rest} from './navigation.js?v=ops10'
+import {clear} from './traversal.js?v=ops10'
 import {terrain} from './terrain.js?v=high1'
-import {launch} from './people.js?v=ops2'
-import {waypoints} from './walk-to.js?v=ward2'
-import {enlist} from './squad.js?v=keys1'
-import {layout,library} from './evermoot.js?v=ops9'
+import {launch} from './people.js?v=ops10'
+import {waypoints} from './walk-to.js?v=ops10'
+import {enlist} from './squad.js?v=ops10'
+import {layout,library} from './evermoot.js?v=ops10'
 import {parcel} from './land.js?v=plots1'
-import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ward2'
-import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ward2'
-import {approachNode,candidates,reservations,strikeNode,reach} from './gather.js?v=freight1'
+import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ops10'
+import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ops10'
+import {approachNode,candidates,reservations,strikeNode,reach} from './gather.js?v=ops10'
 import {nodes,standing} from './forest.js?v=grove1'
 import {campStatus,harvestCache} from './camp.js?v=freight1'
-import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=keys1'
+import {teamRequest,sideKeys,teamSummary} from './team-orders.js?v=ops10'
 
 const names=['pip','bolt'],dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const title=v=>v[0].toUpperCase()+v.slice(1)
@@ -469,6 +470,7 @@ export function fireRay(s,plan,p,ray,mission=false,quick=false,stats){
  for(const [key,o] of roster){
   if(o===p||!present(o)||o.down||dist(p,o)>w.range)continue
   if(mission?!o.enemy:((o.leader===0||s.bots.includes(o))&&key!==p.aim))continue
+  if(o.bounds){const hit=rayHit(o.bounds,x,y,z,u,v,t,start+w.range);if(hit>0&&hit<nearest){nearest=hit;end=at(hit);to=key}continue}
   const a=chest(o),depth=(a.x-x)*u+(a.y-y)*v+(a.z-z)*t
   if(depth<=0||depth>=nearest||depth<start-.32)continue
   const pt=at(depth)
@@ -559,7 +561,7 @@ export function fieldStep(s,plan,dt){
   if((q.age+=dt)<q.time)continue
   const b=roster.get(q.to)
   f.shots=f.shots.filter(a=>a!==q)
-  if(present(b)&&dist(b,q.end)<(s.conquest&&b.armorUnit?1.12:.96)&&Math.abs(level(b)+1.1-q.end.y)<(q.manual?1.15:1)&&sight(s,plan,q.origin,q.end))impact(s,roster,q.from,q.to,q.power,q.origin)
+  if(present(b)&&(b.bounds?pointHit(b.bounds,q.end.x,q.end.y,q.end.z,.24):dist(b,q.end)<.96&&Math.abs(level(b)+1.1-q.end.y)<(q.manual?1.15:1))&&sight(s,plan,q.origin,q.end))impact(s,roster,q.from,q.to,q.power,q.origin)
  }
  const threats=[...roster].filter(([,o])=>present(o)&&o.tactic?.op==='attack')
  if(p.hostile>0&&present(p)){p.hostile-=dt;threats.push(['player',p])}

@@ -1,7 +1,7 @@
-import {forget} from './navigation.js?v=sides1'
+import {forget} from './navigation.js?v=ops10'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
 import {roofPad,level} from './floors.js?v=ops2'
-import {clear,resetMotion} from './traversal.js?v=high1'
+import {clear,resetMotion} from './traversal.js?v=ops10'
 import {parcel} from './land.js?v=plots1'
 
 // -1 is the surveyed plaza pad. Never accept coordinates or altitude from UI.

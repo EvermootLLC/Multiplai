@@ -1,12 +1,14 @@
-import {missionUI} from './mission-ui.js?v=ops9'
+import {missionUI} from './mission-ui.js?v=ops10'
 import * as T from './three.module.min.js'
-import {scenario} from './scenario-game.js?v=ops9'
-import {environment} from './scenario-world.js?v=ops9'
-import {figures,robotFall} from './figures.js?v=ops8'
-import {guides} from './quay-art.js?v=ops8'
-import {battleView} from './field-view.js?v=ops8'
-import {shooter} from './shooter.js?v=ops9'
-import {controller} from './controller.js?v=ops9'
+import {iconButton} from './crew-ui.js?v=ops10'
+import {crewView,portraits} from './crew-view.js?v=ops10'
+import {scenario} from './scenario-game.js?v=ops10'
+import {environment} from './scenario-world.js?v=ops10'
+import {figures,robotFall} from './figures.js?v=ops10'
+import {guides} from './quay-art.js?v=ops10'
+import {battleView} from './field-view.js?v=ops10'
+import {shooter} from './shooter.js?v=ops10'
+import {controller} from './controller.js?v=ops10'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -47,6 +49,8 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
  const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
  const scene=new T.Scene(),cam=new T.PerspectiveCamera(58,1,.1,210)
  const drawEnv=environment(m,scene),draw=figures(scene,cam),kits=battleView(scene,cam)
+ const drawCrew=m.battle&&crewView(m,scene,cam)
+ if(m.battle)portraits(m.battle,renderer)
  const robots=guides(()=>{const g=new T.Group();scene.add(g);return g},()=>new T.Object3D(),()=>{},plan)
  const resize=()=>{
   const w=canvas.clientWidth,h=canvas.clientHeight
@@ -70,6 +74,7 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
   root.classList.add('conquest')
   root.querySelector('.loadout').insertAdjacentHTML('beforeend','<button id="board"></button><button id="swapCrew" hidden>Seat</button><button id="lower" hidden>Down</button>')
   root.querySelector('.brief').insertAdjacentHTML('beforeend','<div id="flags">'+m.battle.flags.map(f=>'<button>'+f.letter+'</button>').join('')+'</div>')
+  for(const [id,k,label] of [['swapCrew','seat','Seat'],['lower','down','Down'],['track','lock','Lock'],['reload','reload','Reload']])iconButton($(id),k,label)
   $('board').onclick=()=>m.battle.mount()
   $('swapCrew').onclick=()=>m.battle.seat()
   press($('lower'),on=>{lower=on})
@@ -290,15 +295,15 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
    const b=m.battle
    $('board').hidden=!p.armorUnit&&!b.board()
    const v=b.fleet[p.unit],air=v?.kind===2
-   put($('board'),v?.c.settled?'Right':v?'Exit':'Board')
+   iconButton($('board'),v?.c.settled?'reload':v?'exit':'board',v?.c.settled?'Right':v?'Exit':'Board')
    $('board').disabled=!!v&&!v.c.settled&&(air?!v.c.landed:!!v.c.q||Math.abs(v.speed)>3)
    $('swapCrew').hidden=!v
    $('lower').hidden=!air||!!p.duty
    $('jump').hidden=!!p.duty
    put($('jump').querySelector('span'),v?air?'Up':'Brake':'Jump')
    if(v){
-    const status=v.c.settled?'Right vehicle':v.c.warning||(air?v.c.landed?'Landed':Math.ceil(v.c.y)+' m':Math.round(Math.abs(v.speed)*3.6)+' km/h')
-    put($('detail'),v.name+' · '+(p.duty?'Gunner':air?'Pilot':'Driver')+' · '+status)
+    const status=v.transition?'Boarding…':v.c.settled?'Right vehicle':v.c.warning||(air?v.c.landed?'Landed':Math.ceil(v.c.y)+' m':Math.round(Math.abs(v.speed)*3.6)+' km/h')
+    put($('detail'),(p.duty?'Gunner':air?'Pilot':'Driver')+' · '+status)
    }
    b.flags.forEach((f,i)=>{
     const el=$('flags').children[i]
@@ -369,6 +374,7 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
   if((gun.precision()||kit.tracking||gun.active&&!p.fight&&!input.walk)&&!p.fall&&!p.traverse)p.a=angle
   kit.prepare(dt)
   drawEnv(cam,dt,now)
+  drawCrew?.()
   robots.forEach((g,i)=>{
    const b=bots[i]
    g.visible=!kit.occluded.has(b)

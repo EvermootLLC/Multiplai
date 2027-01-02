@@ -1,5 +1,5 @@
-import {runtime,run,version} from './runtime.js?v=ops9'
-import {ramp} from './chassis.js?v=high1'
+import {runtime,run,version} from './runtime.js?v=ops10'
+import {ramp} from './chassis.js?v=ops10'
 let db,game,lab,epoch,resetting=false
 const generation=()=>crypto.getRandomValues(new Uint32Array(4)).join('-')
 import {validMap} from './free-map.js?v=ops2'

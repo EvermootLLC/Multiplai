@@ -1,7 +1,7 @@
-import {fleet} from './combat-fleet.js?v=ops9'
-import {advance,player} from './sim.js?v=ops9'
-import {present,sight} from './field.js?v=ops9'
-import {armory,equipSeat,load,trigger} from './battle-arms.js?v=ops9'
+import {fleet} from './combat-fleet.js?v=ops10'
+import {advance,player} from './sim.js?v=ops10'
+import {present,sight} from './field.js?v=ops10'
+import {armory,equipSeat,load,trigger} from './battle-arms.js?v=ops10'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const live=a=>a&&!a.down&&present(a)
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v))

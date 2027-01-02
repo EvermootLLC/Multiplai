@@ -1,4 +1,4 @@
-import {ground} from './chassis.js?v=high1'
+import {ground} from './chassis.js?v=ops10'
 import {surfaceAt} from './feel-trail.js?v=ward2'
 
 // Small flat shapes match the faceted plants and the mint destination pin.

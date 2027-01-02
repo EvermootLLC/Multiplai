@@ -1,13 +1,13 @@
-import {suspendSite} from './evermoot.js?v=ops9'
+import {suspendSite} from './evermoot.js?v=ops10'
 import {words,veto} from './amp-language.js?v=squadflight1'
-import {actorKey,loadouts,palette} from './field-language.js?v=keys1'
-import {captains,sideKeys,title} from './team-orders.js?v=keys1'
-import {townWalkers} from './people.js?v=ops2'
-import {forget} from './navigation.js?v=sides1'
-import {enlist,unassign} from './squad.js?v=keys1'
-import {clear,resetMotion} from './traversal.js?v=high1'
+import {actorKey,loadouts,palette} from './field-language.js?v=ops10'
+import {captains,sideKeys,title} from './team-orders.js?v=ops10'
+import {townWalkers} from './people.js?v=ops10'
+import {forget} from './navigation.js?v=ops10'
+import {enlist,unassign} from './squad.js?v=ops10'
+import {clear,resetMotion} from './traversal.js?v=ops10'
 import {terrain} from './terrain.js?v=high1'
-import {cancelFight} from './brawl.js?v=ward2'
+import {cancelFight} from './brawl.js?v=ops10'
 
 const numbers='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ')
 const label=['red','blue']

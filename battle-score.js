@@ -1,4 +1,4 @@
-import {palette} from './field-language.js?v=keys1'
+import {palette} from './field-language.js?v=ops10'
 const tint=color=>'#'+palette[color].toString(16).padStart(6,'0')
 const element=(parent,tag)=>{
  const e=document.createElement(tag)
