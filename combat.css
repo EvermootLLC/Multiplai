@@ -1,3 +1,26 @@
+/* Aster Station • signal feedback */
+#pulseFX,#targetRing,#cellMeter{pointer-events:none;position:fixed;z-index:3}
+#pulseFX{inset:0;overflow:hidden}
+#pulseFX i,#targetRing{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none}
+#pulseFX i:after,#targetRing:before{content:"";position:absolute;transform:translate(-50%,-50%) scale(var(--pulse,1));box-sizing:border-box}
+#pulseFX .shot:after{width:48px;height:48px;background:radial-gradient(white 0 10%,#66ffff 25%,#3ba3ff00 71%);clip-path:polygon(50% 0,61% 34%,89% 19%,68% 46%,100% 57%,63% 65%,50% 100%,39% 64%,0 53%,36% 43%,19% 23%,43% 34%)}
+#pulseFX .impact:after,#pulseFX .down:after{width:45px;height:45px;border:5px dotted #ffdb96;border-radius:50%;filter:drop-shadow(0 0 3px #ff5b24)}
+#pulseFX .down:after{width:66px;height:66px;border:6px dashed #ff7a66}
+#pulseFX .absorb:after,#pulseFX .shield:after{width:100vw;height:100dvh;transform:none;box-shadow:inset 0 0 44px #49d9ff;outline:2px solid #adffff;outline-offset:-6px}
+#pulseFX .absorb:after{box-shadow:inset 0 0 76px #74faff}
+#pulseFX .cell:after,#pulseFX .wave:after{position:fixed;left:50vw;top:calc(50dvh + 36px);height:3px;width:52px;background:#9ff;box-shadow:0 0 8px #54dfff}
+#pulseFX .wave:after{top:28dvh;width:160px}
+#targetRing:before{width:54px;height:54px;border:2px solid #8afcff;filter:drop-shadow(1px 1px 1px #122);mask:conic-gradient(from 24deg,black 42deg,transparent 0 90deg,black 0 132deg,transparent 0 180deg,black 0 222deg,transparent 0 270deg,black 0 312deg,transparent 0)}
+#cellMeter{left:50%;top:calc(50% + 34px);width:54px;height:4px;background:#102536;transform:translateX(-50%)}
+#cellMeter i{display:block;height:100%;background:#affaff}
+[data-mission=marine] #track[aria-pressed=true]{background:var(--accent);color:#132743}
+[data-mission=marine] .marinePrefs{display:flex;gap:5px;flex-wrap:wrap;margin-block:10px}
+[data-mission=marine] .marinePrefs button{flex:auto;font-size:13px;padding:6px}
+[data-mission=marine] .marinePrefs button[aria-pressed=false]{text-decoration:line-through}
+[data-mission=marine] .reticle.hit i{border-color:#7cffff}
+[data-mission=marine] .reticle.shot{color:#a5faff}
+[data-mission=marine] #power.charged{box-shadow:inset 0 -3px #7cffff}
+@media(max-width:470px){[data-mission=marine] .loadout button{padding-inline:8px!important}}
 /* One optical centre for both the shoulder camera and the touch layout. */
 .reticle,#damageArc,#intel,#intel b{position:fixed;pointer-events:none;z-index:3}
 .reticle,#damageArc{left:50%;top:50%;transform:translate(-50%,-50%)}

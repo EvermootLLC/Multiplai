@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=ops2'
+import {figures} from './figures.js?v=ops4'
 import {level,number} from './floors.js?v=ops2'
 import {facade} from './facade.js?v=cozy1'
 import {layout} from './evermoot.js?v=ops3'

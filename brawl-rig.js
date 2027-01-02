@@ -9,6 +9,8 @@ const mix=(a,b,t)=>a+(b-a)*t
 // Body and gear are separate draw batches. Share their solved transforms for
 // this snapshot without writing back into simulation or save data.
 export const sockets=new WeakMap()
+// Visual inputs live only for the current renderer and never enter a save.
+export const riflePoses=new WeakMap()
 // Arm-mounted kit shares the same hand solve as strikes. A wall temporarily
 // lends every role a shield, released when the formation changes.
 export const shielded=o=>!o.harvest?.elapsed&&!!(o.shieldWall||o.kit?.weapon==='gladius'||o.kit?.style==='legionary'&&!weaponFor(o).speed)&&!o.grip&&!o.air&&!o.fall&&!o.traverse&&!o.atWork&&!o.building&&!o.onDuty
@@ -32,8 +34,8 @@ export function twoBone(from,goal,l,m,pole){
 // targets in that frame while hips and shoulders turn through the strike.
 const robot=[[-.206,0,.215,.20],[-.464,.55,.31,.29],[.206,0,.215,.20],[.464,.55,.31,.29]]
 export function fightRig(o,bot,now){
- const shield=shielded(o)
- if(!(o.fight||o.hit||shield)||o.fall||o.air||o.traverse||o.grip||o.atWork)return null
+ const shield=shielded(o),rifle=riflePoses.get(o)
+ if(!(o.fight||o.hit||shield||rifle)||o.fall||o.air||o.traverse||o.grip||o.atWork)return null
  const {move,phase:t=0,contact=.5,side=1,reach=1.25}=o.fight||{}
  const w=weaponFor(o),armed=w.name!=='fists',gun=!!w.speed&&w.name!=='javelin'
  const hook=move==='hook',heavy=move==='heavy',swing=move==='swing'
@@ -45,16 +47,16 @@ export function fightRig(o,bot,now){
  const wind=attack?ease(t/contact*1.9)*(1-ease((t/contact-.53)/.42)):0
  const kick=move==='kick'?drive:0,block=move==='block'||o.hit?.blocked?1:0
  const dodge=move==='dodge'?Math.sin(t*Math.PI):0
- const recoil=move==='shoot'?1-ease(t*1.9):0
+ const recoil=rifle?rifle.kick:move==='shoot'?1-ease(t*1.9):0
  const flinch=o.hit?(1-ease(o.hit.phase))*(o.hit.blocked?.25:Math.min(1,.43+o.hit.power*.018)):0
  const twist=flinch*(o.hit?.side||1)
- const beat=Math.sin(now*.012+o.a),step=o.walking?Math.sin(now*.017+o.a):0
+ const beat=Math.sin(now*.012+o.a),step=rifle?rifle.stride:o.walking?Math.sin(now*.017+o.a):0
  const yHip=bot?.44:.68,force=heavy||swing?1.23:1
  // The guides' broad visors need extra headroom when two blows cross.
  const bend=bot?-.014-.074*drive*force+.24*kick:-.105-.23*drive*force+.51*kick
  const lean=bend+.14*wind-(bot?.039:.14)*block+.25*dodge+.47*flinch+.09*recoil
  const turn=-.14+side*(force*(-.48*wind+.74*drive)-kick*.41)+twist*.44
- const roll=.03*beat-.11*side*wind+.14*side*kick+.38*side*dodge+.34*twist
+ const roll=rifle?-.14*rifle.load+.14*twist:.03*beat-.11*side*wind+.14*side*kick+.38*side*dodge+.34*twist
  const advance=(bot?.054:.105)*drive*force+(bot?.21:.16)*kick-.06*wind-.12*dodge-.08*flinch
  const squat=.062+.016*beat+.028*Math.abs(step)+.065*block+.11*dodge+.064*wind+.044*flinch-.046*kick
  const hip=v(-side*(dodge*.105+kick*.08)+.025*step,yHip-squat,-advance)
@@ -80,7 +82,16 @@ export function fightRig(o,bot,now){
    const high=bot?1.23:1.42
    goal=v(s*(.31-.133*block)-roll*.34,high+.08*block+.022*beat-s*.055-squat,-(bot?.48:.42)-.057*block+s*.08)
    pole=v(s*.57,-1,.25)
-   if(armed&&s===1){
+   if(rifle){
+    const {load,cell,tilt,aim,hand}=rifle
+    const height=1.29+.11*aim+.065*recoil-.055*load+.012*step
+    const z=-.43+.11*recoil+.13*load
+    if(s===hand)goal.set(hand*(.445+.072*load),height,z)
+    else{
+     goal.set(hand*.14,height-.035+tilt*.23,z-.176)
+     goal.lerp(v(-.12*hand,.82,-.18),cell)
+    }
+   }else if(armed&&s===1){
     const thrust=w.name==='spear'||w.name==='javelin'
     goal.set(.31,(bot?1.03:1.21)+.105*recoil,-.5+.11*recoil)
     goal.lerp(v(.48,thrust?1.05:1.57,.02),wind)
@@ -101,6 +112,10 @@ export function fightRig(o,bot,now){
   }else{
    const pace=s*step
    goal=v(x*1.24+s*.024*Math.abs(step),bot?.105:.02,.17*s+.155*pace-advance*.36)
+   if(rifle){
+    goal.x+=.205*pace*rifle.side
+    goal.z=.12*s+.24*pace*rifle.forward
+   }
    const foot=goal.clone().applyMatrix4(root)
    goal.y+=Math.max(-.12,Math.min(.12,ground(foot.x,foot.z)-floor))+.115*Math.max(0,pace)
    pole=v(s*.32,0,-1)
@@ -118,9 +133,9 @@ export function fightRig(o,bot,now){
    const angle=o.shieldWall||block?0:.41
    gear.shield=root.clone().multiply(new T.Matrix4().makeRotationY(angle).setPosition(end))
   }
-  if(i===3&&armed){
-   const pitch=gun?.19*recoil:w.name==='spear'||w.name==='javelin'?-1.49+.31*wind:-.39+1.14*wind-1.38*drive
-   gear.weapon=root.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch,.14*drive,gun?0:-.16*wind)).setPosition(end))
+  if(armed&&i===(rifle?.hand===-1?1:3)){
+   const pitch=rifle?rifle.tilt+.105*recoil+.74*rifle.load:gun?.19*recoil:w.name==='spear'||w.name==='javelin'?-1.49+.31*wind:-.39+1.14*wind-1.38*drive
+   gear.weapon=root.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch,.14*drive,rifle?-.51*rifle.load*rifle.hand:gun?0:-.16*wind)).setPosition(end))
   }
  }
  return {body,head,root,world,joints,flinch}

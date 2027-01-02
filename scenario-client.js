@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
 import {scenario} from './scenario-game.js?v=ops3'
 import {environment} from './scenario-world.js?v=ops3'
-import {figures,robotFall} from './figures.js?v=ops2'
-import {guides} from './quay-art.js?v=ops2'
-import {battleView} from './field-view.js?v=ops2'
-import {shooter} from './shooter.js?v=ops3'
-import {controller} from './controller.js?v=ops3'
+import {figures,robotFall} from './figures.js?v=ops4'
+import {guides} from './quay-art.js?v=ops4'
+import {battleView} from './field-view.js?v=ops4'
+import {shooter} from './shooter.js?v=ops4'
+import {controller} from './controller.js?v=ops4'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -13,7 +13,7 @@ const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 const $=id=>document.getElementById(id)
 const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup'}
 
-export function start(root,id,hard,{icon,home,lobby,free}){
+export function start(root,id,hard,{icon,home,lobby,free,combat}){
  const m=scenario(id,hard,free),{s,p,plan,bots,input,info}=m
  const level=free?'Combat drill':hard?'Veteran':'Standard'
  const menu=lobby+(free?'&level=free':hard?'&level=veteran':'')
@@ -63,6 +63,7 @@ export function start(root,id,hard,{icon,home,lobby,free}){
  $('power').title=briefing
  let angle=0,jump=false,hold=false,stickX=0,stickY=0,who='both',hit=0,burst=0
  function notify(line){m.notice=line;m.noticeAt=m.ticks}
+ const marine=combat?.marineKit(m,view,gun,cam,renderer,root,notify)
  function screen(o,height){
   projected.set(o.x,(o.y||0)+height,o.z).project(cam)
   if(projected.z>1||projected.z< -1)return null
@@ -94,10 +95,18 @@ export function start(root,id,hard,{icon,home,lobby,free}){
    else notify('Perimeter clear · Shield speeds transmission')
    return
   }
+  if(marine&&!free&&!m.stage&&!input.walk&&!q.close&&p.z>3){
+   // Approach the near edge of the activation zone. Stopping at the centre
+   // leaves both incoming lanes hidden behind the relay housing.
+   view.center(Math.atan2(q.pt.x-p.x,p.z-q.pt.z),.035)
+   m.walk({x:0,z:2.4})
+   return
+  }
   if(!input.walk&&!q.close)view.center(Math.atan2(q.pt.x-p.x,p.z-q.pt.z),.065)
   m.interact()
  }
  function release(){
+  marine?.stop()
   gun.clear();keys.clear();jump=hold=false;burst=stickX=stickY=0
   $('stick').firstChild.style.transform='';view.cancel()
  }
@@ -122,6 +131,10 @@ export function start(root,id,hard,{icon,home,lobby,free}){
     '<div class="exits"><a href="'+menu+'">All modes</a><a href="'+home+'">'+icon('home')+' Tiny Town</a></div>'
   }
   dialog.innerHTML=html;dialog.dataset.kind=kind
+  if(kind==='pause'&&marine){
+   $('resume').insertAdjacentHTML('beforebegin','<p>T or Lock tracks a visible raider as you strafe. Hold Fire to shoot. Drag to look away or press T to release.</p>')
+   marine.options(dialog)
+  }
   if(!dialog.open)dialog.showModal()
   if($('resume'))$('resume').onclick=()=>dialog.close()
   if($('retry'))$('retry').onclick=()=>location.reload()
@@ -166,6 +179,7 @@ export function start(root,id,hard,{icon,home,lobby,free}){
    case 'KeyF':burst=8;break
    case 'KeyR':m.reloadNow();break
    case 'KeyG':m.activate();break
+   case 'KeyT':marine?.toggle();break
    case 'KeyK':view.swap();break
    case 'Tab':view.lock();break
    case 'Space':jump=true;break
@@ -239,7 +253,7 @@ export function start(root,id,hard,{icon,home,lobby,free}){
   $('magazine').style.setProperty('--left',(carry?0:m.ammo/m.mag*100)+'%')
   $('magazine').style.setProperty('--step',100/m.mag+'%')
   if(id==='vietnam')contacts()
-  put($('notice'),m.ticks-m.noticeAt<155?m.notice:'')
+  put($('notice'),m.ticks-m.noticeAt<155?m.notice:marine&&!free&&m.stage&&m.wave===1&&!m.shots&&!marine.tracking?'Lock a raider, then hold Fire':'')
   const t=screen(q.pt,2.6)
   mark.hidden=!t||q.close||t.x<22||t.x>innerWidth-22||t.y<82||t.y>innerHeight-100
   if(!mark.hidden){
@@ -257,7 +271,7 @@ export function start(root,id,hard,{icon,home,lobby,free}){
   const dt=last?Math.min(.12,(now-last)/1000):.016;last=now
   if(dialog.open)return
   gun.set(s.crate.holder!==0&&!p.fall)
-  gun.frame(dt,m.shots,p.hitCount||0,!m.reload)
+  gun.frame(dt,m.shots,p.hitCount||0,!m.reload,marine?.moving,!marine)
   acc+=dt
   while(acc>=1/60&&!m.result){
    const ray=gun.ray()
@@ -266,19 +280,23 @@ export function start(root,id,hard,{icon,home,lobby,free}){
     precision:gun.precision(),ray,fire:!!ray||key('KeyF')||burst>0})
    burst=Math.max(0,burst-1);jump=false;acc-=1/60
   }
+  marine?.follow()
   angle=view.update(dt,pos.set(p.x,p.y||0,p.z),-1,[],p.fall)
   cam.updateMatrixWorld()
-  if(gun.precision()&&!p.fight)p.a=angle
+  if((gun.precision()||marine?.tracking||marine&&!p.fight&&!input.walk)&&!p.fall&&!p.traverse)p.a=angle
+  marine?.prepare(dt)
   drawEnv(cam,dt,now)
   robots.forEach((g,i)=>{
    const b=bots[i]
+   if(marine)g.visible=!marine.occluded.has(b)
    if(b.fall||b.traverse)robotFall(g,b)
    else{g.position.set(b.x,b.y||0,b.z);g.rotation.set(0,-b.a,0)}
    g.userData.animate(b,now,false)
   })
   draw(s,now,view.close?0:-1)
-  kits(s,p,view.close,false)
-  renderer.render(scene,cam)
+  kits(s,p,view.close,false,marine?.occluded)
+  if(marine)marine.render(dt,()=>renderer.render(scene,cam))
+  else renderer.render(scene,cam)
   hud(dt)
   if(m.result)modal('outcome')
  }

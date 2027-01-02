@@ -263,7 +263,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
    clearTimeout(timer)
    document.removeEventListener('quaysave',go)
    if(!e?.detail&&!confirm('The town could not be saved. Leave for scenarios anyway?')){leaving=false;return}
-   location.assign('./scenarios.html?v=ops3'+(document.body.dataset.sandbox?'&level=free':''))
+   location.assign('./scenarios.html?v=ops4'+(document.body.dataset.sandbox?'&level=free':''))
   }
   const timer=setTimeout(go,3000)
   document.addEventListener('quaysave',go,{once:true})

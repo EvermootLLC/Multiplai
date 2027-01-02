@@ -3,7 +3,7 @@ import {nodes} from './forest.js?v=grove1'
 import * as T from './three.module.min.js'
 import {palette,weaponFor} from './field-language.js?v=keys1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded} from './brawl-rig.js?v=ops2'
+import {sockets,shielded,riflePoses} from './brawl-rig.js?v=ops4'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
@@ -198,6 +198,16 @@ export function battleView(scene,cam){
    if(n==='rifle'||n==='smg')add(ink,0,-.09,-.22,.12,.24,.16,.26)
    if(n==='sniper')add(iron,0,.23,-.21,.115,.126,.43)
    if(n==='pulse rifle'){
+    const rifle=riflePoses.get(o)
+    if(rifle){
+     const cell=rifle.cell
+     add(ink,-.16*cell*rifle.hand,-.09-.22*cell,-.18+.21*cell,.153,.245,.165)
+     add(glow,-.16*cell*rifle.hand,-.172-.22*cell,-.18+.21*cell,.166,.057,.172)
+     add(ink,0,.24,-.204,.125,.09,.23)
+     add(glow,0,.25,-.092,.075,.045,.025)
+     add(glow,0,.14,.237,.145,.054,.068)
+     add(alloy,0,.04,.326,.163,.17,.103)
+    }
     add(alloy,0,.101,-.438,.203,.209,.526)
     add(glow,0,.1,-.454,.224,.068,.447)
     add(ink,0,.086,-.788,.205,.231,.123)
@@ -210,7 +220,7 @@ export function battleView(scene,cam){
     add(olive,0,.079,-.568,.165,.195,.325)
    }
    if(n==='crossbow')for(const a of [-1,1])add(leather,a*.25,.11,-.55,.55,.082,.1)
-   if(v>.66&&gun)add(0xffea72,0,.09,-len*.9-.09,.215,.215,.23,.6,.65)
+   if(v>.66&&gun&&!riflePoses.has(o))add(0xffea72,0,.09,-len*.9-.09,.215,.215,.23,.6,.65)
   }else if(['bow','slingshot','hunting bow','recurve'].includes(n)){
    const len=n==='bow'?1:n==='slingshot'?.51:n==='recurve'?.92:1.23
    for(const a of [-1,1]){
@@ -249,7 +259,7 @@ export function battleView(scene,cam){
   personScale=true
   frame.makeScale(bot?.91:.84,bot?.92:.89,bot?.91:.84).setPosition(x*(bot?.09:.16),y*(bot?.08:.11),z*(bot?.09:.16))
   const carry=shielded(o)
-  const gear=(o.fight||o.hit||carry)&&sockets.get(o)
+  const gear=(o.fight||o.hit||carry||riflePoses.has(o))&&sockets.get(o)
   if(gear)root.copy(gear.torso)
   else root.makeRotationY(-o.a).setPosition(x,y,z)
   if(o.kit?.style&&!o.atWork&&!o.onDuty&&!o.building)clothes(o,bot,gear?.hat)
@@ -288,17 +298,23 @@ export function battleView(scene,cam){
    part(o.flash>0?0xffffff:player?0x49ffc2:0xff9355,.57*(v-1),0,.035,1.14*v,.086,.04)
   }
  }
- return (s,p,hidden,particles=true)=>{
+ return (s,p,hidden,particles=true,occluded)=>{
   count=0;spectating=!!(s.field?.battle&&hidden)
   camp=s.camp
   if(particles)chips(s)
   if(s.field||p.harvest||s.camp?.crew?.started){
    if(!hidden)person(p,false,true)
-   for(const [j,o] of s.bots.entries())person(o,true,false,p.teams?.[j])
+   for(const [j,o] of s.bots.entries())if(!occluded?.has(o))person(o,true,false,p.teams?.[j])
    for(const o of s.people)if(o.harvest||o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
    for(const q of s.field?.shots||[]){
     const a=q.origin,b=q.end,u=q.age/q.time
     root.makeRotationY(-Math.atan2(b.x-a.x,a.z-b.z)).setPosition(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u)
+    if(q.from==='player'&&riflePoses.has(p)){
+     root.multiply(pose.matrix.makeRotationX(Math.atan2(b.y-a.y,Math.hypot(b.x-a.x,b.z-a.z))))
+     part(0x4adeff,0,0,0,.098,.098,.87)
+     part(0xeaffff,0,0,-.26,.122,.122,.33)
+     continue
+    }
     part(q.gun?gold:edge,0,0,0,.072,.072,q.gun?.52:.74)
     part(0xff843b,0,0,.29,.1,.1,.16)
    }

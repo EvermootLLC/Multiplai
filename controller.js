@@ -57,6 +57,7 @@ export function clearance(origin,delta,blocks,cars,seat){
 export function controller(canvas,cam,plan,tap,notify,context){
  const pointers=new Map(),target=new T.Vector3(),anchor=new T.Vector3(),delta=new T.Vector3()
  let yaw=0,pitch=.32,zoom=5.05,side=1,offset=0,range=0,fraction=1
+ let sightTarget=null,lookVersion=0
  let horizon=0,combat=false,precision=false,kick=0
  let vehicle=false,mix=0,ready=false,aim=false,lastTap=null
  let orbit=0,lift=0,hold=0
@@ -76,6 +77,7 @@ export function controller(canvas,cam,plan,tap,notify,context){
   pointers.clear();aim=false;lastTap=null
  })
  function turn(x,y,touch){
+  if(x||y)lookVersion++
   const gain=(plan.lab?prefs.look/100:1)*(touch?.0065:locked()?.0026:.005)*((combat?precision:aim)?.58:1)
   const vertical=y*gain*(plan.lab&&prefs.invert?-1:1)
   if(vehicle){
@@ -215,13 +217,19 @@ export function controller(canvas,cam,plan,tap,notify,context){
   offset=ready?ease(offset,shoulder,14,h):shoulder
   range=ready?ease(range,ideal,13,h):ideal
   kick*=Math.exp(-10*h)
-  const tilt=pitch-kick+(.42-pitch)*mix+lift*mix+((ring?.tilt??.23)-pitch)*sideView
+  let tilt=pitch-kick+(.42-pitch)*mix+lift*mix+((ring?.tilt??.23)-pitch)*sideView
   anchor.copy(focus);anchor.y+=fall?1.08:plan.lab?1.49+.38*mix:1.65+.22*mix
   if(ring)anchor.lerp(ring.center,sideView)
   if(!ready||target.distanceToSquared(anchor)>25)target.copy(anchor)
   else target.lerp(anchor,1-Math.exp(-(vehicle?24:28)*h))
   ready=true
   // Looking around a vehicle rotates only the lens, never the simulation input.
+  if(shooting&&sightTarget){
+   const dx=sightTarget.x-target.x,dz=sightTarget.z-target.z,d=Math.max(.95,Math.hypot(dx,dz))
+   yaw=Math.atan2(dx,-dz)-Math.asin(clamp(offset*fraction/d,-.95,.95))
+   pitch=Math.atan2(target.y-(sightTarget.y??0)-1.1,Math.max(.7,Math.sqrt(Math.max(0,d*d-offset*offset))))
+   tilt=pitch-kick
+  }
   let heading=yaw+orbit+(ring?ring.yaw*sideView:0)
   // Along a shopfront, swing the lens out over the pavement so the sign
   // doesn't force a close-up. Movement and precision aim keep their heading.
@@ -253,5 +261,5 @@ export function controller(canvas,cam,plan,tap,notify,context){
   if(combat!==on){pitch=on?.03:.32;combat=on;ready=false;kick=0}
   precision=zoomed
  }
- return {shooting,turn,face(dx,dz){const d=Math.max(1,Math.hypot(dx,dz));yaw=Math.atan2(dx,-dz)-Math.asin(offset*fraction/d);pitch=.31/d;kick=0},kick(amount){kick=Math.min(.09,kick+amount)},update,cancel,lock,locked,swap,reset,setZoom,center(a,tilt){reset();yaw=a;pitch=tilt??(combat?.03:.32);ready=false},get watching(){return sideView>.25},get close(){return range*fraction<.88}}
+ return {shooting,turn,get shoulder(){return offset<0?-1:1},track(o){sightTarget=o},get lookVersion(){return lookVersion},face(dx,dz){const d=Math.max(1,Math.hypot(dx,dz));yaw=Math.atan2(dx,-dz)-Math.asin(offset*fraction/d);pitch=.31/d;kick=0},kick(amount){kick=Math.min(.09,kick+amount)},update,cancel,lock,locked,swap,reset,setZoom,center(a,tilt){reset();yaw=a;pitch=tilt??(combat?.03:.32);ready=false},get watching(){return sideView>.25},get close(){return range*fraction<.88}}
 }

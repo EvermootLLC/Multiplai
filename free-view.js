@@ -1,4 +1,4 @@
-import {sandboxShooter} from './shooter.js?v=ops3'
+import {sandboxShooter} from './shooter.js?v=ops4'
 import * as T from './three.module.min.js'
 import {missions} from './scenario-list.js?v=ops1'
 import {mapBlocks,validMap,outpost} from './free-map.js?v=ops2'
@@ -141,7 +141,7 @@ export function freeView(id,plan){
    tile('Combat drill',null,()=>{
     const go=e=>{
      clearTimeout(wait);document.removeEventListener('quaysave',go)
-     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops3&mode='+id+'&level=drill')
+     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops4&mode='+id+'&level=drill')
     }
     const wait=setTimeout(go,3000)
     document.addEventListener('quaysave',go,{once:true});send({type:'save'})

@@ -9,12 +9,12 @@ import {fieldRows} from './field-language.js?v=keys1'
 import {teamSummary} from './team-orders.js?v=keys1'
 import {phraseControls} from './phrase-book.js?v=keys1'
 import {battleScore,battleFrame} from './battle-score.js?v=keys1'
-import {battleView} from './field-view.js?v=ops2'
+import {battleView} from './field-view.js?v=ops4'
 import {rosterView} from './roster-view.js?v=keys1'
 import {fieldPanel} from './field-panel.js?v=keys1'
 import {cityView} from './city-view.js?v=ops3'
-import {townHud} from './town-hud.js?v=ops3'
-import {quayFeel} from './quay-feel.js?v=ops3'
+import {townHud} from './town-hud.js?v=ops4'
+import {quayFeel} from './quay-feel.js?v=ops4'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
 import {landscape} from './highlands.js?v=high1'
@@ -26,7 +26,7 @@ import {progress} from './itinerary.js?v=wait1'
 import {taxiView} from './taxi-view.js?v=ops3'
 import {flightDeck} from './flight-deck.js?v=ops3'
 import {shell,prefs} from './quay-shell.js?v=ops3'
-import {guides} from './quay-art.js?v=ops2'
+import {guides} from './quay-art.js?v=ops4'
 import {counters} from './sandbox.js?v=ops3'
 import {rails,width,depth} from './land.js?v=plots1'
 import {firstOrder,coastline} from './quay-life.js?v=ops3'
@@ -36,14 +36,14 @@ import {registryPanel} from './registry-panel.js?v=ops3'
 import * as T from './three.module.min.js'
 import {harborCourse} from './harbor-course.js?v=ops2'
 import {initial,distance} from './sim.js?v=ops3'
-import {deskPanel} from './desk-panel.js?v=ops3'
+import {deskPanel} from './desk-panel.js?v=ops4'
 import {ground,ramp} from './chassis.js?v=high1'
 import {models} from './fleet.js?v=keys1'
 import {session} from './session.js?v=ops3'
 import {target,rows} from './commands.js?v=ops3'
 
-import {figures,robotFall} from './figures.js?v=ops2'
-import {controller} from './controller.js?v=ops3'
+import {figures,robotFall} from './figures.js?v=ops4'
+import {controller} from './controller.js?v=ops4'
 import {ledge,floorAt} from './traversal.js?v=high1'
 import {closestEntry} from './vehicle-access.js?v=keys1'
 import {capacity,members} from './squad.js?v=keys1'
@@ -54,7 +54,7 @@ const lab=!['classic','room'].includes(new URLSearchParams(location.search).get(
 const region=lab&&new URLSearchParams(location.search).get('sandbox')
 let sandbox=null
 if(region){
- const module=await import('./free-view.js?v=ops3')
+ const module=await import('./free-view.js?v=ops4')
  sandbox=module.freeView(region,plan)
 }
 const fieldLand=lab?landscape():null

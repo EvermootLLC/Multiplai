@@ -5,7 +5,7 @@ import {weaponFor} from './field-language.js?v=keys1'
 // Only the simulation can decide what the ray intersects.
 export function shooter(canvas,cam,view,fire,aim,reload,swap,reticle){
  const style=document.createElement('link')
- style.rel='stylesheet';style.href=new URL('./combat.css?v=ops3',import.meta.url)
+ style.rel='stylesheet';style.href=new URL('./combat.css?v=ops4',import.meta.url)
  document.head.append(style)
  let active=false,aiming=false,secondary=false,trigger=false,queued=false,drag=null
  let last=0,hits=0,flash=0,confirm=0,lens=cam.fov
@@ -67,19 +67,19 @@ export function shooter(canvas,cam,view,fire,aim,reload,swap,reticle){
   if(e.button===2)secondary=false
   if(!e.buttons)drag=null
  })
- document.addEventListener('pointerlockchange',()=>{if(!view.locked())clear()})
+ document.addEventListener('pointerlockchange',()=>{if(!view.locked())clear();else drag=null})
  window.addEventListener('blur',clear)
- function frame(dt,serial,count,loaded=true){
+ function frame(dt,serial,count,loaded=true,motion=true,cameraKick=true){
   if(!active)return
   const zoom=precision()
   view.shooting(true,zoom)
   const target=zoom?43:normal
   lens+=(target-lens)*(1-Math.exp(-16*dt))
   if(Math.abs(cam.fov-lens)>.015){cam.fov=lens;cam.updateProjectionMatrix()}
-  if(serial>last){flash=.115;view.kick(zoom?.018:.035)}
+  flash-=dt;confirm-=dt
+  if(serial>last&&motion){flash=.115;if(cameraKick)view.kick(zoom?.018:.035)}
   if(count>hits)confirm=.17
   hits=count;last=serial
-  flash-=dt;confirm-=dt
   reticle.classList.toggle('shot',flash>0)
   reticle.classList.toggle('hit',confirm>0)
   reticle.classList.toggle('tight',zoom)
