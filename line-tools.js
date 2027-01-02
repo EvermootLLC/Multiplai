@@ -15,7 +15,9 @@ export function lineTools(panel,state,submit,say,travel,back,svg){
  bend.title='Turn the line without adding a stop'
  pop.title='Undo the last point'
  choose.title='Edit a saved line'
- let mode='bus',id='',points=[],halts=[],curve=false,confirm=false,waiting=false,rev=-1
+ const west=document.body.dataset.sandbox==='western'
+ if(west)bus.hidden=true
+ let mode=west?'train':'bus',id='',points=[],halts=[],curve=false,confirm=false,waiting=false,rev=-1
  const city=()=>state().s.city
  function hint(){
   const {s}=state(),count=(s.boardings?.bus||0)+(s.boardings?.train||0)
@@ -31,7 +33,7 @@ export function lineTools(panel,state,submit,say,travel,back,svg){
    rev=city().rev
    choose.replaceChildren(new Option('Lines '+lines.length,''))
    for(const l of lines)choose.add(new Option('Edit '+l.id,l.id))
-   if(id&&!lines.some(l=>l.id===id))clear('bus')
+   if(id&&!lines.some(l=>l.id===id))clear(west?'train':'bus')
   }
   choose.value=id
   choose.disabled=!lines.length
@@ -40,7 +42,7 @@ export function lineTools(panel,state,submit,say,travel,back,svg){
   stop.textContent=mode==='train'?'Station':'Stop'
   stop.title='Place a boarding point'
   reset.title=id?'Delete the selected line':'Discard this draft'
-  save.title=id?'Save route changes':'Start running trains or buses'
+  save.title=id?'Save route changes':west?'Start running trains':'Start running trains or buses'
   bend.disabled=pop.disabled=!points.length
   stop.setAttribute('aria-pressed',!curve)
   bend.setAttribute('aria-pressed',curve)
@@ -51,7 +53,7 @@ export function lineTools(panel,state,submit,say,travel,back,svg){
   say(hint())
  }
  function clear(kind){
-  mode=kind;id='';points=[];halts=[];confirm=curve=false
+  mode=west&&kind==='bus'?'train':kind;id='';points=[];halts=[];confirm=curve=false
  }
  function load(kind){
   clear(kind);refresh()

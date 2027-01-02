@@ -1,3 +1,4 @@
+import {livery} from './livery.js?v=ops11'
 import * as T from './three.module.min.js'
 export function frontline(m,scene,ring){
  const space=m.id==='marine',west=m.id==='western'
@@ -46,7 +47,20 @@ export function frontline(m,scene,ring){
   const model=(space?['buggy','hover','heli','apc']:['jeep','tank','heli','apc'])[kind]
   const root=new T.Group(),turret=new T.Group(),paint=red?0xe64035:0x249dfa
   scene.add(root);root.add(turret)
-  const mat=new T.MeshLambertMaterial({vertexColors:true,color:west?0xffbd84:space?0xbedbff:0xffffff})
+  if(west){
+   root.userData.wagon=!!kind
+   const pose=livery(root,!!kind,red)
+   if(!red)m.battle.catalog.push(root)
+   return ()=>{
+    const c=v.c
+    root.visible=!v.actor.down&&!(m.p.unit===v.id&&m.plan.scopeView)
+    root.position.set(c.x,c.y,c.z)
+    if(c.q){root.quaternion.fromArray(c.q);root.position.y+=c.pivot;root.translateY(-c.pivot)}
+    else root.rotation.set(c.pitch||0,-c.a,c.roll||0,'YXZ')
+    pose(v.rot,v.speed,c.a-v.turret,v.flash>0)
+   }
+  }
+  const mat=new T.MeshLambertMaterial({vertexColors:true,color:space?0xbedbff:0xffffff})
   const wheels=[],rotors=[]
   for(const label in art[model]){
    const {g,center}=geometry(model,label)
@@ -59,17 +73,9 @@ export function frontline(m,scene,ring){
   const top=[1.53,space?1.52:1.62,1.85,1.85][kind]
   if(!tank){
    turret.position.y=air?.38:top
-   part(turret,west?brass:paint,0,.06,0,.73,.34,.73,true)
+   part(turret,paint,0,.06,0,.73,.34,.73,true)
    part(turret,ink,0,.1,-.81,.14,.15,1.43)
    part(turret,iron,0,.1,-1.42,.24,.23,.36)
-  }
-  if(west){
-   part(root,wood,0,top*.74,1.1,1.59,.48,.7)
-   for(const n of [-1,1]){
-    part(root,brass,.58*n,top,1.15,.19,1.17,.19,true)
-    part(root,ink,.58*n,top+.59,1.15,.29,.14,.29,true)
-   }
-   if(kind===3)for(let i=0;i<5;i++)part(turret,brass,.15*Math.cos(i*1.257),.12+.15*Math.sin(i*1.257),-.96,.08,.08,1.7)
   }
   for(const n of [-1,1]){
    if(space&&air)part(root,iron,n*1.41,1.1,0,.58,.49,3.1)

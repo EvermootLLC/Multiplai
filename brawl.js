@@ -1,4 +1,4 @@
-import {preferredRange} from './field-brain.js?v=ops10'
+import {preferredRange} from './field-brain.js?v=ops11'
 import {clear,onFoot} from './traversal.js?v=ops10'
 import {terrain} from './terrain.js?v=high1'
 

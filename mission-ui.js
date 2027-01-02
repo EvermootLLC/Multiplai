@@ -1,4 +1,4 @@
-import {loadout} from './crew-ui.js?v=ops10'
+import {loadout} from './crew-ui.js?v=ops11'
 import {kits} from './mission-gear.js?v=ops8'
 
 const $=id=>document.getElementById(id)
@@ -61,13 +61,13 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
   choose(0)
   if(m.battle){
    loadout(m,dialog)
-   import('./operation-link.js?v=ops10').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
+   import('./operation-link.js?v=ops11').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
   }else if(m.ops){
    const o=m.ops
    dialog.querySelector('ol').insertAdjacentHTML('afterend','<div id="branches" class="picks">'+o.choices.map((label,i)=>'<button aria-pressed="'+(!i)+'"><strong>'+label.split(' · ')[0]+'</strong><span>'+label.split(' · ')[1]+'</span></button>').join('')+'</div>')
    const options=[...dialog.querySelectorAll('#branches button')]
    options.forEach((b,i)=>b.onclick=()=>{o.route=i;options.forEach((e,j)=>e.setAttribute('aria-pressed',String(i===j)))})
-   import('./operation-link.js?v=ops10').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
+   import('./operation-link.js?v=ops11').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
   }
   $('deploy').onclick=()=>{
    if(m.battle&&!m.remote){m.battle.deploy();if(m.partner)m.battle.deploy(m.partner)}

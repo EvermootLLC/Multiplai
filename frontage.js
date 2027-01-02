@@ -1,5 +1,5 @@
-import {distance,underBuilding,entranceBox} from './city.js?v=ward2'
-import {locate} from './subdivision.js?v=ops2'
+import {distance,underBuilding,entranceBox} from './city.js?v=ops11'
+import {locate} from './subdivision.js?v=ops11'
 
 // Measure the stroke once. Sample in metres so a densely drawn bend doesn't
 // crowd out a long straight. Canonical direction keeps reversed streets stable.

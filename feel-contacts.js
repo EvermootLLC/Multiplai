@@ -1,5 +1,5 @@
 import {ground} from './chassis.js?v=ops10'
-import {surfaceAt} from './feel-trail.js?v=ward2'
+import {surfaceAt} from './feel-trail.js?v=ops11'
 
 // Small flat shapes match the faceted plants and the mint destination pin.
 // They share the host canvas and camera. No transparent meshes or extra pass.

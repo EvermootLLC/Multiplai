@@ -2,7 +2,7 @@ import {citizen} from './character-names.js?v=roster1'
 import {population} from './capacity.js?v=density1'
 import {clear as freeStep} from './traversal.js?v=ops10'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {settle,residentStep,publicResident} from './village-life.js?v=ops10'
+import {settle,residentStep,publicResident} from './village-life.js?v=ops11'
 import {ground} from './chassis.js?v=ops10'
 import {specs} from './catalog.js'
 
@@ -127,7 +127,7 @@ function solve(s,plan,p,h){
   }
  }
 }
-import {shapes,block,contact} from './hulls.js?v=ops10'
+import {shapes,block,contact} from './hulls.js?v=ops11'
 export function beforeCars(s){
  return s.cars.map(c=>[c.x,c.z,c.a,c.y??0])
 }

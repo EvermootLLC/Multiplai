@@ -1,24 +1,25 @@
+import {hull} from './hulls.js?v=ops11'
 import {citizen,rollCall} from './character-names.js?v=roster1'
-import {retireEntrance} from './city.js?v=ward2'
-import {startDrivers} from './street-network.js?v=ops10'
-import {requestTransit} from './transit.js?v=ops10'
+import {retireEntrance} from './city.js?v=ops11'
+import {startDrivers} from './street-network.js?v=ops11'
+import {requestTransit} from './transit.js?v=ops11'
 import {population,vehicles,through,rush} from './capacity.js?v=density1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
-import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=ops10'
+import {blocked,station,buildOrder,syncSites} from './evermoot.js?v=ops11'
 import {veto} from './amp-language.js?v=squadflight1'
 import {ground,ramp} from './chassis.js?v=ops10'
-import {car} from './physics.js?v=ops10'
-import {townWalkers as walkers} from './people.js?v=ops10'
-import {populate} from './traffic.js?v=ops10'
-import {enlist,unassign} from './squad.js?v=ops10'
-import {available,obstruction,syncBuildings,front,active} from './plots.js?v=ward2'
+import {car} from './physics.js?v=ops11'
+import {townWalkers as walkers} from './people.js?v=ops11'
+import {populate} from './traffic.js?v=ops11'
+import {enlist,unassign} from './squad.js?v=ops11'
+import {available,obstruction,syncBuildings,front,active} from './plots.js?v=ops11'
 import {forget} from './navigation.js?v=ops10'
-import {planDay,buyCar,parkingClear} from './commute.js?v=ops10'
+import {planDay,buyCar,parkingClear} from './commute.js?v=ops11'
 import {byMap} from './land.js?v=plots1'
-import {hireWorker,route} from './village-life.js?v=ops10'
-import {openMarket,cancelShift} from './village-economy.js?v=trade1'
-import {villageLayout} from './village-layout.js?v=ward2'
-import {seedProps,syncSupplies} from './grip.js?v=ops10'
+import {hireWorker,route} from './village-life.js?v=ops11'
+import {openMarket,cancelShift} from './village-economy.js?v=ops11'
+import {villageLayout} from './village-layout.js?v=ops11'
+import {seedProps,syncSupplies} from './grip.js?v=ops11'
 import {clear,resetMotion} from './traversal.js?v=ops10'
 
 export const obstacles=[['step',-8,-8,2.4,2,1],['step',-5,-8,2.4,2,1.5],['step',-2,-8,2.4,2,2],['bench',-11,-8,2,.8,.7]]
@@ -48,7 +49,9 @@ export function spawn(s,plan,p,count,hold,showcase=false){
  return added
 }
 export function vehicle(s,plan,p,model,pickup){
- if(!fleet.includes(model)||s.cars.length>=vehicles)return 'Choose another test or reset the sandbox.'
+ const west=s.scenario==='western'
+ if(west&&!['Horse','Wagon'].includes(model))return 'At the livery, try Ride horse or Drive wagon.'
+ if(!west&&!fleet.includes(model)||s.cars.length>=vehicles)return 'Choose another test or reset the sandbox.'
  // Give a newly boarded vehicle room to accelerate past the camp and
  // assembled ranks. Fall back to a safe parked spot in crowded settlements.
  for(const runway of s.scenario&&!pickup?[true,false]:[false])
@@ -61,6 +64,7 @@ export function vehicle(s,plan,p,model,pickup){
   }))continue
   if(!pickup&&!p.gps&&!p.marker&&!s.cars.some(c=>c.driver===-1&&c.reserved==null)&&p.car<0&&p.ride<0)p.marker='car'
   const c=car(model,x,z,pickup?Math.atan2(pickup.x-x,z-pickup.z):a)
+  if(west)c.shape=hull("western",Number(model==="Wagon"))
   if(s.freeLand&&p.account)c.ownerAccount=p.account
   s.cars.push(c)
   return model+' ready · '+d+' m'

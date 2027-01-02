@@ -1,6 +1,6 @@
-import {keys} from './vehicle-access.js?v=keys1'
+import {keys} from './vehicle-access.js?v=ops11'
 import {signalBrake} from './signals.js?v=blank1'
-import {drive} from './physics.js?v=ops10'
+import {drive} from './physics.js?v=ops11'
 import {route} from './road.js?v=squadflight1'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

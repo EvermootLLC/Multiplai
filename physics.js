@@ -1,10 +1,16 @@
-import {contact,shapes,block} from './hulls.js?v=ops10'
+import {contact,shapes,block} from './hulls.js?v=ops11'
 import {terrain} from './terrain.js?v=high1'
 import {specs} from './catalog.js'
 import {ramp,setup,velocity,releaseBody,damage,suspension,flight} from './chassis.js?v=ops10'
 const clamp=(x,m)=>Math.min(m,Math.max(-m,x))
 const approach=(x,y,d)=>x+clamp(y-x,d)
+export function registerLivery(){
+ if(specs.Horse)return
+ specs.Horse={...specs.Outpost,mass:520,base:1.2,limit:8,boost:13,accel:6,lock:.76,brake:13}
+ specs.Wagon={...specs.Outpost,mass:1350,base:2.6,limit:6,boost:9,accel:3.5,brake:9}
+}
 export function car(model,x,z,a){
+ if(model==='Horse'||model==='Wagon')registerLivery()
  const c={model,x,z,a,driver:-1,v:0,steer:0,yaw:0,slip:0,lateral:0,roll:0,pitch:0,damage:0,dx:0,dz:0}
  setup(c);return c
 }

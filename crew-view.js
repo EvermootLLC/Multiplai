@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {posture} from './crew.js?v=ops10'
+import {posture} from './crew.js?v=ops11'
 
 // One draw call for all crew. Two-bone chains reach the wheel, grips
 // and running boards while the hips move through the hatch.
@@ -32,7 +32,7 @@ export function crewView(m,scene,cam){
  function pose(v,o){
   const [x,y,z,a,sit,walk]=posture(v,o)
   if(Math.hypot(cam.position.x-x,cam.position.z-z)>48)return
-  const gun=o.seat===1,red=v.red
+  const gun=o.seat===1||v.mount==='Horse',red=v.red
   const cloth=red?0x993930:0x326793,trim=red?0xff6b42:0x52caf6
   const suit=m.id==='western'?0x754325:m.id==='marine'?0x394863:0x515e39
   const skin=gun?0xad7353:0xe0a67b,ink=0x202535
@@ -81,9 +81,9 @@ export function portraits(b,renderer){
  b.photos=b.catalog.map((model,k)=>{
   const copy=model.clone()
   studio.add(copy)
-  const h=[1.68,2.14,3.54,1.8][k],w=h*288/154
+  const h=model.userData.wagon?2.6:[1.68,2.14,3.54,1.8][k],w=h*288/154
   const cam=new T.OrthographicCamera(-w,w,h,-h,.1,60)
-  cam.position.set(-11,5.4,-7);cam.lookAt(0,k===2?1.2:.87,k===2?1:0)
+  cam.position.set(-11,5.4,-7);cam.lookAt(0,model.userData.wagon?1:k===2?1.2:.87,model.userData.wagon?-1.3:k===2?1:0)
   renderer.render(studio,cam)
   const src=renderer.domElement.toDataURL('image/webp',.9)
   studio.remove(copy)

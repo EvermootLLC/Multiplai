@@ -1,26 +1,26 @@
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {vehicle,fleet} from './sandbox.js?v=ops10'
-import {station,layout} from './evermoot.js?v=ops10'
-import {taxiRequest} from './air-taxi.js?v=ops10'
-import {startFieldFlight} from './piloting.js?v=ops10'
-import {kitHuey,seatOrder} from './huey.js?v=ops10'
+import {vehicle,fleet} from './sandbox.js?v=ops11'
+import {station,layout} from './evermoot.js?v=ops11'
+import {taxiRequest} from './air-taxi.js?v=ops11'
+import {startFieldFlight} from './piloting.js?v=ops11'
+import {kitHuey,seatOrder} from './huey.js?v=ops11'
 import {timetable} from './transit-lines.js?v=orders1'
-import {requestTransit} from './transit.js?v=ops10'
-import {capacity,endConvoy,members,unassign,unload} from './squad.js?v=ops10'
+import {requestTransit} from './transit.js?v=ops11'
+import {capacity,endConvoy,members,unassign,unload} from './squad.js?v=ops11'
 import {aimCar} from './itinerary.js?v=wait1'
-import {requestCar} from './guides.js?v=ops10'
+import {requestCar} from './guides.js?v=ops11'
 import {forget} from './navigation.js?v=ops10'
 import {resetMotion} from './traversal.js?v=ops10'
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const stopFirst='Stop on level ground before changing seats.'
-import {vehicleAccess,keys,boardSeat,takeWheel,canBoard,stopped as grounded} from './vehicle-access.js?v=keys1'
+import {vehicleAccess,keys,boardSeat,takeWheel,canBoard,stopped as grounded} from './vehicle-access.js?v=ops11'
 const passenger=/^(?:switch|change|move|swap)(?: seats?)? to (?:the )?passenger(?: seat)?$|^(?:take |sit in |ride in )?(?:the )?passenger seat$|^ride as (?:a )?passenger$/
 const driver=/^(?:switch|change|move|swap)(?: seats?)? to (?:the )?drivers?(?: seat)?$|^(?:take |sit in )?(?:the )?drivers? seat$|^(?:take the wheel|drive myself)$/
 const exit=/^(?:exit(?: (?:the )?(?:car|vehicle|bus|train|truck|delivery truck))?|get out|let me out|leave vehicle|cancel my ride|end ride|disembark)$/
 function selectedCar(s,t){
  const c=Number.isInteger(t.index)&&s.cars[t.index]
- if(!c||c.model!==t.model||!fleet.includes(c.model))return
+ if(!c||c.model!==t.model||!(s.scenario==='western'?['Horse','Wagon']:fleet).includes(c.model))return
  if(t.freighter!=null)return c.freighter===t.freighter?c:null
  return !c.freighter&&gap(c,t)<1?c:null
 }
@@ -141,7 +141,7 @@ export function vehicleOrder(s,plan,p,text,input,target){
   return kitHuey(s,plan,p.room.flight,/^(man|take|use|ride in)$/.test(huey[1])||/ as (?:a |the )?(?:side |door )?gunner/.test(line))
  }
  const accessType=line.match(/\b(shared|squad|team|my) (?:car|vehicle|truck|van)\b/)?.[1]
- const match=line.replace(/\b(?:shared|squad|team) (?=car|vehicle|truck|van)/,'').match(/^(drive|pilot|operate|fly|ride|ride in|ride on|ride as a passenger in|board|get in as a passenger in|let me drive|let me pilot|spawn and drive|spawn and pilot) (?:a |an |the |my |nearest |the nearest )?(car|vehicle|van|truck|resident car|traffic|traffic car|comet|outpost|rivet|parcel|anvil|howler|finch|helicopter|chopper|heli|bus|train)(?: ([bt]\d+))?( as a passenger)?$/)
+ const match=line.replace(/\b(?:shared|squad|team) (?=car|vehicle|truck|van)/,'').match(/^(drive|pilot|operate|fly|ride|ride in|ride on|ride as a passenger in|board|get in as a passenger in|let me drive|let me pilot|spawn and drive|spawn and pilot) (?:a |an |the |my |nearest |the nearest )?(horse|wagon|car|vehicle|van|truck|resident car|traffic|traffic car|comet|outpost|rivet|parcel|anvil|howler|finch|helicopter|chopper|heli|bus|train)(?: ([bt]\d+))?( as a passenger)?$/)
  const current=s.cars[p.car]||s.cars[p.ride]
  if(!match&&!wheel&&!ride&&!change&&!(current&&exit.test(line)))return
  if(current&&exit.test(line)){
@@ -151,8 +151,11 @@ export function vehicleOrder(s,plan,p,text,input,target){
   input.action='enter';return 'Checking the exit.'
  }
  if(p.fall||p.air||p.traverse||p.grip||s.crate.holder===0)return 'Stand on the ground with empty hands.'
- const asPassenger=ride||match&&(/^(ride|board|get in)/.test(match[1])||!!match[4])
+ const asPassenger=match?.[2]!=='horse'&&(ride||match&&(/^(ride|board|get in)/.test(match[1])||!!match[4]))
  const type=match?.[2]
+ if((type==='horse'||type==='wagon')&&s.scenario!=='western')return
+ if(s.scenario==='western'&&type&&!['horse','wagon','train','vehicle'].includes(type))return 'Use a horse, wagon or train.'
+ if(current?.model==='Horse'&&asPassenger)return 'One rider per horse.'
  if(['bus','train'].includes(type))return service(s,plan,p,type,!asPassenger,match[3])
  if(['helicopter','chopper','finch','heli'].includes(type)){
   if(current)return 'Exit your car first.'
@@ -160,7 +163,7 @@ export function vehicleOrder(s,plan,p,text,input,target){
   if(s.sites?.some(t=>t.finch&&gap(p,t.finch)<4.8||t.docked&&gap(p,{x:0,z:-23})<4.3))return station(s,plan,p,{op:'pilot'})
   return startFieldFlight(s,plan,p,layout)
  }
- const model=fleet.find(m=>m.toLowerCase()===type)||({van:'Parcel',truck:'Rivet'})[type]
+ const model=({horse:'Horse',wagon:'Wagon'})[type]||fleet.find(m=>m.toLowerCase()===type)||({van:'Parcel',truck:'Rivet'})[type]
  if(current&&model&&model!==current.model)return 'Exit this vehicle first.'
  if(p.convoy)return 'Exit and regroup before changing convoy seats.'
  if(p.ride>=0&&!p.freeSeat){
@@ -221,5 +224,6 @@ export function vehicleOrder(s,plan,p,text,input,target){
  Object.assign(p,{x:c.x,z:c.z,a:c.a,vx:0,vz:0});resetMotion(p)
  if(p.marker==='car')p.marker=null
  if(c.freighter)return 'Truck '+c.freighter+(asPassenger?c.run?' · Riding with '+c.run:' · Passenger':' · Driver')
+ if(c.model==='Horse')return 'Horse · Ride with WASD or the stick.'
  return c.model+(asPassenger?c.ownerId!=null?' · Resident passenger':c.npc?' · Riding with '+(c.npc.name||'traffic'):' · Passenger · Set a waypoint and say “Pip, take the wheel”.':' · Driver · Steer with WASD or the stick.')
 }

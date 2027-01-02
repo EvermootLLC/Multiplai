@@ -1,5 +1,5 @@
-import {decode} from './intent-match.js?v=ops10'
-import {phraseBook} from './phrase-book.js?v=ops10'
+import {decode} from './intent-match.js?v=ops11'
+import {phraseBook} from './phrase-book.js?v=ops11'
 
 // Client-only helper. It cannot submit action IDs, change a world snapshot or
 // enter the host protocol. Chosen phrases go back through normal order parsing.
@@ -71,7 +71,7 @@ export function localIntent(reply,forward,save=()=>{}){
   clearTimeout(unload);unload=setTimeout(dispose,300000)
   try{
    if(!worker){
-    const w=worker=new Worker(new URL('intent-worker.js?v=ops10',import.meta.url),{type:'module',name:'Tiny Town local commands'})
+    const w=worker=new Worker(new URL('intent-worker.js?v=ops11',import.meta.url),{type:'module',name:'Tiny Town local commands'})
     w.onmessage=e=>{if(w===worker)result(e.data)}
     w.onerror=e=>{e.preventDefault();if(w===worker)failed()}
     w.onmessageerror=()=>{if(w===worker)failed()}

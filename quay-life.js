@@ -1,9 +1,9 @@
-import {sandboxGoals as goals} from './progress.js?v=trade1'
+import {sandboxGoals as goals} from './progress.js?v=ops11'
 import {terrain} from './terrain.js?v=high1'
 import {parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=ops10'
+import {layout} from './evermoot.js?v=ops11'
 
-export {shoreline as coastline} from './scenery.js?v=ops2'
+export {shoreline as coastline} from './scenery.js?v=ops11'
 
 export function firstOrder(send,view,canvas,builder,desks){
  document.body.classList.add('quay')

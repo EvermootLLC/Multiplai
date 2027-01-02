@@ -1,9 +1,9 @@
 import {growthHud} from './growth-hud.js?v=freight1'
 import {crewPanel,growthPanel} from './crew-panel.js?v=keys1'
-import {careerPanel} from './career-panel.js?v=trade1'
-import {sandboxGoals as goals,rank} from './progress.js?v=trade1'
+import {careerPanel} from './career-panel.js?v=ops11'
+import {sandboxGoals as goals,rank} from './progress.js?v=ops11'
 import {icon} from './quay-icons.js?v=hud7'
-import {nearby} from './grip.js?v=ops10'
+import {nearby} from './grip.js?v=ops11'
 
 const $=id=>document.getElementById(id)
 const entry=(glyph,title,key='')=>icon(glyph)+'<span>'+title+'</span>'+(key?'<kbd>'+key+'</kbd>':'')
@@ -263,7 +263,7 @@ export function townHud({builder,stop,desks,registry,send,state,roles}){
    clearTimeout(timer)
    document.removeEventListener('quaysave',go)
    if(!e?.detail&&!confirm('The town could not be saved. Leave for scenarios anyway?')){leaving=false;return}
-   location.assign('./scenarios.html?v=ops10'+(document.body.dataset.sandbox?'&level=free':''))
+   location.assign('./scenarios.html?v=ops11'+(document.body.dataset.sandbox?'&level=free':''))
   }
   const timer=setTimeout(go,3000)
   document.addEventListener('quaysave',go,{once:true})

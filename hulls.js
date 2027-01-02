@@ -9,12 +9,16 @@ const templates={
  heli:[[.56,-3.47,1.7,.16,1.94],[1.67,-.93,.82,.58,1.28],[.42,1.68,4.8,.95,1.84],[.26,4.8,6.54,1.35,2.35], [.1,5.37,7.38,1.17,3.18,-.44],[.21,-.35,.35,1.9,2.68]]
 }
 export function hull(id,k){
+ if(id==='western'){
+  const horse=[[.33,-.83,.83,.13,1.56],[.24,-1.6,-.52,1.12,2.35]]
+  if(k===0)return {key:'horse',boxes:[...horse,[.22,-.18,.36,1.56,2.49]],track:.2,axle:.57,radius:1.7,half:.37}
+  return {key:'wagon',boxes:[[.91,-1.42,1.42,.6,1.4],[1.04,-1.4,1.4,.04,.95],[.22,-1.44,.25,1.51,1.92,0,1],...horse.map(([w,a,b,l,h])=>[w,a-2.49,b-2.49,l,h])],track:.96,axle:.88,radius:4.2,half:1.04}
+ }
  const key=(id==='marine'?['buggy','hover','heli','apc']:['jeep','tank','heli','apc'])[k]
  const boxes=templates[key].slice()
  const [track,axle,wheel]=({jeep:[.72,1.32,.31],buggy:[.9,.88,.36],apc:[.86,1.05,.41],tank:[1,1.88,0],hover:[1.2,1.3,0],heli:[0,0,0]})[key]
  for(const sign of [-1,1]){
   if(wheel)for(const z of key==='apc'?[-1.04,.31,1.16]:[-axle,axle])boxes.push([key==='jeep'?.1:.25,z-wheel,z+wheel,0,wheel*2,track*sign])
-  if(id==='western')boxes.push([.14,1,1.29,1.1,[2.2,2.3,2.55,2.53][k],.58*sign])
   if(k===2&&id==='marine')boxes.push([.29,-1.55,1.55,.84,1.36,1.41*sign])
  }
  return {key,boxes,track,axle,radius:[2.45,4,7.6,2.7][k],half:[key==='buggy'?1.13:.86,key==='hover'?1.56:1.21,1.67,1.12][k]}

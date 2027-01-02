@@ -1,9 +1,9 @@
 import {driverName} from './character-names.js?v=roster1'
-import {streetStep} from './street-network.js?v=ops10'
+import {streetStep} from './street-network.js?v=ops11'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles,trafficId} from './capacity.js?v=density1'
 import {laneFor,planLane} from './lane-traffic.js?v=high1'
-import {car,drive,recover} from './physics.js?v=ops10'
+import {car,drive,recover} from './physics.js?v=ops11'
 import {specs} from './catalog.js'
 import {ramp} from './chassis.js?v=ops10'
 
@@ -32,6 +32,7 @@ const clamp=(v,m)=>Math.max(-m,Math.min(m,v))
 const roster=['Outpost','Comet','Howler']
 const cruise=[3.25,10.8,9.6,3.5,10,9.3]
 export function populate(s,target=6){
+ if(s.scenario==='western')return
  if(!s.lab&&s.cars.some(c=>c.npc))return
  if(s.lab)for(const c of s.cars){
   if(c.npc&&c.npc.direction==null)Object.assign(c.npc,{

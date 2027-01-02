@@ -1,6 +1,6 @@
 import {terrain} from './terrain.js?v=high1'
 import {clear} from './traversal.js?v=ops10'
-import {waypoints} from './walk-to.js?v=ops10'
+import {waypoints} from './walk-to.js?v=ops11'
 
 const gap=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z)
 const free=(s,plan,q)=>clear(s,plan,q.x,q.z,terrain(q.x,q.z))

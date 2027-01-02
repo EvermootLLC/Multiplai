@@ -1,20 +1,20 @@
-import {materials as deposits,nearby,progress as resourceProgress} from './gather.js?v=ops10'
-import {nodes} from './forest.js?v=grove1'
-import {campRows} from './camp-orders.js?v=ops10'
-import {syncCamp} from './camp.js?v=freight1'
+import {materials as deposits,nearby,progress as resourceProgress} from './gather.js?v=ops11'
+import {nodes} from './forest.js?v=ops11'
+import {campRows} from './camp-orders.js?v=ops11'
+import {syncCamp} from './camp.js?v=ops11'
 import {sceneMenu} from './scene-menu.js?v=keys1'
 import './surface-style.js?v=haul2'
 import {campView} from './camp-view.js?v=freight1'
-import {fieldRows} from './field-language.js?v=ops10'
-import {teamSummary} from './team-orders.js?v=ops10'
-import {phraseControls} from './phrase-book.js?v=ops10'
-import {battleScore,battleFrame} from './battle-score.js?v=ops10'
-import {battleView} from './field-view.js?v=ops10'
-import {rosterView} from './roster-view.js?v=ops10'
-import {fieldPanel} from './field-panel.js?v=ops10'
-import {cityView} from './city-view.js?v=ops10'
-import {townHud} from './town-hud.js?v=ops10'
-import {quayFeel} from './quay-feel.js?v=ops10'
+import {fieldRows} from './field-language.js?v=ops11'
+import {teamSummary} from './team-orders.js?v=ops11'
+import {phraseControls} from './phrase-book.js?v=ops11'
+import {battleScore,battleFrame} from './battle-score.js?v=ops11'
+import {battleView} from './field-view.js?v=ops11'
+import {rosterView} from './roster-view.js?v=ops11'
+import {fieldPanel} from './field-panel.js?v=ops11'
+import {cityView} from './city-view.js?v=ops11'
+import {townHud} from './town-hud.js?v=ops11'
+import {quayFeel} from './quay-feel.js?v=ops11'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
 import {landscape} from './highlands.js?v=high1'
@@ -23,38 +23,38 @@ import {film} from './film.js?v=feel4'
 import {panorama,lighting,key as sunlight} from './daylight.js?v=ridge1'
 import {stopPanel} from './stop-panel.js?v=roster1'
 import {progress} from './itinerary.js?v=wait1'
-import {taxiView} from './taxi-view.js?v=ops10'
-import {flightDeck} from './flight-deck.js?v=ops10'
-import {shell,prefs} from './quay-shell.js?v=ops10'
-import {guides} from './quay-art.js?v=ops10'
-import {counters} from './sandbox.js?v=ops10'
+import {taxiView} from './taxi-view.js?v=ops11'
+import {flightDeck} from './flight-deck.js?v=ops11'
+import {shell,prefs} from './quay-shell.js?v=ops11'
+import {guides} from './quay-art.js?v=ops11'
+import {counters} from './sandbox.js?v=ops11'
 import {rails,width,depth} from './land.js?v=plots1'
-import {firstOrder,coastline} from './quay-life.js?v=ops10'
-import {gripView} from './grip-view.js?v=ops10'
-import {workstations} from './workstations.js?v=ward2'
-import {registryPanel} from './registry-panel.js?v=ops10'
+import {firstOrder,coastline} from './quay-life.js?v=ops11'
+import {gripView} from './grip-view.js?v=ops11'
+import {workstations} from './workstations.js?v=ops11'
+import {registryPanel} from './registry-panel.js?v=ops11'
 import * as T from './three.module.min.js'
-import {harborCourse} from './harbor-course.js?v=ops10'
-import {initial,distance} from './sim.js?v=ops10'
-import {deskPanel} from './desk-panel.js?v=ops10'
+import {harborCourse} from './harbor-course.js?v=ops11'
+import {initial,distance} from './sim.js?v=ops11'
+import {deskPanel} from './desk-panel.js?v=ops11'
 import {ground,ramp} from './chassis.js?v=ops10'
 import {models} from './fleet.js?v=ops10'
-import {session} from './session.js?v=ops10'
-import {target,rows} from './commands.js?v=ops10'
+import {session} from './session.js?v=ops11'
+import {target,rows} from './commands.js?v=ops11'
 
-import {figures,robotFall} from './figures.js?v=ops10'
-import {controller} from './controller.js?v=ops10'
+import {figures,robotFall} from './figures.js?v=ops11'
+import {controller} from './controller.js?v=ops11'
 import {ledge,floorAt} from './traversal.js?v=ops10'
-import {closestEntry} from './vehicle-access.js?v=keys1'
-import {capacity,members} from './squad.js?v=ops10'
-import {buildSite} from './build-site.js?v=ops10'
+import {closestEntry} from './vehicle-access.js?v=ops11'
+import {capacity,members} from './squad.js?v=ops11'
+import {buildSite} from './build-site.js?v=ops11'
 const $=id=>document.getElementById(id)
 const plan=await (await fetch('./layout.json')).json()
 const lab=!['classic','room'].includes(new URLSearchParams(location.search).get('mode'))
 const region=lab&&new URLSearchParams(location.search).get('sandbox')
 let sandbox=null
 if(region){
- const module=await import('./free-view.js?v=ops10')
+ const module=await import('./free-view.js?v=ops11')
  sandbox=module.freeView(region,plan)
 }
 const fieldLand=lab?landscape():null
@@ -217,7 +217,33 @@ const bots=guides(group,shadow,lab?()=>{}:nameplate,plan)
 const crate=group()
 box(crate,0x9b512d,0,.44,0,.85,.84,.85)
 for(const x of [-.25,.25])box(crate,0xffb54e,x,.44,0,.11,.87,.9)
-const makeCar=await models([],group,shadow,true),cars=[],spares=new Map()
+import {livery} from './livery.js?v=ops11'
+function stable(c){
+ const g=group(),wagon=c.model==='Wagon',move=livery(g,wagon,false,false)
+ const rider=new T.Group();g.add(rider)
+ rider.position.set(0,wagon?1.22:1.62,wagon?-.88:.08)
+ function piece(color,x,y,z,w,h,d){
+  const part=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}))
+  part.position.set(x,y,z);rider.add(part)
+ }
+ piece(0x35546e,0,.28,0,.46,.58,.32)
+ piece(0xd39361,0,.7,0,.32,.33,.32)
+ piece(0x5e3520,0,.87,0,.59,.045,.59)
+ piece(0x5e3520,0,.97,0,.36,.16,.36)
+ for(const n of [-1,1]){
+  piece(0x282738,n*(wagon?.17:.37),-.21,-.14,.16,.56,.24)
+  piece(0x35546e,n*.27,.36,-.21,.13,.15,.52)
+ }
+ let rot=0
+ g.userData.draw=(c,d,now,dt)=>{
+  rider.visible=c.driver!==-1
+  rot+=c.v*dt/.36;move(rot,c.v,0,false)
+  if(c.q)g.quaternion.fromArray(c.q)
+  else g.rotation.set(c.pitch||0,-c.a,c.roll||0,'YXZ')
+ }
+ return g
+}
+const makeCar=plan.scenario==='western'?stable:await models([],group,shadow,true),cars=[],spares=new Map()
 function recycleCar(g){
  g.visible=false
  const key=g.userData.type
@@ -613,7 +639,7 @@ const link=session(plan,(world,i)=>{
  town?.update(world,i)
  registry.update(world)
  updateSite(world.work,i,(token,allow)=>link.send({type:"workAccess",token,allow}))
- s=world;local=i;p=s.players[i];hud?.refreshCrew(s,p);fieldUI?.update(p);freeTools?.update(p);builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
+ s=world;local=i;p=s.players[i];hud?.refreshCrew(s,p);fieldUI?.update(p);freeTools?.update(p,s.cars[p.car]?.model);builder?.update(s);desks?.update(s,p);cockpit?.update(s,p);airRide?.update(s,p);guide?.update(s,p);lastSnapshot=performance.now()
  if(first){
   freeTools?.ready(p)
   view.center(p.room?p.room.a+.63:p.a)
@@ -808,7 +834,7 @@ function frame(now){
  const squadInfo=convoy?' · Squad '+aboard+'/'+team.length+' · '+(convoy.bot?'Bolt':'Pip')+' · '+s.cars[convoy.car].model+' · '+convoy.phase:
   driving&&team.length?' · Squad '+aboard+'/'+team.length+
   (aboard<Math.min(seats,team.length)?Math.abs(car.v)>.55?' · Stop to board':' · Boarding':aboard<team.length?' · Full':' · All aboard'):''
- text('hud',prompt?prompt:p.fall?.remaining?'Knocked out · '+p.fall.remaining+' s':p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+squadInfo+(touch?'':car.settled?' · E right car':passenger?' · E end ride':' · Space brake · X drift · Shift boost · E exit'):
+ text('hud',prompt?prompt:p.fall?.remaining?'Knocked out · '+p.fall.remaining+' s':p.fall?'Knocked down · Recovering…':driving?Math.round(Math.abs(car.v)*3.6)+' km/h · '+(car.settled?'Overturned · ':car.airborne?'Airborne · ':car.tipped?'Rolling · ':car.spin?'Spinning · ':passenger?'Passenger · ':'')+car.model+' · '+Math.round(car.damage)+'% damage'+squadInfo+(touch?'':car.settled?' · E right car':passenger?' · E end ride':plan.scenario==='western'?' · Space stop · E dismount':' · Space brake · X drift · Shift boost · E exit'):
   (team.length>1?'Squad '+team.length+' following · ':p.guide>=0?(p.guide?'Bolt':'Pip')+' following · ':team.length?team[0].name+' following · ':'')+(touch?'Stick to move · Drag look · Pinch zoom':view.locked()?'Tab unlock · K shoulder · Shift sprint · E interact':'WASD · Space jump · Shift sprint · Tab lock · Right-click actions · E interact'))
  if(jobs.active())text('hud','E or Space to work · Move to cancel walking · G to release')
  if(p.room)text('hud',touch?'Tap to move · Drag to rotate':'Click to move   /   WASD   /   E or Space to act   /   R registry')

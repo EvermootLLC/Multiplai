@@ -1,5 +1,5 @@
 import {naturalHeight} from './highlands.js?v=high1'
-import {surfaces,hits} from './city.js?v=ward2'
+import {surfaces,hits} from './city.js?v=ops11'
 
 // A single deterministic survey supplies both the authoritative worker and
 // the instanced renderer. Node IDs are never indices in a culled draw list.

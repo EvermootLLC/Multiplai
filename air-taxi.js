@@ -2,18 +2,18 @@ import {terrain} from './terrain.js?v=high1'
 // Guide flights belong to the local sandbox worker. The client can request
 // a pilot and destination, never an aircraft pose, passenger or landing height.
 import {advanceStop,holdStop,routeOrder} from './itinerary.js?v=wait1'
-import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=ops10'
+import {fleet,headcount,followers,assignSeats,reservePilot,releasePilot,positionCrew,startLoading,loadStep,disembark} from './air-squad.js?v=ops11'
 import {address,veto,words} from './amp-language.js?v=squadflight1'
-import {approach,transform} from './subdivision.js?v=ops2'
+import {approach,transform} from './subdivision.js?v=ops11'
 import {parcel,byMap,limitX,limitZ} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=ops10'
-import {hospital,plazaPad} from './air-shuttle.js?v=ops10'
-import {roofPad,level} from './floors.js?v=ops2'
-import {danger,safeSpot,parkedHull} from './piloting.js?v=ops10'
+import {layout} from './evermoot.js?v=ops11'
+import {hospital,plazaPad} from './air-shuttle.js?v=ops11'
+import {roofPad,level} from './floors.js?v=ops11'
+import {danger,safeSpot,parkedHull} from './piloting.js?v=ops11'
 import {walkPath} from './bakehouse.js?v=squadflight1'
 import {navigate,forget} from './navigation.js?v=ops10'
 import {resetMotion} from './traversal.js?v=ops10'
-import {plots,front} from './plots.js?v=ward2'
+import {plots,front} from './plots.js?v=ops11'
 
 const names=['Pip','Bolt']
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -232,6 +232,7 @@ function cancel(s,plan,h,p){
  return 'Helicopter pickup cancelled.'
 }
 export function taxiRequest(s,plan,p,m){
+ if(s.scenario==='western')return
  const h=s.airTaxi,busy=active(h),op=m.lab?.op
  if(op==='airCall'&&(![0,1].includes(m.lab.bot)||!roofSite(s,p)))return 'Use the hospital helipad.'
  const text=op==='airCall'?names[m.lab.bot]+', call a helicopter':m.text||''

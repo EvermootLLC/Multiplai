@@ -1,5 +1,5 @@
 import {industries,firmFor} from './industry.js?v=freight1'
-import {priceBook} from './industry-market.js?v=freight1'
+import {priceBook} from './industry-market.js?v=ops11'
 
 const supply={mill:'lumber',smith:'mine'}
 const wholesale={wood:1,iron:2}

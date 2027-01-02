@@ -1,14 +1,14 @@
-import {missionUI} from './mission-ui.js?v=ops10'
+import {missionUI} from './mission-ui.js?v=ops11'
 import * as T from './three.module.min.js'
-import {iconButton} from './crew-ui.js?v=ops10'
-import {crewView,portraits} from './crew-view.js?v=ops10'
-import {scenario} from './scenario-game.js?v=ops10'
-import {environment} from './scenario-world.js?v=ops10'
-import {figures,robotFall} from './figures.js?v=ops10'
-import {guides} from './quay-art.js?v=ops10'
-import {battleView} from './field-view.js?v=ops10'
-import {shooter} from './shooter.js?v=ops10'
-import {controller} from './controller.js?v=ops10'
+import {iconButton} from './crew-ui.js?v=ops11'
+import {crewView,portraits} from './crew-view.js?v=ops11'
+import {scenario} from './scenario-game.js?v=ops11'
+import {environment} from './scenario-world.js?v=ops11'
+import {figures,robotFall} from './figures.js?v=ops11'
+import {guides} from './quay-art.js?v=ops11'
+import {battleView} from './field-view.js?v=ops11'
+import {shooter} from './shooter.js?v=ops11'
+import {controller} from './controller.js?v=ops11'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -18,12 +18,12 @@ const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup
 
 export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,operations}){
  const m=scenario(id,hard,free,operations),{s,p,plan,bots,input,info}=m
- if(m.battle)m.battle.art=models.art
+ if(m.battle)m.battle.art=models?.art
  const level=m.battle?'Conquest':operations?'Operations':free?'Combat drill':hard?'Veteran':'Standard'
  const menu=lobby+(m.battle?'&level=conquest':operations?'&level=operations':free?'&level=free':hard?'&level=veteran':'')
  const next={vietnam:'western',western:'marine',marine:'vietnam'}[id]
  root.dataset.mission=id
- const briefing=m.battle?'Capture flags to drain enemy tickets. B cycles objectives, E navigates on foot, V boards or exits a nearby friendly vehicle. W/S throttle, A/D steer, Space brakes or climbs, X descends. Z swaps driver and gunner. Land or stop before exiting.':operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
+ const briefing=m.battle&&id==='western'?'Capture flags. V mounts or dismounts. WASD rides, Space stops. Z swaps wagon seats.':m.battle?'Capture flags to drain enemy tickets. B cycles objectives, E navigates on foot, V boards or exits a nearby friendly vehicle. W/S throttle, A/D steer, Space brakes or climbs, X descends. Z swaps driver and gunner. Land or stop before exiting.':operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
  root.innerHTML=`
   <canvas id="world" aria-label="${info.name}"></canvas>
   <div class="top">
@@ -297,13 +297,13 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
    const v=b.fleet[p.unit],air=v?.kind===2
    iconButton($('board'),v?.c.settled?'reload':v?'exit':'board',v?.c.settled?'Right':v?'Exit':'Board')
    $('board').disabled=!!v&&!v.c.settled&&(air?!v.c.landed:!!v.c.q||Math.abs(v.speed)>3)
-   $('swapCrew').hidden=!v
+   $('swapCrew').hidden=!v||v.crew.length===1
    $('lower').hidden=!air||!!p.duty
    $('jump').hidden=!!p.duty
    put($('jump').querySelector('span'),v?air?'Up':'Brake':'Jump')
    if(v){
     const status=v.transition?'Boarding…':v.c.settled?'Right vehicle':v.c.warning||(air?v.c.landed?'Landed':Math.ceil(v.c.y)+' m':Math.round(Math.abs(v.speed)*3.6)+' km/h')
-    put($('detail'),(p.duty?'Gunner':air?'Pilot':'Driver')+' · '+status)
+    put($('detail'),(v.mount==='Horse'?'Rider':p.duty?'Gunner':air?'Pilot':'Driver')+' · '+status)
    }
    b.flags.forEach((f,i)=>{
     const el=$('flags').children[i]

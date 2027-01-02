@@ -1,6 +1,6 @@
 import {forget} from './navigation.js?v=ops10'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=ops2'
+import {roofPad,level} from './floors.js?v=ops11'
 import {clear,resetMotion} from './traversal.js?v=ops10'
 import {parcel} from './land.js?v=plots1'
 
@@ -8,7 +8,7 @@ import {parcel} from './land.js?v=plots1'
 export const plazaPad={x:0,y:.14,z:-23}
 export const hospital=t=>t.ready&&t.id==='Medical/hospital'
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-import {approach} from './subdivision.js?v=ops2'
+import {approach} from './subdivision.js?v=ops11'
 export function nearestHospital(sites,layout,from=plazaPad){
  return sites.filter(hospital).sort((a,b)=>distance((a.placement||layout(a)).door,from)-distance((b.placement||layout(b)).door,from))[0]
 }
@@ -39,6 +39,7 @@ function leg(start,end,to){
  return {start,end,to,tick:0,duration:360+Math.ceil(distance(start,end)*2.4)}
 }
 export function board(s,plan,p,to,layout){
+ if(s.scenario==='western')return 'Use the livery or railroad.'
  const q=p.room
  const origin=s.sites.find(t=>hospital(t)&&t.lot+6===q?.plot)
  const target=s.sites.find(t=>hospital(t)&&t.lot===to)

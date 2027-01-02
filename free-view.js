@@ -1,8 +1,8 @@
-import {sandboxShooter} from './shooter.js?v=ops10'
+import {sandboxShooter} from './shooter.js?v=ops11'
 import * as T from './three.module.min.js'
 import {missions} from './scenario-list.js?v=ops1'
 import {mapBlocks,validMap,outpost} from './free-map.js?v=ops2'
-import {environment} from './scenario-world.js?v=ops10'
+import {environment} from './scenario-world.js?v=ops11'
 import {icon} from './quay-icons.js?v=hud7'
 
 const $=id=>document.getElementById(id)
@@ -98,12 +98,12 @@ export function freeView(id,plan){
   panel.innerHTML='<header><div><small>'+info.title+' · Free Play</small><h2 id="freeTitle">'+info.name+'</h2></div><button aria-label="Close sandbox">'+icon('close')+'</button></header><p id="freeHelp"></p><section></section><p>Use Commands to give orders. Town growth starts off so you can pick your own building sites.</p><footer></footer>'
   document.body.append(panel)
   panel.querySelector('header button').onclick=()=>panel.close()
-  let current
+  let current,mount
   const open=()=>{
    if(current?.room)return
    stop();document.exitPointerLock?.()
    const riding=current?.car>=0||current?.ride>=0||current?.transit
-   $('freeHelp').textContent=riding?'Stop and exit to build, recruit or change vehicles.':({vietnam:'Establish a jungle camp, recruit four soldiers with Spawn squad, then pilot the Huey.',western:'Build a frontier settlement, call four hunters with Spawn squad and explore by truck.',marine:'Set up an outpost, deploy four marines with Spawn squad and fortify the perimeter.'})[id]+' This map saves separately.'
+   $('freeHelp').textContent=riding?'Stop and exit to build, recruit or change vehicles.':({vietnam:'Establish a jungle camp, recruit four soldiers with Spawn squad, then pilot the Huey.',western:'Build a frontier settlement, call four hunters with Spawn squad and ride a horse or drive a wagon.',marine:'Set up an outpost, deploy four marines with Spawn squad and fortify the perimeter.'})[id]+' This map saves separately.'
    const list=panel.querySelector('section')
    list.replaceChildren()
    const tile=(name,glyph,act,parent=list)=>{
@@ -115,7 +115,7 @@ export function freeView(id,plan){
    const field=(tab,who)=>()=>fieldUI.open(tab,who)
    if(riding){
     tile('Exit vehicle','car',order('Exit vehicle'))
-    tile('Change seats','people',order('Change seats'))
+    if(mount!=='Horse')tile('Change seats','people',order('Change seats'))
    }else{
     tile('Set up camp','house',order('Set up camp'))
     tile('Camp & walls','tools',field('Camp'))
@@ -132,10 +132,16 @@ export function freeView(id,plan){
       setup.querySelector('[aria-label="'+guide+' squad role"]').value=troops
      }
     })
+    if(west){
+     tile('Ride horse','compass',order('Ride horse'))
+     tile('Drive wagon','road',order('Drive wagon'))
+     tile('Livery & rail','house',field('Vehicles'))
+    }else{
     tile('Drive truck','car',order('Drive Rivet'))
     tile('All vehicles','car',field('Vehicles'))
     tile('Pilot Huey','fly',order('Pilot Huey'))
     tile('Pilot Finch','fly',order('Pilot helicopter'))
+    }
     tile('Combat mode · X','compass',combat.toggle)
     tile('Weapons','gear',field('Arsenal','Player'))
     tile('Outfits','people',field('Roles','Player'))
@@ -145,7 +151,7 @@ export function freeView(id,plan){
    tile('Combat drill',null,()=>{
     const go=e=>{
      clearTimeout(wait);document.removeEventListener('quaysave',go)
-     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops10&mode='+id+'&level=drill')
+     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops11&mode='+id+'&level=drill')
     }
     const wait=setTimeout(go,3000)
     document.addEventListener('quaysave',go,{once:true});send({type:'save'})
@@ -160,7 +166,7 @@ export function freeView(id,plan){
    if(greeted)return
    greeted=true
    if(!p.room&&p.car<0&&p.ride<0&&!p.transit)open()
-  },update(p){current=p}}
+  },update(p,model){current=p;mount=model}}
  }
  return {blocks:mapBlocks(id),decorate,controls}
 }

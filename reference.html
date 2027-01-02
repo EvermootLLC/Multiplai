@@ -70,9 +70,9 @@ input{box-sizing:border-box;width:100%;border:1px solid #51818a;background:#061c
 <input type="search" placeholder="Search phrases, places and tasks" aria-label="Search commands">
 <main></main>
 <script type="module">
-import {rows as core} from './commands.js?v=ops10'
-import {fieldRows} from './field-language.js?v=ops10'
-import {campRows} from './camp-orders.js?v=ops10'
+import {rows as core} from './commands.js?v=ops11'
+import {fieldRows} from './field-language.js?v=ops11'
+import {campRows} from './camp-orders.js?v=ops11'
 const rows=[...campRows,...fieldRows,...core]
 document.querySelector('#total').textContent=rows.length+' topics · '+rows.flatMap(r=>r.lines).length+' phrases'
 const field=document.querySelector('input'),main=document.querySelector('main')

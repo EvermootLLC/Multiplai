@@ -1,6 +1,6 @@
 // Connect sampled centre lines where strokes cross or a side street ends
 // on another lane. The graph is local to a worker and never serialized.
-import {car,drive,recover} from './physics.js?v=ops10'
+import {car,drive,recover} from './physics.js?v=ops11'
 import {driverName} from './character-names.js?v=roster1'
 import {specs} from './catalog.js'
 import {vehicles,trafficId,through,rush} from './capacity.js?v=density1'
@@ -155,6 +155,7 @@ function removeDrivers(s){
 export function startDrivers(s,plan,target=through){
  removeDrivers(s)
  s.roadTraffic=0
+ if(s.scenario==='western')return 'Use the livery or build a train line.'
  if(!target)return 'Test traffic cleared.'
  const {groups,nodes}=network(s.city)
  let total=0

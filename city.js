@@ -172,6 +172,7 @@ export function cityEdits(s,plan,layout,plots,active,develop){
    const lines=s.city.lines||[],old=lines.find(l=>l.id===m.id)
    if((m.id||m.tool==='removeLine')&&!old)return 'Choose a current line.'
    const id=old?.id||(m.kind==='train'?'T':'B')+((s.city.lineSerial||0)+1)
+   if(s.scenario==='western'&&m.tool==='line'&&m.kind!=='train')return 'Use the railroad in Western.'
    const next=m.tool==='line'?draftLine(m,id):null
    if(typeof next==='string')return next
    if(old&&next&&old.kind!==next.kind)return 'Choose the original service type.'

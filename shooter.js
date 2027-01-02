@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {weaponFor} from './field-language.js?v=ops10'
+import {weaponFor} from './field-language.js?v=ops11'
 
 // Aim and fire use the same crosshair on desktop, phone and the solo worker.
 // Only the simulation can decide what the ray intersects.

@@ -1,9 +1,9 @@
-import {products} from './village-economy.js?v=trade1'
+import {products} from './village-economy.js?v=ops11'
 import {villageModel} from './village-models.js?v=squadflight1'
 import {roadView} from './village-roads.js?v=squadflight1'
-import {plots,completed,level,structures,syncBuildings,upperStorey} from './plots.js?v=ward2'
-import {workerName} from './work-access.js?v=ops10'
-import {sites,recipes,requirements} from './workshop.js?v=ops10'
+import {plots,completed,level,structures,syncBuildings,upperStorey} from './plots.js?v=ops11'
+import {workerName} from './work-access.js?v=ops11'
+import {sites,recipes,requirements} from './workshop.js?v=ops11'
 
 export function buildSite(plan,group,box,batch){
  const layers=Array.from({length:5},()=>group())

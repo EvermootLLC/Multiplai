@@ -1,10 +1,10 @@
-import {resetCrew,crewStep,staffed} from './crew.js?v=ops10'
-import {hull,shapes,contact,block,airFloor} from './hulls.js?v=ops10'
-import {beforeCars} from './people.js?v=ops10'
-import {car,drive,integrate,recover} from './physics.js?v=ops10'
-import {pilotStep} from './piloting.js?v=ops10'
-import {sight,present} from './field.js?v=ops10'
-import {equipSeat,trigger} from './battle-arms.js?v=ops10'
+import {resetCrew,crewStep,staffed} from './crew.js?v=ops11'
+import {hull,shapes,contact,block,airFloor} from './hulls.js?v=ops11'
+import {beforeCars} from './people.js?v=ops11'
+import {car,drive,integrate,recover} from './physics.js?v=ops11'
+import {pilotStep} from './piloting.js?v=ops11'
+import {sight,present} from './field.js?v=ops11'
+import {equipSeat,trigger} from './battle-arms.js?v=ops11'
 import {specs} from './catalog.js'
 
 const dt=1/60,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -12,7 +12,7 @@ const cap=(x,n=1)=>Math.max(-n,Math.min(n,x||0))
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
 const names={
  vietnam:['Scout jeep','Jungle tank','Cobra helicopter','Armored carrier'],
- western:['Trail jeep','Steam tank','Prairie gyrocopter','Gatling wagon'],
+ western:['Saddle horse','Gatling wagon'],
  marine:['Recon buggy','Hover tank','Valkyrie gunship','Siege APC']
 }
 const hp=[180,420,220,280]
@@ -24,24 +24,24 @@ specs.BattleAPC={...specs.Parcel,mass:3900,limit:15,boost:19,accel:7}
 function body(v){
  const {x,z,a}=v.start
  if(v.kind===2)return {x,z,a,y:0,yaw:Math.PI-a,turn:0,vx:0,vz:0,vy:0,tick:1,landed:true,waiting:[],passengers:[],loan:true}
- return car(models[v.kind],x,z,a)
+ return car(v.mount||models[v.kind],x,z,a)
 }
 function circle(a,n){return {x:a.x+Math.sin(n)*3,z:a.z-Math.cos(n)*3}}
 function fresh(v){
  v.c=body(v);v.c.shape=v.shape;v.damage=0;v.cool=0;v.rot=0;v.speed=0;v.turret=v.c.a;v.stall=0;v.reverse=0;v.shots=0;delete v.control
- Object.assign(v.actor,{x:v.c.x,z:v.c.z,y:0,a:v.c.a,hp:hp[v.kind],fall:null,down:false,onFinch:false,leader:0,vx:0,vz:0})
+ Object.assign(v.actor,{x:v.c.x,z:v.c.z,y:0,a:v.c.a,hp:v.actor.maxHP,fall:null,down:false,onFinch:false,leader:0,vx:0,vz:0})
  v.watch=v.nextWatch=0;resetCrew(v)
  delete v.actor.tactic;delete v.actor.hit;delete v.actor.air
 }
 export function fleet(m,spawn,notice){
  const {battle:b,s,plan,id}=m
  const list=b.fleet=[]
- for(const [name,mag,cycle,power,range,speed,load] of guns)b.arms.push({name,kit:'smg',mode:'Auto',mag,cycle,power,range,speed,load,spread:.007})
- for(const red of [false,true])for(let kind=0;kind<4;kind++){
+ for(const [name,mag,cycle,power,range,speed,load] of (id==='western'?[['Saddle carbine',8,23,33,54,124,110],['Gatling gun',50,6,19,58,140,155]]:guns))b.arms.push({name,kit:name==='Saddle carbine'?'revolver':'smg',mode:name==='Saddle carbine'?'Semi':'Auto',mag,cycle,power,range,speed,load,spread:.007})
+ for(const red of [false,true])for(let kind=0;kind<names[id].length;kind++){
   const x=[3,-9,17,-22][kind],z=red?-65:65,a=red?Math.PI:0
   const actor=spawn(x,z,names[id][kind],red)
-  const v={id:list.length,kind,red,shape:hull(id,kind),name:actor.name,start:{x,z,a},actor,crew:[null,null],drivers:[red?'Cinder':'Rook',red?'Viper':'Echo']}
-  Object.assign(actor,{armorUnit:true,maxHP:hp[kind],unit:v.id,leader:0,enemy:red,kit:{style:m.info.style,weapon:'smg'}})
+  const v={id:list.length,kind,red,shape:hull(id,kind),name:actor.name,start:{x,z,a},actor,mount:id==='western'?(kind?'Wagon':'Horse'):null,crew:id==='western'&&!kind?[null]:[null,null],drivers:[red?'Cinder':'Rook',red?'Viper':'Echo']}
+  Object.assign(actor,{armorUnit:true,maxHP:v.mount?(kind?240:115):hp[kind],unit:v.id,leader:0,enemy:red,kit:{style:m.info.style,weapon:'smg'}})
   fresh(v);list.push(v)
  }
  function free(x,z,r){
@@ -52,7 +52,7 @@ export function fleet(m,spawn,notice){
   if(!v||v.red||m.ticks||w.p.armorUnit||!v.crew.includes(null))return
   Object.assign(w.p,{x:v.c.x,z:v.c.z})
   mount(w)
-  if(w.gunner&&!w.p.duty&&v.crew[1]==null)seat(w)
+  if(w.gunner&&v.crew.length>1&&!w.p.duty&&v.crew[1]==null)seat(w)
  }
  function near(w=m){
   return list.filter(v=>!v.red&&!v.actor.down&&v.crew.includes(null)&&!v.c.q&&Math.abs(v.speed)<4&&v.c.y<.45&&dist(v.c,w.p)<5.6).sort((u,v)=>dist(w.p,u.c)-dist(w.p,v.c))[0]
@@ -60,7 +60,7 @@ export function fleet(m,spawn,notice){
  function board(w=m){return !w.p.armorUnit&&!!near(w)}
  function seat(w=m){
   const p=w.p,v=list[p.unit]
-  if(!v||!p.armorUnit)return
+  if(!v||!p.armorUnit||v.crew.length===1)return
   const other=1-p.duty
   if(v.crew[other]!=null)return notice('Other seat occupied')
   v.crew[other]=v.crew[p.duty];v.crew[p.duty]=null;p.duty=other
@@ -148,7 +148,7 @@ export function fleet(m,spawn,notice){
  function gun(v){
   if(v.flash>0)v.flash--
   if(v.cool>0)v.cool--
-  if(!staffed(v,1)||v.cool||v.crew[1]!=null||v.c.q||v.kind===2&&v.c.landed||m.ticks%6!==v.id%6)return
+  if(!staffed(v,v.crew.length-1)||v.cool||v.crew[1]!=null||v.c.q||v.kind===2&&v.c.landed||m.ticks%6!==v.id%6)return
   const a=v.actor,origin={x:a.x,z:a.z,y:a.y+1.4}
   const targets=[...s.players,...s.bots,...s.people].filter(o=>present(o)&&!o.down&&!(o.armorUnit&&s.players.includes(o))&&!!o.enemy!==v.red&&dist(a,o)<(v.kind===1?45:34)).sort((x,y)=>dist(a,x)-dist(a,y))
   for(const t of targets){
@@ -156,8 +156,8 @@ export function fleet(m,spawn,notice){
    if(!sight(s,plan,origin,end))continue
    const key=t===m.p?'player':t===s.players[1]?'wing':s.bots.includes(t)?t.name.toLowerCase():'walker '+(t.id+1)
    v.turret=Math.atan2(t.x-a.x,a.z-t.z);v.flash=6;v.shots++
-   v.cool=v.kind===1?118:v.shots%12?17:132
-   s.field.shots.push({from:'walker '+(a.id+1),to:key,origin,end,age:0,time:Math.max(.07,dist(a,t)/115),power:v.kind===1?56:11,gun:true})
+   v.cool=v.mount?(v.kind?v.shots%20?10:120:43):v.kind===1?118:v.shots%12?17:132
+   s.field.shots.push({from:'walker '+(a.id+1),to:key,origin,end,age:0,time:Math.max(.07,dist(a,t)/115),power:v.mount?(v.kind?11:19):v.kind===1?56:11,gun:true})
    break
   }
  }

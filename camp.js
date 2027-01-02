@@ -1,7 +1,7 @@
 import {industries,tradeSite} from './industry.js?v=freight1'
 import {terrain} from './terrain.js?v=high1'
-import {underBuilding,entranceBox} from './city.js?v=ward2'
-import {plots,active} from './plots.js?v=ward2'
+import {underBuilding,entranceBox} from './city.js?v=ops11'
+import {plots,active} from './plots.js?v=ops11'
 import {limitX,limitZ} from './land.js?v=plots1'
 
 // Camp work uses a separate pack. Existing job supplies, property balances

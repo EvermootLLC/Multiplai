@@ -33,7 +33,7 @@ export function loadout(m,dialog){
  top.textContent='Hold two flags to drain Red tickets'
  const row=manifest.querySelector('ol')
  row.outerHTML='<div id="roles" class="picks">'+b.arms.slice(0,4).map((a,i)=>'<button title="'+a.perk+'">'+glyph(a.role.toLowerCase())+'<strong>'+a.role+'</strong></button>').join('')+'</div><p id="perk"></p><div id="transport">'+
- b.fleet.slice(0,4).map((v,i)=>'<button data-unit="'+i+'"><img alt="" src="'+b.photos[i]+'"><span>'+v.name+'</span></button>').join('')+'</div>'+
+ b.fleet.filter(v=>!v.red).map((v,i)=>'<button data-unit="'+i+'"><img alt="" src="'+b.photos[i]+'"><span>'+v.name+'</span></button>').join('')+'</div>'+
  '<div id="stations"><button id="foot">'+glyph('foot')+'On foot</button><button id="driver">'+glyph('driver')+'<span>Drive</span></button><button id="gunner">'+glyph('gunner')+'Gunner</button></div>'
  const $=id=>dialog.querySelector('#'+id)
  const roles=[...$('roles').children],vehicles=[...$('transport').children]
@@ -43,11 +43,14 @@ export function loadout(m,dialog){
   $('perk').textContent=m.arm.name+' · '+m.arm.mode+' · '+m.arm.perk
  }
  function vehicle(i,gun=false){
+  const horse=b.fleet[i]?.mount==='Horse'
+  $('gunner').disabled=horse
+  if(horse)gun=false
   m.vehicle=i;m.gunner=gun
   vehicles.forEach((el,j)=>el.setAttribute('aria-pressed',String(i===j)))
   ;[...$('stations').children].forEach((el,j)=>el.setAttribute('aria-pressed',String(j===(i<0?0:gun?2:1))))
-  $('driver').querySelector('span').textContent=i===2?'Pilot':'Drive'
-  choice.querySelector('b').textContent=i<0?'':gun?'NPC at controls · Fire to shoot':i===2?'Space ↑   X ↓   Z seat':'WASD drive · Space brake · Z seat'
+  $('driver').querySelector('span').textContent=horse?'Ride':i===2?'Pilot':'Drive'
+  choice.querySelector('b').textContent=i<0?'':horse?'WASD ride · Space stop · V dismount':gun?'NPC at controls · Fire to shoot':i===2?'Space ↑   X ↓   Z seat':'WASD drive · Space brake · Z seat'
   m.sendVehicle?.()
  }
  $('foot').onclick=()=>vehicle(-1)

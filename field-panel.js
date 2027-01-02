@@ -1,7 +1,7 @@
 import {citizen} from './character-names.js?v=roster1'
 import {rolePicker} from './role-picker.js?v=roster1'
-import {campPanel} from './camp-panel.js?v=ops10'
-import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=ops10'
+import {campPanel} from './camp-panel.js?v=ops11'
+import {arsenal,styles,palette,weaponFor,loadouts} from './field-language.js?v=ops11'
 
 const node=(tag,text,cls)=>{
  const o=document.createElement(tag)
@@ -85,10 +85,19 @@ export function fieldPanel(state,execute,stop,send,orders){
   if(tab==='Vehicles'){
    const c=s.cars[p.car]||s.cars[p.ride]
    if(p.transit||c){
+    if(c?.model==='Horse'){label('Horse');grid().append(action('Dismount','Exit vehicle'));return}
     label(c?.model||'Public transport')
     grid(2).append(action('Change seats','Change seats','selected'),action('Exit','Exit vehicle'))
     if(p.freeSeat&&c?.traffic==null)grid(2).append(action('Pip drives','Pip, take the wheel'),action('Bolt drives','Bolt, take the wheel'))
     help(p.transit?'Drive with forward. Release to brake or hand back control by changing seats.':'Stop before switching. Set a waypoint to ask a guide to drive.')
+    return
+   }
+   if(document.body.dataset.sandbox==='western'){
+    label('Livery')
+    grid(2).append(action('Ride horse','Ride horse'),action('Drive wagon','Drive wagon'))
+    label('Railroad')
+    grid(2).append(action('Drive train','Drive train'),action('Ride train','Ride in train'))
+    help('Build a train line in the city builder first.')
     return
    }
    label('Huey · .50 cal side gun')

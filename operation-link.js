@@ -1,10 +1,10 @@
 // Direct two-player Operations. Only the host advances the battlefield.
 // Signalling is exchanged out of band. No discovery, STUN or relay service.
-import {load,trigger} from './battle-arms.js?v=ops10'
-import {player} from './sim.js?v=ops10'
-import {fireRay,sight} from './field.js?v=ops10'
+import {load,trigger} from './battle-arms.js?v=ops11'
+import {player} from './sim.js?v=ops11'
+import {fireRay,sight} from './field.js?v=ops11'
 import {support,kits} from './mission-gear.js?v=ops8'
-import {requestWalk} from './walk-to.js?v=ops10'
+import {requestWalk} from './walk-to.js?v=ops11'
 const pick=(a,keys)=>Object.fromEntries(keys.split(' ').map(k=>[k,a[k]]))
 const pose=a=>pick(a,'name id kit occupied armorUnit unit duty heading plating x y z vx vz a car ride step hp barrier hit hitCount fall air traverse swing flash fight stance down onFinch enemy')
 const replace=(obj,data)=>{
@@ -83,7 +83,7 @@ export function host(m,send){
    if(m.battle&&(c.pressed||!!held!==c.fire)&&edges.length<6)edges.push({...c})
    last=m.ticks
   }else if(m.battle&&a.action==='mount')m.battle.mount(w)
-  else if(m.battle&&a.action==='vehicle'&&!m.ticks&&Number.isInteger(a.value)&&a.value>=-1&&a.value<4){w.vehicle=a.value;w.gunner=!!a.gunner}
+  else if(m.battle&&a.action==='vehicle'&&!m.ticks&&Number.isInteger(a.value)&&a.value>=-1&&a.value<m.battle.fleet.length/2){w.vehicle=a.value;w.gunner=!!a.gunner}
   else if(m.battle&&a.action==='seat')m.battle.seat(w)
   else if(m.battle&&a.action==='role')m.battle.select(a.value,w)
   else if(a.order&&typeof a.order==='string')m.command(a.order.slice(0,85),['pip','bolt'].includes(a.who)?a.who:'both')
@@ -188,7 +188,7 @@ export function lobby(m,dialog){
   if(reply||join){
    if(code.value.length>32000)throw Error()
    remote=JSON.parse(atob(code.value.trim()))
-   if(remote.mode!==m.id||!!remote.battle!==!!m.battle||remote.type!==(join?'offer':'answer')||remote.version!==10)return say('Use the matching operation and partner code.')
+   if(remote.mode!==m.id||!!remote.battle!==!!m.battle||remote.type!==(join?'offer':'answer')||remote.version!==11)return say('Use the matching operation and partner code.')
   }
   if(!pc){
    joining=join
@@ -199,7 +199,7 @@ export function lobby(m,dialog){
     $('host').disabled=true
     dialog.querySelectorAll('#branches button').forEach(b=>b.disabled=true)
     pc.ondatachannel=e=>attach(e.channel)
-   }else attach(pc.createDataChannel('ops10'))
+   }else attach(pc.createDataChannel('ops11'))
   }
   $('host').disabled=true
   if(remote)await pc.setRemoteDescription({type:remote.type,sdp:remote.sdp})
@@ -207,7 +207,7 @@ export function lobby(m,dialog){
   const ready=new Promise(resolve=>{pc.onicecandidate=e=>{if(!e.candidate)resolve()};setTimeout(resolve,4000)})
   await pc.setLocalDescription(join?await pc.createAnswer():await pc.createOffer())
   await ready
-  code.value=btoa(JSON.stringify({mode:m.id,battle:!!m.battle,version:10,type:pc.localDescription.type,sdp:pc.localDescription.sdp}))
+  code.value=btoa(JSON.stringify({mode:m.id,battle:!!m.battle,version:11,type:pc.localDescription.type,sdp:pc.localDescription.sdp}))
   if(!join){$('host').textContent='Connect';$('host').disabled=false}
   say(join?'Send this answer back to the host.':'Send this code. Replace it with the answer, then Connect.')
  }

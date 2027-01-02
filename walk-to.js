@@ -1,4 +1,4 @@
-import {groundRoute,bends} from './gps-route.js?v=ward2'
+import {groundRoute,bends} from './gps-route.js?v=ops11'
 import {clear} from './traversal.js?v=ops10'
 import {terrain} from './terrain.js?v=high1'
 

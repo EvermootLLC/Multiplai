@@ -52,7 +52,7 @@ if(!Object.hasOwn(missions,id)){
    const v=missions[a.dataset.mode]
    a.href=i===2?home+'&sandbox='+a.dataset.mode:lobby+'&mode='+a.dataset.mode+(i===4?'&level=conquest':i===3?'&level=operations':i?'&level=veteran':'')
    a.querySelector('small').textContent=(i===4?'Conquest':i===3?'Operations':i===2?'Free play':v.kind)+'  /  '+v.name
-   a.querySelector('p').textContent=i===4?({vietnam:'Push through the river valley with scout carriers and take the radio station.',western:'Lead the posse from the bank to the telegraph wire with a Gatling wagon.',marine:'Pilot a siege skimmer and seize the array before your reserves run dry.'})[a.dataset.mode]:i===3?({vietnam:'Cross the ford, recover the flight log and defend the last Huey.',western:'Break into the vault and get the stolen bonds to the train.',marine:'Breach the array, purge the reactor and uplink to the fleet.'})[a.dataset.mode]:i===2?'Build a base in '+v.region+', recruit a squad and explore by road or helicopter.':v.lead
+   a.querySelector('p').textContent=i===4?({vietnam:'Push through the river valley with scout carriers and take the radio station.',western:'Lead the posse from the bank to the telegraph wire with a Gatling wagon.',marine:'Pilot a siege skimmer and seize the array before your reserves run dry.'})[a.dataset.mode]:i===3?({vietnam:'Cross the ford, recover the flight log and defend the last Huey.',western:'Break into the vault and get the stolen bonds to the train.',marine:'Breach the array, purge the reactor and uplink to the fleet.'})[a.dataset.mode]:i===2&&a.dataset.mode==='western'?'Build a settlement, saddle up or drive a wagon.':i===2?'Build a base in '+v.region+', recruit a squad and explore by road or helicopter.':v.lead
   })
   document.querySelector('#difficulty').textContent=i===4?'Conquest · 3 flags · 4 classes · Solo or local co-op':i===3?'Operations · 5 sectors · Solo or two players on a local network':i===2?'Free Play · Each map saves its own sandbox.':i?'Veteran · More enemies, faster fire and 25% less time.':'Standard · Learn each mission with Pip and Bolt.'
  })
@@ -67,7 +67,7 @@ if(!Object.hasOwn(missions,id)){
  document.title=missions[id].name+' · Tiny Town'
  root.style.setProperty('--accent',missions[id].color)
  root.innerHTML='<div class="loading"><small>'+missions[id].title+'</small><h2>'+missions[id].name+'</h2>Loading mission…</div>'
- Promise.all([import('./scenario-client.js?v=ops10'),import('./marine.js?v=ops10'),params.get('level')==='conquest'?import('./fleet-art.js?v=ops9'):null]).then(([{start},combat,models])=>start(root,id,params.get('level')==='veteran',{models,icon,home,lobby,combat,poster,operations:params.get("level")==="conquest"?"conquest":params.get("level")==="operations",free:params.get('level')==='drill'})).catch(e=>{
+ Promise.all([import('./scenario-client.js?v=ops11'),import('./marine.js?v=ops11'),id!=='western'&&params.get('level')==='conquest'?import('./fleet-art.js?v=ops9'):null]).then(([{start},combat,models])=>start(root,id,params.get('level')==='veteran',{models,icon,home,lobby,combat,poster,operations:params.get("level")==="conquest"?"conquest":params.get("level")==="operations",free:params.get('level')==='drill'})).catch(e=>{
   console.error(e)
   root.innerHTML='<div class="loading">Could not start this mission. Check WebGL 2 and reload.<p><a href="'+lobby+'">Return to modes</a></p></div>'
  })

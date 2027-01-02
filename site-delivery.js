@@ -1,7 +1,7 @@
-import {byTruck,stopTruck} from './trucking.js?v=ops10'
+import {byTruck,stopTruck} from './trucking.js?v=ops11'
 import {navigate,forget,rest} from './navigation.js?v=ops10'
-import {waypoints} from './walk-to.js?v=ops10'
-import {groundRoute,bends} from './gps-route.js?v=ward2'
+import {waypoints} from './walk-to.js?v=ops11'
+import {groundRoute,bends} from './gps-route.js?v=ops11'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const carriers=(s,t)=>[...(t.crew||[]).map(i=>s.people[i]),s.bots[t.bot]].filter(Boolean)

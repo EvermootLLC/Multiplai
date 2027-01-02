@@ -2,7 +2,7 @@
 // available actions. Passenger entry preserves the active job reservation.
 // Tiny Town fits two extra two-person rows in the Parcel cargo bay.
 // The GPS shuttle variant has three rear benches, three seats across.
-export const capacity=(model,shuttle=false)=>({Parcel:shuttle?11:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
+export const capacity=(model,shuttle=false)=>({Horse:1,Wagon:4,Parcel:shuttle?11:6,Comet:4,Outpost:4,Rivet:4,Howler:2,Anvil:2}[model]??1)
 export const stopped=c=>!c.q&&!c.spin&&!c.airborne&&!c.tipped&&Math.abs(c.v)<.55
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 

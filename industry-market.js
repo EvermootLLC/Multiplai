@@ -1,5 +1,5 @@
 import {industries,tradeKinds,tradeSite,firmFor} from './industry.js?v=freight1'
-import {sum,capacity} from './camp.js?v=freight1'
+import {sum,capacity} from './camp.js?v=ops11'
 
 // One plot per outdoor site, outside both village and free-build lot ranges.
 export const priceBook={wood:2,stone:3,iron:5,planks:3,scrap:5}

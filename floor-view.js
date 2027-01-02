@@ -1,12 +1,12 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=ops10'
-import {level,number} from './floors.js?v=ops2'
+import {figures} from './figures.js?v=ops11'
+import {level,number} from './floors.js?v=ops11'
 import {facade} from './facade.js?v=cozy1'
-import {layout} from './evermoot.js?v=ops10'
+import {layout} from './evermoot.js?v=ops11'
 import {parcel} from './land.js?v=plots1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {hueyView} from './huey-view.js?v=ops10'
-import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=ops10'
+import {hueyView} from './huey-view.js?v=ops11'
+import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=ops11'
 
 // Build only the active cutaway and defer legacy lift assets until needed.
 export function floorView(room,scene,box,batch,send){
@@ -114,7 +114,7 @@ export function floorView(room,scene,box,batch,send){
    for(const t of sites)obstacles.push((t.placement||layout(t)).exterior)
   }
   const parked=!here&&!q?.flight?.loan&&sites.find(t=>t.docked||t.finch)
-  ship.visible=!!q?.flight?.loan||!!here?.pad&&!q.airCall||!!parked
+  ship.visible=document.body.dataset.sandbox!=='western'&&(!!q?.flight?.loan||!!here?.pad&&!q.airCall||!!parked)
   if(huey)huey.root.visible=!!q?.flight?.huey
   if(q?.flight?.huey)ship.visible=false
   for(const entry of arrivals)if(entry)entry.group.visible=false

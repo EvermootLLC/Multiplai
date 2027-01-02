@@ -1,13 +1,13 @@
 // Haulage shares the street graph, driver seats and vehicle physics. The
 // load is a view of the existing invoice or project escrow, never new stock.
-import {network} from './street-network.js?v=ops10'
-import {car,drive} from './physics.js?v=ops10'
+import {network} from './street-network.js?v=ops11'
+import {car,drive} from './physics.js?v=ops11'
 import {specs} from './catalog.js'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles} from './capacity.js?v=density1'
-import {disembark} from './squad.js?v=ops10'
+import {disembark} from './squad.js?v=ops11'
 import {forget,navigate,rest} from './navigation.js?v=ops10'
-import {waypoints} from './walk-to.js?v=ops10'
+import {waypoints} from './walk-to.js?v=ops11'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const dt=1/60
 const truckFor=(s,r)=>s.cars.find(c=>c.freighter===r.id)
@@ -62,6 +62,7 @@ function available(s,plan,pt){
  ![...s.players,...s.people,...s.bots,...s.cars,...s.props,s.crate,...s.camp.items].some(q=>q&&!q.hidden&&!q.resident?.inside&&gap(pt,q)<(q.model?5:q.communal?3.7:2.7))
 }
 function assign(s,plan,o,trip){
+ if(s.scenario==='western')return
  const pool=s.cars.filter(c=>c.freighter)
  const parked=pool.filter(c=>!c.run&&c.driver===-1&&!c.q&&!c.spin&&Math.abs(c.v)<.2)
   .sort((a,b)=>gap(a,trip.start)-gap(b,trip.start))

@@ -1,10 +1,12 @@
-import {waypoints} from './walk-to.js?v=ops10'
+import {waypoints} from './walk-to.js?v=ops11'
 const mix=(a,b,t)=>a+(b-a)*t
 const side=i=>i?1:-1
 const angle=x=>Math.atan2(Math.sin(x),Math.cos(x))
 export const staffed=(v,i)=>v.staff.some(o=>o.phase==='ready'&&o.seat===i)
 export function station(v,i){
  const {kind:k,shape}=v
+ if(v.mount==='Horse')return [0,1.61,.09]
+ if(v.mount==='Wagon')return i?[0,1.31,.52]:[0,1.2,-.88]
  const h=[.7,shape.key==='hover'?1.66:1.18,.9,1.32][k]
  return i?[0,k===2?.91:h+(k===0?.56:.25),k===2?-2.02:.42]:[-.35,h,k===2?-.83:-.57]
 }
@@ -13,7 +15,7 @@ function door(v,i,extra=0){
  return {x:v.c.x+side(i)*x*Math.cos(a)-z*Math.sin(a),z:v.c.z+side(i)*x*Math.sin(a)+z*Math.cos(a)}
 }
 export function resetCrew(v){
- v.staff=[0,1].map(i=>({...door(v,i,1.8),seat:i,from:i,phase:'approach',t:0,stride:0,name:v.drivers[i],a:v.c.a}))
+ v.staff=v.crew.map((_,i)=>({...door(v,i,1.8),seat:i,from:i,phase:'approach',t:0,stride:0,name:v.drivers[i],a:v.c.a}))
 }
 function move(o,goal){
  const dx=goal.x-o.x,dz=goal.z-o.z,d=Math.hypot(dx,dz)
@@ -33,7 +35,7 @@ export function crewStep(m,v){
   v.watch=m.ticks+270;v.nextWatch=m.ticks+1800
  }
  if(v.crew.some(i=>i!=null))v.watch=0
- const wants=[0,1].filter(i=>v.crew[i]==null&&(i||!(v.watch>m.ticks)))
+ const wants=[0,1].slice(0,v.crew.length).filter(i=>v.crew[i]==null&&(i||!(v.watch>m.ticks)))
  const assigned=new Set()
  const priority=o=>(['ready','board','swap'].includes(o.phase)?0:2)+(wants.includes(o.seat)?0:1)
  const order=v.staff.slice().sort((a,b)=>priority(a)-priority(b))

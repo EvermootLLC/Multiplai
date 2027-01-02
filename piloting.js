@@ -5,12 +5,12 @@ import {terrain} from './terrain.js?v=high1'
 import {limitX,limitZ,parcel} from './land.js?v=plots1'
 import {clear,resetMotion} from './traversal.js?v=ops10'
 import {walkPath,walkStep} from './bakehouse.js?v=squadflight1'
-import {roofPad,level} from './floors.js?v=ops2'
+import {roofPad,level} from './floors.js?v=ops11'
 import {hospitalWing} from './architecture.js?v=town1'
-import {townWalkers as walkers} from './people.js?v=ops10'
+import {townWalkers as walkers} from './people.js?v=ops11'
 import {navigate,forget} from './navigation.js?v=ops10'
-import {plazaPad,hospital} from './air-shuttle.js?v=ops10'
-import {gunStep} from './huey.js?v=ops10'
+import {plazaPad,hospital} from './air-shuttle.js?v=ops11'
+import {gunStep} from './huey.js?v=ops11'
 
 const step=1/60,cap=(v,max)=>Math.min(max,Math.max(-max,v))
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -20,7 +20,7 @@ const angle=a=>Math.atan2(Math.sin(a),Math.cos(a))
 const openPerson=o=>o&&!o.hidden&&!o.resident?.inside&&o.resident?.phase!=='home'&&!(o.ride>=0)&&!o.onFinch&&!o.room
 export const riderAvailable=o=>openPerson(o)&&!o.fall&&!o.building&&!o.air&&!o.traverse&&!o.grip&&!o.resident?.shiftPay&&(!o.resident||['heading home','to market','shopping','moving in'].includes(o.resident.phase))
 const near=(s,h)=>s.people.filter(o=>riderAvailable(o)&&dist(o,h)<15).sort((a,b)=>dist(a,h)-dist(b,h))
-import {approach,transform} from './subdivision.js?v=ops2'
+import {approach,transform} from './subdivision.js?v=ops11'
 export function pads(s,layout){
  return [{...plazaPad,lot:-1,name:'Plaza'},...s.sites.filter(hospital).map(t=>({
   ...roofPad(t,layout),lot:t.lot,name:'Hospital '+parcel(t.lot).code
@@ -100,6 +100,7 @@ function stand(s,plan){
 // A loaner for an empty sandbox uses the same flight model and landing checks
 // as a hospital aircraft. It returns to the pool when the pilot gets out.
 export function startFieldFlight(s,plan,p,layout,wide=false){
+ if(s.scenario==='western')return 'Use the livery or railroad.'
  if(p.visit||p.room||p.car>=0||p.ride>=0||p.air||p.traverse||p.grip||p.fall||s.crate.holder>=0||s.bots.some(b=>b.job))return 'Finish your current trip on foot first.'
  s.sites??=[]
  for(const r of [0,6,10,15])for(let j=0;j<8;j++){
@@ -171,6 +172,7 @@ function leave(s,plan,p,h,layout){
  return occupied?'Pilot off duty · Passengers disembarked.':'Pilot off duty.'
 }
 export function pilotRequest(s,plan,p,m,layout){
+ if(s.scenario==='western')return 'Use the livery or railroad.'
  if(m.op==='pilot')return start(s,plan,p,layout)
  const h=p.room?.flight
  if(!h?.manual||!h.tick)return 'Take the controls first.'

@@ -1,10 +1,10 @@
-import {reserve,convoyStep} from './convoy.js?v=ops10'
-export {endConvoy} from './convoy.js?v=ops10'
+import {reserve,convoyStep} from './convoy.js?v=ops11'
+export {endConvoy} from './convoy.js?v=ops11'
 import {clear,resetMotion} from './traversal.js?v=ops10'
 import {follow,navigate,rest,forget} from './navigation.js?v=ops10'
 
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-import {capacity} from './vehicle-access.js?v=keys1'
+import {capacity} from './vehicle-access.js?v=ops11'
 export {capacity}
 export const members=(s,id)=>[...s.bots,...s.people].filter(o=>o.leader===id)
 export function enlist(o,id){
