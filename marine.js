@@ -12,7 +12,7 @@ function save(k,v){try{localStorage.setItem(pref+k,v)}catch{}}
 const clamp=x=>Math.min(1,Math.max(0,x))
 
 // Short synthetic weapon transients. No audio context until a gesture.
-function synth(id){
+function synth(id,m){
  let audio,bus,noise
  const sounds={shot:[670,84,.113,.13],impact:[1240,440,.065,.058],down:[320,48,.22,.17],
   absorb:[170,620,.132,.095],shield:[154,790,.29,.1],cell:[630,1720,.094,.068],wave:[105,64,.31,.105]}
@@ -38,12 +38,13 @@ function synth(id){
  }
  function play(name){
   if(!bus||audio.state!=='running')return
-  const [from,to,duration,gain]=sounds[name],t=audio.currentTime
+  const charged=name==='shot'&&m.arm?.mode==='Charge'
+  const [from,to,duration,gain]=charged?(id==='marine'?[1460,42,.32,.22]:[425,98,.15,.12]):name==='shot'&&m.p.armorUnit?[145,34,.114,.23]:sounds[name],t=audio.currentTime
   if(noise){
    // A short rifle crack versus a longer, lower revolver report. Use the
    // same noise buffer for the much quieter steel action and latch.
    const src=audio.createBufferSource(),filter=audio.createBiquadFilter(),vol=audio.createGain()
-   const shot=name==='shot',span=shot?(west?.298:.116):Math.min(duration,.067)
+   const shot=name==='shot'&&!charged,span=shot?(west?.298:.116):Math.min(duration,.067)
    src.buffer=noise;filter.type=shot?'lowpass':'bandpass'
    filter.frequency.setValueAtTime(shot?(west?2600:5200):3200,t)
    filter.frequency.exponentialRampToValueAtTime(shot?320:890,t+span)
@@ -66,11 +67,11 @@ function synth(id){
 
 export function scenarioKit(m,view,gun,cam,renderer,root,notify){
  const {p,id}=m,west=id==='western',jungle=id==='vietnam',space=id==='marine'
- const hint=west?'Tap Fire during a reload to use the rounds already loaded. Quickdraw refills the cylinder. Cover fire is ready at pickup.':jungle?'B or Burst switches between steady fire and a three-round burst. Aim for a closer view and use Recon to locate the patrol.':'Hold Fire to shoot. Shield accelerates transmission.'
+ const hint=m.battle?'Auto fires while held. Tap once per Semi shot or Burst. Hold Charge, then release. Aim and stop moving to tighten spread.':west?'Tap Fire during a reload to use the rounds already loaded. Quickdraw refills the cylinder. Cover fire is ready at pickup.':jungle?'B or Burst switches between steady fire and a three-round burst. Aim for a closer view and use Recon to locate the patrol.':'Hold Fire to shoot. Shield accelerates transmission.'
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  let enabled=get('1')!=='off',sound=get('sound')!=='false',reduced=get('marineMotion')==='reduced'
  const moving=()=>enabled&&!motion.matches&&!reduced
- const audio=synth(id),unlock=()=>{if(enabled&&sound)audio.unlock()}
+ const audio=synth(id,m),unlock=()=>{if(enabled&&sound)audio.unlock()}
  window.addEventListener('pointerdown',unlock,true)
  window.addEventListener('keydown',unlock,true)
  root.querySelector('.loadout').insertAdjacentHTML('beforeend','<button id="track" aria-pressed="false">Lock <kbd>T</kbd></button>')
@@ -78,10 +79,10 @@ export function scenarioKit(m,view,gun,cam,renderer,root,notify){
  const layer=$('pulseFX'),marker=$('targetRing'),meter=$('cellMeter'),track=$('track')
  const help=root.querySelector('.help')
  help.textContent='WASD move · Left fire · Right aim · T lock · R reload · K shoulder · F assist · Tab mouse'
- if(jungle)track.insertAdjacentHTML('afterend','<button id="selectFire" aria-pressed="false">Burst <kbd>B</kbd></button>')
+ if(jungle&&!m.battle)track.insertAdjacentHTML('afterend','<button id="selectFire" aria-pressed="false">Burst <kbd>B</kbd></button>')
  const selector=$('selectFire')
  function selectFire(){
-  if(!jungle||m.gear!=='Service rifle')return
+  if(m.battle||!jungle||m.gear!=='Service rifle')return
   m.burstMode=!m.burstMode
   if(!m.burstMode)m.cancelBurst()
   selector.setAttribute('aria-pressed',String(m.burstMode))
@@ -159,10 +160,10 @@ export function scenarioKit(m,view,gun,cam,renderer,root,notify){
  const hits=new WeakMap()
  function prepare(dt){
   clearSight()
-  const main=m.gear===m.info.gear
+  const main=m.battle?!p.armorUnit&&m.arm.mode!=='Charge':m.gear===m.info.gear
   if(selector){selector.hidden=!main;selector.setAttribute('aria-pressed',String(m.burstMode))}
   track.hidden=m.s.crate.holder===0
-  gun.setAimFov(main&&jungle?35:main&&west?48:43)
+  gun.setAimFov(m.battle&&m.role===3&&!p.armorUnit?29:main&&jungle?35:main&&west?48:43)
   if(!main||!p.kit.weapon||track.hidden||p.fall||p.air||p.traverse)riflePoses.delete(p)
   else riflePoses.set(p,rig)
   const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz)
@@ -174,7 +175,7 @@ export function scenarioKit(m,view,gun,cam,renderer,root,notify){
   }
   rig.hand=view.shoulder
   rig.stride=Math.sin(phase)*Math.min(1,d/Math.max(.001,dt*3))
-  rig.kick=moving()?(shots<m.shots?1:rig.kick*Math.exp(-(west?12:jungle?29:24)*dt)):0
+  rig.kick=moving()?(shots<m.shots?(m.battle&&m.arm.mode==='Auto'?.6:1):rig.kick*Math.exp(-(west?12:jungle?29:24)*dt)):0
   const f=m.reload?clamp(1-m.reload/(m.loadTime||72)):1
   rig.quick=west&&m.active?1:0
   rig.load=moving()?clamp(Math.min(f*5,(1-f)*4)):0
@@ -183,7 +184,8 @@ export function scenarioKit(m,view,gun,cam,renderer,root,notify){
   rig.aim+=((gun.precision()?1:0)-rig.aim)*(1-Math.exp(-18*dt))
   rig.tilt=gun.precision()||locked||!p.walking?Math.max(-.7,Math.min(.7,cam.rotation.x)):0
   if(locked)project(marker,{x:locked.x,y:(locked.y||0)+1.1,z:locked.z})
-  meter.hidden=!m.reload
+  meter.hidden=!m.reload&&!m.charging
+  if(m.charging)meter.firstChild.style.width=(100*m.charging/66)+'%'
   if(m.reload)meter.firstChild.style.width=(100*f)+'%'
   const hp=p.barrier||0
   if(m.active>active)cue(space?'shield':jungle?'recon':track.hidden?'cover':'quickdraw')
@@ -208,7 +210,7 @@ export function scenarioKit(m,view,gun,cam,renderer,root,notify){
     const muzzle=new T.Vector3(0,.09,west?-.56:jungle?-1.16:-.99).applyMatrix4(socket)
     muzzle.x=p.x+(muzzle.x-p.x)*.84;muzzle.y=p.y+(muzzle.y-p.y)*.89;muzzle.z=p.z+(muzzle.z-p.z)*.84
     cue('shot',muzzle)
-   }else if(enabled&&sound&&m.gear!=='Hunting bow')audio.play('shot')
+   }else if(enabled&&sound&&(m.battle||m.gear!=='Hunting bow'))audio.play('shot')
   }
   shots=m.shots
   fx.render(Math.min(dt,.045),draw)

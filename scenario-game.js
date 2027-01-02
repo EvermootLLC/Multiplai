@@ -1,9 +1,10 @@
-import {operation} from './operations.js?v=ops7'
-import {support} from './mission-gear.js?v=ops6'
+import {conquest} from './conquest.js?v=ops8'
+import {operation} from './operations.js?v=ops8'
+import {support} from './mission-gear.js?v=ops8'
 import {missions} from './scenario-list.js?v=ops1'
-import {player,advance} from './sim.js?v=ops7'
+import {player,advance} from './sim.js?v=ops8'
 import {walkers} from './people.js?v=ops2'
-import {useWeapon,present,sight,fireRay} from './field.js?v=ops7'
+import {useWeapon,present,sight,fireRay} from './field.js?v=ops8'
 import {weaponFor} from './field-language.js?v=keys1'
 import {requestWalk} from './walk-to.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
@@ -144,11 +145,12 @@ export function scenario(id,hard=false,free=false,operations=false){
  }
  const hostiles=()=>foes.filter(alive)
  function focus(){
-  const range=weaponFor(p).range
+  const range=m.arm?.range||weaponFor(p).range
   const seen=hostiles().filter(o=>gap(p,o)<=range&&sight(s,plan,chest(p),chest(o)))
   return seen.find(o=>o===m.selected)||seen.sort((a,b)=>gap(a,p)-gap(b,p))[0]
  }
  function objective(){
+  if(m.battle)return m.battle.objective()
   if(m.ops)return m.ops.objective()
   if(free){
    const remaining=hostiles().length
@@ -262,7 +264,7 @@ export function scenario(id,hard=false,free=false,operations=false){
   m.loadTime=m.reload=m.gear==='Revolver'?18+12*(m.mag-m.ammo):west?90:72
  }
  function activate(){
-  if(m.result||p.fall||m.recover)return
+  if(m.result||p.fall||p.armorUnit||m.recover)return
   m.active=jungle?360:west?270:330
   m.recover=m.active+540
   if(jungle)notice('Recon · Enemy positions marked for 6 s')
@@ -271,8 +273,8 @@ export function scenario(id,hard=false,free=false,operations=false){
     for(const b of bots)b.stance='attack'
     notice('Cover fire · Pip and Bolt engage the outlaws')
    }else{
-    m.reload=0;m.ammo=m.mag
-    notice('Quickdraw · Full cylinder and faster shots')
+    if(!m.battle){m.reload=0;m.ammo=m.mag}
+    notice(m.battle?'Quickdraw · Faster fire':'Quickdraw · Full cylinder and faster shots')
    }
   }
   if(space){
@@ -284,13 +286,14 @@ export function scenario(id,hard=false,free=false,operations=false){
   if(m.result)return
   m.ticks++;s.streetTick=m.ticks
   if(!free)m.seconds-=1/60
-  if(m.seconds<=0){finish(false,'Time ran out.');return}
+  if(!m.battle&&m.seconds<=0){finish(false,'Time ran out.');return}
   if(m.recover)m.recover--
   if(m.active&&!--m.active)delete p.barrier
   if(m.until<=m.ticks||m.marked&&!alive(m.marked)){
    m.marked=m.jammed=null;delete m.until
   }
   if(m.jammed)for(const o of m.jammed)if(alive(o))o.cool=Math.max(o.cool||0,.04)
+  if(m.battle)return m.battle.step(control)
   if(m.ticks%8===1)think()
   if(west&&m.active&&s.crate.holder===0)for(const b of bots)if(b.cool>0)b.cool-=.02
   Object.assign(input,{f:control.f||0,r:control.r||0,angle:control.angle||0,hold:!!control.hold,boost:!!control.boost})
@@ -364,5 +367,6 @@ export function scenario(id,hard=false,free=false,operations=false){
   }
   if(p.notice){if(!p.notice.includes('knocked out'))notice(p.notice);delete p.notice}
  }
+ if(operations==='conquest'&&!free)conquest(m,{spawn,order,finish,notice})
  return m
 }

@@ -260,3 +260,27 @@ body.inCombat :is(#fieldStrike,#firstOrder,#growthHud,#hotkeys,#crewTip,#townDoc
 #pair button{padding:6px 9px;min-height:40px}
 [data-mission] #branches button strong{font-size:15px;padding-right:14px}
 [data-mission] #branches button{padding:9px}
+
+#roles{margin:6px 0 12px}
+[data-mission] #roles button{padding:9px;gap:2px}
+[data-mission] #roles strong{font-size:15px}
+#roles button span{font-size:12px}
+.conquest .brief{pointer-events:auto}
+#flags{display:flex;gap:6px;margin-top:5px}
+[data-mission] #flags button{flex:1;min-height:32px;padding:3px 9px;background:#424854;color:white;border:2px solid transparent;font:800 14px system-ui}
+[data-mission] #flags [data-team=red]{background:#ac372c}
+[data-mission] #flags [data-team=blue]{background:#116593}
+[data-mission] #flags [data-team=hot]{background:#f3b447;color:#291900}
+[data-mission] #flags [aria-pressed=true]{border-color:white}
+.conquest #board[hidden]{display:none}
+.conquest #board{background:var(--accent);color:#10212a}
+@media(max-height:510px){[data-mission] #flags button{min-height:25px;padding:1px 8px}}
+
+.conquest #deploy{position:sticky;bottom:0;z-index:1}
+.conquest .manifest #roles{grid-template-columns:1fr 1fr}
+@media(max-width:530px){
+ .conquest .illustration{max-height:119px}
+ .conquest .manifest ol{font-size:12px;line-height:1.25}
+ .conquest #roles button{padding:7px}
+ .conquest #roles button span{font-size:11px}
+}

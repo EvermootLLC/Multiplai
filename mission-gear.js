@@ -21,7 +21,7 @@ export function support(m,notice){
   m.item=choices[i];return true
  }
  m.useItem=()=>{
-  if(m.spent||m.result||p.fall)return false
+  if(m.spent||m.result||p.fall||p.armorUnit)return false
   const [key,label]=m.item,health=p.hp??100
   let result
   if(key==='medical'||key==='tonic'){
@@ -34,10 +34,10 @@ export function support(m,notice){
    m.marked=target;m.until=m.ticks+360
    result='Pip and Bolt focusing on the marked target'
   }else if(key==='loader'){
-   if(m.s.crate.holder===0||m.gear!=='Revolver')return notice('Requires the revolver in hand')
+   if(m.s.crate.holder===0||!m.arm&&m.gear!=='Revolver')return notice('Requires the revolver in hand')
    if(m.ammo===m.mag)return notice('Cylinder already full')
    m.reload=0;m.ammo=m.mag
-   result='Six rounds ready'
+   result=m.arm?'Magazine full':'Six rounds ready'
   }else if(key==='cap'){
    if(m.active)return notice('Wait for Shield to expire')
    if(!m.recover)return notice('Shield is already ready')

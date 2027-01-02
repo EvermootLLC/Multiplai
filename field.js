@@ -1,4 +1,4 @@
-import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops7'
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops8'
 import {rollCall} from './character-names.js?v=roster1'
 import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=keys1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
@@ -7,7 +7,7 @@ import {terrain} from './terrain.js?v=high1'
 import {launch} from './people.js?v=ops2'
 import {waypoints} from './walk-to.js?v=ward2'
 import {enlist} from './squad.js?v=keys1'
-import {layout,library} from './evermoot.js?v=ops7'
+import {layout,library} from './evermoot.js?v=ops8'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ward2'
 import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ward2'
@@ -385,6 +385,11 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
  if(!present(o))return
  const d=dist(o,origin)||1
  const dx=(o.x-origin.x)/d,dz=(o.z-origin.z)/d
+ if(s.conquest&&o.plating>0){
+  const stopped=Math.min(power,o.plating)
+  o.plating-=stopped;power-=stopped
+  if(!power){o.flash=.13;return}
+ }
  if((o===p||s.operation&&to==='wing')&&o.barrier>0){
   const stopped=Math.min(power,p.barrier)
   power-=stopped;p.barrier-=stopped
@@ -399,7 +404,7 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
  o.hit={id:s.field.hitId,phase:0,side,move,power,blocked,dx,dz,ko:!o.hp}
  const impulse=blocked?1.4:Math.min(6.4,2.5+power*.13)
  if(o.hp>0){
-  if(!o.air&&!o.traverse){o.vx=dx*impulse;o.vz=dz*impulse}
+  if(!(s.conquest&&o.armorUnit)&&!o.air&&!o.traverse){o.vx=dx*impulse;o.vz=dz*impulse}
   if(!blocked&&o.fight&&o.fight.phase<o.fight.contact&&power>=19)delete o.fight
   return
  }
@@ -430,7 +435,7 @@ function contact(s,plan,roster,k,f){
 function strike(s,plan,roster,k,target,choice){
  const o=roster.get(k),b=roster.get(target)
  if(!present(o)||!present(b)||k===target||o.traverse||o.air)return 'Choose an available target on foot.'
- const w=weaponFor(o),a=chest(o),end=chest(b)
+ const w=s.conquest&&o.armorUnit?{...weaponFor(o),power:15,range:41,delay:.23,speed:130}:weaponFor(o),a=chest(o),end=chest(b)
  if(o.cool>0)return
  const d=Math.hypot(dist(a,end),a.y-end.y)
  if(d>w.range)return 'Move within '+w.range+' m of '+title(target)+'.'
@@ -438,6 +443,10 @@ function strike(s,plan,roster,k,target,choice){
  o.a=Math.atan2(b.x-o.x,o.z-b.z);o.swing=.25
  const move=choice?.move||(w.speed?'shoot':w.name!=='fists'?'swing':d>1.4?'kick':o.lastPunch==='jab'?'hook':'jab')
  windup(o,w,target,d,move,choice?.side??(move==='jab'?-1:1))
+ if(s.conquest&&o.clipSize&&!--o.rounds){
+  o.cool=Math.max(o.cool,o.armorUnit?3:o.clipSize===1?1.2:1.85)
+  o.rounds=o.clipSize
+ }
  if(k==='player')o.lastPunch=move
  if(k==='player'){o.lastStrike=target;o.hostile=2}
  if(w.speed)s.field.shots.push({from:k,to:target,origin:a,end,age:0,time:Math.max(.06,d/w.speed),power:w.power,gun:w.category==='Guns'})
@@ -445,8 +454,8 @@ function strike(s,plan,roster,k,target,choice){
 
 // The client supplies a camera ray, never an actor ID or damage value.
 // Trace from the lens and check the muzzle separately for shoulder cover.
-export function fireRay(s,plan,p,ray,mission=false,quick=false){
- const w=weaponFor(p)
+export function fireRay(s,plan,p,ray,mission=false,quick=false,stats){
+ const w=s.conquest&&stats?{...weaponFor(p),...stats}:weaponFor(p)
  if(!w.speed||!present(p)||p.traverse||p.air||p.cool>0||s.crate.holder>=0||!Array.isArray(ray)||ray.length!==6||!ray.every(Number.isFinite))return
  const [x,y,z,u,v,t]=ray,n=Math.hypot(u,v,t)
  const origin={x:p.x,y:level(p)+1.31,z:p.z}
@@ -462,7 +471,7 @@ export function fireRay(s,plan,p,ray,mission=false,quick=false){
   const a=chest(o),depth=(a.x-x)*u+(a.y-y)*v+(a.z-z)*t
   if(depth<=0||depth>=nearest||depth<start-.32)continue
   const pt=at(depth)
-  if(dist(pt,o)>.5||pt.y<level(o)+.03||pt.y>level(o)+2.06)continue
+  if(dist(pt,o)>(s.conquest&&o.armorUnit?1.05:.5)||pt.y<level(o)+.03||pt.y>level(o)+2.06)continue
   nearest=depth;end=pt;to=key
  }
  // Shorten missed tracers at cover. A third-person peek does not bypass a wall.
@@ -539,7 +548,7 @@ export function fieldStep(s,plan,dt){
   if(o.flash>0)o.flash-=dt
   if(o.fight&&(!present(o)||o.air||o.traverse||k!=='player'&&(!o.tactic?.bout||o.leader!==0)))cancelFight(o)
   advanceFight(o,dt,f=>contact(s,plan,roster,k,f))
-  if(o.hp!=null&&!o.fall){
+  if(o.hp!=null&&!o.fall&&!(s.conquest&&o.armorUnit)){
    if(o.hp===0)o.hp=100
    else if((o.heal-=dt)<0)o.hp=Math.min(100,o.hp+dt*12)
    if(o.hp>=100){delete o.hp;delete o.heal}
@@ -549,7 +558,7 @@ export function fieldStep(s,plan,dt){
   if((q.age+=dt)<q.time)continue
   const b=roster.get(q.to)
   f.shots=f.shots.filter(a=>a!==q)
-  if(present(b)&&dist(b,q.end)<.96&&Math.abs(level(b)+1.1-q.end.y)<(q.manual?1.15:1)&&sight(s,plan,q.origin,q.end))impact(s,roster,q.from,q.to,q.power,q.origin)
+  if(present(b)&&dist(b,q.end)<(s.conquest&&b.armorUnit?1.12:.96)&&Math.abs(level(b)+1.1-q.end.y)<(q.manual?1.15:1)&&sight(s,plan,q.origin,q.end))impact(s,roster,q.from,q.to,q.power,q.origin)
  }
  const threats=[...roster].filter(([,o])=>present(o)&&o.tactic?.op==='attack')
  if(p.hostile>0&&present(p)){p.hostile-=dt;threats.push(['player',p])}
@@ -629,6 +638,7 @@ export function fieldStep(s,plan,dt){
    if(!present(b)||t.goals&&b.leader!==o.leader){cancelFight(o);retireTarget(o,enemy,roster);continue}
    const w=weaponFor(o),d=Math.hypot(dist(o,b),level(o)-level(b))
    const line=d<=Math.max(3.5,w.range)&&sight(s,plan,chest(o),chest(b))
+   if(s.conquest&&o.armorUnit&&line){rest(s,plan,o,dt);strike(s,plan,roster,k,enemy);continue}
    if(t.rank&&f.battle){
     const order=rankOrder(s,o,d,w)
     if(order){

@@ -317,10 +317,10 @@ export function battleView(scene,cam){
   camp=s.camp
   if(particles)chips(s)
   if(s.field||p.harvest||s.camp?.crew?.started){
-   if(!hidden)person(p,false,true)
-   if(s.operation&&s.players[1])person(s.players[1],false,true)
+   if(!hidden&&!p.armorUnit)person(p,false,true)
+   if(s.operation&&s.players[1]&&!s.players[1].armorUnit)person(s.players[1],false,true)
    for(const [j,o] of s.bots.entries())if(!occluded?.has(o))person(o,true,false,p.teams?.[j])
-   for(const o of s.people)if(o.harvest||o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
+   for(const o of s.people)if(!o.armorUnit&&!o.onFinch)if(o.harvest||o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
    for(const q of s.field?.shots||[]){
     const a=q.origin,b=q.end,u=q.age/q.time
     root.makeRotationY(-Math.atan2(b.x-a.x,a.z-b.z)).setPosition(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u)

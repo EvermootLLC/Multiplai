@@ -1,11 +1,11 @@
 import * as T from './three.module.min.js'
-import {figures} from './figures.js?v=ops7'
+import {figures} from './figures.js?v=ops8'
 import {level,number} from './floors.js?v=ops2'
 import {facade} from './facade.js?v=cozy1'
-import {layout} from './evermoot.js?v=ops7'
+import {layout} from './evermoot.js?v=ops8'
 import {parcel} from './land.js?v=plots1'
 import {medicalFinch} from './modular.js?v=harbor2'
-import {hueyView} from './huey-view.js?v=ops7'
+import {hueyView} from './huey-view.js?v=ops8'
 import {plazaPad,aircraft,hospital} from './air-shuttle.js?v=ops2'
 
 // Build only the active cutaway and defer legacy lift assets until needed.

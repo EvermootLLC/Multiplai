@@ -1,10 +1,10 @@
 import {swing as toolSwing} from './gather.js?v=freight1'
-import {dye,armed} from './field-view.js?v=ops7'
+import {dye,armed} from './field-view.js?v=ops8'
 import {fightRig,twoBone} from './brawl-rig.js?v=ops5'
 import * as T from './three.module.min.js'
 import {ground} from './chassis.js?v=high1'
 import {bones,anchor,spine} from './people.js?v=ops2'
-import {blockShape} from './quay-art.js?v=ops7'
+import {blockShape} from './quay-art.js?v=ops8'
 
 const shirts=[0x137f82,0xe86345,0x587acf,0xeca62d,0x943f66,0x36966a,0x66549a,0xebdfbf,0x336582]
 const faces=[0xbf754c,0x80452f,0xedb787,0xd58d61],ink=0x152d41
@@ -262,14 +262,14 @@ export function figures(scene,camera=null){
   count=0
   if(camera){
    let near=0
-   for(const p of s.people)if(!p.onTransit&&!p.onFinch&&!p.resident?.inside&&!(p.ride>=0)&&p.resident?.phase!=='home'&&
+   for(const p of s.people)if(!p.armorUnit&&!p.onTransit&&!p.onFinch&&!p.resident?.inside&&!(p.ride>=0)&&p.resident?.phase!=='home'&&
     (p.x-camera.position.x)**2+(p.z-camera.position.z)**2<24*24)near++
    crowded=near>12
    camera.updateMatrixWorld()
    frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   }
-  for(const p of s.people)if(!p.onTransit&&!p.onFinch&&!p.resident?.inside&&!(p.ride>=0)&&p.resident?.phase!=="home")person(p,p.id+1,time,10+p.id)
-  s.players.forEach((p,i)=>{if(p&&!p.transit?.aboard&&!p.onFinch&&i!==hidden&&p.car<0&&p.ride<0)person(p,0,time,i)})
+  for(const p of s.people)if(!p.armorUnit&&!p.onTransit&&!p.onFinch&&!p.resident?.inside&&!(p.ride>=0)&&p.resident?.phase!=="home")person(p,p.id+1,time,10+p.id)
+  s.players.forEach((p,i)=>{if(p&&!p.armorUnit&&!p.transit?.aboard&&!p.onFinch&&i!==hidden&&p.car<0&&p.ride<0)person(p,0,time,i)})
   mesh.count=count
   if(count)for(const attr of [mesh.instanceMatrix,mesh.instanceColor]){
    attr.clearUpdateRanges();attr.addUpdateRange(0,count*attr.itemSize);attr.needsUpdate=true

@@ -1,12 +1,12 @@
-import {missionUI} from './mission-ui.js?v=ops7'
+import {missionUI} from './mission-ui.js?v=ops8'
 import * as T from './three.module.min.js'
-import {scenario} from './scenario-game.js?v=ops7'
-import {environment} from './scenario-world.js?v=ops7'
-import {figures,robotFall} from './figures.js?v=ops7'
-import {guides} from './quay-art.js?v=ops7'
-import {battleView} from './field-view.js?v=ops7'
-import {shooter} from './shooter.js?v=ops7'
-import {controller} from './controller.js?v=ops7'
+import {scenario} from './scenario-game.js?v=ops8'
+import {environment} from './scenario-world.js?v=ops8'
+import {figures,robotFall} from './figures.js?v=ops8'
+import {guides} from './quay-art.js?v=ops8'
+import {battleView} from './field-view.js?v=ops8'
+import {shooter} from './shooter.js?v=ops8'
+import {controller} from './controller.js?v=ops8'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -16,11 +16,11 @@ const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup
 
 export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operations}){
  const m=scenario(id,hard,free,operations),{s,p,plan,bots,input,info}=m
- const level=operations?'Operations':free?'Combat drill':hard?'Veteran':'Standard'
- const menu=lobby+(operations?'&level=operations':free?'&level=free':hard?'&level=veteran':'')
+ const level=m.battle?'Conquest':operations?'Operations':free?'Combat drill':hard?'Veteran':'Standard'
+ const menu=lobby+(m.battle?'&level=conquest':operations?'&level=operations':free?'&level=free':hard?'&level=veteran':'')
  const next={vietnam:'western',western:'marine',marine:'vietnam'}[id]
  root.dataset.mission=id
- const briefing=operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
+ const briefing=m.battle?'Capture flags to drain enemy tickets. B cycles objectives, E navigates on foot, V boards or exits a nearby friendly vehicle. Move to steer and aim independently.':operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
  root.innerHTML=`
   <canvas id="world" aria-label="${info.name}"></canvas>
   <div class="top">
@@ -65,6 +65,14 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
  let angle=0,jump=false,hold=false,stickX=0,stickY=0,who='both',hit=0,burst=0
  function notify(line){m.notice=line;m.noticeAt=m.ticks}
  const kit=combat.scenarioKit(m,view,gun,cam,renderer,root,notify)
+ if(m.battle){
+  root.classList.add('conquest')
+  root.querySelector('.loadout').insertAdjacentHTML('beforeend','<button id="board"></button>')
+  root.querySelector('.brief').insertAdjacentHTML('beforeend','<div id="flags">'+m.battle.flags.map(f=>'<button>'+f.letter+'</button>').join('')+'</div>')
+  $('board').onclick=()=>m.battle.mount()
+  ;[...$('flags').children].forEach((button,i)=>button.onclick=()=>{m.battle.pick=i;delete input.walk;view.center(Math.atan2(m.objective().pt.x-p.x,p.z-m.objective().pt.z),.065)})
+  $('power').title={marine:'Absorb damage',western:'Faster fire',vietnam:'Locate enemies'}[id]
+ }
  const ui=missionUI(m,root,dialog,poster,level,menu,icon)
  function screen(o,height){
   projected.set(o.x,(o.y||0)+height,o.z).project(cam)
@@ -91,6 +99,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
  }
  function act(){
   if(m.ops){
+   if(m.battle&&(p.armorUnit||m.objective().close)){m.battle.cycle();const pt=m.objective().pt;view.center(Math.atan2(pt.x-p.x,p.z-pt.z),.065);return}
    const q=m.objective()
    const t=q.close?m.focus()||m.foes.find(o=>!o.down):q.pt
    if(t)view.center(Math.atan2(t.x-p.x,p.z-t.z),.065)
@@ -116,6 +125,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   m.interact()
  }
  function release(){
+  if(m.battle)m.charging=0
   kit.stop()
   gun.clear();keys.clear();jump=hold=false;burst=stickX=stickY=0
   $('stick').firstChild.style.transform='';view.cancel()
@@ -133,7 +143,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   }else{
    html+='<h2>'+(out?(out.ok?'Mission complete':'Mission failed'):'Paused')+'</h2>'+
     (out?'<p>'+out.reason+'</p><div class="score"><b>'+out.score+' pts</b><b>'+m.kos+' KOs</b><b>'+clock(m.ticks/60)+'</b></div>':
-     '<p><strong>'+(m.ops?.name||info.name)+' · '+info.region+'</strong><br>'+(operations?m.ops.choices[m.ops.route]:free?'Walk freely, switch weapons in Squad or start a combat drill. Knockouts are temporary.':info.lead)+'</p><p>'+briefing+'</p><p>Click to fire and capture the mouse. Hold right mouse to aim. Tab releases the cursor. R reloads, K swaps shoulders and G activates your skill. F uses assisted fire.</p><p>On touch, swipe to look, drag Fire to track a target or tap an enemy for assistance. Use E or the highlighted action to travel and interact. Q opens squad orders.</p>')+
+     '<p><strong>'+(m.ops?.name||info.name)+' · '+info.region+'</strong><br>'+(m.battle?m.gear+' · '+m.arm.mode:operations?m.ops.choices[m.ops.route]:free?'Walk freely, switch weapons in Squad or start a combat drill. Knockouts are temporary.':info.lead)+'</p><p>'+briefing+'</p><p>Click to fire and capture the mouse. Hold right mouse to aim. Tab releases the cursor. R reloads, K swaps shoulders and G activates your skill. F uses assisted fire.</p><p>On touch, swipe to look, drag Fire to track a target or tap an enemy for assistance. Use E or the highlighted action to travel and interact. Q opens squad orders.</p>')+
     (!out?'<button class="primary" id="resume">Resume</button>':'')+
     '<button id="retry" class="'+(out?'primary':'')+'">'+icon('restart')+(out?'Try again':'Restart')+'</button>'+
     (out?.ok?'<a href="'+menu+'&mode='+next+'">Next scenario '+icon('arrow')+'</a>':'')+
@@ -144,7 +154,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   if(out)dialog.querySelector('.score').insertAdjacentHTML('afterend',ui.debrief())
   if(kind==='pause'){
    $('resume').insertAdjacentHTML('beforebegin','<p>T or Lock tracks a visible opponent while you strafe. Drag to look away or press T to release.</p><p>'+kit.hint+'</p>')
-   $('resume').insertAdjacentHTML('beforebegin','<p><b>'+m.item[1]+' · '+(m.spent?'Used':'C')+'</b> '+m.item[2]+'</p>')
+   $('resume').insertAdjacentHTML('beforebegin','<p><b>'+m.item[1]+' · '+(m.spent?'Used':'C')+'</b> '+(m.battle&&m.item[0]==='loader'?'Refill the magazine.':m.item[2])+'</p>')
    kit.options(dialog)
   }
   if(!dialog.open)dialog.showModal()
@@ -193,7 +203,8 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
    case 'KeyC':m.useItem();break
    case 'KeyG':m.activate();break
    case 'KeyT':kit.toggle();break
-   case 'KeyB':kit.selectFire();break
+   case 'KeyV':m.battle?.mount();break
+   case 'KeyB':if(m.battle)m.battle.cycle();else kit.selectFire();break
    case 'KeyK':view.swap();break
    case 'Tab':view.lock();break
    case 'Space':jump=true;break
@@ -223,6 +234,10 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   function dot(o,color,size=1.15){
    ctx.fillStyle=color;ctx.beginPath();ctx.arc(o.x,o.z,operations?size*2:size,0,Math.PI*2);ctx.fill()
   }
+  if(m.battle){
+   for(const f of m.battle.flags)dot(f,f.hot?'#ffce43':f.owner===1?'#58cfff':f.owner===-1?'#ff6046':'white',2.6)
+   for(const a of s.people)if(!a.enemy&&!a.onFinch&&!a.down)dot(a,'#55bdff',a.armorUnit?2:1)
+  }
   for(const o of m.foes)if(!o.down)dot(o,m.jammed?.has(o)?'#92f6ff':m.marked===o?'#fff':'#ff7767',o===m.marked?2:1.15)
   for(const [i,b] of bots.entries())dot(b,b.fall?'#72808c':i?'#ffa854':'#3df5d2')
   if(s.players[1])dot(s.players[1],'#3bdeff',1.8)
@@ -247,7 +262,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   const placed=[]
   for(const o of s.people){
    const scout=o===m.scout
-   const visible=!o.down&&!o.fall&&(scout||o===m.marked||id==='vietnam'&&m.active)
+   const visible=(!m.battle||o.enemy)&&!o.down&&!o.fall&&(scout||o===m.marked||id==='vietnam'&&m.active)
    const t=visible&&screen(o,2.4)
    let label=tags.get(o)
    if(!t){if(label)label.hidden=true;continue}
@@ -267,19 +282,30 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   put($('goal'),id==='marine'&&!free&&m.stage?'Hold the relay':q.title)
   if(free)put($('detail'),q.detail)
   ui.update(q,angle)
+  if(m.battle){
+   const b=m.battle
+   $('board').hidden=!p.armorUnit&&!b.board()
+   put($('board'),p.armorUnit?'Exit':'Board')
+   b.flags.forEach((f,i)=>{
+    const el=$('flags').children[i]
+    el.dataset.team=f.hot?'hot':f.owner===1?'blue':f.owner===-1?'red':'neutral'
+    el.setAttribute('aria-pressed',String(i===b.pick))
+   })
+   m.ops.progress=Math.abs(q.pt.meter)
+  }
   bar.hidden=!operations&&!(id==='marine'&&m.stage);bar.firstChild.style.width=(m.ops?.progress??m.charge)+'%'
-  put(text,q.close?q.action:input.walk?'Stop walking':operations?'Go to sector':'Go to '+goals[id][m.stage?1:0])
-  if(hp<prevHp){hit=.32;damageTime=.65}
+  put(text,m.battle?(p.armorUnit||q.close?'Next flag':input.walk?'Stop':'Go to '+q.pt.letter):q.close?q.action:input.walk?'Stop walking':operations?'Go to sector':'Go to '+goals[id][m.stage?1:0])
+  if(hp<prevHp&&!(m.battle&&prevHp>100&&hp<=100)){hit=.32;damageTime=.65}
   damageTime-=dt
   $('damageArc').hidden=damageTime<=0
   if(damageTime>0&&p.hit)$('damageArc').style.transform='translate(-50%,-50%) rotate('+(Math.atan2(-p.hit.dx,p.hit.dz)-angle)+'rad)'
   prevHp=hp;hit=Math.max(0,hit-dt)
   root.style.setProperty('--hit',String(hit))
-  put($('health'),String(hp));$('hp').style.width=hp+'%'
-  put($('weapon'),carry?'Carrying payroll':m.reload?(m.gear==='Revolver'?'Loading · '+m.ammo+'/6':'Reloading…'):m.gear+' · '+m.ammo+'/'+m.mag)
+  put($('health'),String(hp));$('hp').style.width=hp/(p.armorUnit?2.8:1)+'%'
+  put($('weapon'),m.battle?(m.reload?'Reloading':m.charging?'Charge '+Math.floor(m.charging/66*100)+'%':m.arm.mode)+' · '+m.ammo+' / '+m.reserve:carry?'Carrying payroll':m.reload?(m.gear==='Revolver'?'Loading · '+m.ammo+'/6':'Reloading…'):m.gear+' · '+m.ammo+'/'+m.mag)
   for(const name of ['fire','aim','reload'])$(name).disabled=carry
-  $('reload').disabled=carry||!!m.reload||m.ammo===m.mag
-  $('power').disabled=!!m.recover
+  $('reload').disabled=(m.battle&&!m.reserve)||carry||!!m.reload||m.ammo===m.mag
+  $('power').disabled=!!m.recover||!!p.armorUnit
   const power=carry?'Cover fire':m.skill
   put($('power').firstChild,power+(m.active?' · '+(id==='marine'?p.barrier+' HP':Math.ceil(m.active/60)+'s'):m.recover?' · '+Math.ceil(m.recover/60)+'s':''))
   $('power').classList.toggle('charged',!!m.active)
@@ -319,7 +345,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   }
   m.sync?.()
   kit.follow()
-  angle=view.update(dt,pos.set(p.x,p.y||0,p.z),-1,[],p.fall)
+  angle=view.update(dt,pos.set(p.x,p.armorUnit?1:p.y||0,p.z),-1,[],p.fall)
   cam.updateMatrixWorld()
   if((gun.precision()||kit.tracking||gun.active&&!p.fight&&!input.walk)&&!p.fall&&!p.traverse)p.a=angle
   kit.prepare(dt)

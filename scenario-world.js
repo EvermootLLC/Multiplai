@@ -1,5 +1,6 @@
 import * as T from './three.module.min.js'
-import {hueyView} from './huey-view.js?v=ops7'
+import {frontline} from './battle-view.js?v=ops8'
+import {hueyView} from './huey-view.js?v=ops8'
 
 // Static scenery is grouped by geometry. The same site descriptors supply the
 // simulation's cover, climbable surfaces, camera obstacles and render poses.
@@ -311,14 +312,16 @@ export function environment(m,scene){
    obj.position.set(x,.4,0);gold.add(obj)
   }
  }
+ const updateBattle=m.battle&&frontline(m,scene,ring)
  const marker=ring(0,0,1.65,0xffe780,.16,.081),shadows=[]
  return (cam,dt,now)=>{
   sphere.position.copy(cam.position)
   chopper?.draw(heli,cam,dt)
+  updateBattle?.()
   const q=m.objective()
   if(wide)marker.scale.setScalar(q.range/1.65)
   marker.position.set(q.pt.x,.081,q.pt.z);marker.material.opacity=.74+.22*Math.sin(now*.004)
-  marker.visible=!m.free&&(!space||!m.stage)
+  marker.visible=!m.battle&&!m.free&&(!space||!m.stage)
   const cargo=wide?m.ops.payload:m.s.crate
   gold.position.set(cargo.x,0,cargo.z);gold.visible=wide?west&&m.ops.index>=3&&m.ops.leg<3:!m.free&&m.s.crate.holder===-1
   // Reuse slots when Free Play clears or replaces the drill roster.

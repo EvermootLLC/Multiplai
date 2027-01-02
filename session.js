@@ -1,5 +1,5 @@
 import {localIntent} from './local-intent.js?v=keys1'
-import {version} from './runtime.js?v=ops7'
+import {version} from './runtime.js?v=ops8'
 export function session(plan,receive,reply,stop){
  const shared=new URLSearchParams(location.search).get('mode')==='room'
  let ready=false,worker,socket,expired=false,latest,city,camp
@@ -60,7 +60,7 @@ export function session(plan,receive,reply,stop){
   socket.onmessage=e=>update(JSON.parse(e.data))
   socket.onclose=lost
  }else{
-  worker=new Worker(new URL('solo.js?v=ops7',import.meta.url),{type:'module'})
+  worker=new Worker(new URL('solo.js?v=ops8',import.meta.url),{type:'module'})
   worker.onmessage=e=>update(e.data)
   worker.onerror=lost
   worker.postMessage({plan})

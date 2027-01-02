@@ -31,7 +31,7 @@ export function blockShape(){
 }
 
 // All animated parts belong to one directly pickable mesh per guide.
-import {armed,dye} from './field-view.js?v=ops7'
+import {armed,dye} from './field-view.js?v=ops8'
 import {fightRig} from './brawl-rig.js?v=ops5'
 import {anchor} from './people.js?v=ops2'
 export function guides(group,shadow,nameplate,plan){
