@@ -1,12 +1,12 @@
-import {missionUI} from './mission-ui.js?v=ops6'
+import {missionUI} from './mission-ui.js?v=ops7'
 import * as T from './three.module.min.js'
-import {scenario} from './scenario-game.js?v=ops6'
-import {environment} from './scenario-world.js?v=ops3'
-import {figures,robotFall} from './figures.js?v=ops5'
-import {guides} from './quay-art.js?v=ops5'
-import {battleView} from './field-view.js?v=ops5'
-import {shooter} from './shooter.js?v=ops6'
-import {controller} from './controller.js?v=ops4'
+import {scenario} from './scenario-game.js?v=ops7'
+import {environment} from './scenario-world.js?v=ops7'
+import {figures,robotFall} from './figures.js?v=ops7'
+import {guides} from './quay-art.js?v=ops7'
+import {battleView} from './field-view.js?v=ops7'
+import {shooter} from './shooter.js?v=ops7'
+import {controller} from './controller.js?v=ops7'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -14,18 +14,18 @@ const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 const $=id=>document.getElementById(id)
 const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup'}
 
-export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
- const m=scenario(id,hard,free),{s,p,plan,bots,input,info}=m
- const level=free?'Combat drill':hard?'Veteran':'Standard'
- const menu=lobby+(free?'&level=free':hard?'&level=veteran':'')
+export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operations}){
+ const m=scenario(id,hard,free,operations),{s,p,plan,bots,input,info}=m
+ const level=operations?'Operations':free?'Combat drill':hard?'Veteran':'Standard'
+ const menu=lobby+(operations?'&level=operations':free?'&level=free':hard?'&level=veteran':'')
  const next={vietnam:'western',western:'marine',marine:'vietnam'}[id]
  root.dataset.mission=id
- const briefing={vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
+ const briefing=operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
  root.innerHTML=`
   <canvas id="world" aria-label="${info.name}"></canvas>
   <div class="top">
    <button id="pause" aria-label="Pause">${icon('pause')}</button>
-   <section class="brief"><small>${info.name} · ${level}</small>
+   <section class="brief"><small>${m.ops?.name||info.name} · ${level}</small>
    <strong id="goal"></strong><span id="detail"></span><div id="charge" hidden><i></i></div></section>
   </div>
   <aside class="tracking"><canvas id="radar" aria-label="Mission radar" width="300" height="300"></canvas><b>${icon(free?'fire':'clock')}<span id="time"></span></b></aside>
@@ -85,10 +85,18 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
   }
   ray.setFromCamera({x:x*2/innerWidth-1,y:1-y*2/innerHeight},cam)
   const pt=ray.ray.intersectPlane(floor,new T.Vector3())
+  if(pt&&operations)return m.walk({x:clamp(pt.x,-74,74),z:clamp(pt.z,-74,74)})
   if(pt)m.walk({x:clamp(pt.x,-24.5,24.5),z:clamp(pt.z,-25.5,25.5)})
   return true
  }
  function act(){
+  if(m.ops){
+   const q=m.objective()
+   const t=q.close?m.focus()||m.foes.find(o=>!o.down):q.pt
+   if(t)view.center(Math.atan2(t.x-p.x,p.z-t.z),.065)
+   if(!q.close)m.interact()
+   return
+  }
   const q=m.objective()
   if(id==='marine'&&!free&&m.stage&&q.close){
    const distance=o=>Math.hypot(o.x-p.x,o.z-p.z)
@@ -125,7 +133,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
   }else{
    html+='<h2>'+(out?(out.ok?'Mission complete':'Mission failed'):'Paused')+'</h2>'+
     (out?'<p>'+out.reason+'</p><div class="score"><b>'+out.score+' pts</b><b>'+m.kos+' KOs</b><b>'+clock(m.ticks/60)+'</b></div>':
-     '<p><strong>'+info.name+' · '+info.region+'</strong><br>'+(free?'Walk freely, switch weapons in Squad or start a combat drill. Knockouts are temporary.':info.lead)+'</p><p>'+briefing+'</p><p>Click to fire and capture the mouse. Hold right mouse to aim. Tab releases the cursor. R reloads, K swaps shoulders and G activates your skill. F uses assisted fire.</p><p>On touch, swipe to look, drag Fire to track a target or tap an enemy for assistance. Use E or the highlighted action to travel and interact. Q opens squad orders.</p>')+
+     '<p><strong>'+(m.ops?.name||info.name)+' · '+info.region+'</strong><br>'+(operations?m.ops.choices[m.ops.route]:free?'Walk freely, switch weapons in Squad or start a combat drill. Knockouts are temporary.':info.lead)+'</p><p>'+briefing+'</p><p>Click to fire and capture the mouse. Hold right mouse to aim. Tab releases the cursor. R reloads, K swaps shoulders and G activates your skill. F uses assisted fire.</p><p>On touch, swipe to look, drag Fire to track a target or tap an enemy for assistance. Use E or the highlighted action to travel and interact. Q opens squad orders.</p>')+
     (!out?'<button class="primary" id="resume">Resume</button>':'')+
     '<button id="retry" class="'+(out?'primary':'')+'">'+icon('restart')+(out?'Try again':'Restart')+'</button>'+
     (out?.ok?'<a href="'+menu+'&mode='+next+'">Next scenario '+icon('arrow')+'</a>':'')+
@@ -193,7 +201,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
  })
  window.addEventListener('keyup',e=>keys.delete(e.code))
  window.addEventListener('blur',release)
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!dialog.open)modal('pause')})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!dialog.open&&!m.connected)modal('pause')})
  const ctx=$('radar').getContext('2d')
  function radar(q){
   ctx.clearRect(0,0,300,300)
@@ -208,20 +216,22 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
    for(let i=0;i<24;i++){const a=i*Math.PI/12;ctx.moveTo(150+Math.cos(a)*145,150+Math.sin(a)*145);ctx.lineTo(150+Math.cos(a)*(i%6?136:119),150+Math.sin(a)*(i%6?136:119))}
   }
   ctx.stroke()
-  ctx.translate(150,150);ctx.rotate(-angle);ctx.scale(5,5);ctx.translate(-p.x,-p.z)
-  ctx.lineWidth=.45;ctx.strokeStyle='#b7dece88';ctx.strokeRect(-25,-26,50,52)
+  ctx.translate(150,150);ctx.rotate(-angle);ctx.scale(operations?1.85:5,operations?1.85:5);ctx.translate(-p.x,-p.z)
+  ctx.lineWidth=.45;ctx.strokeStyle='#b7dece88';operations?ctx.strokeRect(-76,-76,152,152):ctx.strokeRect(-25,-26,50,52)
   ctx.fillStyle='#abced44f'
   for(const {x,z,w,d} of m.props)ctx.fillRect(x-w/2,z-d/2,w,d)
   function dot(o,color,size=1.15){
-   ctx.fillStyle=color;ctx.beginPath();ctx.arc(o.x,o.z,size,0,Math.PI*2);ctx.fill()
+   ctx.fillStyle=color;ctx.beginPath();ctx.arc(o.x,o.z,operations?size*2:size,0,Math.PI*2);ctx.fill()
   }
   for(const o of m.foes)if(!o.down)dot(o,m.jammed?.has(o)?'#92f6ff':m.marked===o?'#fff':'#ff7767',o===m.marked?2:1.15)
   for(const [i,b] of bots.entries())dot(b,b.fall?'#72808c':i?'#ffa854':'#3df5d2')
+  if(s.players[1])dot(s.players[1],'#3bdeff',1.8)
+  if(operations)for(const i of [0,m.ops.route?2:1,3,4,5].slice(0,m.ops.index))dot(m.ops.sites[i],'#66ffc4')
   if(m.scout)dot(m.scout,'white')
   if(!free){
   ctx.strokeStyle='#ffe380';ctx.lineWidth=.63;ctx.beginPath()
   ctx.arc(q.pt.x,q.pt.z,q.range,0,Math.PI*2);ctx.stroke()
-  const n=26/Math.max(26,q.distance)
+  const n=operations?70/Math.max(70,q.distance):26/Math.max(26,q.distance)
   dot({x:p.x+(q.pt.x-p.x)*n,z:p.z+(q.pt.z-p.z)*n},'#ffe380',1.35)
   }
   ctx.restore()
@@ -257,8 +267,8 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
   put($('goal'),id==='marine'&&!free&&m.stage?'Hold the relay':q.title)
   if(free)put($('detail'),q.detail)
   ui.update(q,angle)
-  bar.hidden=!(id==='marine'&&m.stage);bar.firstChild.style.width=m.charge+'%'
-  put(text,q.close?q.action:input.walk?'Stop walking':'Go to '+goals[id][m.stage?1:0])
+  bar.hidden=!operations&&!(id==='marine'&&m.stage);bar.firstChild.style.width=(m.ops?.progress??m.charge)+'%'
+  put(text,q.close?q.action:input.walk?'Stop walking':operations?'Go to sector':'Go to '+goals[id][m.stage?1:0])
   if(hp<prevHp){hit=.32;damageTime=.65}
   damageTime-=dt
   $('damageArc').hidden=damageTime<=0
@@ -279,7 +289,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
   if(id==='vietnam')contacts()
   put($('notice'),m.ticks-m.noticeAt<155?m.notice:id==='marine'&&!free&&m.stage&&m.wave===1&&!m.shots&&!kit.tracking?'Lock a raider, then hold Fire':'')
   const t=screen(q.pt,2.6)
-  mark.hidden=(id==='vietnam'&&!free&&!m.stage)||!t||q.close||t.x<22||t.x>innerWidth-22||t.y<82||t.y>innerHeight-100
+  mark.hidden=(!operations&&id==='vietnam'&&!free&&!m.stage)||!t||q.close||t.x<22||t.x>innerWidth-22||t.y<82||t.y>innerHeight-100
   if(!mark.hidden){
    mark.style.left=t.x+'px';mark.style.top=t.y+'px';put(mark.lastChild,Math.ceil(q.distance)+' m')
   }
@@ -293,17 +303,21 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
  function frame(now){
   requestAnimationFrame(frame)
   const dt=last?Math.min(.12,(now-last)/1000):.016;last=now
-  if(dialog.open)return
+  if(dialog.open){
+   if(m.remote&&m.result&&dialog.dataset.kind!=='outcome')modal('outcome')
+   return
+  }
   gun.set(s.crate.holder!==0&&!p.fall)
   gun.frame(dt,m.shots,p.hitCount||0,!m.reload,kit.moving,false)
   acc+=dt
   while(acc>=1/60&&!m.result){
    const pressed=gun.pressed,ray=gun.ray(m.remaining>0)
-   m.step({f:key('KeyW')-key('KeyS')+stickY,r:key('KeyD')-key('KeyA')+stickX,angle,
+   ;(m.remote||m.step)({f:key('KeyW')-key('KeyS')+stickY,r:key('KeyD')-key('KeyA')+stickX,angle,
     hold:hold||key('Space'),jump,boost:key('ShiftLeft')||key('ShiftRight')||Math.hypot(stickX,stickY)>.97,
     precision:gun.precision(),pressed,ray,fire:!!ray||key('KeyF')||burst>0})
    burst=Math.max(0,burst-1);jump=false;acc-=1/60
   }
+  m.sync?.()
   kit.follow()
   angle=view.update(dt,pos.set(p.x,p.y||0,p.z),-1,[],p.fall)
   cam.updateMatrixWorld()

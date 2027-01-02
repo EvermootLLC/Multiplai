@@ -318,6 +318,7 @@ export function battleView(scene,cam){
   if(particles)chips(s)
   if(s.field||p.harvest||s.camp?.crew?.started){
    if(!hidden)person(p,false,true)
+   if(s.operation&&s.players[1])person(s.players[1],false,true)
    for(const [j,o] of s.bots.entries())if(!occluded?.has(o))person(o,true,false,p.teams?.[j])
    for(const o of s.people)if(o.harvest||o.haul||o.kit||o.tactic||o.hp!=null)person(o,false,false,p.teams?.find(t=>t.ids.includes(o.id)))
    for(const q of s.field?.shots||[]){

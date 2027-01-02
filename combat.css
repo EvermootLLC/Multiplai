@@ -253,3 +253,10 @@ body.inCombat :is(#fieldStrike,#firstOrder,#growthHud,#hotkeys,#crewTip,#townDoc
  [data-mission] .readout{bottom:calc(var(--bottom) + 116px)}
  [data-mission] #notice{top:auto;bottom:19%;max-width:48vw}
 }
+
+#pair{font:500 13px/1.4 system-ui;margin:9px 0;color:var(--paper)}
+#pair summary{cursor:pointer;font-weight:750;padding:8px 0}
+#pair textarea{width:100%;height:46px;display:block;margin-bottom:7px}
+#pair button{padding:6px 9px;min-height:40px}
+[data-mission] #branches button strong{font-size:15px;padding-right:14px}
+[data-mission] #branches button{padding:9px}

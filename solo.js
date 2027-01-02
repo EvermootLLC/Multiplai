@@ -1,4 +1,4 @@
-import {runtime,run,version} from './runtime.js?v=ops3'
+import {runtime,run,version} from './runtime.js?v=ops7'
 import {ramp} from './chassis.js?v=high1'
 let db,game,lab,epoch,resetting=false
 const generation=()=>crypto.getRandomValues(new Uint32Array(4)).join('-')

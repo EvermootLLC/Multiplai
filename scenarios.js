@@ -42,7 +42,7 @@ const tag=new URL(import.meta.url).searchParams.get('v')||'local'
 export const home='./play.html?v='+tag,lobby='./scenarios.html?v='+tag
 if(!Object.hasOwn(missions,id)){
  document.body.className='lobby'
- root.innerHTML='<header><a href="'+home+'">'+icon('home')+' Tiny Town</a><span>SOLO PLAY</span></header><div class="intro"><div><small>GAME MODES</small><h1>Choose a scenario</h1></div><div class="levels" aria-label="Difficulty"><button aria-pressed="true">Standard</button><button aria-pressed="false">Veteran</button><button aria-pressed="false">Free Play</button></div></div>'+
+ root.innerHTML='<header><a href="'+home+'">'+icon('home')+' Tiny Town</a><span>SOLO / CO-OP</span></header><div class="intro"><div><small>GAME MODES</small><h1>Choose a scenario</h1></div><div class="levels" aria-label="Difficulty"><button aria-pressed="true">Standard</button><button aria-pressed="false">Veteran</button><button aria-pressed="false">Free Play</button><button aria-pressed="false">Operations</button></div></div>'+
  '<section class="cards">'+Object.entries(missions).map(([k,v])=>'<a class="card" style="--accent:'+v.color+'" data-mode="'+k+'" href="'+lobby+'&mode='+k+'">'+poster(k)+'<article><small>'+v.kind+' &nbsp; / &nbsp; '+v.name+'</small><h2>'+v.title+'</h2><p>'+v.lead+'</p><b>Play '+icon('arrow')+'</b></article></a>').join('')+
  '</section><footer><span id="difficulty">Standard · Learn each mission with Pip and Bolt.</span><span>Runs are separate from your town save.</span></footer>'
  const levels=document.querySelectorAll('.levels button')
@@ -50,12 +50,14 @@ if(!Object.hasOwn(missions,id)){
   for(const el of levels)el.setAttribute('aria-pressed',String(el===b))
   document.querySelectorAll('.card').forEach(a=>{
    const v=missions[a.dataset.mode]
-   a.href=i===2?home+'&sandbox='+a.dataset.mode:lobby+'&mode='+a.dataset.mode+(i?'&level=veteran':'')
-   a.querySelector('small').textContent=(i===2?'Free play':v.kind)+'  /  '+v.name
-   a.querySelector('p').textContent=i===2?'Build a base in '+v.region+', recruit a squad and explore by road or helicopter.':v.lead
+   a.href=i===2?home+'&sandbox='+a.dataset.mode:lobby+'&mode='+a.dataset.mode+(i===3?'&level=operations':i?'&level=veteran':'')
+   a.querySelector('small').textContent=(i===3?'Operations':i===2?'Free play':v.kind)+'  /  '+v.name
+   a.querySelector('p').textContent=i===3?({vietnam:'Cross the ford, recover the flight log and defend the last Huey.',western:'Break into the vault and get the stolen bonds to the train.',marine:'Breach the array, purge the reactor and uplink to the fleet.'})[a.dataset.mode]:i===2?'Build a base in '+v.region+', recruit a squad and explore by road or helicopter.':v.lead
   })
-  document.querySelector('#difficulty').textContent=i===2?'Free Play · Each map saves its own sandbox.':i?'Veteran · More enemies, faster fire and 25% less time.':'Standard · Learn each mission with Pip and Bolt.'
+  document.querySelector('#difficulty').textContent=i===3?'Operations · 5 sectors · Solo or two players on a local network':i===2?'Free Play · Each map saves its own sandbox.':i?'Veteran · More enemies, faster fire and 25% less time.':'Standard · Learn each mission with Pip and Bolt.'
  })
+ document.querySelector('.levels').style.flexWrap='wrap'
+ if(!params.has('level')||params.get('level')==='operations')levels[3].click()
  if(params.get('level')==='veteran')levels[1].click()
  if(params.get('level')==='free')levels[2].click()
 }else if(params.get('level')==='free'){
@@ -64,7 +66,7 @@ if(!Object.hasOwn(missions,id)){
  document.title=missions[id].name+' · Tiny Town'
  root.style.setProperty('--accent',missions[id].color)
  root.innerHTML='<div class="loading"><small>'+missions[id].title+'</small><h2>'+missions[id].name+'</h2>Loading mission…</div>'
- Promise.all([import('./scenario-client.js?v=ops6'),import('./marine.js?v=ops5')]).then(([{start},combat])=>start(root,id,params.get('level')==='veteran',{icon,home,lobby,combat,poster,free:params.get('level')==='drill'})).catch(e=>{
+ Promise.all([import('./scenario-client.js?v=ops7'),import('./marine.js?v=ops5')]).then(([{start},combat])=>start(root,id,params.get('level')==='veteran',{icon,home,lobby,combat,poster,operations:params.get("level")==="operations",free:params.get('level')==='drill'})).catch(e=>{
   console.error(e)
   root.innerHTML='<div class="loading">Could not start this mission. Check WebGL 2 and reload.<p><a href="'+lobby+'">Return to modes</a></p></div>'
  })

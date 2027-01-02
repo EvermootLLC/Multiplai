@@ -1,4 +1,4 @@
-import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops3'
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops7'
 import {rollCall} from './character-names.js?v=roster1'
 import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=keys1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
@@ -7,7 +7,7 @@ import {terrain} from './terrain.js?v=high1'
 import {launch} from './people.js?v=ops2'
 import {waypoints} from './walk-to.js?v=ward2'
 import {enlist} from './squad.js?v=keys1'
-import {layout,library} from './evermoot.js?v=ops3'
+import {layout,library} from './evermoot.js?v=ops7'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ward2'
 import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ward2'
@@ -23,6 +23,7 @@ const level=o=>o.y??terrain(o.x,o.z)
 export const present=o=>o&&!o.fall&&!o.hidden&&!o.room&&!o.onFinch&&!o.onTransit&&!o.transit&&!o.boarding&&!(o.ride>=0)&&!(o.car>=0)&&!o.resident?.inside&&o.resident?.phase!=='home'&&!o.job&&!o.taxi&&!o.building&&!o.grip&&!o.atWork&&!o.resident?.shiftPay
 function actors(s,i){
  const roster=new Map([['player',s.players[i]],['pip',s.bots[0]],['bolt',s.bots[1]]])
+ if(s.operation&&s.players[1])roster.set('wing',s.players[1])
  for(const o of s.people)roster.set('walker '+(o.id+1),o)
  return roster
 }
@@ -384,11 +385,12 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
  if(!present(o))return
  const d=dist(o,origin)||1
  const dx=(o.x-origin.x)/d,dz=(o.z-origin.z)/d
- if(o===p&&p.barrier>0){
+ if((o===p||s.operation&&to==='wing')&&o.barrier>0){
   const stopped=Math.min(power,p.barrier)
   power-=stopped;p.barrier-=stopped
   if(!power)return
  }
+ if(from==='wing'&&s.operation&&s.players[1])s.players[1].hitCount=(s.players[1].hitCount||0)+1
  if(from==='player')p.hitCount=(p.hitCount||0)+1
  const protectedPower=shieldDamage(o,roster,dx,dz,power)
  if(protectedPower<power){power=protectedPower;blocked=true}
@@ -481,7 +483,7 @@ export function fireRay(s,plan,p,ray,mission=false,quick=false){
  windup(p,w,to,distance,'shoot',1)
  if(quick)p.cool*=.45
  s.field??={shots:[]}
- s.field.shots.push({from:'player',to,origin,end,age:0,time:Math.max(.055,distance/w.speed),power:w.power,gun:w.category==='Guns',manual:true})
+ s.field.shots.push({from:s.operation&&p===s.players[1]?'wing':'player',to,origin,end,age:0,time:Math.max(.055,distance/w.speed),power:w.power,gun:w.category==='Guns',manual:true})
  return true
 }
 

@@ -1,9 +1,9 @@
 import {closestEntry,vehicleAccess,boardSeat,takeWheel,nextTruck,canBoard} from './vehicle-access.js?v=keys1'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {moveInside} from './evermoot.js?v=ops3'
+import {moveInside} from './evermoot.js?v=ops7'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=guild2'
-import {helpBuild} from './companions.js?v=ops3'
+import {helpBuild} from './companions.js?v=ops7'
 import {guideStep} from './guides.js?v=keys1'
 import {transitStep} from './transit.js?v=trade1'
 import {populate,trafficStep} from './traffic.js?v=guild2'
@@ -13,7 +13,7 @@ import {walkInput} from './walk-to.js?v=ward2'
 import {remember,forget} from './navigation.js?v=sides1'
 import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=keys1'
 import {workStep,leaveProject} from './workshop.js?v=ward2'
-import {fieldStep} from './field.js?v=ops3'
+import {fieldStep} from './field.js?v=ops7'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],

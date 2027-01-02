@@ -5,7 +5,7 @@ import {palette} from './field-language.js?v=keys1'
 import {drawPaving} from './paving.js?v=grove1'
 import {drawRoute} from './gps-view.js?v=wait1'
 import {width,depth,parcel} from './land.js?v=plots1'
-import {layout} from './evermoot.js?v=ops3'
+import {layout} from './evermoot.js?v=ops7'
 import {hospital,plazaPad} from './air-shuttle.js?v=ops2'
 
 const ink='#112e40',ivory='#fff9e5',gold='#ffcf52',guides=['#23ecd4','#ff913c']

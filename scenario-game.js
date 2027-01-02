@@ -1,8 +1,9 @@
+import {operation} from './operations.js?v=ops7'
 import {support} from './mission-gear.js?v=ops6'
 import {missions} from './scenario-list.js?v=ops1'
-import {player,advance} from './sim.js?v=ops3'
+import {player,advance} from './sim.js?v=ops7'
 import {walkers} from './people.js?v=ops2'
-import {useWeapon,present,sight,fireRay} from './field.js?v=ops3'
+import {useWeapon,present,sight,fireRay} from './field.js?v=ops7'
 import {weaponFor} from './field-language.js?v=keys1'
 import {requestWalk} from './walk-to.js?v=ward2'
 import {forget} from './navigation.js?v=sides1'
@@ -19,7 +20,7 @@ function order(o,op,target,center){
  if(op)o.tactic={op,target,center}
  else delete o.tactic
 }
-export function scenario(id,hard=false,free=false){
+export function scenario(id,hard=false,free=false,operations=false){
  const info=Object.hasOwn(missions,id)&&missions[id]
  if(!info)throw Error('Invalid scenario')
  const jungle=id==='vietnam',west=id==='western',space=id==='marine'
@@ -39,7 +40,7 @@ export function scenario(id,hard=false,free=false){
   if(w)plan.blocks.push([type==='crate'||type==='bag'?'bench':'solid',x,z,w,d,h])
  }
  for(const sign of [-1,1]){
-  plan.blocks.push(['solid',sign*26,0,1,56,14],['solid',0,sign*27,54,1,14])
+  plan.blocks.push(['solid',sign*(operations?76:26),0,1,operations?154:56,14],['solid',0,sign*(operations?76:27),operations?154:54,1,14])
  }
  const m={id,info,free,equip,s,p,bots,plan,props,input,foes,hard,stage:0,ticks:0,kos:0,wave:0,charge:0,link:100,
   seconds:hard?Math.floor(info.limit*.75):info.limit,notice:'',noticeAt:-1000,interact,step,objective,walk,command,focus,
@@ -61,7 +62,8 @@ export function scenario(id,hard=false,free=false){
   return o
  }
  let scout
- if(jungle){
+ if(operations&&!free)operation(m,{spawn,prop,finish,notice})
+ else if(jungle){
   m.pad=point(14,8)
   prop('hut',-11,-12,7,6,4)
   prop('hut',10,-18,6,6,4)
@@ -147,6 +149,7 @@ export function scenario(id,hard=false,free=false){
   return seen.find(o=>o===m.selected)||seen.sort((a,b)=>gap(a,p)-gap(b,p))[0]
  }
  function objective(){
+  if(m.ops)return m.ops.objective()
   if(free){
    const remaining=hostiles().length
    return {title:p.fall?'Recovering…':foes.length?(remaining?remaining+' opponents left':'Drill complete'):'Explore '+info.region,
@@ -194,6 +197,7 @@ export function scenario(id,hard=false,free=false){
   const q=objective()
   if(!q.close){if(input.walk)delete input.walk;else walk();return}
   delete input.walk
+  if(m.ops)return
   if(jungle){
    if(!m.stage){
     scout.leader=0;m.stage=1
@@ -223,7 +227,7 @@ export function scenario(id,hard=false,free=false){
  function think(){
   const enemies=hostiles()
   for(const o of enemies){
-   const goals=[p,...bots].filter(alive).sort((a,b)=>gap(a,o)-gap(b,o))
+   const goals=[...s.players,...bots].filter(alive).sort((a,b)=>gap(a,o)-gap(b,o))
    const target=goals[0]
    if(target&&(space||gap(target,o)<(hard?28:19)||o.hp!=null))o.alert=true
    if(o.alert&&target)order(o,'attack',target===p?'player':target.name.toLowerCase())
@@ -328,13 +332,14 @@ export function scenario(id,hard=false,free=false){
   }
   // Leave a window to reach cover. Veteran crews fire more frequently.
   for(const o of foes)if(o.cool>0&&!o.down)o.cool+=space?(hard?.0075:.009):(hard?.005:.006)
-  advance(s,plan,[input],1/60)
+  advance(s,plan,m.wing?[input,m.wing()]:[input],1/60)
   if(control.precision&&!p.fall&&!p.traverse&&!p.fight)p.a=control.angle||0
-  if(!free&&p.fall){finish(false,'You were knocked out.');return}
+  if(!free&&!m.ops&&p.fall){finish(false,'You were knocked out.');return}
   for(const o of foes){
    if(o.fall&&!o.down){o.down=true;o.leader=null;m.kos++}
    if(o.down&&!o.fall)o.onFinch=true
   }
+  if(m.ops)return m.ops.tick()
   if(west&&!free){
    if(m.stage===2){
     if(s.crate.holder===-1){finish(true,'The payroll is aboard the train.');return}

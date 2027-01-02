@@ -39,12 +39,12 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
  const baseHelp=helpBar.textContent
  const drill=['Start a drill to spawn three opponents.','Open '+t.team+' to switch weapons. End the drill to reset the range.']
  function deploy(){
-  const steps=free?drill:t.steps
+  const steps=m.ops?['Capture five sectors in ten minutes. Stay in the ring and clear every wave.','Choose a second sector. Your route changes the rest of the fight.']:free?drill:t.steps
   dialog.dataset.kind='briefing'
   dialog.setAttribute('aria-labelledby','operation')
-  dialog.innerHTML='<div class="illustration">'+poster(id)+'<a href="'+menu+'" aria-label="All modes">‹ &nbsp;All modes</a><div><small>'+info.region+' · '+level+'</small><h2 id="operation">'+info.name+'</h2></div></div>'+
+  dialog.innerHTML='<div class="illustration">'+poster(id)+'<a href="'+menu+'" aria-label="All modes">‹ &nbsp;All modes</a><div><small>'+info.region+' · '+level+'</small><h2 id="operation">'+(m.ops?.name||info.name)+'</h2></div></div>'+
    '<div class="manifest"><small>'+art(t.symbol)+t.log+'</small><ol>'+steps.map(s=>'<li>'+s+'</li>').join('')+'</ol>'+
-   '<small>'+t.equipment+' · Choose one</small><div class="picks">'+choices.map(([key,label,desc],i)=>'<button type="button" aria-pressed="'+(!i)+'">'+art(key)+'<strong>'+label+'</strong><span>'+desc+'</span></button>').join('')+'</div>'+
+   '<small>'+t.equipment+' · Choose one</small><div class="picks">'+choices.map(([key,label,desc],i)=>'<button type="button" aria-pressed="'+(!i)+'">'+art(key)+'<strong>'+label+'</strong><span>'+(m.ops&&key==='tonic'?'Restore 40 HP.':desc)+'</span></button>').join('')+'</div>'+
    '<p class="instructions"><b>'+info.gear+' · '+m.skill+'</b><br>'+(touch?'Drag to look. Tap Lock and hold Fire, or tap an enemy to shoot. Tap gear to use it.':'WASD move · T lock · Left click fire · F assist · G ability · C item · E interact')+'</p>'+
    '<button class="primary" id="deploy">'+(free?'Enter range':t.start)+' '+icon('arrow')+'</button></div>'
   const buttons=[...dialog.querySelectorAll('.picks button')]
@@ -58,6 +58,13 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
   }
   buttons.forEach((b,i)=>b.onclick=()=>choose(i))
   choose(0)
+  if(m.ops){
+   const o=m.ops
+   dialog.querySelector('ol').insertAdjacentHTML('afterend','<div id="branches" class="picks">'+o.choices.map((label,i)=>'<button aria-pressed="'+(!i)+'"><strong>'+label.split(' · ')[0]+'</strong><span>'+label.split(' · ')[1]+'</span></button>').join('')+'</div>')
+   const options=[...dialog.querySelectorAll('#branches button')]
+   options.forEach((b,i)=>b.onclick=()=>{o.route=i;options.forEach((e,j)=>e.setAttribute('aria-pressed',String(i===j)))})
+   import('./operation-link.js?v=ops7').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
+  }
   $('deploy').onclick=()=>{
    dialog.removeAttribute('aria-labelledby')
    dialog.close()
@@ -75,7 +82,12 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
   const shield=p.barrier||0
   const dir=(Math.round(angle*180/Math.PI)%360+360)%360
   put(bearing,space?m.jammed?'JAM '+timer+'s':m.active?'SHIELD '+Math.ceil(m.active/60)+'s':'RADAR':west?compass[Math.round(dir/45)%8]+' · '+(free?'Range':metres):compass[Math.round(dir/45)%8]+' '+String(dir).padStart(3,'0')+'°')
-  if(free){
+  if(m.ops){
+   const o=m.ops
+   put(state,Math.min(5,o.index+1)+'/5 · '+Math.floor(o.progress)+'%')
+   put(value,o.tickets+' lives · '+Math.ceil(q.distance)+' m')
+   if(!m.spent&&pack.disabled){pack.disabled=false;put(pack.querySelector('span'),m.item[1])}
+  }else if(free){
    put(state,'Range · '+m.wave);put(value,remaining+' active')
   }else if(space){
    put(state,m.stage?'Wave '+m.wave+' / 3':'Relay · '+metres)
@@ -102,14 +114,14 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
   const help=carried?'G cover fire · Q posse orders · E follow the route · Shift sprint':baseHelp
   put(helpBar,help)
   if(!free){
-   const detail=space?(!m.stage?'Move to the ring and activate the relay.':q.close?'Upload '+Math.floor(m.charge)+'% · Link '+Math.ceil(m.link)+'%':'Return to the ring · Link '+Math.ceil(m.link)+'%'):
+   const detail=m.ops?q.detail:space?(!m.stage?'Move to the ring and activate the relay.':q.close?'Upload '+Math.floor(m.charge)+'% · Link '+Math.ceil(m.link)+'%':'Return to the ring · Link '+Math.ceil(m.link)+'%'):
     west?carried?(m.active?'Posse firing · Head for the train.':m.recover?'Keep moving toward the depot.':'Call Cover fire and move to the train.'):q.close?'Pick up the box when the street is clear.':m.shots?'Clear the street before pickup.':'Lock an outlaw before approaching.':
     m.stage?q.close?q.detail:'Stay with Lan on the way to the Huey.':q.close?'Rescue Lan at the hut.':m.marked?'Pip and Bolt are engaging the marked target.':m.active?'Lock a marked patrol member.':m.recover?'Follow the trail to the radio hut.':'Use Recon to locate the patrol.'
    put($('detail'),detail)
   }
  }
  function debrief(){
-  const status=space?Math.floor(m.charge)+'% sent':west?m.result.ok?'Payroll delivered':m.stage?'Payroll recovered':'Payroll at bank':m.result.ok?'Lan evacuated':m.stage?'Lan rescued':'Lan missing'
+  const status=m.ops?m.ops.index+'/5 sectors · '+m.wave+' waves':space?Math.floor(m.charge)+'% sent':west?m.result.ok?'Payroll delivered':m.stage?'Payroll recovered':'Payroll at bank':m.result.ok?'Lan evacuated':m.stage?'Lan rescued':'Lan missing'
   return '<div class="debrief">'+art(t.symbol)+status+'<span>'+m.item[1]+(m.spent?' used':' unused')+'</span></div>'
  }
  return {deploy,update,t,debrief}
