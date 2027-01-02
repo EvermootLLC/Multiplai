@@ -67,7 +67,7 @@ if(!Object.hasOwn(missions,id)){
  document.title=missions[id].name+' · Tiny Town'
  root.style.setProperty('--accent',missions[id].color)
  root.innerHTML='<div class="loading"><small>'+missions[id].title+'</small><h2>'+missions[id].name+'</h2>Loading mission…</div>'
- Promise.all([import('./scenario-client.js?v=ops11'),import('./marine.js?v=ops11'),id!=='western'&&params.get('level')==='conquest'?import('./fleet-art.js?v=ops9'):null]).then(([{start},combat,models])=>start(root,id,params.get('level')==='veteran',{models,icon,home,lobby,combat,poster,operations:params.get("level")==="conquest"?"conquest":params.get("level")==="operations",free:params.get('level')==='drill'})).catch(e=>{
+ Promise.all([import('./scenario-client.js?v=ops12'),import('./marine.js?v=ops12'),id!=='western'&&params.get('level')==='conquest'?import('./fleet-art.js?v=ops9'):null]).then(([{start},combat,models])=>start(root,id,params.get('level')==='veteran',{models,icon,home,lobby,combat,poster,operations:params.get("level")==="conquest"?"conquest":params.get("level")==="operations",free:params.get('level')==='drill'})).catch(e=>{
   console.error(e)
   root.innerHTML='<div class="loading">Could not start this mission. Check WebGL 2 and reload.<p><a href="'+lobby+'">Return to modes</a></p></div>'
  })

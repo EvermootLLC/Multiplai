@@ -1,14 +1,14 @@
-import {suspendSite} from './evermoot.js?v=ops11'
+import {suspendSite} from './evermoot.js?v=ops12'
 import {citizen} from './character-names.js?v=roster1'
 import {parcel} from './land.js?v=plots1'
 import {villageOrder,villageRequest} from './village.js?v=ops11'
 import {projects,active,construction,front,completed} from './plots.js?v=ops11'
 import {address,resolve,words} from './amp-language.js?v=squadflight1'
-import {distance} from './sim.js?v=ops11'
+import {distance} from './sim.js?v=ops12'
 import {amp} from './catalog.js'
-import {requestCar} from './guides.js?v=ops11'
+import {requestCar} from './guides.js?v=ops12'
 import {forget} from './navigation.js?v=ops10'
-import {members,unassign,enlist,capacity} from './squad.js?v=ops11'
+import {members,unassign,enlist,capacity} from './squad.js?v=ops12'
 import {goals,projectOrder} from './workshop.js?v=ops11'
 export const groups=[
  ['Workshop',[

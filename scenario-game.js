@@ -1,10 +1,10 @@
-import {conquest} from './conquest.js?v=ops11'
-import {operation} from './operations.js?v=ops11'
+import {conquest} from './conquest.js?v=ops12'
+import {operation} from './operations.js?v=ops12'
 import {support} from './mission-gear.js?v=ops8'
 import {missions} from './scenario-list.js?v=ops1'
-import {player,advance} from './sim.js?v=ops11'
-import {walkers} from './people.js?v=ops11'
-import {useWeapon,present,sight,fireRay} from './field.js?v=ops11'
+import {player,advance} from './sim.js?v=ops12'
+import {walkers} from './people.js?v=ops12'
+import {useWeapon,present,sight,fireRay} from './field.js?v=ops12'
 import {weaponFor} from './field-language.js?v=ops11'
 import {requestWalk} from './walk-to.js?v=ops11'
 import {forget} from './navigation.js?v=ops10'
@@ -37,6 +37,7 @@ export function scenario(id,hard=false,free=false,operations=false){
  const input={angle:0,f:0,r:0,action:'',boost:false}
  const props=[],foes=[]
  function prop(type,x,z,w,d,h,detail){
+  if(west&&operations==='conquest'&&Math.abs(x-21)<w/2+3.5)x=21+(x<21?-1:1)*(4+w/2)
   props.push({type,x,z,w,d,h,detail})
   if(w)plan.blocks.push([type==='crate'||type==='bag'?'bench':'solid',x,z,w,d,h])
  }
@@ -184,7 +185,7 @@ export function scenario(id,hard=false,free=false,operations=false){
   return {title,detail,pt,distance,range,close,action}
  }
  function walk(dest=objective().pt){
-  if(m.result||p.fall)return
+  if(m.result||p.fall||p.train)return
   delete input.walk
   const err=requestWalk(s,plan,p,input,dest)
   if(err)notice(err)

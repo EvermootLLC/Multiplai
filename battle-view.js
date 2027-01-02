@@ -1,3 +1,4 @@
+import {express} from './express-view.js?v=ops12'
 import {livery} from './livery.js?v=ops11'
 import * as T from './three.module.min.js'
 export function frontline(m,scene,ring){
@@ -106,5 +107,6 @@ export function frontline(m,scene,ring){
    flash.visible=v.flash>0
   }
  })
- return ()=>{for(const update of posts)update();for(const update of rigs)update()}
+ const train=m.battle.rail&&express(m.battle.rail,scene)
+ return ()=>{train?.();for(const update of posts)update();for(const update of rigs)update()}
 }

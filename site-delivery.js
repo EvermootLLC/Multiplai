@@ -1,4 +1,4 @@
-import {byTruck,stopTruck} from './trucking.js?v=ops11'
+import {byTruck,stopTruck} from './trucking.js?v=ops12'
 import {navigate,forget,rest} from './navigation.js?v=ops10'
 import {waypoints} from './walk-to.js?v=ops11'
 import {groundRoute,bends} from './gps-route.js?v=ops11'

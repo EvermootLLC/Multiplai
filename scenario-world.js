@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {frontline} from './battle-view.js?v=ops11'
-import {hueyView} from './huey-view.js?v=ops11'
+import {frontline} from './battle-view.js?v=ops12'
+import {hueyView} from './huey-view.js?v=ops12'
 
 // Static scenery is grouped by geometry. The same site descriptors supply the
 // simulation's cover, climbable surfaces, camera obstacles and render poses.
@@ -286,6 +286,7 @@ export function environment(m,scene){
  if(west&&!sandbox){
   for(const n of [-1,1])box(ink,21+n,.1,0,.14,.17,wide?152:60)
   for(let i=-edge-1;i<edge+2;i++)box(wood,21,.05,i,3,.13,.3)
+  if(!m.battle){
   box(0x933727,21,.92,13,3.2,.55,10)
   cyl(ink,21,2.25,11.6,2.5,7,2.5,pi/2)
   box(0x3b6056,21,2.96,16,3.35,3.56,3.52)
@@ -293,6 +294,7 @@ export function environment(m,scene){
   cyl(ink,21,4,9,.86,2.25)
   cyl(brass,21,5,9,1.3,.31)
   for(let i=0;i<6;i++)stamp(rock,0xd2bb9f,21,6+i,9+i*.66,1+i*.52,1.8,1+i*.55)
+  }
  }
  for(const {g,lit,rows} of batches.values()){
   const mesh=new T.InstancedMesh(g,lit?glow:flat,rows.length)

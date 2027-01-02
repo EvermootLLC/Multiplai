@@ -1,7 +1,8 @@
-import {fleet} from './combat-fleet.js?v=ops11'
-import {advance,player} from './sim.js?v=ops11'
-import {present,sight} from './field.js?v=ops11'
-import {armory,equipSeat,load,trigger} from './battle-arms.js?v=ops11'
+import {copperLine} from './payroll.js?v=ops12'
+import {fleet} from './combat-fleet.js?v=ops12'
+import {advance,player} from './sim.js?v=ops12'
+import {present,sight} from './field.js?v=ops12'
+import {armory,equipSeat,load,trigger} from './battle-arms.js?v=ops12'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const live=a=>a&&!a.down&&present(a)
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v))
@@ -31,6 +32,11 @@ export function conquest(m,{spawn,order,finish,notice}){
   soldiers.push(a)
  }
  fleet(m,spawn,notice)
+ if(id==='western'){
+  const i=plan.blocks.findIndex(([,x,z,w])=>x===21&&z===13&&w===3.5)
+  if(i>=0)plan.blocks.splice(i,1)
+  b.train=copperLine(m,soldiers,notice)
+ }
  const units=()=>[...soldiers,...bots,...s.players.filter(p=>!p.armorUnit),...b.fleet.map(v=>v.actor)].filter(live)
  function cycle(){
   b.pick=(b.pick+1)%3;delete input.walk
@@ -47,6 +53,14 @@ export function conquest(m,{spawn,order,finish,notice}){
    if(!live(a))continue
    const side=a.enemy?-1:1
    const target=all.filter(t=>!!t.enemy!==!!a.enemy&&gap(a,t)<(a.armorUnit?38:24)).sort((x,y)=>gap(a,x)-gap(a,y)).find(t=>sight(s,plan,chest(a),chest(t)))
+   if(a.railDuty){
+    if(a.train||target&&gap(a,target)<10)order(a,target?'attack':'rail',target?key(target):null)
+    else{
+     const z=(!b.rail.driver?b.rail.z:a.enemy?-62:55)+(a.slot%2?8:1)
+     if(a.tactic?.op!=='hold'||Math.abs(a.tactic.center.z-z)>1)order(a,'hold',null,{x:a.enemy?24:18,z})
+    }
+    continue
+   }
    if(bots.includes(a)){
     if(a.stance==='hold')order(a,'hold',null,a.post)
     else if(a.stance!=='follow'&&(m.marked||target))order(a,'attack',key(m.marked||target))
@@ -146,9 +160,11 @@ export function conquest(m,{spawn,order,finish,notice}){
   Object.assign(input,{f:c.f||0,r:c.r||0,angle:c.angle||0,hold:!!c.hold,boost:!!c.boost,action:c.jump?'jump':''})
   b.drive(m,c)
   const inputs=m.wing?[input,m.wing()]:[input]
+  b.train?.move(inputs)
   b.vehicles()
   advance(s,plan,inputs,1/60)
   b.after()
+  b.train?.settle()
   if(c.precision&&!p.fight)p.a=c.angle||0
   respawns();capture()
   if(m.ticks%60===0)perks()

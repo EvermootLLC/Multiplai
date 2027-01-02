@@ -1,14 +1,14 @@
-import {missionUI} from './mission-ui.js?v=ops11'
+import {missionUI} from './mission-ui.js?v=ops12'
 import * as T from './three.module.min.js'
-import {iconButton} from './crew-ui.js?v=ops11'
+import {iconButton} from './crew-ui.js?v=ops12'
 import {crewView,portraits} from './crew-view.js?v=ops11'
-import {scenario} from './scenario-game.js?v=ops11'
-import {environment} from './scenario-world.js?v=ops11'
-import {figures,robotFall} from './figures.js?v=ops11'
-import {guides} from './quay-art.js?v=ops11'
-import {battleView} from './field-view.js?v=ops11'
+import {scenario} from './scenario-game.js?v=ops12'
+import {environment} from './scenario-world.js?v=ops12'
+import {figures,robotFall} from './figures.js?v=ops12'
+import {guides} from './quay-art.js?v=ops12'
+import {battleView} from './field-view.js?v=ops12'
 import {shooter} from './shooter.js?v=ops11'
-import {controller} from './controller.js?v=ops11'
+import {controller} from './controller.js?v=ops12'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -23,7 +23,7 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
  const menu=lobby+(m.battle?'&level=conquest':operations?'&level=operations':free?'&level=free':hard?'&level=veteran':'')
  const next={vietnam:'western',western:'marine',marine:'vietnam'}[id]
  root.dataset.mission=id
- const briefing=m.battle&&id==='western'?'Capture flags. V mounts or dismounts. WASD rides, Space stops. Z swaps wagon seats.':m.battle?'Capture flags to drain enemy tickets. B cycles objectives, E navigates on foot, V boards or exits a nearby friendly vehicle. W/S throttle, A/D steer, Space brakes or climbs, X descends. Z swaps driver and gunner. Land or stop before exiting.':operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
+ const briefing=m.battle&&id==='western'?'Capture flags. V mounts or dismounts. WASD rides, Space stops. Z swaps wagon seats. Board the express with V. Hold the gold deck for 4 moving seconds to steal 10 tickets. Z at the front takes or releases the throttle. W/S drive, Space brakes.':m.battle?'Capture flags to drain enemy tickets. B cycles objectives, E navigates on foot, V boards or exits a nearby friendly vehicle. W/S throttle, A/D steer, Space brakes or climbs, X descends. Z swaps driver and gunner. Land or stop before exiting.':operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
  root.innerHTML=`
   <canvas id="world" aria-label="${info.name}"></canvas>
   <div class="top">
@@ -107,7 +107,7 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
  }
  function act(){
   if(m.ops){
-   if(m.battle&&(p.armorUnit||m.objective().close)){m.battle.cycle();const pt=m.objective().pt;view.center(Math.atan2(pt.x-p.x,p.z-pt.z),.065);return}
+   if(m.battle&&(p.train||p.armorUnit||m.objective().close)){m.battle.cycle();const pt=m.objective().pt;view.center(Math.atan2(pt.x-p.x,p.z-pt.z),.065);return}
    const q=m.objective()
    const t=q.close?m.focus()||m.foes.find(o=>!o.down):q.pt
    if(t)view.center(Math.atan2(t.x-p.x,p.z-t.z),.065)
@@ -244,6 +244,12 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
    ctx.fillStyle=color;ctx.beginPath();ctx.arc(o.x,o.z,operations?size*2:size,0,Math.PI*2);ctx.fill()
   }
   if(m.battle){
+   if(m.battle.rail){
+    const t=m.battle.rail
+    ctx.fillStyle='#f5c96777';ctx.fillRect(20.5,-75,1,150)
+    ctx.fillStyle='#311b1a';ctx.fillRect(18.8,t.z-6.5,4.4,19)
+    dot({x:21,z:t.z+7.25},t.reload?'#aaa':'#ffc83a',1.85)
+   }
    for(const f of m.battle.flags)dot(f,f.hot?'#ffce43':f.owner===1?'#58cfff':f.owner===-1?'#ff6046':'white',2.6)
    for(const a of s.people)if(!a.enemy&&!a.onFinch&&!a.down)dot(a,'#55bdff',a.armorUnit?2:1)
   }
@@ -305,15 +311,33 @@ export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,op
     const status=v.transition?'Boarding…':v.c.settled?'Right vehicle':v.c.warning||(air?v.c.landed?'Landed':Math.ceil(v.c.y)+' m':Math.round(Math.abs(v.speed)*3.6)+' km/h')
     put($('detail'),(v.mount==='Horse'?'Rider':p.duty?'Gunner':air?'Pilot':'Driver')+' · '+status)
    }
+   if(b.train){
+    const t=b.rail
+    if(!p.train&&!p.armorUnit&&b.train.near(p)){
+     $('board').hidden=false
+     iconButton($('board'),'train','Board train')
+    }
+    if(p.train){
+     $('board').hidden=false
+     iconButton($('board'),'exit','Jump off')
+     $('swapCrew').hidden=!b.train.cab(p)
+     iconButton($('swapCrew'),'driver',p.engineer?'Release':'Drive')
+     $('jump').hidden=!p.engineer
+     put($('jump').querySelector('span'),'Brake')
+     const inside=Math.abs(p.deckZ-7.25)<1.85
+     put($('goal'),p.engineer?'Throttle · '+Math.round(Math.abs(t.v)*3.6)+' km/h':'Payroll express')
+     put($('detail'),p.engineer?'Forward / reverse · Brake to stop':b.train.cab(p)?'Take throttle · Z':t.reload?'Next payroll · '+Math.ceil(t.reload/60)+'s':inside?t.hot?'Contested · clear the car':Math.abs(t.v)<1.5?'Train must move':(t.progress<0?'Red':'Blue')+' · Robbing '+Math.floor(Math.abs(t.progress)/2.4)+'%':'Stand on gold · 4s')
+    }else iconButton($('swapCrew'),'seat','Seat')
+   }
    b.flags.forEach((f,i)=>{
     const el=$('flags').children[i]
     el.dataset.team=f.hot?'hot':f.owner===1?'blue':f.owner===-1?'red':'neutral'
     el.setAttribute('aria-pressed',String(i===b.pick))
    })
-   m.ops.progress=Math.abs(q.pt.meter)
+   m.ops.progress=p.train?Math.abs(b.rail.progress)/2.4:Math.abs(q.pt.meter)
   }
   bar.hidden=!operations&&!(id==='marine'&&m.stage);bar.firstChild.style.width=(m.ops?.progress??m.charge)+'%'
-  put(text,m.battle?(p.armorUnit||q.close?'Next flag':input.walk?'Stop':'Go to '+q.pt.letter):q.close?q.action:input.walk?'Stop walking':operations?'Go to sector':'Go to '+goals[id][m.stage?1:0])
+  put(text,m.battle?(p.train||p.armorUnit||q.close?'Next flag':input.walk?'Stop':'Go to '+q.pt.letter):q.close?q.action:input.walk?'Stop walking':operations?'Go to sector':'Go to '+goals[id][m.stage?1:0])
   if(hp<prevHp&&!(m.battle&&prevHp>100&&hp<=100)){hit=.32;damageTime=.65}
   damageTime-=dt
   $('damageArc').hidden=damageTime<=0

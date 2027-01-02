@@ -1,10 +1,10 @@
 import {resetCrew,crewStep,staffed} from './crew.js?v=ops11'
 import {hull,shapes,contact,block,airFloor} from './hulls.js?v=ops11'
-import {beforeCars} from './people.js?v=ops11'
+import {beforeCars} from './people.js?v=ops12'
 import {car,drive,integrate,recover} from './physics.js?v=ops11'
-import {pilotStep} from './piloting.js?v=ops11'
-import {sight,present} from './field.js?v=ops11'
-import {equipSeat,trigger} from './battle-arms.js?v=ops11'
+import {pilotStep} from './piloting.js?v=ops12'
+import {sight,present} from './field.js?v=ops12'
+import {equipSeat,trigger} from './battle-arms.js?v=ops12'
 import {specs} from './catalog.js'
 
 const dt=1/60,dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

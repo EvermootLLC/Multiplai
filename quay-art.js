@@ -31,9 +31,9 @@ export function blockShape(){
 }
 
 // All animated parts belong to one directly pickable mesh per guide.
-import {armed,dye} from './field-view.js?v=ops11'
-import {fightRig} from './brawl-rig.js?v=ops11'
-import {anchor} from './people.js?v=ops11'
+import {armed,dye} from './field-view.js?v=ops12'
+import {fightRig} from './brawl-rig.js?v=ops12'
+import {anchor} from './people.js?v=ops12'
 export function guides(group,shadow,nameplate,plan){
  const navy=0x153548,steel=0x47606a,glass=0x092335,foam=0xfff6d9,gold=0xffbf42
  const material=new T.MeshLambertMaterial()

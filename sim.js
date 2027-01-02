@@ -1,19 +1,19 @@
 import {closestEntry,vehicleAccess,boardSeat,takeWheel,nextTruck,canBoard} from './vehicle-access.js?v=ops11'
 import {limitX,limitZ} from './land.js?v=plots1'
-import {moveInside} from './evermoot.js?v=ops11'
+import {moveInside} from './evermoot.js?v=ops12'
 import {walkStep} from './bakehouse.js?v=squadflight1'
 import {car,drive,integrate,recover} from './physics.js?v=ops11'
-import {helpBuild} from './companions.js?v=ops11'
-import {guideStep} from './guides.js?v=ops11'
+import {helpBuild} from './companions.js?v=ops12'
+import {guideStep} from './guides.js?v=ops12'
 import {transitStep} from './transit.js?v=ops11'
 import {populate,trafficStep} from './traffic.js?v=ops11'
-import {walkers,walk,beforeCars,impacts} from './people.js?v=ops11'
+import {walkers,walk,beforeCars,impacts} from './people.js?v=ops12'
 import {onFoot,resetMotion} from './traversal.js?v=ops10'
 import {walkInput} from './walk-to.js?v=ops11'
 import {remember,forget} from './navigation.js?v=ops10'
-import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=ops11'
+import {endConvoy,enlist,squadStep,syncRiders,unload} from './squad.js?v=ops12'
 import {workStep,leaveProject} from './workshop.js?v=ops11'
-import {fieldStep} from './field.js?v=ops11'
+import {fieldStep} from './field.js?v=ops12'
 export const player=(x=10,z=1)=>({x,z,a:0,car:-1,ride:-1,vx:0,vz:0,step:0,guide:-1,marker:null})
 export function initial(){
  const world={work:null,people:walkers(),players:[player()],bots:[{x:8,z:-2,a:0},{x:12,z:-2,a:0}],
@@ -43,7 +43,7 @@ export function release(s,i,plan){
 }
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 export function advance(s,plan,inputs,dt,beforeMove){
- s.players.forEach((p,i)=>{if(p&&!(s.conquest&&p.armorUnit)){beforeMove?.(i);move(s,plan,i,inputs[i],dt)}})
+ s.players.forEach((p,i)=>{if(p&&!(s.conquest&&(p.armorUnit||p.train))){beforeMove?.(i);move(s,plan,i,inputs[i],dt)}})
  s.players.forEach((p,i)=>{if(p)squadStep(s,plan,i,dt)})
  if(s.freeLand)fieldStep(s,plan,dt)
  workStep(s,plan,dt)
@@ -53,7 +53,7 @@ export function advance(s,plan,inputs,dt,beforeMove){
  const before=beforeCars(s)
  integrate(s.cars,plan.blocks,dt)
  syncRiders(s,plan)
- if(s.conquest&&s.battleCars)impacts({...s,cars:s.battleCars,players:s.players.map(a=>a.armorUnit?null:a),people:s.people.filter(a=>!a.armorUnit)},plan,s.battleBefore,dt)
+ if(s.conquest&&s.battleCars)impacts({...s,cars:s.battleCars,players:s.players.map(a=>a.armorUnit||a.train?null:a),people:s.people.filter(a=>!a.armorUnit&&!a.train)},plan,s.battleBefore,dt)
  else impacts(s,plan,before,dt)
  for(const p of s.players)if(p&&p.ride>=0){
   const c=s.cars[p.ride]

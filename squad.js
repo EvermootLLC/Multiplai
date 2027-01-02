@@ -43,7 +43,7 @@ export function syncRiders(s,plan){
  }
 }
 export function squadStep(s,plan,id,dt){
- const p=s.players[id],team=members(s,id).filter(o=>!o.tactic)
+ const p=s.players[id],team=members(s,id).filter(o=>!o.tactic&&!o.train)
  if(p.onFinch||p.transit?.aboard)return
  const lead=p.car>=0?p.car:p.ride,first=p.ride>=0?2:1
  const slots=lead>=0?capacity(s.cars[lead].model,s.cars[lead].shuttle)-first:0

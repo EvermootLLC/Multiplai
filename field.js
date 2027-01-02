@@ -1,14 +1,14 @@
 import {rayHit,pointHit} from './hulls.js?v=ops11'
-import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops11'
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops12'
 import {rollCall} from './character-names.js?v=roster1'
 import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=ops11'
 import {forget,navigate,rest} from './navigation.js?v=ops10'
 import {clear} from './traversal.js?v=ops10'
 import {terrain} from './terrain.js?v=high1'
-import {launch} from './people.js?v=ops11'
+import {launch} from './people.js?v=ops12'
 import {waypoints} from './walk-to.js?v=ops11'
-import {enlist} from './squad.js?v=ops11'
-import {layout,library} from './evermoot.js?v=ops11'
+import {enlist} from './squad.js?v=ops12'
+import {layout,library} from './evermoot.js?v=ops12'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ops11'
 import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ops11'
@@ -571,6 +571,10 @@ export function fieldStep(s,plan,dt){
   if(t?.op!=='wall'&&!t?.rank)delete o.shieldWall
   if(!t)continue
   if(o.leader!==0||!present(o)){delete o.tactic;delete o.shieldWall;continue}
+  if(s.conquest&&o.train){
+   if(t.op==='attack'&&present(roster.get(t.target)))strike(s,plan,roster,k,t.target)
+   continue
+  }
   if(t.rank&&f.battle&&t.op==='hold'){
    rest(s,plan,o,dt)
    o.a=t.rank.a;o.shieldWall=o.kit?.style==='legionary';o.decision=o.shieldWall?'Braced':'Formed up'

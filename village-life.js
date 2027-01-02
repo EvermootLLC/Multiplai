@@ -12,7 +12,7 @@ import {front} from './plots.js?v=ops11'
 import {forget,navigate,rest} from './navigation.js?v=ops10'
 
 import {groundRoute,bends} from './gps-route.js?v=ops11'
-import {planDay,buyCar,due,commute} from './commute.js?v=ops11'
+import {planDay,buyCar,due,commute} from './commute.js?v=ops12'
 const busy=p=>p.onFinch||p.boarding||p.building||p.leader!=null||p.ride>=0||p.fall
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function entrance(plot,sites){

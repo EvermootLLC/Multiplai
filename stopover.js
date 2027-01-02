@@ -1,9 +1,9 @@
 import {citizen} from './character-names.js?v=roster1'
 import {advanceStop,aimCar} from './itinerary.js?v=wait1'
 import {address,veto} from './amp-language.js?v=squadflight1'
-import {exitRide,requestCar} from './guides.js?v=ops11'
-import {endFlight,leaveFlight,resumeFlight} from './air-taxi.js?v=ops11'
-import {members,capacity,enlist,unassign} from './squad.js?v=ops11'
+import {exitRide,requestCar} from './guides.js?v=ops12'
+import {endFlight,leaveFlight,resumeFlight} from './air-taxi.js?v=ops12'
+import {members,capacity,enlist,unassign} from './squad.js?v=ops12'
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const ready=o=>!o.fall&&!o.grip&&!o.building&&!o.resident?.inside&&!o.boarding&&!o.onFinch&&!(o.ride>=0)

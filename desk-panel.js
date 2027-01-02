@@ -1,17 +1,17 @@
 import {citizen} from './character-names.js?v=roster1'
 import {drawPaving} from './paving.js?v=ops11'
 import {population,vehicles,rush} from './capacity.js?v=density1'
-import {capacity} from './squad.js?v=ops11'
-import {stalls,stallColors} from './quay-stalls.js?v=ops11'
+import {capacity} from './squad.js?v=ops12'
+import {stalls,stallColors} from './quay-stalls.js?v=ops12'
 import {icon} from './quay-icons.js?v=hud7'
 import {width,depth} from './land.js?v=plots1'
 import {address} from './plots.js?v=ops11'
 import {products} from './village-economy.js?v=ops11'
-import {evermootView} from './evermoot-view.js?v=ops11'
+import {evermootView} from './evermoot-view.js?v=ops12'
 import * as T from './three.module.min.js'
 import {jump} from './harbor-course.js?v=ops11'
 import {ramp} from './chassis.js?v=ops10'
-import {desks,deskX,fleet,obstacles} from './sandbox.js?v=ops11'
+import {desks,deskX,fleet,obstacles} from './sandbox.js?v=ops12'
 // Side profiles also distinguish models when colors look similar.
 function profile(model){
  const [paint,outline,window]={

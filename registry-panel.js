@@ -3,7 +3,7 @@ import {priceBook} from './industry-market.js?v=ops11'
 import {citizen} from './character-names.js?v=roster1'
 import {products} from './village-economy.js?v=ops11'
 import {front,address} from './plots.js?v=ops11'
-import {label,term,startingCash} from './property-registry.js?v=ops11'
+import {label,term,startingCash} from './property-registry.js?v=ops12'
 
 // Only listing or management revisions rebuild the form. Stock, payroll and
 // the employee list can change while a player types or confirms a purchase.

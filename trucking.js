@@ -5,7 +5,7 @@ import {car,drive} from './physics.js?v=ops11'
 import {specs} from './catalog.js'
 import {signalBrake} from './signals.js?v=blank1'
 import {vehicles} from './capacity.js?v=density1'
-import {disembark} from './squad.js?v=ops11'
+import {disembark} from './squad.js?v=ops12'
 import {forget,navigate,rest} from './navigation.js?v=ops10'
 import {waypoints} from './walk-to.js?v=ops11'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
