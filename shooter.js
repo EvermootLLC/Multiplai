@@ -5,9 +5,9 @@ import {weaponFor} from './field-language.js?v=keys1'
 // Only the simulation can decide what the ray intersects.
 export function shooter(canvas,cam,view,fire,aim,reload,swap,reticle){
  const style=document.createElement('link')
- style.rel='stylesheet';style.href=new URL('./combat.css?v=ops4',import.meta.url)
+ style.rel='stylesheet';style.href=new URL('./combat.css?v=ops5',import.meta.url)
  document.head.append(style)
- let active=false,aiming=false,secondary=false,trigger=false,queued=false,drag=null
+ let aimFov=43,active=false,aiming=false,secondary=false,trigger=false,queued=false,drag=null
  let last=0,hits=0,flash=0,confirm=0,lens=cam.fov
  const normal=cam.fov,dir=new T.Vector3()
  function clear(){
@@ -73,7 +73,7 @@ export function shooter(canvas,cam,view,fire,aim,reload,swap,reticle){
   if(!active)return
   const zoom=precision()
   view.shooting(true,zoom)
-  const target=zoom?43:normal
+  const target=zoom?aimFov:normal
   lens+=(target-lens)*(1-Math.exp(-16*dt))
   if(Math.abs(cam.fov-lens)>.015){cam.fov=lens;cam.updateProjectionMatrix()}
   flash-=dt;confirm-=dt
@@ -92,7 +92,7 @@ export function shooter(canvas,cam,view,fire,aim,reload,swap,reticle){
   cam.getWorldDirection(dir)
   return [...cam.position.toArray(),...dir.toArray()]
  }
- return {set,clear,frame,ray,precision,get active(){return active}}
+ return {set,clear,frame,ray,precision,setAimFov(v){aimFov=v},get pressed(){return queued},get active(){return active}}
 }
 
 export function sandboxShooter(canvas,cam,view,send,stop){

@@ -108,11 +108,13 @@ export function scenario(id,hard=false,free=false){
  m.gear=info.gear;m.options=Object.keys(loadouts[id])
  function equip(name){
   if(!free||!m.options.includes(name)||name===m.gear)return
+  cancelBurst();m.burstMode=false
   m.gear=name;p.kit.weapon=name.toLowerCase()
   m.mag=m.ammo=loadouts[id][name];m.reload=0;delete m.selected
   notice('Equipped '+name)
  }
  function drill(){
+  cancelBurst()
   if(foes.length){
    for(const b of bots){order(b,null);delete b.fight}
    s.people.length=foes.length=s.field.shots.length=0
@@ -236,10 +238,19 @@ export function scenario(id,hard=false,free=false){
   }
  }
  const skill=jungle?'Recon':west?'Quickdraw':'Shield'
- Object.assign(m,{skill,active:0,recover:0,activate,reloadNow})
+ Object.assign(m,{skill,active:0,recover:0,activate,reloadNow,cancelBurst,remaining:0,burstMode:false,loadTime:0})
+ function cancelBurst(){
+  if(m.remaining){
+   const debt=m.burstEnd-m.ticks-28*m.remaining
+   p.cool=Math.max(p.cool||0,debt/60)
+   m.remaining=0
+  }
+ }
  function reloadNow(){
   if(m.reload||m.ammo===m.mag||p.fall||s.crate.holder>=0||m.result)return
-  m.reload=west?90:72
+  cancelBurst()
+  // Swing out the cylinder, feed one round every twelve ticks, then close.
+  m.loadTime=m.reload=m.gear==='Revolver'?18+12*(m.mag-m.ammo):west?90:72
  }
  function activate(){
   if(m.result||p.fall||m.recover)return
@@ -271,18 +282,38 @@ export function scenario(id,hard=false,free=false){
   if(west&&m.active&&s.crate.holder===0)for(const b of bots)if(b.cool>0)b.cool-=.02
   Object.assign(input,{f:control.f||0,r:control.r||0,angle:control.angle||0,hold:!!control.hold,boost:!!control.boost})
   if(control.jump)input.action='jump'
-  if(m.reload>0&&!--m.reload)m.ammo=m.mag
+  if(p.fall||p.air||p.traverse||!m.burstMode)cancelBurst()
+  if(m.reload>0){
+   const cylinder=m.gear==='Revolver'
+   if(cylinder&&control.pressed&&m.ammo&&!(p.cool>0))m.reload=0
+   else{
+    m.reload--
+    if(cylinder&&m.reload>=6&&(m.reload-6)%12===0&&m.reload<=m.loadTime-24)m.ammo++
+    if(!m.reload)m.ammo=m.mag
+   }
+  }
   if(control.fire&&!m.reload&&!p.fall&&s.crate.holder<0&&!p.traverse&&!p.air&&!(p.cool>0)){
    if(control.ray){
     if(fireRay(s,plan,p,control.ray,true,west&&m.active)){
      m.shots++;m.ammo--
+     if(m.burstMode&&m.gear==='Service rifle'){
+      if(!m.remaining){
+       m.remaining=Math.min(3,m.ammo+1)
+       m.burstEnd=m.ticks+28*m.remaining
+      }
+      // Compress the pulses, then repay their normal recovery. Cancelling
+      // the remaining shots still leaves the full recovery already owed.
+      m.remaining--
+      if(m.remaining)p.cool=.132
+      else p.cool=Math.max(.46,(m.burstEnd-m.ticks)/60)
+     }
      if(!m.ammo)reloadNow()
     }
    }else{
    const t=focus()
    if(t){
     p.aim=walker(t);useWeapon(s,plan,0);delete p.aim
-    if(p.cool>0){if(west&&m.active)p.cool*=.45;m.ammo--;m.shots++;if(!m.ammo)m.reload=west?90:72}
+    if(p.cool>0){if(west&&m.active)p.cool*=.45;m.ammo--;m.shots++;if(!m.ammo)reloadNow()}
    }else if(m.ticks-m.noticeAt>95)notice('No target in sight · Move closer or leave cover')
   }
   }
@@ -302,9 +333,11 @@ export function scenario(id,hard=false,free=false){
    }
    if(!m.stage&&s.crate.holder===0){
     p.haul='gold';delete p.kit.weapon;m.stage=1
+    // The two abilities belong to different legs of this one-way trip.
+    m.active=m.recover=m.reload=0;delete m.selected
     spawn(-8,14,'Ace')
     if(hard)spawn(6,9,'Knox')
-    notice('Payroll secured · Head to the depot')
+    notice('Payroll secured · Cover fire ready')
    }
   }
   if(space&&!free&&m.stage){

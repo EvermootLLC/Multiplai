@@ -1,10 +1,10 @@
 import * as T from './three.module.min.js'
-import {scenario} from './scenario-game.js?v=ops3'
+import {scenario} from './scenario-game.js?v=ops5'
 import {environment} from './scenario-world.js?v=ops3'
-import {figures,robotFall} from './figures.js?v=ops4'
-import {guides} from './quay-art.js?v=ops4'
-import {battleView} from './field-view.js?v=ops4'
-import {shooter} from './shooter.js?v=ops4'
+import {figures,robotFall} from './figures.js?v=ops5'
+import {guides} from './quay-art.js?v=ops5'
+import {battleView} from './field-view.js?v=ops5'
+import {shooter} from './shooter.js?v=ops5'
 import {controller} from './controller.js?v=ops4'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
@@ -63,7 +63,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
  $('power').title=briefing
  let angle=0,jump=false,hold=false,stickX=0,stickY=0,who='both',hit=0,burst=0
  function notify(line){m.notice=line;m.noticeAt=m.ticks}
- const marine=combat?.marineKit(m,view,gun,cam,renderer,root,notify)
+ const kit=combat.scenarioKit(m,view,gun,cam,renderer,root,notify)
  function screen(o,height){
   projected.set(o.x,(o.y||0)+height,o.z).project(cam)
   if(projected.z>1||projected.z< -1)return null
@@ -95,7 +95,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
    else notify('Perimeter clear · Shield speeds transmission')
    return
   }
-  if(marine&&!free&&!m.stage&&!input.walk&&!q.close&&p.z>3){
+  if(id==='marine'&&!free&&!m.stage&&!input.walk&&!q.close&&p.z>3){
    // Approach the near edge of the activation zone. Stopping at the centre
    // leaves both incoming lanes hidden behind the relay housing.
    view.center(Math.atan2(q.pt.x-p.x,p.z-q.pt.z),.035)
@@ -106,7 +106,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
   m.interact()
  }
  function release(){
-  marine?.stop()
+  kit.stop()
   gun.clear();keys.clear();jump=hold=false;burst=stickX=stickY=0
   $('stick').firstChild.style.transform='';view.cancel()
  }
@@ -131,9 +131,9 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
     '<div class="exits"><a href="'+menu+'">All modes</a><a href="'+home+'">'+icon('home')+' Tiny Town</a></div>'
   }
   dialog.innerHTML=html;dialog.dataset.kind=kind
-  if(kind==='pause'&&marine){
-   $('resume').insertAdjacentHTML('beforebegin','<p>T or Lock tracks a visible raider as you strafe. Hold Fire to shoot. Drag to look away or press T to release.</p>')
-   marine.options(dialog)
+  if(kind==='pause'){
+   $('resume').insertAdjacentHTML('beforebegin','<p>T or Lock tracks a visible opponent while you strafe. Drag to look away or press T to release.</p><p>'+kit.hint+'</p>')
+   kit.options(dialog)
   }
   if(!dialog.open)dialog.showModal()
   if($('resume'))$('resume').onclick=()=>dialog.close()
@@ -179,7 +179,8 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
    case 'KeyF':burst=8;break
    case 'KeyR':m.reloadNow();break
    case 'KeyG':m.activate();break
-   case 'KeyT':marine?.toggle();break
+   case 'KeyT':kit.toggle();break
+   case 'KeyB':kit.selectFire();break
    case 'KeyK':view.swap();break
    case 'Tab':view.lock();break
    case 'Space':jump=true;break
@@ -224,7 +225,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
    let label=tags.get(o)
    if(!t){if(label)label.hidden=true;continue}
    if(!label){label=document.createElement('b');report.append(label);tags.set(o,label)}
-   label.hidden=false;label.style.left=t.x+'px';label.style.top=t.y+'px'
+   label.hidden=false;label.style.left=clamp(t.x,43,innerWidth-43)+'px';label.style.top=t.y+'px'
    label.className=scout?'ally':''
    put(label,(scout?'Lan':'▼')+' '+Math.ceil(Math.hypot(p.x-o.x,p.z-o.z))+' m')
   }
@@ -243,19 +244,20 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
   prevHp=hp;hit=Math.max(0,hit-dt)
   root.style.setProperty('--hit',String(hit))
   put($('health'),String(hp));$('hp').style.width=hp+'%'
-  put($('weapon'),carry?'Carrying payroll':m.reload?'Reloading…':m.gear+' · '+m.ammo+'/'+m.mag)
+  put($('weapon'),carry?'Carrying payroll':m.reload?(m.gear==='Revolver'?'Loading · '+m.ammo+'/6':'Reloading…'):m.gear+' · '+m.ammo+'/'+m.mag)
   for(const name of ['fire','aim','reload'])$(name).disabled=carry
   $('reload').disabled=carry||!!m.reload||m.ammo===m.mag
   $('power').disabled=!!m.recover
   const power=carry?'Cover fire':m.skill
   put($('power').firstChild,power+(m.active?' · '+(id==='marine'?p.barrier+' HP':Math.ceil(m.active/60)+'s'):m.recover?' · '+Math.ceil(m.recover/60)+'s':''))
   $('power').classList.toggle('charged',!!m.active)
+  $('magazine').classList.toggle('cylinder',m.gear==='Revolver')
   $('magazine').style.setProperty('--left',(carry?0:m.ammo/m.mag*100)+'%')
   $('magazine').style.setProperty('--step',100/m.mag+'%')
   if(id==='vietnam')contacts()
-  put($('notice'),m.ticks-m.noticeAt<155?m.notice:marine&&!free&&m.stage&&m.wave===1&&!m.shots&&!marine.tracking?'Lock a raider, then hold Fire':'')
+  put($('notice'),m.ticks-m.noticeAt<155?m.notice:id==='marine'&&!free&&m.stage&&m.wave===1&&!m.shots&&!kit.tracking?'Lock a raider, then hold Fire':'')
   const t=screen(q.pt,2.6)
-  mark.hidden=!t||q.close||t.x<22||t.x>innerWidth-22||t.y<82||t.y>innerHeight-100
+  mark.hidden=(id==='vietnam'&&!free&&!m.stage)||!t||q.close||t.x<22||t.x>innerWidth-22||t.y<82||t.y>innerHeight-100
   if(!mark.hidden){
    mark.style.left=t.x+'px';mark.style.top=t.y+'px';put(mark.lastChild,Math.ceil(q.distance)+' m')
   }
@@ -271,32 +273,31 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
   const dt=last?Math.min(.12,(now-last)/1000):.016;last=now
   if(dialog.open)return
   gun.set(s.crate.holder!==0&&!p.fall)
-  gun.frame(dt,m.shots,p.hitCount||0,!m.reload,marine?.moving,!marine)
+  gun.frame(dt,m.shots,p.hitCount||0,!m.reload,kit.moving,false)
   acc+=dt
   while(acc>=1/60&&!m.result){
-   const ray=gun.ray()
+   const pressed=gun.pressed,ray=gun.ray(m.remaining>0)
    m.step({f:key('KeyW')-key('KeyS')+stickY,r:key('KeyD')-key('KeyA')+stickX,angle,
     hold:hold||key('Space'),jump,boost:key('ShiftLeft')||key('ShiftRight')||Math.hypot(stickX,stickY)>.97,
-    precision:gun.precision(),ray,fire:!!ray||key('KeyF')||burst>0})
+    precision:gun.precision(),pressed,ray,fire:!!ray||key('KeyF')||burst>0})
    burst=Math.max(0,burst-1);jump=false;acc-=1/60
   }
-  marine?.follow()
+  kit.follow()
   angle=view.update(dt,pos.set(p.x,p.y||0,p.z),-1,[],p.fall)
   cam.updateMatrixWorld()
-  if((gun.precision()||marine?.tracking||marine&&!p.fight&&!input.walk)&&!p.fall&&!p.traverse)p.a=angle
-  marine?.prepare(dt)
+  if((gun.precision()||kit.tracking||gun.active&&!p.fight&&!input.walk)&&!p.fall&&!p.traverse)p.a=angle
+  kit.prepare(dt)
   drawEnv(cam,dt,now)
   robots.forEach((g,i)=>{
    const b=bots[i]
-   if(marine)g.visible=!marine.occluded.has(b)
+   g.visible=!kit.occluded.has(b)
    if(b.fall||b.traverse)robotFall(g,b)
    else{g.position.set(b.x,b.y||0,b.z);g.rotation.set(0,-b.a,0)}
    g.userData.animate(b,now,false)
   })
   draw(s,now,view.close?0:-1)
-  kits(s,p,view.close,false,marine?.occluded)
-  if(marine)marine.render(dt,()=>renderer.render(scene,cam))
-  else renderer.render(scene,cam)
+  kits(s,p,view.close,false,kit.occluded)
+  kit.render(dt,()=>renderer.render(scene,cam))
   hud(dt)
   if(m.result)modal('outcome')
  }

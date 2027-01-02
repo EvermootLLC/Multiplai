@@ -3,7 +3,7 @@ import {nodes} from './forest.js?v=grove1'
 import * as T from './three.module.min.js'
 import {palette,weaponFor} from './field-language.js?v=keys1'
 import {terrain} from './terrain.js?v=high1'
-import {sockets,shielded,riflePoses} from './brawl-rig.js?v=ops4'
+import {sockets,shielded,riflePoses} from './brawl-rig.js?v=ops5'
 
 const ink=0x182b39,iron=0x708493,edge=0xe6f8ef,gold=0xffbb41,leather=0x964a29
 const bronze=0xb47735,linen=0xecc285,olive=0x646439,canvas=0x929357,alloy=0xc7e0dc,glow=0x4cf8fd
@@ -213,8 +213,22 @@ export function battleView(scene,cam){
     add(ink,0,.086,-.788,.205,.231,.123)
     add(glow,0,.09,-.889,.144,.141,.083)
    }
+   if(n==='revolver'&&riflePoses.has(o)){
+    const {hand,load,kick,cell}=riflePoses.get(o)
+    const drum=-.159*load*hand
+    add(iron,drum,.083,-.139,.198,.186,.179,0,kick)
+    add(gold,drum,.084,-.069,.181,.151,.045,0,kick)
+    add(iron,0,.184,.028,.066,.093,.099,-.38-kick)
+    add(leather,0,-.115,.014,.137,.169,.148,-.29)
+    if(load>.28)add(gold,drum,.086,-.017+.098*cell,.053,.055,.137)
+   }
    if(n==='service rifle'){
-    add(ink,0,-.099,-.172,.107,.219,.155,.137)
+    const pose=riflePoses.get(o),drop=pose?.cell||0
+    add(ink,-drop*.13*(pose?.hand||1),-.099-drop*.24,-.172+.1*drop,.107,.219,.155,.137+.2*drop)
+    if(pose){
+     add(olive,0,.087,.293,.154,.19,.172)
+     add(iron,0,.154,-.211+pose.kick*.145,.204,.045,.08)
+    }
     add(ink,0,.259,-.09,.093,.058,.321)
     for(const z of [-.203,.024])add(ink,0,.191,z,.085,.105,.056)
     add(olive,0,.079,-.568,.165,.195,.325)
@@ -311,6 +325,11 @@ export function battleView(scene,cam){
     root.makeRotationY(-Math.atan2(b.x-a.x,a.z-b.z)).setPosition(a.x+(b.x-a.x)*u,a.y+(b.y-a.y)*u,a.z+(b.z-a.z)*u)
     if(q.from==='player'&&riflePoses.has(p)){
      root.multiply(pose.matrix.makeRotationX(Math.atan2(b.y-a.y,Math.hypot(b.x-a.x,b.z-a.z))))
+     if(p.kit.weapon!=='pulse rifle'){
+      const six=p.kit.weapon==='revolver'
+      part(six?0xffb456:0xffeda3,0,0,0,.047,.047,six?.34:.65)
+      continue
+     }
      part(0x4adeff,0,0,0,.098,.098,.87)
      part(0xeaffff,0,0,-.26,.122,.122,.33)
      continue

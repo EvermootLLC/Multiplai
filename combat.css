@@ -1,3 +1,22 @@
+/* Match sight details and feedback to the existing mission palette. */
+[data-mission] #targetRing:before{border-color:var(--accent)}
+[data-mission] #cellMeter i{background:var(--accent)}
+[data-mission=vietnam] #targetRing:before{border-radius:50%}
+[data-mission=western] #targetRing:before{border-radius:14px}
+[data-mission=vietnam] #pulseFX .shot:after{width:36px;height:36px;background:radial-gradient(#fffdeb 15%,#ffbf55 40%,#fb8e2900 72%)}
+[data-mission=western] #pulseFX .shot:after{width:62px;height:62px;background:radial-gradient(#fff9df 6%,#ffc15c 33%,#ff853a00 68%)}
+[data-mission=western] #pulseFX .shot:before{content:"";position:absolute;width:32px;height:29px;background:#eee2cb8a;box-shadow:-12px 5px 0 #f8e8ca66,7px -6px 0 #f5e3c655;border-radius:50%;transform:translate(-50%,calc(-45px * var(--pulse))) scale(var(--pulse))}
+[data-mission=vietnam] #pulseFX .impact:after{width:29px;height:29px;border:4px dashed #fff7ae;filter:none}
+[data-mission=western] #pulseFX .impact:after{border:6px dotted #ffdc9f;filter:drop-shadow(0 1px 2px #7a4618)}
+[data-mission] #pulseFX :is(.quickdraw,.cover,.recon):after{position:fixed;top:50dvh;left:50vw;border:2px solid var(--accent);width:78px;height:78px;border-radius:50%;mask:repeating-conic-gradient(black 0 15deg,transparent 15deg 60deg)}
+[data-mission] #pulseFX .recon:after{width:42vmin;height:42vmin;mask:none;border:1px solid #caff88;box-shadow:0 0 12px #bcff6740}
+[data-mission] #pulseFX .cover:after{width:146px;height:46px;border-radius:12px;mask:none;border-block:none}
+[data-mission] #pulseFX .round:after,[data-mission] #pulseFX .cell:after{position:fixed;left:50vw;top:calc(50dvh + 36px);height:3px;width:50px;background:var(--accent);box-shadow:0 0 5px var(--accent)}
+[data-mission=western] .readout #magazine.cylinder{height:12px;mask:radial-gradient(circle at center,black 4px,transparent 5px) left center/16.6667% 100%}
+[data-mission=western] #power.charged{box-shadow:inset 0 -3px #fdad44}
+[data-mission=vietnam] #power.charged{box-shadow:inset 0 -3px #cdff81}
+[data-mission] .loadout button[aria-pressed=true]{background:var(--accent);color:#162219}
+@media(max-width:470px){[data-mission] .loadout button{padding-inline:7px!important}}
 /* Aster Station • signal feedback */
 #pulseFX,#targetRing,#cellMeter{pointer-events:none;position:fixed;z-index:3}
 #pulseFX{inset:0;overflow:hidden}
@@ -14,9 +33,9 @@
 #cellMeter{left:50%;top:calc(50% + 34px);width:54px;height:4px;background:#102536;transform:translateX(-50%)}
 #cellMeter i{display:block;height:100%;background:#affaff}
 [data-mission=marine] #track[aria-pressed=true]{background:var(--accent);color:#132743}
-[data-mission=marine] .marinePrefs{display:flex;gap:5px;flex-wrap:wrap;margin-block:10px}
-[data-mission=marine] .marinePrefs button{flex:auto;font-size:13px;padding:6px}
-[data-mission=marine] .marinePrefs button[aria-pressed=false]{text-decoration:line-through}
+[data-mission] .marinePrefs{display:flex;gap:5px;flex-wrap:wrap;margin-block:10px}
+[data-mission] .marinePrefs button{flex:auto;font-size:13px;padding:6px}
+[data-mission] .marinePrefs button[aria-pressed=false]{text-decoration:line-through}
 [data-mission=marine] .reticle.hit i{border-color:#7cffff}
 [data-mission=marine] .reticle.shot{color:#a5faff}
 [data-mission=marine] #power.charged{box-shadow:inset 0 -3px #7cffff}
@@ -34,6 +53,7 @@
 .reticle.empty{opacity:.45}
 #damageArc{width:120px;height:120px;border-radius:100%;background:conic-gradient(from -33deg,#ff6e4300,#ff482b 33deg,#ff6e4300 66deg,transparent 66deg);mask:radial-gradient(circle,transparent 61%,black 62%)}
 #intel b{transform:translate(-50%,-100%);color:#ff9d88;font:bold 13px system-ui;text-shadow:0 1px 3px black;background:#30181cce;padding:3px 7px;border-radius:7px}
+#intel b{white-space:nowrap}
 #intel .ally{color:#aaffcb;background:#0c2722db}
 [data-mission]{--frame:#0d1b24ef;--corner:12px}
 [data-mission=vietnam]{--frame:#17271cef;--corner:6px}

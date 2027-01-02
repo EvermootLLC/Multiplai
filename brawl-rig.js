@@ -56,7 +56,7 @@ export function fightRig(o,bot,now){
  const bend=bot?-.014-.074*drive*force+.24*kick:-.105-.23*drive*force+.51*kick
  const lean=bend+.14*wind-(bot?.039:.14)*block+.25*dodge+.47*flinch+.09*recoil
  const turn=-.14+side*(force*(-.48*wind+.74*drive)-kick*.41)+twist*.44
- const roll=rifle?-.14*rifle.load+.14*twist:.03*beat-.11*side*wind+.14*side*kick+.38*side*dodge+.34*twist
+ const roll=rifle?-(rifle.west?.21:rifle.jungle?.08:.14)*rifle.load+.14*twist:.03*beat-.11*side*wind+.14*side*kick+.38*side*dodge+.34*twist
  const advance=(bot?.054:.105)*drive*force+(bot?.21:.16)*kick-.06*wind-.12*dodge-.08*flinch
  const squat=.062+.016*beat+.028*Math.abs(step)+.065*block+.11*dodge+.064*wind+.044*flinch-.046*kick
  const hip=v(-side*(dodge*.105+kick*.08)+.025*step,yHip-squat,-advance)
@@ -86,7 +86,23 @@ export function fightRig(o,bot,now){
     const {load,cell,tilt,aim,hand}=rifle
     const height=1.29+.11*aim+.065*recoil-.055*load+.012*step
     const z=-.43+.11*recoil+.13*load
-    if(s===hand)goal.set(hand*(.445+.072*load),height,z)
+    if(rifle.west){
+     // Fire one-handed from the hip. Brace with the other hand in sights,
+     // fan the hammer in Quickdraw, and reach the open cylinder to reload.
+     if(s===hand)goal.set(hand*(.48-.124*aim),1.09+.315*aim+.147*recoil+.13*load,-.52-.094*aim+.152*recoil+.17*load)
+     else{
+      goal.set(-hand*.42,.72+.044*step,-.12)
+      goal.lerp(v(hand*.174,1.31,-.49),aim)
+      if(rifle.quick)goal.lerp(v(hand*.19,1.26+.16*recoil,-.32),.96)
+      goal.lerp(v(hand*.158,1.13-.19*cell,-.419),load)
+     }
+    }else if(rifle.jungle){
+     if(s===hand)goal.set(hand*(.409+.061*load),height-.052+.037*aim,z+.043)
+     else{
+      goal.set(hand*.159,height-.045+tilt*.2,z-.215)
+      goal.lerp(v(-.048*hand,.83,-.244),cell)
+     }
+    }else if(s===hand)goal.set(hand*(.445+.072*load),height,z)
     else{
      goal.set(hand*.14,height-.035+tilt*.23,z-.176)
      goal.lerp(v(-.12*hand,.82,-.18),cell)
@@ -134,7 +150,7 @@ export function fightRig(o,bot,now){
    gear.shield=root.clone().multiply(new T.Matrix4().makeRotationY(angle).setPosition(end))
   }
   if(armed&&i===(rifle?.hand===-1?1:3)){
-   const pitch=rifle?rifle.tilt+.105*recoil+.74*rifle.load:gun?.19*recoil:w.name==='spear'||w.name==='javelin'?-1.49+.31*wind:-.39+1.14*wind-1.38*drive
+   const pitch=rifle?rifle.tilt+(rifle.west?.48:rifle.jungle?.069:.105)*recoil+(rifle.west?.32:rifle.jungle?.48:.74)*rifle.load:gun?.19*recoil:w.name==='spear'||w.name==='javelin'?-1.49+.31*wind:-.39+1.14*wind-1.38*drive
    gear.weapon=root.clone().multiply(new T.Matrix4().makeRotationFromEuler(new T.Euler(pitch,.14*drive,rifle?-.51*rifle.load*rifle.hand:gun?0:-.16*wind)).setPosition(end))
   }
  }
