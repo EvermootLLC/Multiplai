@@ -1,4 +1,4 @@
-import {sandboxShooter} from './shooter.js?v=ops5'
+import {sandboxShooter} from './shooter.js?v=ops6'
 import * as T from './three.module.min.js'
 import {missions} from './scenario-list.js?v=ops1'
 import {mapBlocks,validMap,outpost} from './free-map.js?v=ops2'
@@ -71,6 +71,7 @@ export function freeView(id,plan){
   const panel=document.createElement('dialog')
   panel.id='freeTools';panel.setAttribute('aria-labelledby','freeTitle')
   panel.style.setProperty('--tint',accent);panel.style.setProperty('--tone',background)
+  const space=id==='marine',west=id==='western'
   const css=document.createElement('style')
   css.textContent=`
   body.quay #modesMenu,body.quay #townDock #modesMenu svg{color:${accent}}
@@ -83,6 +84,9 @@ export function freeView(id,plan){
   #freeTools button{border:1px solid #ffffff18;background:#1b3544;color:white;display:flex;align-items:center;justify-content:flex-start;border-radius:13px;gap:8px;min-height:50px;padding:8px 12px;margin:0;font:650 15px/1.2 system-ui;cursor:pointer}
   #freeTools button:hover{background:#305467}
   #freeTools button svg{height:21px;width:21px;color:var(--tint);flex:none}
+  #freeTools{background:var(--tone);border-color:var(--tint);border-radius:${west?'8px':space?'3px':'14px'}}
+  #freeTools h2{font-family:${west?'Georgia,serif':space?'monospace':'system-ui'}}
+  #freeTools section button{background:#0002;border-radius:${west?'6px':space?'2px':'10px'}}
   #freeTools header button{padding:12px;min-height:44px}
   #freeTools section button:first-child,#freeTools section button:first-child svg{background:var(--tint);color:#0d2530}
   #freeTools p{color:#c1d5df;padding:0 18px;font:14px/1.42 system-ui;margin:0 0 15px}
@@ -99,7 +103,7 @@ export function freeView(id,plan){
    if(current?.room)return
    stop();document.exitPointerLock?.()
    const riding=current?.car>=0||current?.ride>=0||current?.transit
-   $('freeHelp').textContent=riding?'Stop and exit to build, recruit or change vehicles.':'This map saves separately. Spawn squad gives Pip four '+(id==='vietnam'?'soldiers':troops.toLowerCase())+'. Tap Sandbox to reopen.'
+   $('freeHelp').textContent=riding?'Stop and exit to build, recruit or change vehicles.':({vietnam:'Establish a jungle camp, recruit four soldiers with Spawn squad, then pilot the Huey.',western:'Build a frontier settlement, call four hunters with Spawn squad and explore by truck.',marine:'Set up an outpost, deploy four marines with Spawn squad and fortify the perimeter.'})[id]+' This map saves separately.'
    const list=panel.querySelector('section')
    list.replaceChildren()
    const tile=(name,glyph,act,parent=list)=>{
@@ -141,7 +145,7 @@ export function freeView(id,plan){
    tile('Combat drill',null,()=>{
     const go=e=>{
      clearTimeout(wait);document.removeEventListener('quaysave',go)
-     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops5&mode='+id+'&level=drill')
+     if(e?.detail||confirm('Could not save the sandbox. Leave anyway?'))location.assign('./scenarios.html?v=ops6&mode='+id+'&level=drill')
     }
     const wait=setTimeout(go,3000)
     document.addEventListener('quaysave',go,{once:true});send({type:'save'})

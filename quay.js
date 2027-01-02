@@ -13,7 +13,7 @@ import {battleView} from './field-view.js?v=ops5'
 import {rosterView} from './roster-view.js?v=keys1'
 import {fieldPanel} from './field-panel.js?v=keys1'
 import {cityView} from './city-view.js?v=ops3'
-import {townHud} from './town-hud.js?v=ops5'
+import {townHud} from './town-hud.js?v=ops6'
 import {quayFeel} from './quay-feel.js?v=ops5'
 import {transportView} from './transport-view.js?v=orders1'
 import {almanac} from './town-clock.js?v=roster1'
@@ -54,7 +54,7 @@ const lab=!['classic','room'].includes(new URLSearchParams(location.search).get(
 const region=lab&&new URLSearchParams(location.search).get('sandbox')
 let sandbox=null
 if(region){
- const module=await import('./free-view.js?v=ops5')
+ const module=await import('./free-view.js?v=ops6')
  sandbox=module.freeView(region,plan)
 }
 const fieldLand=lab?landscape():null

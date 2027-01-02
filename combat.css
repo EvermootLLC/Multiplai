@@ -59,7 +59,7 @@
 [data-mission=vietnam]{--frame:#17271cef;--corner:6px}
 [data-mission=western]{--frame:#301f19ed;--corner:9px}
 [data-mission=marine]{--frame:#0c1534ed;--corner:4px}
-[data-mission] .brief,[data-mission] .readout,[data-mission] button:not(.primary):not(#fire):not([aria-pressed=true]),[data-mission] .tracking b{background:var(--frame);border-radius:var(--corner)}
+[data-mission] .brief,[data-mission] .readout,[data-mission] button:where(:not(.primary):not(#fire):not([aria-pressed=true])),[data-mission] .tracking b{background:var(--frame);border-radius:var(--corner)}
 [data-mission] .brief{border-left:4px solid var(--accent)}
 [data-mission=western] .brief strong,[data-mission=western] .readout{font-family:Georgia,serif}
 [data-mission=western] .brief{border:3px double #ffcd95b8}
@@ -119,4 +119,137 @@ body.inCombat :is(#fieldStrike,#firstOrder,#growthHud,#hotkeys,#crewTip,#townDoc
  #combatKit .sight{bottom:16px;right:128px}
  #combatKit .shoulder{bottom:95px;right:208px}
 
+}
+
+/* Mission instruments and illustrated deployment cards */
+[data-mission]{--paper:#f3f6ed;--muted:#d1e0d7;--edgeInk:#ffffff32;--title:system-ui,sans-serif}
+[data-mission=vietnam]{--frame:#10261df5;--edgeInk:#adce8977;--title:Consolas,monospace}
+[data-mission=western]{--frame:#301a13f5;--edgeInk:#ebb46e82;--title:Georgia,serif;--muted:#efdabe}
+[data-mission=marine]{--frame:#091631f5;--edgeInk:#66cbfa70;--muted:#bfd8f1}
+[data-mission] dialog{background:var(--frame);border-radius:var(--corner);border-color:var(--edgeInk);color:var(--paper)}
+[data-mission] dialog h2,[data-mission] .brief strong{font-family:var(--title)}
+[data-mission] dialog::backdrop{background:#030813a8;backdrop-filter:blur(5px)}
+[data-mission] dialog[data-kind=briefing]{padding:0;width:min(840px,94vw);max-height:94dvh;border:1px solid var(--edgeInk);box-shadow:0 16px 60px #02091677;overscroll-behavior:contain}
+[data-mission] dialog[data-kind=briefing][open]{display:grid;grid-template-columns:41% 1fr}
+.illustration{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:end;padding:25px}
+.illustration .poster{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+.illustration:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#050c16ee,transparent 45%);z-index:-1}
+.illustration a{position:absolute;top:15px;left:15px;background:#091522dc;color:white;padding:9px 13px;border-radius:var(--corner);font-size:14px}
+.illustration small{color:white;letter-spacing:.1em;font-size:11px}
+.illustration h2{font-size:clamp(30px,4vw,48px);letter-spacing:-.04em;color:white;margin:3px 0;line-height:1.04}
+.manifest{padding:28px}
+.manifest small{display:flex;align-items:center;gap:9px}
+.manifest ol{padding:0;list-style:none;counter-reset:stage;margin:14px 0 22px}
+.manifest li{font-size:15px;display:flex;align-items:start;gap:12px;margin-bottom:10px;counter-increment:stage}
+.manifest li:before{content:'0' counter(stage);font:bold 13px/1.6 monospace;color:var(--accent);border-bottom:2px solid var(--edgeInk)}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:9px 0 12px}
+[data-mission] .picks button{display:grid;position:relative;align-content:start;justify-content:start;text-align:left;gap:5px;padding:13px;border:1px solid var(--edgeInk);border-radius:var(--corner);font-size:16px}
+[data-mission] .picks button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);border-color:var(--accent);color:var(--paper)}
+.picks [aria-pressed=true]:after{content:"✓";position:absolute;right:11px;top:9px;color:var(--accent)}
+.picks button span,.manifest .instructions{font:500 13px/1.36 system-ui;color:var(--muted)}
+.picks button svg{color:var(--accent);width:26px;height:26px}
+.manifest #deploy{width:100%;min-height:52px;border-radius:var(--corner);justify-content:space-between;font-size:17px}
+#deploy:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+[data-mission=western] .manifest{background:linear-gradient(115deg,#f9e7be,#e6c496);color:#412314;--accent:#943d23;--edgeInk:#80402066;--muted:#5b3920;--paper:#42231a}
+[data-mission=western] .manifest .picks button{background:#fff0cc55;color:#482414}
+[data-mission=western] .manifest .picks [aria-pressed=true]{background:#fff3d2;box-shadow:inset 0 0 0 1px var(--accent)}
+[data-mission=western] #deploy{color:#fff3db}
+[data-mission=western] .picks strong,[data-mission=western] #deploy{font-family:Georgia,serif;font-size:19px}
+[data-mission=marine] .manifest{background:linear-gradient(130deg,#0d274a,#080f27)}
+[data-mission=marine] #deploy,[data-mission=marine] #act{clip-path:polygon(0 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%);border-radius:2px;text-transform:uppercase;letter-spacing:.04em}
+[data-mission=vietnam] .manifest{background:repeating-linear-gradient(0deg,#bacb5907 0 1px,transparent 1px 6px)}
+[data-mission=vietnam] .manifest small,[data-mission=vietnam] .brief small{font-family:monospace}
+[data-mission] .brief{width:min(368px,calc(100vw - 230px))}
+#route{display:flex;align-items:center;gap:6px;font:700 12px/1.25 var(--title);color:var(--accent);padding-top:6px;margin-top:7px;border-top:1px solid var(--edgeInk)}
+#route span{font:inherit;color:inherit;margin-left:auto}
+#route svg{width:16px;height:16px}
+.tracking #bearing{display:block;margin:5px auto;background:var(--frame);padding:4px 6px;font:700 11px/1.25 monospace;text-align:center;letter-spacing:.05em;border-radius:var(--corner);width:fit-content}
+[data-mission=vietnam] #radar{border-radius:3px;border:2px solid #a8c283;background:#10291d;box-shadow:inset 0 0 18px #74904144}
+[data-mission=western] #radar{background:#39231bf2;border:4px double #ffd491}
+[data-mission=western] .brief{background:linear-gradient(110deg,#fceac9,#e4c295);color:#351d12;border:4px double #663821;box-shadow:0 3px 9px #30100544}
+[data-mission=western] .brief :is(#detail,small,#route){color:#6b311c}
+[data-mission=western] #route{border-color:#a4714f;font-size:14px}
+[data-mission=western] #fire{background:#ffc474;color:#4f230e;border:5px double #6c3619}
+[data-mission=marine] #radar{background:#081933ed;border:2px solid #89dbff;box-shadow:0 0 12px #35ccfe44}
+[data-mission=marine] #route{text-transform:uppercase;letter-spacing:.07em}
+[data-mission=marine] #charge{height:8px;mask:repeating-linear-gradient(to right,black 0 9%,transparent 9% 10%)}
+#charge i{height:100%}
+[data-mission] .tools button{border-radius:var(--corner);min-height:48px}
+[data-mission] #pack{color:var(--accent);border-color:var(--edgeInk)}
+[data-mission] #pack:disabled{opacity:.75}
+[data-mission] #power:disabled:not(.charged){opacity:.78}
+[data-mission].hauling :is(#aim,#fire,#reload,#swap,#magazine,.loadout){display:none}
+[data-mission].hauling .combat #power{background:var(--accent);color:#321607;width:94px;min-height:68px;padding:7px;grid-area:2/2}
+[data-mission].hauling .combat{grid-template-columns:42px 94px}
+[data-mission].hauling #power:disabled{background:var(--frame);color:var(--accent)}
+[data-mission] #notice{max-width:74vw}
+[data-mission] .debrief{display:flex;gap:10px;align-items:center;font:700 14px var(--title);padding:12px;border-block:1px solid var(--edgeInk);color:var(--accent);margin-bottom:14px}
+[data-mission] .debrief span{margin-left:auto}
+[data-mission] .tracking #bearing{white-space:nowrap}
+[data-mission].hauling .help{letter-spacing:0}
+.manifest .instructions b{color:var(--accent);line-height:1.8}
+[data-mission] .tools button{white-space:normal}
+[data-mission=marine] .tracking #bearing{font-size:10px}
+@media(min-width:960px) and (max-width:1070px) and (pointer:fine){
+ [data-mission] .tools{left:auto;right:var(--edge);transform:none}
+ [data-mission] .tools button{font-size:13px}
+}
+@media(max-width:1260px) and (min-width:960px) and (pointer:fine){
+ [data-mission] .tools{bottom:calc(var(--bottom) + 115px);left:61%}
+ [data-mission] .tools button{font-size:14px;padding-inline:10px}
+}
+@media(max-width:959px),(pointer:coarse){
+ [data-mission] .tools{width:min(520px,calc(100% - var(--edge)*2));display:grid;grid-template-columns:auto 1fr auto}
+ [data-mission] .tools button{font-size:14px;min-width:0;gap:5px;padding:6px 10px}
+ [data-mission] .tools kbd{display:none}
+ [data-mission] #notice{top:max(155px,22%);bottom:auto}
+ [data-mission] .loadout{bottom:calc(var(--bottom) + 255px)}
+}
+@media(max-width:675px),(max-height:520px){
+ [data-mission] dialog[data-kind=briefing]{width:min(436px,96vw)}
+ [data-mission] dialog[data-kind=briefing][open]{grid-template-columns:1fr}
+ .illustration{min-height:clamp(122px,23dvh,188px);padding:13px 16px}
+ .illustration a{top:9px;left:11px;font-size:13px}
+ .illustration:after{background:linear-gradient(0deg,#071323ee,transparent 65%)}
+ .manifest{padding:16px}
+ .manifest ol{margin:10px 0 14px}
+ .manifest li{font-size:14px;margin-bottom:7px;gap:9px}
+ [data-mission] .manifest .picks button{padding:10px;gap:3px}
+ .picks button span,.manifest .instructions{font-size:12px}
+ .manifest .instructions{margin-bottom:10px}
+ .manifest #deploy{min-height:46px}
+}
+@media(max-width:600px){
+ [data-mission] .brief{width:calc(100vw - 164px);padding:8px}
+ [data-mission] #route{font-size:11px}
+ [data-mission] #route svg{display:none}
+ [data-mission] #orders span{display:none}
+ [data-mission] #orders{width:46px}
+ [data-mission] .tools #act{font-size:13px;letter-spacing:0}
+ [data-mission] #pack{max-width:125px;line-height:1.1}
+}
+@media(max-width:370px){
+ [data-mission] #pack svg,[data-mission] #act svg{display:none}
+ [data-mission] #route{font-size:10px}
+ [data-mission] #detail{font-size:11px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ [data-mission] dialog[data-kind=briefing][open]{grid-template-columns:33% 1fr;width:96vw}
+ .manifest{padding:10px 14px}
+ .manifest ol{margin:5px 0 8px}
+ .manifest li{font-size:12px;margin:3px 0}
+ .illustration{padding:10px}
+ .illustration h2{font-size:24px}
+ .manifest .picks button svg{display:none}
+ [data-mission] .manifest .picks button{padding:6px}
+ .manifest .picks{margin:5px 0}
+ .manifest #deploy{min-height:40px}
+ [data-mission] .tools{width:min(370px,calc(100vw - 295px))}
+ [data-mission] #orders span,[data-mission] .help,[data-mission] #bearing{display:none}
+ #route,[data-mission=western] #route{font-size:11px;padding-top:3px;margin-top:3px;line-height:1}
+ #route svg{display:none}
+ [data-mission] .brief{width:260px}
+ [data-mission] .loadout{bottom:calc(var(--bottom) + 178px)}
+ [data-mission] .readout{bottom:calc(var(--bottom) + 116px)}
+ [data-mission] #notice{top:auto;bottom:19%;max-width:48vw}
 }

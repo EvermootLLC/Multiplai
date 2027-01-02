@@ -1,3 +1,4 @@
+import {support} from './mission-gear.js?v=ops6'
 import {missions} from './scenario-list.js?v=ops1'
 import {player,advance} from './sim.js?v=ops3'
 import {walkers} from './people.js?v=ops2'
@@ -44,6 +45,7 @@ export function scenario(id,hard=false,free=false){
   seconds:hard?Math.floor(info.limit*.75):info.limit,notice:'',noticeAt:-1000,interact,step,objective,walk,command,focus,
   mag:west?6:jungle?24:32,ammo:0,reload:0,shots:0,hits:0}
  m.ammo=m.mag
+ support(m,notice)
  function notice(line){m.notice=line;m.noticeAt=m.ticks}
  function spawn(x,z,name,enemy=true){
   const o=walkers(s.people.length+1).at(-1)
@@ -114,6 +116,7 @@ export function scenario(id,hard=false,free=false){
   notice('Equipped '+name)
  }
  function drill(){
+  m.marked=m.jammed=null
   cancelBurst()
   if(foes.length){
    for(const b of bots){order(b,null);delete b.fight}
@@ -211,6 +214,7 @@ export function scenario(id,hard=false,free=false){
   if(/^bolt\b/.test(text))who='bolt'
   const mode=/hold|stay|wait/.test(text)?'hold':/cover|guard|protect/.test(text)?'cover':/attack|fire|engage|push/.test(text)?'attack':/follow|regroup|rally/.test(text)?'follow':null
   if(!mode||/\b(no|not|dont|never|stop|don’t|don't)\b/.test(text))return notice('Try “Pip, cover me” or “Bolt, hold here”.')
+  m.marked=null
   for(const b of bots)if(who==='both'||who===b.name.toLowerCase()){
    b.stance=mode;b.post=point(b.x,b.z);order(b,null)
   }
@@ -231,6 +235,7 @@ export function scenario(id,hard=false,free=false){
    else if(scout.tactic)order(scout,null)
   }
   for(const b of bots)if(!b.fall){
+   if(m.marked&&alive(m.marked)){order(b,'attack',walker(m.marked));continue}
    const target=enemies.filter(o=>o.alert||b.stance==='attack').sort((a,c)=>gap(b,a)-gap(b,c))[0]
    if(b.stance==='hold')order(b,'hold',null,b.post)
    else if(target&&b.stance!=='follow'&&(b.stance==='attack'||gap(target,p)<22&&gap(b,p)<12))order(b,'attack',walker(target))
@@ -278,6 +283,10 @@ export function scenario(id,hard=false,free=false){
   if(m.seconds<=0){finish(false,'Time ran out.');return}
   if(m.recover)m.recover--
   if(m.active&&!--m.active)delete p.barrier
+  if(m.until<=m.ticks||m.marked&&!alive(m.marked)){
+   m.marked=m.jammed=null;delete m.until
+  }
+  if(m.jammed)for(const o of m.jammed)if(alive(o))o.cool=Math.max(o.cool||0,.04)
   if(m.ticks%8===1)think()
   if(west&&m.active&&s.crate.holder===0)for(const b of bots)if(b.cool>0)b.cool-=.02
   Object.assign(input,{f:control.f||0,r:control.r||0,angle:control.angle||0,hold:!!control.hold,boost:!!control.boost})

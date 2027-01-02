@@ -1,10 +1,11 @@
+import {missionUI} from './mission-ui.js?v=ops6'
 import * as T from './three.module.min.js'
-import {scenario} from './scenario-game.js?v=ops5'
+import {scenario} from './scenario-game.js?v=ops6'
 import {environment} from './scenario-world.js?v=ops3'
 import {figures,robotFall} from './figures.js?v=ops5'
 import {guides} from './quay-art.js?v=ops5'
 import {battleView} from './field-view.js?v=ops5'
-import {shooter} from './shooter.js?v=ops5'
+import {shooter} from './shooter.js?v=ops6'
 import {controller} from './controller.js?v=ops4'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
@@ -13,7 +14,7 @@ const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 const $=id=>document.getElementById(id)
 const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup'}
 
-export function start(root,id,hard,{icon,home,lobby,free,combat}){
+export function start(root,id,hard,{icon,home,lobby,free,combat,poster}){
  const m=scenario(id,hard,free),{s,p,plan,bots,input,info}=m
  const level=free?'Combat drill':hard?'Veteran':'Standard'
  const menu=lobby+(free?'&level=free':hard?'&level=veteran':'')
@@ -64,12 +65,13 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
  let angle=0,jump=false,hold=false,stickX=0,stickY=0,who='both',hit=0,burst=0
  function notify(line){m.notice=line;m.noticeAt=m.ticks}
  const kit=combat.scenarioKit(m,view,gun,cam,renderer,root,notify)
+ const ui=missionUI(m,root,dialog,poster,level,menu,icon)
  function screen(o,height){
   projected.set(o.x,(o.y||0)+height,o.z).project(cam)
   if(projected.z>1||projected.z< -1)return null
   return {x:(projected.x+1)*innerWidth/2,y:(1-projected.y)*innerHeight/2}
  }
- function tap(x,y){
+ function tap(x,y,mouse){
   if(dialog.open||gun.active&&mouse)return true
   const pick=m.foes.filter(o=>!o.down).map(o=>{
    const t=screen(o,1.25)
@@ -115,7 +117,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
   const out=m.result
   let html='<small>'+info.title+' &nbsp; · &nbsp; ' +level+'</small>'
   if(kind==='orders'){
-   html+='<h2>Squad orders</h2><p>'+bots.map(b=>b.name+' · '+(b.fall?'Recovering':stances[b.stance])).join(' &nbsp; / &nbsp; ')+'</p>'+
+   html+='<h2>'+ui.t.team+' orders</h2><p>'+bots.map(b=>b.name+' · '+(b.fall?'Recovering':stances[b.stance])).join(' &nbsp; / &nbsp; ')+'</p>'+
    '<div class="who">'+['both','pip','bolt'].map(k=>'<button value="'+k+'" aria-pressed="'+(k===who)+'">'+(k==='both'?'Both':k==='pip'?'Pip':'Bolt')+'</button>').join('')+'</div>'+
    '<div class="verbs">'+Object.entries(stances).map(([k,v])=>'<button value="'+k+'">'+v+'</button>').join('')+'</div>'+
    (free?'<small>My weapon</small><div class="weapons">'+m.options.map(k=>'<button aria-pressed="'+(k===m.gear)+'">'+k+'</button>').join('')+'</div>':'')+
@@ -131,8 +133,10 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
     '<div class="exits"><a href="'+menu+'">All modes</a><a href="'+home+'">'+icon('home')+' Tiny Town</a></div>'
   }
   dialog.innerHTML=html;dialog.dataset.kind=kind
+  if(out)dialog.querySelector('.score').insertAdjacentHTML('afterend',ui.debrief())
   if(kind==='pause'){
    $('resume').insertAdjacentHTML('beforebegin','<p>T or Lock tracks a visible opponent while you strafe. Drag to look away or press T to release.</p><p>'+kit.hint+'</p>')
+   $('resume').insertAdjacentHTML('beforebegin','<p><b>'+m.item[1]+' · '+(m.spent?'Used':'C')+'</b> '+m.item[2]+'</p>')
    kit.options(dialog)
   }
   if(!dialog.open)dialog.showModal()
@@ -146,7 +150,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();run(dialog.querySelector('input').value)}
   }
  }
- dialog.oncancel=e=>{if(m.result)e.preventDefault()}
+ dialog.oncancel=e=>{if(m.result||dialog.dataset.kind==='briefing')e.preventDefault()}
  $('pause').onclick=()=>modal('pause')
  $('orders').onclick=()=>modal('orders')
  $('act').onclick=act
@@ -178,6 +182,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
    case 'KeyE':act();break
    case 'KeyF':burst=8;break
    case 'KeyR':m.reloadNow();break
+   case 'KeyC':m.useItem();break
    case 'KeyG':m.activate();break
    case 'KeyT':kit.toggle();break
    case 'KeyB':kit.selectFire();break
@@ -192,14 +197,25 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
  const ctx=$('radar').getContext('2d')
  function radar(q){
   ctx.clearRect(0,0,300,300)
-  ctx.save();ctx.translate(150,150);ctx.rotate(-angle);ctx.scale(5,5);ctx.translate(-p.x,-p.z)
+  ctx.save()
+  ctx.strokeStyle=id==='vietnam'?'#b8f38f55':id==='marine'?'#82dbff55':'#ffcc7a55'
+  ctx.lineWidth=2
+  ctx.beginPath()
+  if(id==='vietnam'){
+   for(let k=30;k<300;k+=40){ctx.moveTo(k,0);ctx.lineTo(k,300);ctx.moveTo(0,k);ctx.lineTo(300,k)}
+  }else{
+   for(const r of [49,99,143]){ctx.moveTo(150+r,150);ctx.arc(150,150,r,0,2*Math.PI)}
+   for(let i=0;i<24;i++){const a=i*Math.PI/12;ctx.moveTo(150+Math.cos(a)*145,150+Math.sin(a)*145);ctx.lineTo(150+Math.cos(a)*(i%6?136:119),150+Math.sin(a)*(i%6?136:119))}
+  }
+  ctx.stroke()
+  ctx.translate(150,150);ctx.rotate(-angle);ctx.scale(5,5);ctx.translate(-p.x,-p.z)
   ctx.lineWidth=.45;ctx.strokeStyle='#b7dece88';ctx.strokeRect(-25,-26,50,52)
   ctx.fillStyle='#abced44f'
   for(const {x,z,w,d} of m.props)ctx.fillRect(x-w/2,z-d/2,w,d)
   function dot(o,color,size=1.15){
    ctx.fillStyle=color;ctx.beginPath();ctx.arc(o.x,o.z,size,0,Math.PI*2);ctx.fill()
   }
-  for(const o of m.foes)if(!o.down)dot(o,'#ff7767')
+  for(const o of m.foes)if(!o.down)dot(o,m.jammed?.has(o)?'#92f6ff':m.marked===o?'#fff':'#ff7767',o===m.marked?2:1.15)
   for(const [i,b] of bots.entries())dot(b,b.fall?'#72808c':i?'#ffa854':'#3df5d2')
   if(m.scout)dot(m.scout,'white')
   if(!free){
@@ -218,23 +234,29 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
  const report=$('intel'),tags=new Map()
  function contacts(){
   for(const [o,el] of tags)if(!m.s.people.includes(o)){el.remove();tags.delete(o)}
+  const placed=[]
   for(const o of s.people){
    const scout=o===m.scout
-   const visible=!o.down&&!o.fall&&(scout||id==='vietnam'&&m.active)
+   const visible=!o.down&&!o.fall&&(scout||o===m.marked||id==='vietnam'&&m.active)
    const t=visible&&screen(o,2.4)
    let label=tags.get(o)
    if(!t){if(label)label.hidden=true;continue}
    if(!label){label=document.createElement('b');report.append(label);tags.set(o,label)}
-   label.hidden=false;label.style.left=clamp(t.x,43,innerWidth-43)+'px';label.style.top=t.y+'px'
+   const x=clamp(t.x,43,innerWidth-43)
+   let y=t.y
+   while(placed.some(a=>Math.abs(x-a.x)<88&&Math.abs(y-a.y)<26))y-=26
+   placed.push({x,y})
+   label.hidden=false;label.style.left=x+'px';label.style.top=y+'px'
    label.className=scout?'ally':''
-   put(label,(scout?'Lan':'▼')+' '+Math.ceil(Math.hypot(p.x-o.x,p.z-o.z))+' m')
+   put(label,(scout?'Lan':m.marked===o?'Flare':'▼')+' '+Math.ceil(Math.hypot(p.x-o.x,p.z-o.z))+' m')
   }
  }
  function hud(dt){
   const q=m.objective(),hp=Math.ceil(p.hp??100),carry=s.crate.holder===0
   put($('time'),free?m.kos+' KO':clock(Math.ceil(Math.max(0,m.seconds))))
-  put($('goal'),q.title)
-  put($('detail'),id==='marine'&&m.stage?Math.floor(m.charge)+'% sent · '+Math.ceil(m.link)+'% link · '+(q.close?'Clear all waves':'Return to the circle!'):q.detail)
+  put($('goal'),id==='marine'&&!free&&m.stage?'Hold the relay':q.title)
+  if(free)put($('detail'),q.detail)
+  ui.update(q,angle)
   bar.hidden=!(id==='marine'&&m.stage);bar.firstChild.style.width=m.charge+'%'
   put(text,q.close?q.action:input.walk?'Stop walking':'Go to '+goals[id][m.stage?1:0])
   if(hp<prevHp){hit=.32;damageTime=.65}
@@ -301,5 +323,10 @@ export function start(root,id,hard,{icon,home,lobby,free,combat}){
   hud(dt)
   if(m.result)modal('outcome')
  }
+ // Show the live scene behind the briefing, with no mission time elapsed.
+ view.update(.016,pos.set(p.x,p.y||0,p.z),-1,[],p.fall)
+ drawEnv(cam,0,performance.now());renderer.render(scene,cam)
+ hud(0)
+ ui.deploy()
  requestAnimationFrame(frame)
 }
