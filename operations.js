@@ -1,4 +1,4 @@
-import {player} from './sim.js?v=ops8'
+import {player} from './sim.js?v=ops9'
 const plans={
  vietnam:{
   name:'Monsoon Run',sites:[[0,44],[-43,21],[41,28],[2,-9],[-34,-51],[42,-45]],

@@ -5,7 +5,7 @@ import {weaponFor} from './field-language.js?v=keys1'
 // Only the simulation can decide what the ray intersects.
 export function shooter(canvas,cam,view,fire,aim,reload,swap,reticle){
  const style=document.createElement('link')
- style.rel='stylesheet';style.href=new URL('./combat.css?v=ops8',import.meta.url)
+ style.rel='stylesheet';style.href=new URL('./combat.css?v=ops9',import.meta.url)
  document.head.append(style)
  let aimFov=43,active=false,aiming=false,secondary=false,trigger=false,queued=false,drag=null
  let last=0,hits=0,flash=0,confirm=0,lens=cam.fov

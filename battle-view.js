@@ -17,37 +17,84 @@ export function frontline(m,scene,ring){
    flag.material.color.setHex(c);area.material.color.setHex(c)
    stripe.position.y=flag.position.y=3.1+Math.abs(f.meter)*.022}
  })
- const rigs=[false,true].map(red=>{
-  const root=new T.Group(),turret=new T.Group(),paint=red?0xce4734:0x3182ae
-  scene.add(root);root.add(turret);turret.position.y=1.47
-  part(root,ink,0,.61,0,1.85,.37,3.16)
-  part(root,west?wood:paint,0,.94,0,2,.59,3.3)
-  part(root,paint,0,1.23,.2,1.83,.16,2.51)
-  for(const n of [-1,1]){
-   if(west)for(let i=0;i<2;i++)part(root,wood,n*.94,1.34+i*.22,.3,.1,.18,2.6)
-   if(space){
-    part(root,iron,n*1.02,.74,0,.56,.63,3.58)
-    part(root,red?0xff8c59:0x6dfbff,n*1.32,.74,0,.05,.15,3.27)
-   }else for(const z of [-1.04,1.04]){
-    part(root,west?wood:ink,n,.55,z,1.1,.36,1.1,true).rotation.z=Math.PI/2
-    part(root,west?brass:iron,n*1.2,.55,z,west?.84:.55,.07,west?.84:.55,true).rotation.z=Math.PI/2
-   }
-   part(root,0xffe48a,n*.73,.96,-1.66,.32,.18,.08)
-   part(root,0xfe4f33,n*.68,.91,1.67,.4,.18,.08)
+ // Game export contains only quantized triangle positions and palette samples.
+ const cache=new Map(),art=m.battle.art
+ function geometry(model,label){
+  const key=model+label
+  if(cache.has(key))return cache.get(key)
+  const bytes=Uint8Array.from(atob(art[model][label]),c=>c.charCodeAt(0))
+  const data=new DataView(bytes.buffer),n=bytes.length/21
+  const pos=new Float32Array(n*9),color=new Float32Array(n*9),c=new T.Color()
+  for(let i=0;i<n;i++){
+   const k=i*21
+   c.setRGB(bytes[k+18]/255,bytes[k+19]/255,bytes[k+20]/255,T.SRGBColorSpace)
+   for(let j=0;j<9;j++)pos[9*i+j]=data.getInt16(k+2*j,true)/1000
+   for(let j=0;j<3;j++)c.toArray(color,9*i+3*j)
   }
-  part(turret,west?brass:paint,0,.05,0,1.24,.58,1.16,true)
-  part(turret,ink,0,.39,.15,.66,.19,.46)
-  part(turret,iron,0,.13,-1.18,.21,.21,1.83)
-  if(west)for(let i=0;i<5;i++)part(turret,ink,.14*Math.cos(i*1.257),.13+.14*Math.sin(i*1.257),-1.22,.08,.08,1.85)
-  const flash=part(turret,0xffcc53,0,.14,-2.29,.38,.36,.58)
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.BufferAttribute(pos,3))
+  g.setAttribute('color',new T.BufferAttribute(color,3))
+  g.computeVertexNormals();g.computeBoundingBox()
+  const center=g.boundingBox.getCenter(new T.Vector3())
+  if(label==='hull'||label==='turret')center.set(0,0,0)
+  g.translate(-center.x,-center.y,-center.z)
+  cache.set(key,{g,center});return {g,center}
+ }
+ const rigs=m.battle.fleet.map(v=>{
+  const {kind,red}=v,air=kind===2,tank=kind===1
+  const model=(space?['buggy','hover','heli','apc']:['jeep','tank','heli','apc'])[kind]
+  const root=new T.Group(),turret=new T.Group(),paint=red?0xe64035:0x249dfa
+  scene.add(root);root.add(turret)
+  const mat=new T.MeshLambertMaterial({vertexColors:true,color:west?0xffbd84:space?0xbedbff:0xffffff})
+  const wheels=[],rotors=[]
+  for(const label in art[model]){
+   const {g,center}=geometry(model,label)
+   const node=new T.Mesh(g,mat)
+   node.position.copy(center)
+   ;(label==='turret'?turret:root).add(node)
+   if(label.length===2)wheels.push({node,center})
+   if(['tail','rotor'].includes(label))rotors.push({node,label})
+  }
+  const top=[1.53,space?1.52:1.62,1.85,1.85][kind]
+  if(!tank){
+   turret.position.y=air?.38:top
+   part(turret,west?brass:paint,0,.06,0,.73,.34,.73,true)
+   part(turret,ink,0,.1,-.81,.14,.15,1.43)
+   part(turret,iron,0,.1,-1.42,.24,.23,.36)
+  }
+  if(west){
+   part(root,wood,0,top*.74,1.1,1.59,.48,.7)
+   for(const n of [-1,1]){
+    part(root,brass,.58*n,top,1.15,.19,1.17,.19,true)
+    part(root,ink,.58*n,top+.59,1.15,.29,.14,.29,true)
+   }
+   if(kind===3)for(let i=0;i<5;i++)part(turret,brass,.15*Math.cos(i*1.257),.12+.15*Math.sin(i*1.257),-.96,.08,.08,1.7)
+  }
+  for(const n of [-1,1]){
+   if(space&&air)part(root,iron,n*1.41,1.1,0,.58,.49,3.1)
+   part(root,paint,n*(air?.61:.68),top*.74,air?.1:1.05,.14,.32,air?2:1.28)
+   if(space)part(root,red?0xff7255:0x65fcff,n*.78,top*.53,.22,.24,.14,2.62)
+  }
+  if(!air){part(root,ink,.39,top+.1,.74,.043,.88,.043);part(root,paint,.54,top+.43,.74,.32,.21,.05)}
+  const flash=part(turret,0xffd165,0,tank?1.1:.12,tank?(space?-2.33:-3.77):-1.83,.34,.34,.6)
   return ()=>{
-   const a=m.s.players.find(o=>o.armorUnit&&!red)||m.s.people.find(o=>o.armorUnit&&o.enemy===red)
-   root.visible=!!a&&!a.onFinch&&!a.down
+   const c=v.c
+   root.visible=!v.actor.down&&!v.actor.onFinch&&!(m.p.unit===v.id&&m.plan.scopeView)
    if(!root.visible)return
-   root.position.set(a.x,a.y||0,a.z)
-   root.rotation.y=-(a.heading??a.a)
-   turret.rotation.y=-a.a-root.rotation.y
-   flash.visible=a.swing>.19
+   root.position.set(c.x,c.y,c.z)
+   if(c.q){
+    root.quaternion.fromArray(c.q)
+    const pivot=c.pivot??.86
+    root.position.y+=pivot;root.translateY(-pivot)
+   }else root.rotation.set(c.pitch||0,-c.a,c.roll||0,'YXZ')
+   turret.rotation.y=c.a-v.turret
+   for(const {node,center} of wheels){
+    const front=center.z<0,i=(front?0:2)+(center.x>0?1:0)
+    node.position.y=center.y+(c.wheels?.[i]||0)
+    node.rotation.set(-v.rot,front?-(c.steer||0)*.49:0,0,'YXZ')
+   }
+   for(const {node,label} of rotors)node.rotation[label==='tail'?'x':'y']=v.rot
+   flash.visible=v.flash>0
   }
  })
  return ()=>{for(const update of posts)update();for(const update of rigs)update()}

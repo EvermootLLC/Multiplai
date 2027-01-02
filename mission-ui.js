@@ -68,15 +68,24 @@ export function missionUI(m,root,dialog,poster,level,menu,icon){
     dialog.querySelector('.instructions b').textContent=m.arm.name+' · '+hints[m.arm.mode]
    }
    roles.forEach((el,i)=>el.onclick=()=>select(i));select(0)
-   import('./operation-link.js?v=ops8').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
+   dialog.querySelector('#roles').insertAdjacentHTML('afterend','<div class="fleetPick"><label>Deploy<select id="ride"><option value="-1">On foot</option>'+m.battle.fleet.slice(0,4).map(v=>'<option value="'+v.kind+'">'+v.name+'</option>').join('')+'</select></label><label>Seat<select id="station" disabled><option>Driver</option><option>Gunner</option></select></label></div><p id="driveHint"></p>')
+   $('ride').onchange=$('station').onchange=()=>{
+    m.vehicle=Number($('ride').value);m.gunner=!!$('station').selectedIndex
+    $('station').disabled=m.vehicle<0
+    $('station').options[0].text=m.vehicle===2?'Pilot':'Driver'
+    $('driveHint').textContent=m.vehicle<0?'':m.gunner?'Your NPC drives. Aim and fire, or swap seats.':m.vehicle===2?'Space / Up to climb · X / Down to land · A/D turn':'W/S throttle · A/D steer · Space brake · Z change seat'
+    m.sendVehicle?.()
+   }
+   import('./operation-link.js?v=ops9').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
   }else if(m.ops){
    const o=m.ops
    dialog.querySelector('ol').insertAdjacentHTML('afterend','<div id="branches" class="picks">'+o.choices.map((label,i)=>'<button aria-pressed="'+(!i)+'"><strong>'+label.split(' · ')[0]+'</strong><span>'+label.split(' · ')[1]+'</span></button>').join('')+'</div>')
    const options=[...dialog.querySelectorAll('#branches button')]
    options.forEach((b,i)=>b.onclick=()=>{o.route=i;options.forEach((e,j)=>e.setAttribute('aria-pressed',String(i===j)))})
-   import('./operation-link.js?v=ops8').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
+   import('./operation-link.js?v=ops9').then(({lobby})=>{if(dialog.dataset.kind==='briefing'&&!m.ticks)lobby(m,dialog)})
   }
   $('deploy').onclick=()=>{
+   if(m.battle&&!m.remote){m.battle.deploy();if(m.partner)m.battle.deploy(m.partner)}
    dialog.removeAttribute('aria-labelledby')
    dialog.close()
    document.activeElement?.blur()

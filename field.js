@@ -1,4 +1,4 @@
-import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops8'
+import {formationRequest,deploy,startBattle,rankOrder,trackBattle} from './squad-battle.js?v=ops9'
 import {rollCall} from './character-names.js?v=roster1'
 import {fieldPlan,weaponFor,loadouts,roleSpawn} from './field-language.js?v=keys1'
 import {forget,navigate,rest} from './navigation.js?v=sides1'
@@ -7,7 +7,7 @@ import {terrain} from './terrain.js?v=high1'
 import {launch} from './people.js?v=ops2'
 import {waypoints} from './walk-to.js?v=ward2'
 import {enlist} from './squad.js?v=keys1'
-import {layout,library} from './evermoot.js?v=ops8'
+import {layout,library} from './evermoot.js?v=ops9'
 import {parcel} from './land.js?v=plots1'
 import {advanceFight,cancelFight,defense,engage,separate,windup} from './brawl.js?v=ward2'
 import {decide,shelter,shieldDamage,wallSlot} from './field-brain.js?v=ward2'
@@ -408,6 +408,7 @@ function impact(s,roster,from,to,power,origin,move='shoot',side=1,blocked=false)
   if(!blocked&&o.fight&&o.fight.phase<o.fight.contact&&power>=19)delete o.fight
   return
  }
+ if(s.conquest&&o.armorUnit){o.hp=0;return}
  launch(o,dx,dz,Math.min(9,3.4+power*.11))
  o.fall.until=10
  cancelFight(o);delete o.tactic;delete o.aim;delete o.shieldWall;delete o.decision

@@ -1,12 +1,12 @@
 // Direct two-player Operations. Only the host advances the battlefield.
 // Signalling is exchanged out of band. No discovery, STUN or relay service.
-import {load,trigger} from './battle-arms.js?v=ops8'
-import {player} from './sim.js?v=ops8'
-import {fireRay,sight} from './field.js?v=ops8'
+import {load,trigger} from './battle-arms.js?v=ops9'
+import {player} from './sim.js?v=ops9'
+import {fireRay,sight} from './field.js?v=ops9'
 import {support,kits} from './mission-gear.js?v=ops8'
 import {requestWalk} from './walk-to.js?v=ward2'
 const pick=(a,keys)=>Object.fromEntries(keys.split(' ').map(k=>[k,a[k]]))
-const pose=a=>pick(a,'name id kit occupied armorUnit heading plating x y z vx vz a car ride step hp barrier hit hitCount fall air traverse swing flash fight stance down onFinch enemy')
+const pose=a=>pick(a,'name id kit occupied armorUnit unit duty heading plating x y z vx vz a car ride step hp barrier hit hitCount fall air traverse swing flash fight stance down onFinch enemy')
 const replace=(obj,data)=>{
  for(const k of Object.keys(obj))delete obj[k]
  for(const k of Object.keys(data))if(!['__proto__','constructor','prototype'].includes(k))obj[k]=data[k]
@@ -36,7 +36,7 @@ export function host(m,send){
    if(m.ticks-last>18){c={};edges.length=0}
    if(c.f||c.r)delete input.walk
    Object.assign(input,{angle:c.angle||0,f:c.f||0,r:c.r||0,hold:!!c.hold,boost:!!c.boost,action:c.jump?'jump':''})
-   m.battle.drive(w,c);trigger(m,w,edges.shift()||c)
+   m.battle.drive(w,{...c,...edges.shift()})
    c.jump=c.pressed=false
    return input
   }
@@ -70,7 +70,7 @@ export function host(m,send){
  m.sync=()=>{
   if(!m.result&&m.ticks-seq<3)return
   seq=m.ticks
-  send({world:true,battle:m.battle&&{flags:m.battle.flags.map(f=>pick(f,'owner meter hot')),tickets:m.battle.tickets,role:w.role},players:[pose(p),pose(m.p)],people:s.people.map(pose),bots:s.bots.map(pose),shots:s.field.shots,
+  send({world:true,battle:m.battle&&{flags:m.battle.flags.map(f=>pick(f,'owner meter hot')),tickets:m.battle.tickets,role:w.role,fleet:m.battle.fleet.map(v=>({...pick(v,'crew rot speed turret flash'),c:pick(v.c,'x y z a q pivot pitch roll wheels steer damage landed settled warning')}))},players:[pose(p),pose(m.p)],people:s.people.map(pose),bots:s.bots.map(pose),shots:s.field.shots,
    ops:pick(ops,'route index tickets waves progress contested payload leg'),
    state:{...pick(m,'ticks wave kos seconds notice noticeAt result'),...pick(w,'active recover ammo reload shots loadTime spent until charging reserve')},walking:!!input.walk})
  }
@@ -78,11 +78,13 @@ export function host(m,send){
   if(m.result)return
   if(a.move){
    const held=c.fire
-   c={precision:!!a.precision,pressed:!!a.pressed,f:axis(a.f),r:axis(a.r),angle:Number.isFinite(a.angle)?a.angle%6.283185307:0,boost:!!a.boost,hold:!!a.hold,fire:!!a.fire,burstMode:!!a.burstMode,jump:!!a.jump||c.jump,ray:Array.isArray(a.ray)?a.ray:null}
+   c={precision:!!a.precision,pressed:!!a.pressed,f:axis(a.f),r:axis(a.r),angle:Number.isFinite(a.angle)?a.angle%6.283185307:0,boost:!!a.boost,hold:!!a.hold,descend:!!a.descend,fire:!!a.fire,burstMode:!!a.burstMode,jump:!!a.jump||c.jump,ray:Array.isArray(a.ray)?a.ray:null}
    // A quick press and release can both arrive between host ticks. Keep the ray with its trigger edge.
    if(m.battle&&(c.pressed||!!held!==c.fire)&&edges.length<6)edges.push({...c})
    last=m.ticks
   }else if(m.battle&&a.action==='mount')m.battle.mount(w)
+  else if(m.battle&&a.action==='vehicle'&&!m.ticks&&Number.isInteger(a.value)&&a.value>=-1&&a.value<4){w.vehicle=a.value;w.gunner=!!a.gunner}
+  else if(m.battle&&a.action==='seat')m.battle.seat(w)
   else if(m.battle&&a.action==='role')m.battle.select(a.value,w)
   else if(a.order&&typeof a.order==='string')m.command(a.order.slice(0,85),['pip','bolt'].includes(a.who)?a.who:'both')
   else if(a.walk&&Number.isFinite(a.x)&&Number.isFinite(a.z)&&Math.max(Math.abs(a.x),Math.abs(a.z))<75){
@@ -116,6 +118,8 @@ function guest(m,send,start){
   const select=m.battle.select
   m.battle.select=i=>{send({action:'role',value:i});select(i)}
   send({action:'role',value:m.role})
+  m.sendVehicle=()=>send({action:'vehicle',value:m.vehicle??-1,gunner:m.gunner});m.sendVehicle()
+  m.battle.seat=()=>send({action:'seat'})
   m.battle.mount=()=>send({action:'mount'})
  }
  const choose=m.choose
@@ -133,7 +137,8 @@ function guest(m,send,start){
    const b=m.battle
    b.tickets=a.battle.tickets.map(Number)
    b.flags.forEach((f,i)=>{const v=a.battle.flags[i];f.owner=Number(v.owner);f.meter=Number(v.meter);f.hot=!!v.hot})
-   const arm=b.arms[p.armorUnit?4:a.battle.role]||b.arms[0]
+   b.fleet.forEach((v,i)=>{const x=a.battle.fleet[i];v.c=x.c;v.rot=x.rot;v.speed=x.speed;v.turret=x.turret;v.flash=x.flash;v.crew=x.crew})
+   const arm=b.arms[p.armorUnit?5+b.fleet[p.unit].kind:a.battle.role]||b.arms[0]
    m.role=a.battle.role;m.arm=arm;m.mag=arm.mag;m.gear=arm.name
   }
   for(const k of 'route index tickets waves progress contested payload leg'.split(' '))m.ops[k]=a.ops[k]
@@ -183,7 +188,7 @@ export function lobby(m,dialog){
   if(reply||join){
    if(code.value.length>32000)throw Error()
    remote=JSON.parse(atob(code.value.trim()))
-   if(remote.mode!==m.id||!!remote.battle!==!!m.battle||remote.type!==(join?'offer':'answer')||remote.version!==8)return say('Use the matching operation and partner code.')
+   if(remote.mode!==m.id||!!remote.battle!==!!m.battle||remote.type!==(join?'offer':'answer')||remote.version!==9)return say('Use the matching operation and partner code.')
   }
   if(!pc){
    joining=join
@@ -194,7 +199,7 @@ export function lobby(m,dialog){
     $('host').disabled=true
     dialog.querySelectorAll('#branches button').forEach(b=>b.disabled=true)
     pc.ondatachannel=e=>attach(e.channel)
-   }else attach(pc.createDataChannel('ops8'))
+   }else attach(pc.createDataChannel('ops9'))
   }
   $('host').disabled=true
   if(remote)await pc.setRemoteDescription({type:remote.type,sdp:remote.sdp})
@@ -202,7 +207,7 @@ export function lobby(m,dialog){
   const ready=new Promise(resolve=>{pc.onicecandidate=e=>{if(!e.candidate)resolve()};setTimeout(resolve,4000)})
   await pc.setLocalDescription(join?await pc.createAnswer():await pc.createOffer())
   await ready
-  code.value=btoa(JSON.stringify({mode:m.id,battle:!!m.battle,version:8,type:pc.localDescription.type,sdp:pc.localDescription.sdp}))
+  code.value=btoa(JSON.stringify({mode:m.id,battle:!!m.battle,version:9,type:pc.localDescription.type,sdp:pc.localDescription.sdp}))
   if(!join){$('host').textContent='Connect';$('host').disabled=false}
   say(join?'Send this answer back to the host.':'Send this code. Replace it with the answer, then Connect.')
  }

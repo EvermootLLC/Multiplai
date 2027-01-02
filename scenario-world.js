@@ -1,6 +1,6 @@
 import * as T from './three.module.min.js'
-import {frontline} from './battle-view.js?v=ops8'
-import {hueyView} from './huey-view.js?v=ops8'
+import {frontline} from './battle-view.js?v=ops9'
+import {hueyView} from './huey-view.js?v=ops9'
 
 // Static scenery is grouped by geometry. The same site descriptors supply the
 // simulation's cover, climbable surfaces, camera obstacles and render poses.

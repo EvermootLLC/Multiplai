@@ -1,5 +1,5 @@
 import * as T from './three.module.min.js'
-import {prefs} from './quay-shell.js?v=ops8'
+import {prefs} from './quay-shell.js?v=ops9'
 import {ground} from './chassis.js?v=high1'
 
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n))
@@ -212,7 +212,8 @@ export function controller(canvas,cam,plan,tap,notify,context){
   mix=ready?ease(mix,vehicle?1:0,10,h):Number(vehicle)
   const shooting=combat&&!vehicle&&!plan.interior&&!fall
   const distance=shooting?(precision?(portrait?3.25:2.05):(portrait?5.35:3.65)):(aim?zoom*.72:zoom*(plan.lab?(portrait?1.08:1.17):1))+(portrait?3.85:0)
-  const ideal=ring?distance+(ring.distance-distance)*sideView:distance+( (portrait?12:10.4)-distance)*mix
+  plan.scopeView=!!(plan.vehicleView&&precision)
+  const ideal=plan.vehicleView&&!precision?plan.vehicleView:ring?distance+(ring.distance-distance)*sideView:distance+( (portrait?12:10.4)-distance)*mix
   const shoulder=(shooting?(portrait?.68:.81):(portrait?.12:.51))*side*(1-mix)*(1-sideView)
   offset=ready?ease(offset,shoulder,14,h):shoulder
   range=ready?ease(range,ideal,13,h):ideal

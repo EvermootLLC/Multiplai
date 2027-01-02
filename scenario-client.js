@@ -1,12 +1,12 @@
-import {missionUI} from './mission-ui.js?v=ops8'
+import {missionUI} from './mission-ui.js?v=ops9'
 import * as T from './three.module.min.js'
-import {scenario} from './scenario-game.js?v=ops8'
-import {environment} from './scenario-world.js?v=ops8'
+import {scenario} from './scenario-game.js?v=ops9'
+import {environment} from './scenario-world.js?v=ops9'
 import {figures,robotFall} from './figures.js?v=ops8'
 import {guides} from './quay-art.js?v=ops8'
 import {battleView} from './field-view.js?v=ops8'
-import {shooter} from './shooter.js?v=ops8'
-import {controller} from './controller.js?v=ops8'
+import {shooter} from './shooter.js?v=ops9'
+import {controller} from './controller.js?v=ops9'
 
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 const clamp=(t,a,b)=>Math.min(b,Math.max(a,t))
@@ -14,13 +14,14 @@ const put=(el,s)=>{if(el.textContent!==s)el.textContent=s}
 const $=id=>document.getElementById(id)
 const stances={cover:'Cover me',attack:'Engage',hold:'Hold here',follow:'Regroup'}
 
-export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operations}){
+export function start(root,id,hard,{models,icon,home,lobby,free,combat,poster,operations}){
  const m=scenario(id,hard,free,operations),{s,p,plan,bots,input,info}=m
+ if(m.battle)m.battle.art=models.art
  const level=m.battle?'Conquest':operations?'Operations':free?'Combat drill':hard?'Veteran':'Standard'
  const menu=lobby+(m.battle?'&level=conquest':operations?'&level=operations':free?'&level=free':hard?'&level=veteran':'')
  const next={vietnam:'western',western:'marine',marine:'vietnam'}[id]
  root.dataset.mission=id
- const briefing=m.battle?'Capture flags to drain enemy tickets. B cycles objectives, E navigates on foot, V boards or exits a nearby friendly vehicle. Move to steer and aim independently.':operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
+ const briefing=m.battle?'Capture flags to drain enemy tickets. B cycles objectives, E navigates on foot, V boards or exits a nearby friendly vehicle. W/S throttle, A/D steer, Space brakes or climbs, X descends. Z swaps driver and gunner. Land or stop before exiting.':operations?'Take five sectors before time runs out. Hold the ring, defeat the defenders and follow the next marker. Each sector resupplies your item.':{vietnam:'Recon marks the patrols and Lan through the trees for six seconds.',western:'Quickdraw refills your revolver and speeds up shots. When carrying payroll, call for cover fire instead.',marine:'Shield absorbs 60 damage. Stay inside the ring to transmit twice as fast while it lasts.'}[id]
  root.innerHTML=`
   <canvas id="world" aria-label="${info.name}"></canvas>
   <div class="top">
@@ -62,14 +63,16 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
  $('reload').onclick=m.reloadNow
  $('power').onclick=m.activate
  $('power').title=briefing
- let angle=0,jump=false,hold=false,stickX=0,stickY=0,who='both',hit=0,burst=0
+ let angle=0,lower=false,jump=false,hold=false,stickX=0,stickY=0,who='both',hit=0,burst=0
  function notify(line){m.notice=line;m.noticeAt=m.ticks}
  const kit=combat.scenarioKit(m,view,gun,cam,renderer,root,notify)
  if(m.battle){
   root.classList.add('conquest')
-  root.querySelector('.loadout').insertAdjacentHTML('beforeend','<button id="board"></button>')
+  root.querySelector('.loadout').insertAdjacentHTML('beforeend','<button id="board"></button><button id="swapCrew" hidden>Seat</button><button id="lower" hidden>Down</button>')
   root.querySelector('.brief').insertAdjacentHTML('beforeend','<div id="flags">'+m.battle.flags.map(f=>'<button>'+f.letter+'</button>').join('')+'</div>')
   $('board').onclick=()=>m.battle.mount()
+  $('swapCrew').onclick=()=>m.battle.seat()
+  press($('lower'),on=>{lower=on})
   ;[...$('flags').children].forEach((button,i)=>button.onclick=()=>{m.battle.pick=i;delete input.walk;view.center(Math.atan2(m.objective().pt.x-p.x,p.z-m.objective().pt.z),.065)})
   $('power').title={marine:'Absorb damage',western:'Faster fire',vietnam:'Locate enemies'}[id]
  }
@@ -127,7 +130,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
  function release(){
   if(m.battle)m.charging=0
   kit.stop()
-  gun.clear();keys.clear();jump=hold=false;burst=stickX=stickY=0
+  gun.clear();keys.clear();jump=hold=lower=false;burst=stickX=stickY=0
   $('stick').firstChild.style.transform='';view.cancel()
  }
  function modal(kind){
@@ -203,6 +206,7 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
    case 'KeyC':m.useItem();break
    case 'KeyG':m.activate();break
    case 'KeyT':kit.toggle();break
+   case 'KeyZ':m.battle?.seat();break
    case 'KeyV':m.battle?.mount();break
    case 'KeyB':if(m.battle)m.battle.cycle();else kit.selectFire();break
    case 'KeyK':view.swap();break
@@ -285,7 +289,17 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   if(m.battle){
    const b=m.battle
    $('board').hidden=!p.armorUnit&&!b.board()
-   put($('board'),p.armorUnit?'Exit':'Board')
+   const v=b.fleet[p.unit],air=v?.kind===2
+   put($('board'),v?.c.settled?'Right':v?'Exit':'Board')
+   $('board').disabled=!!v&&!v.c.settled&&(air?!v.c.landed:!!v.c.q||Math.abs(v.speed)>3)
+   $('swapCrew').hidden=!v
+   $('lower').hidden=!air||!!p.duty
+   $('jump').hidden=!!p.duty
+   put($('jump').querySelector('span'),v?air?'Up':'Brake':'Jump')
+   if(v){
+    const status=v.c.settled?'Right vehicle':v.c.warning||(air?v.c.landed?'Landed':Math.ceil(v.c.y)+' m':Math.round(Math.abs(v.speed)*3.6)+' km/h')
+    put($('detail'),v.name+' · '+(p.duty?'Gunner':air?'Pilot':'Driver')+' · '+status)
+   }
    b.flags.forEach((f,i)=>{
     const el=$('flags').children[i]
     el.dataset.team=f.hot?'hot':f.owner===1?'blue':f.owner===-1?'red':'neutral'
@@ -301,10 +315,11 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   if(damageTime>0&&p.hit)$('damageArc').style.transform='translate(-50%,-50%) rotate('+(Math.atan2(-p.hit.dx,p.hit.dz)-angle)+'rad)'
   prevHp=hp;hit=Math.max(0,hit-dt)
   root.style.setProperty('--hit',String(hit))
-  put($('health'),String(hp));$('hp').style.width=hp/(p.armorUnit?2.8:1)+'%'
+  put($('health'),String(hp));$('hp').style.width=hp/(p.armorUnit?m.battle.fleet[p.unit].actor.maxHP/100:1)+'%'
   put($('weapon'),m.battle?(m.reload?'Reloading':m.charging?'Charge '+Math.floor(m.charging/66*100)+'%':m.arm.mode)+' · '+m.ammo+' / '+m.reserve:carry?'Carrying payroll':m.reload?(m.gear==='Revolver'?'Loading · '+m.ammo+'/6':'Reloading…'):m.gear+' · '+m.ammo+'/'+m.mag)
   for(const name of ['fire','aim','reload'])$(name).disabled=carry
   $('reload').disabled=(m.battle&&!m.reserve)||carry||!!m.reload||m.ammo===m.mag
+  $('power').hidden=!!p.armorUnit
   $('power').disabled=!!m.recover||!!p.armorUnit
   const power=carry?'Cover fire':m.skill
   put($('power').firstChild,power+(m.active?' · '+(id==='marine'?p.barrier+' HP':Math.ceil(m.active/60)+'s'):m.recover?' · '+Math.ceil(m.recover/60)+'s':''))
@@ -339,13 +354,17 @@ export function start(root,id,hard,{icon,home,lobby,free,combat,poster,operation
   while(acc>=1/60&&!m.result){
    const pressed=gun.pressed,ray=gun.ray(m.remaining>0)
    ;(m.remote||m.step)({f:key('KeyW')-key('KeyS')+stickY,r:key('KeyD')-key('KeyA')+stickX,angle,
-    hold:hold||key('Space'),jump,boost:key('ShiftLeft')||key('ShiftRight')||Math.hypot(stickX,stickY)>.97,
+    descend:lower||key('KeyX'),hold:hold||key('Space'),jump,boost:key('ShiftLeft')||key('ShiftRight')||Math.hypot(stickX,stickY)>.97,
     precision:gun.precision(),pressed,ray,fire:!!ray||key('KeyF')||burst>0})
    burst=Math.max(0,burst-1);jump=false;acc-=1/60
   }
   m.sync?.()
   kit.follow()
-  angle=view.update(dt,pos.set(p.x,p.armorUnit?1:p.y||0,p.z),-1,[],p.fall)
+  const aerial=p.armorUnit&&m.battle.fleet[p.unit].kind===2
+  const zoom=p.armorUnit?(aerial?11:7):0
+  if(plan.vehicleView!==zoom&&zoom)view.center(angle,aerial?.33:.18)
+  plan.vehicleView=zoom
+  angle=view.update(dt,pos.set(p.x,(p.y||0)+(p.armorUnit?(aerial?1.45:.65):0),p.z),-1,[],p.fall)
   cam.updateMatrixWorld()
   if((gun.precision()||kit.tracking||gun.active&&!p.fight&&!input.walk)&&!p.fall&&!p.traverse)p.a=angle
   kit.prepare(dt)

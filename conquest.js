@@ -1,6 +1,7 @@
-import {advance,player} from './sim.js?v=ops8'
-import {present,sight} from './field.js?v=ops8'
-import {armory,equipSeat,load,trigger} from './battle-arms.js?v=ops8'
+import {fleet} from './combat-fleet.js?v=ops9'
+import {advance,player} from './sim.js?v=ops9'
+import {present,sight} from './field.js?v=ops9'
+import {armory,equipSeat,load,trigger} from './battle-arms.js?v=ops9'
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const live=a=>a&&!a.down&&present(a)
 const clamp=(v,n)=>Math.max(-n,Math.min(n,v))
@@ -10,7 +11,7 @@ const chest=o=>({x:o.x,y:(o.y||0)+1.1,z:o.z})
 export function conquest(m,{spawn,order,finish,notice}){
  const {p,s,plan,ops,id,bots,input,foes}=m
  const flags=[1,3,2].map((i,j)=>({...ops.sites[i],name:titles[id][j],letter:'ABC'[j],owner:0,meter:0,hot:false}))
- const b=m.battle={arms:armory(id),flags,tickets:[150,150],pick:1,step,objective,release:abandon,mount,select,board,cycle,drive}
+ const b=m.battle={arms:armory(id),flags,tickets:[150,150],pick:1,step,objective,select,cycle}
  ops.name={vietnam:'River Front',western:'County War',marine:'Orbital Siege'}[id]
  m.seconds=720;s.conquest=true
  function select(i,w=m){
@@ -21,66 +22,16 @@ export function conquest(m,{spawn,order,finish,notice}){
  select(0)
  m.reloadNow=()=>load(m)
  const soldiers=[]
- for(const red of [false,true])for(let i=0;i<(red?11:8);i++){
-  const v=i===0,pt=base(red,i)
-  const a=spawn(v?3:pt.x,v?(red?-47:65):pt.z,v?(red?'Viper':'Rook'):(red?'Ember':'Azure')+i,red)
-  a.a=red?Math.PI:0;a.clipSize=v?35:b.arms[i%4].mag;a.rounds=a.clipSize
-  a.slot=i;a.enemy=red;a.leader=0;a.armorUnit=v
-  a.kit={style:m.info.style,color:red?'red':'blue',weapon:v?'smg':b.arms[i%4].kit}
-  if(v){a.hp=280;a.kit.weapon='smg'}
+ for(const red of [false,true])for(let i=1;i<(red?11:8);i++){
+  const pt=base(red,i)
+  const a=spawn(pt.x,pt.z,(red?'Ember':'Azure')+i,red)
+  a.a=red?Math.PI:0;a.clipSize=b.arms[i%4].mag;a.rounds=a.clipSize
+  a.slot=i;a.enemy=red;a.leader=0
+  a.kit={style:m.info.style,color:red?'red':'blue',weapon:b.arms[i%4].kit}
   soldiers.push(a)
  }
- const carrier=soldiers[0]
- function board(w=m){
-  return !w.p.armorUnit&&live(carrier)&&!carrier.occupied&&gap(w.p,carrier)<5.6
- }
- function abandon(w,broken=false){
-  const a=w.p
-  Object.assign(carrier,{x:a.x,z:a.z,a:a.a,hp:a.hp,occupied:false,onFinch:false,down:broken})
-  carrier.stored=broken?null:{ammo:w.ammo,reserve:w.reserve}
-  if(broken){carrier.returns=m.ticks+1200;carrier.onFinch=true}
-  a.armorUnit=false;a.hp=w.saved.hp;a.plating=w.saved.plating
-  equipSeat(m,w,w.role)
-  Object.assign(w,w.saved.gun)
-  delete w.saved
-  delete w.input.walk
- }
- function mount(w=m){
-  const a=w.p
-  if(!live(a)||a.air||a.traverse||m.result||w.switchAt>m.ticks)return
-  if(a.armorUnit){
-   const point=[0,Math.PI/2,Math.PI,Math.PI*1.5].map(r=>({x:a.x+Math.cos(r)*2.2,z:a.z+Math.sin(r)*2.2})).find(q=>open(q.x,q.z,.45))
-   if(!point)return notice('Move to open ground before exiting')
-   abandon(w);w.switchAt=m.ticks+25;Object.assign(a,point);return
-  }
-  if(!board(w))return
-  w.saved={hp:a.hp??100,plating:a.plating||0,gun:{ammo:w.ammo,reserve:w.reserve}}
-  w.switchAt=m.ticks+12
-  Object.assign(a,{x:carrier.x,z:carrier.z,hp:carrier.hp??280,armorUnit:true,plating:0,driveSpeed:0,heading:carrier.a})
-  carrier.onFinch=carrier.occupied=true;delete carrier.tactic;delete w.input.walk
-  equipSeat(m,w,4)
-  if(carrier.stored){Object.assign(w,carrier.stored);if(!w.ammo)load(w)}
-  notice(b.arms[4].name+' · Steer with movement · Aim independently')
- }
- function open(x,z,r){
-  return !plan.blocks.some(([,u,v,w,d])=>Math.abs(u-x)<r+w/2&&Math.abs(v-z)<r+d/2)
- }
- function drive(w,c){
-  const a=w.p
-  if(!a.armorUnit)return
-  const x=(c.f||0)*Math.sin(c.angle||0)+(c.r||0)*Math.cos(c.angle||0),z=-(c.f||0)*Math.cos(c.angle||0)+(c.r||0)*Math.sin(c.angle||0)
-  const mag=Math.min(1,Math.hypot(x,z))
-  if(mag){
-   const delta=Math.atan2(x,-z)-a.heading
-   a.heading+=clamp(Math.atan2(Math.sin(delta),Math.cos(delta)),.061)
-  }
-  a.driveSpeed+=clamp(mag*(id==='western'?9:13)-a.driveSpeed,.24)
-  const u=a.x+Math.sin(a.heading)*a.driveSpeed/60,v=a.z-Math.cos(a.heading)*a.driveSpeed/60
-  if(open(u,v,1.1)){a.x=u;a.z=v}else a.driveSpeed=0
-  a.vx=a.vz=0;a.a=c.angle||0
-  delete w.input.walk
-  Object.assign(w.input,{f:0,r:0,action:'',hold:false})
- }
+ fleet(m,spawn,notice)
+ const units=()=>[...soldiers,...bots,...s.players.filter(p=>!p.armorUnit),...b.fleet.map(v=>v.actor)].filter(live)
  function cycle(){
   b.pick=(b.pick+1)%3;delete input.walk
  }
@@ -91,10 +42,9 @@ export function conquest(m,{spawn,order,finish,notice}){
  }
  const key=a=>a===p?'player':a===s.players[1]?'wing':bots.includes(a)?a.name.toLowerCase():'walker '+(a.id+1)
  function think(){
-  const all=[...s.players,...bots,...soldiers].filter(live)
+  const all=units()
   for(const a of [...soldiers,...bots]){
    if(!live(a))continue
-   if(a===carrier&&m.ticks<540){order(a,'hold',null,{x:3,z:65});continue}
    const side=a.enemy?-1:1
    const target=all.filter(t=>!!t.enemy!==!!a.enemy&&gap(a,t)<(a.armorUnit?38:24)).sort((x,y)=>gap(a,x)-gap(a,y)).find(t=>sight(s,plan,chest(a),chest(t)))
    if(bots.includes(a)){
@@ -117,7 +67,7 @@ export function conquest(m,{spawn,order,finish,notice}){
  }
  function respawns(){
   for(const a of [...soldiers,...s.players,...bots]){
-   if(a.occupied)continue
+   if(a.armorUnit)continue
    const team=a.enemy?1:0
    if(!a.fall)delete a.counted
    if(a.fall&&!a.down&&!a.counted){
@@ -126,7 +76,6 @@ export function conquest(m,{spawn,order,finish,notice}){
     a.down=true
     const w=a===p?m:a===s.players[1]?m.partner:null
     if(w){
-     if(a.armorUnit)abandon(w,true)
      const {kit,name,hitCount}=a
      for(const k of Object.keys(a))delete a[k]
      Object.assign(a,player(w===m?0:2,68),{y:0,kit,name,hitCount,hp:100,plating:w.role===0?30:0,step:6})
@@ -146,7 +95,7 @@ export function conquest(m,{spawn,order,finish,notice}){
   }
  }
  function capture(){
-  const all=[...soldiers,...bots,...s.players].filter(live)
+  const all=units().filter(a=>!a.armorUnit||a.y<1)
   for(const f of flags){
    let blue=0,red=0
    for(const a of all)if(gap(f,a)<8)a.enemy?red++:blue++
@@ -175,12 +124,12 @@ export function conquest(m,{spawn,order,finish,notice}){
   }
  }
  function perks(){
-  const friends=[...s.players,...bots,...soldiers.filter(a=>!a.enemy)].filter(live)
+  const friends=units().filter(a=>!a.enemy)
   for(const w of [m,m.partner].filter(Boolean)){
    if(w.p.armorUnit){if(!w.reserve&&!w.ammo&&m.ticks%360===0){w.reserve=w.mag;load(w)}continue}
    for(const a of friends)if(gap(w.p,a)<9){
     if(w.role===1&&!a.armorUnit)a.hp=Math.min(100,(a.hp??100)+5)
-    if(w.role===3&&a.armorUnit)a.hp=Math.min(280,(a.hp??280)+12)
+    if(w.role===3&&a.armorUnit)a.hp=Math.min(a.maxHP,(a.hp??100)+12)
     if(w.role===2&&a.clipSize&&a.rounds<a.clipSize)a.rounds++
     if(w.role===2&&s.players.includes(a)){
      const u=a===p?m:m.partner
@@ -195,8 +144,11 @@ export function conquest(m,{spawn,order,finish,notice}){
  function step(c){
   if(m.ticks%12===1)think()
   Object.assign(input,{f:c.f||0,r:c.r||0,angle:c.angle||0,hold:!!c.hold,boost:!!c.boost,action:c.jump?'jump':''})
-  drive(m,c);trigger(m,m,c)
-  advance(s,plan,m.wing?[input,m.wing()]:[input],1/60)
+  b.drive(m,c)
+  const inputs=m.wing?[input,m.wing()]:[input]
+  b.vehicles()
+  advance(s,plan,inputs,1/60)
+  b.after()
   if(c.precision&&!p.fight)p.a=c.angle||0
   respawns();capture()
   if(m.ticks%60===0)perks()

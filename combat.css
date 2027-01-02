@@ -284,3 +284,12 @@ body.inCombat :is(#fieldStrike,#firstOrder,#growthHud,#hotkeys,#crewTip,#townDoc
  .conquest #roles button{padding:7px}
  .conquest #roles button span{font-size:11px}
 }
+
+.fleetPick{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin:10px 0}
+.fleetPick label{min-width:0;font:700 13px system-ui}
+.fleetPick select{display:block;margin-top:4px;width:100%;min-height:42px;border-radius:6px;padding:6px;background:#18232a;color:#fff;border:1px solid var(--edgeInk);font:600 14px system-ui}
+#driveHint{font:600 13px/1.35 system-ui}
+.conquest .loadout [hidden],.conquest #jump[hidden]{display:none!important}
+.conquest #lower{touch-action:none}
+.conquest .loadout{flex-wrap:wrap}
+@media(max-width:520px){.conquest .loadout{max-width:250px}.conquest .loadout button{padding-inline:7px;font-size:12px}}

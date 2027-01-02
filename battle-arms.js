@@ -1,4 +1,4 @@
-import {fireRay,sight} from './field.js?v=ops8'
+import {fireRay,sight} from './field.js?v=ops9'
 
 const classes=[
  ['Assault','Extra 30 armor'],
@@ -35,7 +35,7 @@ export function armory(id){
 export function equipSeat(m,w,i){
  const a=m.battle.arms[i]
  if(!a)return
- if(i!==4)w.role=i
+ if(i<4)w.role=i
  w.p.cool=0
  w.arm=a;w.gear=a.name;w.p.kit.weapon=a.kit
  w.mag=w.ammo=a.mag;w.reserve=a.mag===1?22:a.mag*5
